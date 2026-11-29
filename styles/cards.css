@@ -1234,7 +1234,7 @@
   .yk-card-interior:has(> [data-consumed-visible]) > .yk-card-art,
   [data-consumed-visible] > .yk-consumed-paper,
   [data-consumed-visible]::after {
-    mask: url("/assets/card-effects/consumed-paper-burn-cutout.webp")
+    mask: url("/assets/card-effects/consumed-paper-corner-cutout.webp")
       var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
   }
 
@@ -1242,7 +1242,7 @@
     position: absolute;
     inset: 0;
     content: "";
-    background: url("/assets/card-effects/consumed-paper-inner-heat.webp")
+    background: url("/assets/card-effects/consumed-paper-corner-heat.webp")
       var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
   }
 }

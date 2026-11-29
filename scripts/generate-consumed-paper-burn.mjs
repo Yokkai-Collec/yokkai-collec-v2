@@ -86,15 +86,14 @@ if (queue.length < opening.length / 2) {
   );
 }
 const innerDepth = distanceFrom(index => opening[index] === 1);
+const artDepth = distanceFrom(index => opening[index] === 0);
 
-// Uneven clusters rise and recede at different points of the paper.
+// Ignition starts at the inner seam in the four marked corner regions.
 const hotSpots = [
-  { x: 0.12, y: 0.08, phase: 0.1, depth: 7.8 },
-  { x: 0.94, y: 0.08, phase: 0.52, depth: 7.3 },
-  { x: 0.04, y: 0.54, phase: 0.39, depth: 4.5 },
-  { x: 0.96, y: 0.62, phase: 0.74, depth: 4.9 },
-  { x: 0.06, y: 0.92, phase: 0.27, depth: 6.8 },
-  { x: 0.91, y: 0.93, phase: 0.83, depth: 9 }
+  { x: 0.22, y: 0.055, width: 0.27, height: 0.11, phase: 0.92, depth: 6.1 },
+  { x: 0.88, y: 0.06, width: 0.17, height: 0.14, phase: 0.65, depth: 5.6 },
+  { x: 0.085, y: 0.925, width: 0.17, height: 0.14, phase: 0.41, depth: 6.4 },
+  { x: 0.9, y: 0.94, width: 0.17, height: 0.14, phase: 0.18, depth: 6.8 }
 ];
 
 const cutout = Buffer.alloc(atlasWidth * height * 4);
@@ -104,12 +103,16 @@ for (let y = 0; y < height; y++) {
     const index = y * width + x;
     const depth = outerDepth[index];
     if (depth === 0) continue;
-    const weights = hotSpots.map(spot =>
-      Math.exp(
-        -Math.pow((x / width - spot.x) / 0.16, 2) -
-          Math.pow((y / height - spot.y) / 0.13, 2)
-      )
-    );
+    const weights = hotSpots.map(spot => {
+      const dx = (x / width - spot.x) / spot.width;
+      const dy = (y / height - spot.y) / spot.height;
+      return clamp(1 - dx * dx - dy * dy) ** 1.5;
+    });
+    const seam = opening[index]
+      ? artDepth[index] - 0.5
+      : 0.5 - innerDepth[index];
+    // The opening expands faster into the frayed paper than into the artwork.
+    const fromOrigin = Math.max(seam, -seam * 0.7);
     const roughness =
       Math.sin(x * 0.67 + y * 0.51) * 0.46 +
       Math.sin(x * 1.9 - y * 0.81) * 0.32;
@@ -125,22 +128,21 @@ for (let y = 0; y < height; y++) {
         burn = Math.max(burn, spread * spot.depth);
         glow = Math.max(glow, spread * (0.82 + Math.cos(phase) * 0.18));
       });
-      const exposed = depth - burn - roughness * clamp(burn) - 0.5;
+      const front = fromOrigin - burn - roughness * clamp(burn);
+      const exposed = Math.min(depth - 0.5, front + (1 - clamp(burn)) * 0.6);
       cutout[offset + 3] = Math.round(clamp(exposed + 0.5) * 255);
-      if (exposed <= 0) continue;
+      if (exposed <= 0 || burn <= 0.15) continue;
 
       const flicker =
         0.76 +
         0.13 * Math.sin(x * 1.2 + y * 0.85 - 4 * cycle * time) +
         0.11 * Math.sin(x * 0.56 - y * 1.31 + 3 * cycle * time);
-      const inset = innerDepth[index];
-      const rim = Math.exp(-Math.pow((inset - 1.2 - glow * 0.6) / 1.05, 2));
-      const halo = Math.exp(-inset / 1.85);
-      const flame =
-        inset > 0 && inset <= 5 && paper[index] >= 38
-          ? clamp(glow * flicker * clamp(exposed) * (rim * 2.1 + halo * 0.3))
-          : 0;
-      const soot = clamp(burn / 3) * clamp(1 - exposed / 4) * 0.72;
+      const rim = Math.exp(-Math.pow((front - 1.55) / 0.9, 2));
+      const halo = Math.exp(-Math.max(0, front) / 2.25);
+      const flame = clamp(
+        glow * flicker * clamp(exposed) * (rim * 1.9 + halo * 0.38)
+      );
+      const soot = clamp(burn / 3) * clamp(1 - Math.max(0, front) / 4) * 0.72;
       const opacity = flame + soot * (1 - flame);
       if (opacity < 0.012) continue;
 
@@ -157,8 +159,10 @@ const raw = { width: atlasWidth, height, channels: 4 };
 await Promise.all([
   sharp(cutout, { raw })
     .webp({ lossless: true, effort: 6 })
-    .toFile(fileURLToPath(new URL("consumed-paper-burn-cutout.webp", assets))),
+    .toFile(
+      fileURLToPath(new URL("consumed-paper-corner-cutout.webp", assets))
+    ),
   sharp(heat, { raw })
     .webp({ quality: 85, alphaQuality: 100, effort: 6 })
-    .toFile(fileURLToPath(new URL("consumed-paper-inner-heat.webp", assets)))
+    .toFile(fileURLToPath(new URL("consumed-paper-corner-heat.webp", assets)))
 ]);
