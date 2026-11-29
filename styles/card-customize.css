@@ -415,6 +415,40 @@
   box-shadow: inset 0 0 12px #9a8bff70;
 }
 
+.yk-customize-option[data-scene="rain"] > .yk-customize-thumb {
+  background:
+    radial-gradient(
+      ellipse at 19% 34%,
+      #e2f4f5 0 1px,
+      #53798470 2px,
+      transparent 4px
+    ),
+    radial-gradient(ellipse at 57% 49%, #daedef 0 1px, transparent 3px),
+    radial-gradient(
+      ellipse at 80% 65%,
+      #e2f4f5 0 1.5px,
+      #283b48 3px,
+      transparent 5px
+    ),
+    linear-gradient(
+        88deg,
+        transparent 43%,
+        #96bfc57f 48%,
+        #bfdee0 54%,
+        transparent 57%
+      )
+      31% 20% / 12% 60% no-repeat,
+    linear-gradient(
+        92deg,
+        transparent 43%,
+        #92b3c474 48%,
+        #cae2e6 54%,
+        transparent 57%
+      )
+      69% 42% / 13% 64% no-repeat,
+    radial-gradient(ellipse at 50% 100%, #324953, #111c26 80%);
+}
+
 .yk-customize-option[data-cosmetic="cracked_glass"] > .yk-customize-thumb {
   background: radial-gradient(ellipse at 50% 105%, #263b5b, #0a111f 75%);
 }

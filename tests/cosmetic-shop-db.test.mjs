@@ -71,7 +71,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
 
   const initial = await shop(user);
   assert.equal(initial.invocationBack, null);
-  assert.equal(initial.items.length, 60);
+  assert.equal(initial.items.length, 62);
   const animationPrices = {
     burned_card: [1500, 2000],
     showcase_vhs: [1500, 2000],
@@ -79,6 +79,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     showcase_love: [1000, 1500],
     showcase_sparkles: [1000, 1500],
     showcase_frost: [1000, 1500],
+    showcase_rain: [1000, 1500],
     cracked_glass: [1000, 1500],
     showcase_embers: [1000, 1500],
     showcase_cyber: [1000, 1500],
@@ -789,7 +790,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   );
 
   await db.query(
-    "update public.user_profiles set karas_balance=7500 where user_id=$1",
+    "update public.user_profiles set karas_balance=10000 where user_id=$1",
     [other]
   );
   for (const [id, price, compatible, incompatible] of [
@@ -798,7 +799,9 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     ["showcase_sparkles_ssr", 1000, eligibleSsr, eligibleCard],
     ["showcase_sparkles_lr", 1500, eligibleCard, eligibleSsr],
     ["showcase_frost_ssr", 1000, eligibleSsr, eligibleCard],
-    ["showcase_frost_lr", 1500, eligibleCard, eligibleSsr]
+    ["showcase_frost_lr", 1500, eligibleCard, eligibleSsr],
+    ["showcase_rain_ssr", 1000, eligibleSsr, eligibleCard],
+    ["showcase_rain_lr", 1500, eligibleCard, eligibleSsr]
   ]) {
     const purchase = await buy(id, price, 1, randomUUID(), other);
     assert.equal(purchase.items.find(item => item.id === id)?.available, 1);

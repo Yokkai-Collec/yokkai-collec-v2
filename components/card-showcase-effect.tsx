@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { CardShowcaseScene } from "@/lib/ui/card-cosmetics";
+import { CardRain } from "@/components/card-rain";
 import "@/styles/card-showcase-effect.css";
 
 const ShowcaseAtmosphere = dynamic(() =>
@@ -80,7 +81,9 @@ export function CardShowcaseEffect({ scene }: { scene: CardShowcaseScene }) {
       data-sparkles-moving={scene === "sparkles" && visible ? "" : undefined}
       aria-hidden="true"
     >
-      {scene === "love" ? (
+      {scene === "rain" ? (
+        <CardRain visible={visible} />
+      ) : scene === "love" ? (
         loveHearts.map(({ x, rest, size, delay }) => (
           <span
             className="yk-card-love-particle"
