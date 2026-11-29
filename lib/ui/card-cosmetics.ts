@@ -119,6 +119,7 @@ const RARITY_PRICED_ANIMATIONS = [
   "showcase_sakura",
   "showcase_love",
   "showcase_sparkles",
+  "showcase_frost",
   "cracked_glass",
   "showcase_embers",
   "showcase_cyber",
