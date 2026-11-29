@@ -111,8 +111,6 @@ for (let y = 0; y < height; y++) {
     const seam = opening[index]
       ? artDepth[index] - 0.5
       : 0.5 - innerDepth[index];
-    // The opening expands faster into the frayed paper than into the artwork.
-    const fromOrigin = Math.max(seam, -seam * 0.7);
     const roughness =
       Math.sin(x * 0.67 + y * 0.51) * 0.46 +
       Math.sin(x * 1.9 - y * 0.81) * 0.32;
@@ -128,10 +126,18 @@ for (let y = 0; y < height; y++) {
         burn = Math.max(burn, spread * spot.depth);
         glow = Math.max(glow, spread * (0.82 + Math.cos(phase) * 0.18));
       });
-      const front = fromOrigin - burn - roughness * clamp(burn);
-      const exposed = Math.min(depth - 0.5, front + (1 - clamp(burn)) * 0.6);
+      // Open one notch to the outside so no strip of paper creates a second rim.
+      const outerEdge = depth - 0.5;
+      const approach = clamp(burn / 1.35);
+      const advance = Math.max(0, burn - 1.35);
+      const front =
+        outerEdge * (1 - approach) +
+        seam * approach -
+        advance -
+        roughness * approach;
+      const exposed = Math.min(outerEdge, front);
       cutout[offset + 3] = Math.round(clamp(exposed + 0.5) * 255);
-      if (exposed <= 0 || burn <= 0.15) continue;
+      if (exposed <= 0 || seam <= 0 || approach < 1) continue;
 
       const flicker =
         0.76 +
@@ -159,10 +165,8 @@ const raw = { width: atlasWidth, height, channels: 4 };
 await Promise.all([
   sharp(cutout, { raw })
     .webp({ lossless: true, effort: 6 })
-    .toFile(
-      fileURLToPath(new URL("consumed-paper-corner-cutout.webp", assets))
-    ),
+    .toFile(fileURLToPath(new URL("consumed-paper-front-cutout.webp", assets))),
   sharp(heat, { raw })
     .webp({ quality: 85, alphaQuality: 100, effort: 6 })
-    .toFile(fileURLToPath(new URL("consumed-paper-corner-heat.webp", assets)))
+    .toFile(fileURLToPath(new URL("consumed-paper-front-heat.webp", assets)))
 ]);

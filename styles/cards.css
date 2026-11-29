@@ -1216,6 +1216,11 @@
     100% no-repeat;
 }
 
+.yk-card-interior:has(> [data-cosmetic-animation="burned_card"])
+  > :is(.yk-card-foil, .yk-sparkle) {
+  display: none;
+}
+
 .yk-consumed-paper {
   position: absolute;
   inset: 0;
@@ -1234,7 +1239,7 @@
   .yk-card-interior:has(> [data-consumed-visible]) > .yk-card-art,
   [data-consumed-visible] > .yk-consumed-paper,
   [data-consumed-visible]::after {
-    mask: url("/assets/card-effects/consumed-paper-corner-cutout.webp")
+    mask: url("/assets/card-effects/consumed-paper-front-cutout.webp")
       var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
   }
 
@@ -1242,7 +1247,7 @@
     position: absolute;
     inset: 0;
     content: "";
-    background: url("/assets/card-effects/consumed-paper-corner-heat.webp")
+    background: url("/assets/card-effects/consumed-paper-front-heat.webp")
       var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
   }
 }
