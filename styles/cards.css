@@ -1200,11 +1200,10 @@
   animation: yk-cosmetic-ember 3.6s ease-in-out infinite alternate;
 }
 
-:is(
-  [data-cosmetic-animation="burned_card"],
-  .yk-customize-option[data-cosmetic="burned_card"]
-) {
-  --consumed-paper: url("/assets/card-effects/consumed-paper.webp");
+@property --yk-consumed-frame {
+  syntax: "<percentage>";
+  initial-value: 0%;
+  inherits: true;
 }
 
 .yk-card-cosmetic-motion[data-cosmetic-animation="burned_card"] {
@@ -1217,98 +1216,38 @@
     100% no-repeat;
 }
 
-.yk-card-cosmetic-motion[data-consumed-visible] {
-  --consumed-fire-content: "";
-}
-
 .yk-consumed-paper {
   position: absolute;
   inset: 0;
-  background: var(--consumed-paper) center / 100% 100% no-repeat;
+  background: url("/assets/card-effects/consumed-paper.webp") center / 100% 100%
+    no-repeat;
 }
 
-.yk-consumed-ember {
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: 31.3846%;
-  height: 27.4725%;
-  overflow: hidden;
+@media (prefers-reduced-motion: no-preference) {
+  .yk-card-interior:has(> [data-consumed-visible]) {
+    /* One frame index keeps the paper, art and lit edge in sync. */
+    animation: yk-consumed-front 6.4s steps(40, jump-none) infinite;
+    --yk-consumed-atlas-width: 4000%;
+  }
+
+  .yk-card-interior:has(> [data-consumed-visible]) > .yk-card-art,
+  [data-consumed-visible] > .yk-consumed-paper {
+    mask: url("/assets/card-effects/consumed-paper-burn-cutout.webp")
+      var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
+  }
+
+  [data-consumed-visible]::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: url("/assets/card-effects/consumed-paper-heat.webp")
+      var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
+  }
 }
 
-.yk-consumed-ember::before {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4800%;
-  height: 300%;
-  /* Each corner uses three rows of 48 frames from the shared atlas. */
-  background: url("/assets/card-effects/consumed-paper-fluid.webp") left
-    var(--ember-row, 0%) / 100% 200% no-repeat;
-  content: var(--consumed-fire-content, none);
-  --ember-loop: var(--ember-cycle, 5.4s);
-  animation:
-    yk-consumed-fire-front calc(var(--ember-loop) / 3) steps(48, end)
-      var(--ember-delay, -0.42s) infinite,
-    yk-consumed-fire-row var(--ember-loop) steps(3, end)
-      var(--ember-delay, -0.42s) infinite;
-}
-
-.yk-consumed-ember[data-ember$="-right"] {
-  right: 0;
-  left: auto;
-}
-
-.yk-consumed-ember[data-ember^="lower-"] {
-  top: auto;
-  bottom: 0;
-  --ember-row: 100%;
-}
-
-.yk-consumed-ember:is([data-ember="upper-right"], [data-ember="lower-left"]) {
-  transform: scaleX(-1);
-}
-
-.yk-consumed-ember[data-ember="upper-right"] {
-  width: 25%;
-  height: 24%;
-  opacity: 0.73;
-  --ember-cycle: 6s;
-  --ember-delay: -4.3s;
-}
-
-.yk-consumed-ember[data-ember="lower-left"] {
-  width: 24%;
-  height: 23%;
-  opacity: 0.61;
-  --ember-cycle: 6.5s;
-  --ember-delay: -3s;
-}
-
-.yk-consumed-ember[data-ember="lower-right"] {
-  opacity: 0.94;
-  --ember-cycle: 5.8s;
-  --ember-delay: -1.8s;
-}
-
-@keyframes yk-consumed-fire-front {
+@keyframes yk-consumed-front {
   to {
-    transform: translateX(-100%);
-  }
-}
-
-@keyframes yk-consumed-fire-row {
-  from {
-    translate: 0 0;
-  }
-  to {
-    translate: 0 -100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .yk-consumed-ember::before {
-    animation: none;
-    transform: translateX(-37.5%);
-    translate: 0 -33.333333%;
+    --yk-consumed-frame: 100%;
   }
 }
 

@@ -123,12 +123,6 @@ const spots = [
   [58, 70]
 ];
 
-const consumedEmbers = [
-  "upper-left",
-  "upper-right",
-  "lower-left",
-  "lower-right"
-];
 let consumedCardObserver: IntersectionObserver | undefined;
 let observedConsumedCards = 0;
 
@@ -165,9 +159,6 @@ function ConsumedCardEffect() {
       aria-hidden="true"
     >
       <span className="yk-consumed-paper" />
-      {consumedEmbers.map(zone => (
-        <span className="yk-consumed-ember" data-ember={zone} key={zone} />
-      ))}
     </div>
   );
 }
