@@ -39,6 +39,8 @@ function apiHarness({
 } = {}) {
   const invalidations = [];
   const api = load("lib/data/trades.ts", name => {
+    if (name === "@/lib/data/trade-context")
+      return load("lib/data/trade-context.ts", () => ({}));
     if (name === "@/utils/supabase/client")
       return { createClient: () => ({ rpc }) };
     if (name === "@/lib/data/cards")
@@ -63,6 +65,8 @@ test("trade context enriches both inventories in a single batch without changing
   let calls = 0;
   const { api } = apiHarness({
     rpc: async (name, args) => {
+      if (name === "get_trade_context_compact")
+        return { data: null, error: { code: "PGRST202" } };
       assert.equal(name, "get_trade_context");
       assert.equal(args.p_friend_id, friend);
       return {
@@ -93,6 +97,43 @@ test("trade context enriches both inventories in a single batch without changing
   assert.equal(result.friendCards[0].customImageUrl, "friend.gif");
   assert.equal(own[0].anime, undefined);
 });
+test("compact trade context preserves copy data and ownership without a second request", async () => {
+  const { api } = apiHarness({
+    rpc: async (name, args) => {
+      assert.equal(name, "get_trade_context_compact");
+      assert.equal(args.p_friend_id, friend);
+      return {
+        data: {
+          friend: { id: friend, pseudo: "Friend" },
+          balance: 42,
+          catalogue: [
+            ["card", "Name", "Anime", " License ", "LR", "front.webp"]
+          ],
+          own: [["a", 0, 7, "2026-11-29T00:00:00Z", "custom.webp", "folder"]],
+          other: [["b", 0, 0, "2026-11-29T00:00:00Z", null, null]],
+          owned: [[0, 3, 2]]
+        },
+        error: null
+      };
+    },
+    enrich: () =>
+      assert.fail("compact data already includes current franchises")
+  });
+  const context = await api.getTradeContext(friend);
+  const [own] = context.ownCards;
+  assert.equal(own.id, "card");
+  assert.equal(own.instanceId, "a");
+  assert.equal(own.anime, "License");
+  assert.equal(own.catalogueImage, "front.webp");
+  assert.equal(own.customImageUrl, "custom.webp");
+  assert.equal(own.folderId, "folder");
+  assert.ok(own.shiny && own.isEvolved && own.isFirstOwner);
+  assert.equal(context.friendCards[0].instanceId, "b");
+  assert.equal(context.friendCards[0].shiny, false);
+  assert.equal(context.ownedVariants[0].count, 2);
+  assert.equal(context.ownedVariants[0].isEvolved, true);
+});
+
 test("a successful SQL decline returning false is success to conversation callers; acceptance is not forged", async () => {
   for (const action of ["accept", "decline"]) {
     const { api, invalidations } = apiHarness({
@@ -194,6 +235,8 @@ function componentHarness(adapter, props = {}) {
     if (name === "@/i18n/social-messages") return socialMessages;
     if (name === "@/i18n/locale") return loadLocaleModule();
     if (name === "@/components/ui") return ui;
+    if (name === "@/components/trade-collection-browser")
+      return { CardPicker: function CardPicker() {} };
     if (name === "@/lib/data/trades") return api;
     if (name === "@/lib/data/demand-pages") return { createDemandPager };
     if (name === "@/lib/data/friends")

@@ -24,10 +24,12 @@ export function groupCollection(
   const groups = new Map<string, CollectedCard[]>();
   for (const card of cards) {
     const key = collectionGroupKey(card);
-    groups.set(key, [...(groups.get(key) ?? []), card]);
+    const copies = groups.get(key);
+    if (copies) copies.push(card);
+    else groups.set(key, [card]);
   }
   return [...groups].map(([key, copies]) => {
-    const ordered = [...copies].sort(newestFirst);
+    const ordered = copies.sort(newestFirst);
     return {
       key,
       cards: ordered,

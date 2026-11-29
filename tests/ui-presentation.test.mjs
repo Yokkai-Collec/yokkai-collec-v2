@@ -1025,7 +1025,12 @@ test("une carte d'ami ouvre une proposition d'échange présélectionnée et ext
     normalizeWhitespace(/setRequested\(new Set\(\[initialRequestedCardId\]\)\)/)
   );
   assert.match(
-    normalizeWhitespace(trades),
+    normalizeWhitespace(
+      readFileSync(
+        path.join(root, "components/trade-collection-browser.tsx"),
+        "utf8"
+      )
+    ),
     normalizeWhitespace(
       /selectGroupQuantity\(selected,group\.cards,quantity[+-]1\)/
     )
@@ -2581,7 +2586,7 @@ test("la Collection groupe les tuiles et sélectionne tous les exemplaires dispo
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /const groups = groupCollection\(filtered, displayedCopies\)/
+      /const groups = useMemo\(\(\) => groupCollection\(filtered, displayedCopies\), \[filtered, displayedCopies\]\)/
     )
   );
   assert.match(

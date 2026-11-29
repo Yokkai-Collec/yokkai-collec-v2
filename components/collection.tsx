@@ -572,7 +572,10 @@ export function CollectionView({
       })) ?? [],
     [remote?.page, displayedCopies]
   );
-  const groups = groupCollection(filtered, displayedCopies);
+  const groups = useMemo(
+    () => groupCollection(filtered, displayedCopies),
+    [filtered, displayedCopies]
+  );
   const shownGroups = remote ? remoteGroups : groups;
   const matchingGroups = remote ? (remote.page?.total ?? 0) : groups.length;
   const ownedCopies = remote ? (remote.counts?.copies ?? 0) : cards.length;
