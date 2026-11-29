@@ -71,7 +71,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
 
   const initial = await shop(user);
   assert.equal(initial.invocationBack, null);
-  assert.equal(initial.items.length, 36);
+  assert.equal(initial.items.length, 35);
   assert.deepEqual(
     initial.items.find(item => item.id === "burned_card"),
     {
@@ -109,9 +109,10 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   await assert.rejects(buy("showcase_feathers", 900), /COSMETIC_UNAVAILABLE/);
   await assert.rejects(buy("showcase_velvet", 900), /COSMETIC_UNAVAILABLE/);
   await assert.rejects(buy("showcase_mist", 900), /COSMETIC_UNAVAILABLE/);
+  await assert.rejects(buy("showcase_frost", 900), /COSMETIC_UNAVAILABLE/);
   assert.deepEqual(
     initial.items.filter(item => item.id.startsWith("showcase_")),
-    ["cyber", "embers", "frost", "sakura", "vhs"].map(scene => ({
+    ["cyber", "embers", "sakura", "vhs"].map(scene => ({
       id: `showcase_${scene}`,
       kind: "animation",
       price: 900,
@@ -673,6 +674,24 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   assert.deepEqual(
     new Set(pageCopies(await cosmeticPage(other, "burned_card", true))),
     new Set([copiesByName.common, eligibleCard])
+  );
+
+  await db.query(
+    "insert into public.card_cosmetic_purchases(user_id,cosmetic_id,quantity,price_paid) values($1,'showcase_frost',2,1800)",
+    [other]
+  );
+  assert.ok(
+    !(await shop(other)).items.some(item => item.id === "showcase_frost")
+  );
+  await equip(other, "animation", "showcase_frost", copiesByName.common);
+  const frostInventory = await inventory(other);
+  assert.deepEqual(frostInventory.copies.showcase_frost, {
+    quantity: 2,
+    available: 1
+  });
+  assert.equal(
+    frostInventory.equipped[copiesByName.common].animation,
+    "showcase_frost"
   );
 
   await db.exec(
