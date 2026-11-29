@@ -440,13 +440,13 @@
 
 .yk-card-showcase-effect[data-card-scene="embers"] {
   background:
-    radial-gradient(ellipse 63% 40% at 12% 103%, #ff923462, transparent 83%),
-    radial-gradient(ellipse 75% 56% at 91% 106%, #e6572850, transparent 77%),
-    linear-gradient(0deg, #9c221d38, transparent 29%);
+    radial-gradient(ellipse 70% 28% at 28% 105%, #f5783a60, transparent 88%),
+    radial-gradient(ellipse 82% 31% at 84% 109%, #cf441c63, transparent 90%),
+    linear-gradient(0deg, #a5362050, #52160620 12%, transparent 30%);
 }
 
-.yk-card-showcase-effect[data-card-scene="embers"] .yk-showcase-embers-canvas {
-  mask-image: linear-gradient(transparent 3%, #000 18% 77%, transparent 98%);
+.yk-card-showcase-effect[data-card-scene="embers"] .yk-showcase-embers {
+  background: transparent;
 }
 
 .yk-card-showcase-effect[data-card-scene="cyber"] {

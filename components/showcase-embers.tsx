@@ -7,6 +7,24 @@ const random = (seed: number) => {
   return value - Math.floor(value);
 };
 
+const cardEmbers = Array.from({ length: 68 }, (_, index) => {
+  const seed = index * 11;
+  const depth = random(seed + 1);
+  const rise = random(seed + 2);
+  return {
+    startX: random(seed + 3) * 1.08 - 0.04,
+    startY: 0.93 + random(seed + 4) * 0.13,
+    rise: 0.18 + rise * rise * 0.79,
+    drift: (random(seed + 5) - 0.43) * 0.38,
+    curl: 0.018 + random(seed + 6) * 0.055,
+    phase: random(seed + 7) * Math.PI * 2,
+    offset: random(seed + 8),
+    duration: 2.6 + random(seed + 9) * 3.3,
+    depth,
+    color: Math.floor(random(seed + 10) * 3)
+  };
+});
+
 function paintCardEmbers(
   ctx: CanvasRenderingContext2D,
   glows: HTMLCanvasElement[],
@@ -14,62 +32,52 @@ function paintCardEmbers(
   height: number,
   time: number
 ) {
-  const scale = Math.min(1.25, Math.max(0.8, width / 135));
+  const scale = Math.min(1.5, Math.max(0.6, width / 160));
   ctx.save();
-  for (let index = 0; index < 28; index++) {
-    const depth = random(index + 11);
-    const duration = 2.5 + depth * 2.4;
-    const age = (time / duration + random(index + 54)) % 1;
-    const rise =
-      height * (0.2 + (1 - depth) * 0.42 + random(index + 37) * 0.21);
-    const origin = random(index + 72);
-    const side = index % 2 ? 1 : -1;
-    // Most cinders rise from either edge. A few drift across the middle.
-    const start =
-      width * (index % 5 === 0 ? origin : 0.5 + side * (0.19 + origin * 0.24));
-    const drift = width * (0.04 + depth * 0.12) * -side;
-    const phase = random(index + 95) * Math.PI * 2;
-    const x = start + age * drift + Math.sin(age * 6 + phase) * (4 + depth * 6);
-    const y = height * 0.89 - age * rise;
-    const fade = Math.min(1, age * 17, (1 - age) * 4.7);
-    const heat = (1 - age) * (0.86 + Math.sin(time * 8 + phase) * 0.14);
-    const size = scale * (0.95 + depth * depth * 2.65);
-    const bloom = size * 4;
+  ctx.lineCap = "round";
 
-    ctx.globalAlpha = fade * heat * 0.83;
-    ctx.drawImage(glows[index % 2], x - bloom, y - bloom, bloom * 2, bloom * 2);
+  for (const ember of cardEmbers) {
+    const age = (time / ember.duration + ember.offset) % 1;
+    const drift = age * ember.drift;
+    const twist = age * 6 + ember.phase;
+    const curl = Math.sin(twist) * ember.curl;
+    const x = width * (ember.startX + drift + curl);
+    const y = height * (ember.startY - age * ember.rise);
+    const fade = Math.min(1, age * 14, (1 - age) * 5);
+    const heat =
+      (1 - age * 0.6) * (0.88 + 0.12 * Math.sin(time * 6 + ember.phase));
+    const size = scale * (0.51 + ember.depth * ember.depth * 1.04);
+    const trail = size * (1.4 + ember.rise * 4.1);
+    const lean =
+      (((ember.drift + 6 * ember.curl * Math.cos(twist)) / ember.rise) *
+        width) /
+      height;
+    const bloom = size * (2.1 + ember.depth * 2.6);
 
-    const rotation = phase + time * side * (0.8 + depth * 1.3);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rotation);
-    ctx.scale(0.62 + Math.abs(Math.sin(rotation)) * 0.38, 1);
-    ctx.globalAlpha = fade;
-    ctx.fillStyle = `hsl(${4 + heat * 23} 91% ${20 + heat * 42}%)`;
-    ctx.strokeStyle = "#4e170c";
-    ctx.lineWidth = 0.58;
+    ctx.globalAlpha = fade * heat * (0.46 + ember.depth * 0.44);
+    ctx.drawImage(
+      glows[ember.color],
+      x - bloom,
+      y - bloom,
+      bloom * 2,
+      bloom * 2
+    );
+
+    ctx.strokeStyle = ember.color === 0 ? "#f25724" : "#ff853b";
+    ctx.globalAlpha = fade * heat * 0.67;
+    ctx.lineWidth = size * 0.67;
     ctx.beginPath();
-    ctx.moveTo(-size, -size * 0.15);
-    ctx.lineTo(-size * 0.65, -size * (0.36 + depth * 0.5));
-    ctx.lineTo(size * 0.32, -size * 0.77);
-    ctx.lineTo(size * 0.84, size * 0.01);
-    ctx.lineTo(size * 0.36, size * 0.69);
-    ctx.lineTo(-size * 0.44, size * 0.56);
-    ctx.closePath();
+    ctx.moveTo(x - lean * trail, y + trail);
+    ctx.lineTo(x, y);
     ctx.stroke();
-    ctx.fill();
 
-    // The exposed face glows while the darker edge tumbles around it.
+    ctx.strokeStyle = ember.color === 0 ? "#ff9155" : "#ffdc95";
     ctx.globalAlpha = fade * heat;
-    ctx.fillStyle = "#fff1bb";
+    ctx.lineWidth = size * 0.76;
     ctx.beginPath();
-    ctx.moveTo(-size * 0.62, -size * 0.12);
-    ctx.lineTo(-size * 0.3, -size * 0.55);
-    ctx.lineTo(size * 0.47, -size * 0.35);
-    ctx.lineTo(size * 0.05, -size * 0.05);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    ctx.moveTo(x - lean * size, y + size);
+    ctx.lineTo(x, y);
+    ctx.stroke();
   }
   ctx.restore();
 }
