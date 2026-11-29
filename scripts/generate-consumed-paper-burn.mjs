@@ -9,46 +9,83 @@ const atlasWidth = width * frames;
 const cycle = Math.PI * 2;
 const clamp = value => Math.max(0, Math.min(1, value));
 
-const { data, info } = await sharp(
-  fileURLToPath(new URL("consumed-paper-cutout.webp", assets))
-)
-  .resize(width, height)
-  .ensureAlpha()
-  .raw()
-  .toBuffer({ resolveWithObject: true });
+const readAlpha = async name =>
+  sharp(fileURLToPath(new URL(name, assets)))
+    .resize(width, height)
+    .ensureAlpha()
+    .extractChannel("alpha")
+    .raw()
+    .toBuffer();
 
-// Measure how far each point lies inside the real cutout. Both animation
-// atlases use this same distance field so the heat follows the eroded edge.
-const distance = Float32Array.from({ length: width * height }, (_, index) =>
-  data[index * info.channels + 3] >= 128 ? width : 0
-);
+const [outline, paper] = await Promise.all([
+  readAlpha("consumed-paper-cutout.webp"),
+  readAlpha("consumed-paper.webp")
+]);
+
 const neighbours = [
   { dx: -1, dy: 0, cost: 1 },
   { dx: -1, dy: -1, cost: Math.SQRT2 },
   { dx: 0, dy: -1, cost: 1 },
   { dx: 1, dy: -1, cost: Math.SQRT2 }
 ];
-for (const direction of [1, -1]) {
-  for (
-    let index = direction === 1 ? 0 : distance.length - 1;
-    index >= 0 && index < distance.length;
-    index += direction
-  ) {
-    if (distance[index] === 0) continue;
-    const x = index % width;
-    const y = Math.floor(index / width);
-    for (const { dx, dy, cost } of neighbours) {
-      const nx = x + dx * direction;
-      const ny = y + dy * direction;
-      if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
-        distance[index] = Math.min(
-          distance[index],
-          distance[ny * width + nx] + cost
-        );
+
+function distanceFrom(isOrigin) {
+  const distance = Float32Array.from({ length: width * height }, (_, index) =>
+    isOrigin(index) ? 0 : width
+  );
+  for (const direction of [1, -1]) {
+    for (
+      let index = direction === 1 ? 0 : distance.length - 1;
+      index >= 0 && index < distance.length;
+      index += direction
+    ) {
+      if (distance[index] === 0) continue;
+      const x = index % width;
+      const y = Math.floor(index / width);
+      for (const { dx, dy, cost } of neighbours) {
+        const nx = x + dx * direction;
+        const ny = y + dy * direction;
+        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+          distance[index] = Math.min(
+            distance[index],
+            distance[ny * width + nx] + cost
+          );
+        }
       }
     }
   }
+  return distance;
 }
+
+const outerDepth = distanceFrom(index => outline[index] < 128);
+
+// The connected transparent middle defines where the parchment meets the art.
+// Seeding it from the center excludes transparent pixels around the outer rim.
+const opening = new Uint8Array(width * height);
+const queue = [];
+function visitOpening(x, y) {
+  if (x < 0 || x >= width || y < 0 || y >= height) return;
+  const index = y * width + x;
+  if (opening[index] || outerDepth[index] <= 1 || paper[index] >= 38) return;
+  opening[index] = 1;
+  queue.push(index);
+}
+
+visitOpening(Math.floor(width / 2), Math.floor(height / 2));
+for (let head = 0; head < queue.length; head++) {
+  const x = queue[head] % width;
+  const y = Math.floor(queue[head] / width);
+  visitOpening(x - 1, y);
+  visitOpening(x + 1, y);
+  visitOpening(x, y - 1);
+  visitOpening(x, y + 1);
+}
+if (queue.length < opening.length / 2) {
+  throw new Error(
+    "The paper texture must leave a clear center for the artwork."
+  );
+}
+const innerDepth = distanceFrom(index => opening[index] === 1);
 
 // Uneven clusters rise and recede at different points of the paper.
 const hotSpots = [
@@ -64,7 +101,8 @@ const cutout = Buffer.alloc(atlasWidth * height * 4);
 const heat = Buffer.alloc(cutout.length);
 for (let y = 0; y < height; y++) {
   for (let x = 0; x < width; x++) {
-    const depth = distance[y * width + x];
+    const index = y * width + x;
+    const depth = outerDepth[index];
     if (depth === 0) continue;
     const weights = hotSpots.map(spot =>
       Math.exp(
@@ -89,18 +127,19 @@ for (let y = 0; y < height; y++) {
       });
       const exposed = depth - burn - roughness * clamp(burn) - 0.5;
       cutout[offset + 3] = Math.round(clamp(exposed + 0.5) * 255);
-      // Heat sits on the surviving paper, just inside the receding edge.
       if (exposed <= 0) continue;
 
       const flicker =
         0.76 +
         0.13 * Math.sin(x * 1.2 + y * 0.85 - 4 * cycle * time) +
         0.11 * Math.sin(x * 0.56 - y * 1.31 + 3 * cycle * time);
-      const rim = Math.exp(-Math.pow((exposed - 1.55) / 0.9, 2));
-      const halo = Math.exp(-exposed / 2.25);
-      const flame = clamp(
-        glow * flicker * clamp(exposed) * (rim * 1.9 + halo * 0.38)
-      );
+      const inset = innerDepth[index];
+      const rim = Math.exp(-Math.pow((inset - 1.2 - glow * 0.6) / 1.05, 2));
+      const halo = Math.exp(-inset / 1.85);
+      const flame =
+        inset > 0 && inset <= 5 && paper[index] >= 38
+          ? clamp(glow * flicker * clamp(exposed) * (rim * 2.1 + halo * 0.3))
+          : 0;
       const soot = clamp(burn / 3) * clamp(1 - exposed / 4) * 0.72;
       const opacity = flame + soot * (1 - flame);
       if (opacity < 0.012) continue;
@@ -121,5 +160,5 @@ await Promise.all([
     .toFile(fileURLToPath(new URL("consumed-paper-burn-cutout.webp", assets))),
   sharp(heat, { raw })
     .webp({ quality: 85, alphaQuality: 100, effort: 6 })
-    .toFile(fileURLToPath(new URL("consumed-paper-heat.webp", assets)))
+    .toFile(fileURLToPath(new URL("consumed-paper-inner-heat.webp", assets)))
 ]);

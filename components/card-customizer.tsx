@@ -382,6 +382,19 @@ export function CardCustomizer({
         </p>
       )}
       <div className="yk-customize-actions">
+        <p className="yk-customize-feedback" aria-live="polite">
+          {feedback
+            ? t(feedback)
+            : changed && chosen && !eligible
+              ? t(cardCosmeticEligibility(chosen))
+              : changed && chosen && !copies?.[chosen]
+                ? t("notOwned")
+                : changed && chosen && selectedCopies === 0
+                  ? t("copiesExhausted")
+                  : changed
+                    ? t("previewOnly")
+                    : null}
+        </p>
         {!removableKind && changed && allCopiesEquipped && chosen && (
           <Button
             variant="secondary"
@@ -406,19 +419,6 @@ export function CardCustomizer({
           </Button>
         )}
       </div>
-      <p className="yk-customize-feedback" aria-live="polite">
-        {feedback
-          ? t(feedback)
-          : changed && chosen && !eligible
-            ? t(cardCosmeticEligibility(chosen))
-            : changed && chosen && !copies?.[chosen]
-              ? t("notOwned")
-              : changed && chosen && selectedCopies === 0
-                ? t("copiesExhausted")
-                : changed
-                  ? t("previewOnly")
-                  : null}
-      </p>
     </section>
   );
 }

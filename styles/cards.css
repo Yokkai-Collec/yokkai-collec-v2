@@ -1242,7 +1242,7 @@
     position: absolute;
     inset: 0;
     content: "";
-    background: url("/assets/card-effects/consumed-paper-heat.webp")
+    background: url("/assets/card-effects/consumed-paper-inner-heat.webp")
       var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
   }
 }
