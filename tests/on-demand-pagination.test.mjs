@@ -151,6 +151,7 @@ function loadApi(file, handler) {
       exports,
       process: { env: { NODE_ENV: "production" } },
       require: name => {
+        if (name === "@/lib/data/trade-context") return {};
         if (name.startsWith("@/messages/trade-limits/"))
           return {
             __esModule: true,
