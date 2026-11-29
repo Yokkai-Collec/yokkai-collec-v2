@@ -89,16 +89,19 @@ for (let y = 0; y < height; y++) {
       });
       const exposed = depth - burn - roughness * clamp(burn) - 0.5;
       cutout[offset + 3] = Math.round(clamp(exposed + 0.5) * 255);
+      // Heat sits on the surviving paper, just inside the receding edge.
+      if (exposed <= 0) continue;
 
       const flicker =
         0.76 +
         0.13 * Math.sin(x * 1.2 + y * 0.85 - 4 * cycle * time) +
         0.11 * Math.sin(x * 0.56 - y * 1.31 + 3 * cycle * time);
-      const rim = Math.exp(-Math.pow((exposed - 0.25) / 0.79, 2));
-      const halo = Math.exp(-Math.abs(exposed) / 2.25);
-      const flame = clamp(glow * flicker * (rim * 1.9 + halo * 0.38));
-      const soot =
-        exposed > 0 ? clamp(burn / 3) * clamp(1 - exposed / 4) * 0.72 : 0;
+      const rim = Math.exp(-Math.pow((exposed - 1.55) / 0.9, 2));
+      const halo = Math.exp(-exposed / 2.25);
+      const flame = clamp(
+        glow * flicker * clamp(exposed) * (rim * 1.9 + halo * 0.38)
+      );
+      const soot = clamp(burn / 3) * clamp(1 - exposed / 4) * 0.72;
       const opacity = flame + soot * (1 - flame);
       if (opacity < 0.012) continue;
 
@@ -117,6 +120,6 @@ await Promise.all([
     .webp({ lossless: true, effort: 6 })
     .toFile(fileURLToPath(new URL("consumed-paper-burn-cutout.webp", assets))),
   sharp(heat, { raw })
-    .webp({ quality: 85, alphaQuality: 90, effort: 6 })
+    .webp({ quality: 85, alphaQuality: 100, effort: 6 })
     .toFile(fileURLToPath(new URL("consumed-paper-heat.webp", assets)))
 ]);
