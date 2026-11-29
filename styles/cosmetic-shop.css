@@ -402,6 +402,96 @@
   white-space: normal;
 }
 
+.yk-modal.yk-cosmetic-compatible-modal {
+  padding: 0;
+}
+
+.yk-cosmetic-compatible-modal > :first-child {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0.75rem clamp(1rem, 3vw, 1.5rem);
+  border-bottom: 1px solid var(--color-veil);
+  background: var(--color-surface);
+}
+
+.yk-cosmetic-compatible-modal h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yk-cosmetic-compatible-layout {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem) 1.5rem;
+}
+
+.yk-cosmetic-compatible-filters {
+  min-width: 0;
+  border: 1px solid var(--color-veil);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.yk-cosmetic-compatible-filters .yk-cosmetic-filters-trigger {
+  width: 100%;
+}
+
+.yk-cosmetic-filters-content .yk-filter-option > span:last-child {
+  overflow-wrap: anywhere;
+}
+
+.yk-cosmetic-compatible-list {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+@media (max-width: 760px) {
+  .yk-cosmetic-filters-content[data-expanded="false"] {
+    display: none;
+  }
+}
+
+@media (min-width: 761px) {
+  .yk-cosmetic-compatible-layout {
+    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+  }
+
+  .yk-cosmetic-compatible-filters {
+    position: sticky;
+    inset-block-start: 4.75rem;
+    max-block-size: calc(90dvh - 5.75rem);
+    overflow-y: auto;
+  }
+
+  .yk-cosmetic-compatible-filters .yk-cosmetic-filters-trigger {
+    display: none;
+  }
+}
+
+.yk-cosmetic-compatible-list > p {
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+}
+
+.yk-cosmetic-compatible-list > .yk-button {
+  justify-self: center;
+}
+
+.yk-card-grid.yk-cosmetic-compatible-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
+  gap: var(--collection-row-gap, 1rem) var(--collection-grid-gap, 1rem);
+}
+
+@media (min-width: 1024px) {
+  .yk-card-grid.yk-cosmetic-compatible-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 .yk-invocation-preview {
   display: grid;
   justify-items: center;

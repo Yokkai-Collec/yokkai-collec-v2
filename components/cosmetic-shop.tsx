@@ -6,6 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { setInvocationCardBack } from "@/app/shop/actions";
 import { CardBack, YokaiCard } from "@/components/yokai-card";
 import { CardBackInvocationPreview } from "@/components/card-back-invocation-preview";
+import { CompatibleCardList } from "@/components/compatible-card-list";
 import { Topbar } from "@/components/topbar";
 import { Button, Karas, Modal } from "@/components/ui";
 import { invalidatePlayerSnapshots } from "@/lib/data/cards";
@@ -114,6 +115,10 @@ export function CosmeticShop({
   const format = useFormatter();
   const [shop, setShop] = useState(initial);
   const [selected, setSelected] = useState<CosmeticShopItem | null>(null);
+  const [compatibility, setCompatibility] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [backPreview, setBackPreview] = useState<{
     id?: string;
     name: string;
@@ -503,15 +508,15 @@ export function CosmeticShop({
                             </Button>
                           ) : (
                             <>
-                              <Link
-                                className="yk-button yk-button-secondary"
-                                href={cosmeticCollectionHref({
-                                  id: item.id,
-                                  equippedOnly: false
-                                })}
+                              <Button
+                                variant="secondary"
+                                aria-haspopup="dialog"
+                                onClick={() =>
+                                  setCompatibility({ id: item.id, name: title })
+                                }
                               >
                                 {t("viewCompatibleCards")}
-                              </Link>
+                              </Button>
                               {item.quantity > 0 && item.available === 0 && (
                                 <Link
                                   className="yk-button yk-button-secondary"
@@ -578,6 +583,21 @@ export function CosmeticShop({
             )}
           </div>
         </section>
+        <Modal
+          open={compatibility !== null}
+          title={t("compatibleCollectionFilter", {
+            name: compatibility?.name ?? ""
+          })}
+          onClose={() => setCompatibility(null)}
+          className="yk-friend-collection-modal yk-friend-card-grid-modal yk-cosmetic-compatible-modal"
+        >
+          {compatibility && (
+            <CompatibleCardList
+              key={compatibility.id}
+              cosmeticId={compatibility.id}
+            />
+          )}
+        </Modal>
         <Modal
           open={selected !== null}
           title={t("confirmTitle")}
