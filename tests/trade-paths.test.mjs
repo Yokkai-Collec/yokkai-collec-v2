@@ -292,6 +292,56 @@ function adapter(overrides = {}) {
     ...overrides
   };
 }
+test("choosing a friend shows the draft while the collections load and polling does not start a duplicate load", async () => {
+  let requests = 0;
+  let resolveContext;
+  const pending = new Promise(resolve => {
+    resolveContext = resolve;
+  });
+  const h = componentHarness(
+    adapter({
+      context: () => {
+        requests++;
+        return pending;
+      }
+    }),
+    { pollIntervalMs: 100 }
+  );
+  const button = label =>
+    h.all().find(n => n.type?.name === "Button" && n.props.children === label);
+
+  await h.settle();
+  h.find("Chip").props.onClick();
+  h.render();
+  assert.ok(h.all().some(n => n.props?.className === "yk-trade-composer"));
+  assert.ok(h.all().some(n => n.props?.children === "Trade with Alias"));
+  assert.ok(
+    h
+      .all()
+      .some(
+        n =>
+          n.props?.role === "status" &&
+          n.props.children === "Loading collection…"
+      )
+  );
+  assert.equal(button("Add cards from my collection").props.disabled, true);
+  assert.equal(button("Browse cards from Alias").props.disabled, true);
+  assert.equal(button("Send offer").props.disabled, true);
+  h.poll();
+  await h.settle();
+  assert.equal(requests, 1);
+
+  resolveContext(await adapter().context());
+  await h.settle();
+  assert.equal(button("Browse cards from Alias").props.disabled, false);
+  const openPicker = () =>
+    h.all().find(n => n.type?.name === "CardPicker" && n.props.open);
+  assert.equal(openPicker(), undefined);
+  button("Browse cards from Alias").props.onClick();
+  h.render();
+  assert.equal(openPicker().props.title, "Choose from Alias's collection");
+});
+
 test("targeted review waits for offers, works with a fixed friend, and does not wait for friendship lookup", async () => {
   let resolveOffers,
     friendReads = 0,
