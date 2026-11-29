@@ -16,6 +16,7 @@ import type { CSSProperties, ReactNode, SyntheticEvent } from "react";
 import type { Rarity } from "@/lib/data/cards";
 import {
   CARD_COSMETIC_DISPLAY,
+  cosmeticNameId,
   type CardCosmeticLoadout
 } from "@/lib/ui/card-cosmetics";
 import "@/styles/cards.css";
@@ -443,12 +444,12 @@ export function YokaiCard({
             !lightning &&
             !reflection &&
             !showcaseScene &&
-            (cosmetics.animation === "burned_card" ? (
+            (cosmeticNameId(cosmetics.animation) === "burned_card" ? (
               <ConsumedCardEffect />
             ) : (
               <div
                 className="yk-card-cosmetic-motion"
-                data-cosmetic-animation={cosmetics.animation}
+                data-cosmetic-animation={cosmeticNameId(cosmetics.animation)}
                 aria-hidden="true"
               />
             ))}

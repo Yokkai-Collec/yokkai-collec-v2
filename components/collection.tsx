@@ -39,7 +39,7 @@ import { CardCosmeticEntry } from "@/components/card-cosmetic-editor";
 import { CardCustomizer } from "@/components/card-customizer";
 import { createClient } from "@/utils/supabase/client";
 import {
-  CARD_COSMETIC_DISPLAY,
+  cosmeticLabelRarity,
   canEquipCardCosmetic,
   cosmeticCollectionHref,
   cosmeticNameId,
@@ -1655,7 +1655,7 @@ export function CollectionView({
     cosmeticFilter &&
     (() => {
       const name = tCosmetic(`items.${cosmeticNameId(cosmeticFilter.id)}`);
-      const rarity = CARD_COSMETIC_DISPLAY[cosmeticFilter.id]?.infinityRarity;
+      const rarity = cosmeticLabelRarity(cosmeticFilter.id);
       return rarity ? tCosmetic("cosmeticWithRarity", { name, rarity }) : name;
     })();
   const toolbar = (

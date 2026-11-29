@@ -17,6 +17,7 @@ import {
   CARD_COSMETIC_TIERS,
   cardCosmeticEligibility,
   cosmeticCollectionHref,
+  cosmeticLabelRarity,
   cosmeticNameId,
   cosmeticOfferAnchor,
   replayCardCosmeticColor,
@@ -54,7 +55,8 @@ function CosmeticCardPreview({
 }) {
   const infinityRarity = CARD_COSMETIC_DISPLAY[item.id]?.infinityRarity;
   const previewLuffy =
-    item.id === "burned_card" || CARD_COSMETIC_DISPLAY[item.id]?.crackedGlass;
+    cosmeticNameId(item.id) === "burned_card" ||
+    CARD_COSMETIC_DISPLAY[item.id]?.crackedGlass;
   return (
     <div className="yk-cosmetic-preview-card" aria-hidden="true">
       {item.kind === "back" ? (
@@ -174,7 +176,7 @@ export function CosmeticShop({
     const name = family
       ? t(`families.${family}`)
       : t(`items.${cosmeticNameId(id)}`);
-    const rarity = CARD_COSMETIC_DISPLAY[id]?.infinityRarity;
+    const rarity = cosmeticLabelRarity(id);
     return rarity ? t("cosmeticWithRarity", { name, rarity }) : name;
   }
 

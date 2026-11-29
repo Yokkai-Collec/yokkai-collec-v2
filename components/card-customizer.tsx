@@ -9,6 +9,7 @@ import {
   CARD_COSMETIC_COLOR_ORDER,
   canEquipCardCosmetic,
   cardCosmeticEligibility,
+  cosmeticLabelRarity,
   cosmeticNameId,
   cosmeticOfferAnchor,
   type CardCosmeticColorFamily,
@@ -227,17 +228,16 @@ export function CardCustomizer({
               const applied = id === equipped?.[cosmetic.kind];
               const stock = copies[id];
               const active = draft ? chosen === id : applied;
+              const effectId = cosmeticNameId(id);
               const name = family
                 ? t(`families.${family}`)
-                : t(`items.${cosmeticNameId(id)}`);
-              const label = cosmetic.infinityRarity
-                ? t("cosmeticWithRarity", {
-                    name,
-                    rarity: cosmetic.infinityRarity
-                  })
+                : t(`items.${effectId}`);
+              const rarity = cosmeticLabelRarity(id);
+              const label = rarity
+                ? t("cosmeticWithRarity", { name, rarity })
                 : name;
               const attributes = {
-                "data-cosmetic": id,
+                "data-cosmetic": cosmetic.effectId ?? id,
                 "data-scene": cosmetic.showcaseScene,
                 "data-treatment": family,
                 "data-color": color
@@ -251,8 +251,8 @@ export function CardCustomizer({
                 <>
                   <span className="yk-customize-thumb" aria-hidden="true">
                     {(family ||
-                      id === "cracked_glass" ||
-                      id === "burned_card") && (
+                      effectId === "cracked_glass" ||
+                      effectId === "burned_card") && (
                       <span className="yk-customize-sample" />
                     )}
                   </span>

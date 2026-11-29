@@ -42,21 +42,19 @@ export function reflectionCosmeticId(color: CardReflectionColor) {
   return `infinity_reflection_${color}`;
 }
 
-export const CARD_COSMETIC_DISPLAY: Readonly<
-  Record<
-    string,
-    {
-      kind: CardCosmeticKind;
-      tier?: CardCosmeticTier;
-      infinityRarity?: InfinityRarity;
-      lightningColor?: CardLightningColor;
-      reflectionColor?: CardReflectionColor;
-      showcaseScene?: CardShowcaseScene;
-      frameHalo?: true;
-      crackedGlass?: true;
-    }
-  >
-> = {
+type CardCosmeticDisplay = {
+  kind: CardCosmeticKind;
+  tier?: CardCosmeticTier;
+  effectId?: string;
+  infinityRarity?: InfinityRarity;
+  lightningColor?: CardLightningColor;
+  reflectionColor?: CardReflectionColor;
+  showcaseScene?: CardShowcaseScene;
+  frameHalo?: true;
+  crackedGlass?: true;
+};
+
+const BASE_CARD_COSMETICS: Readonly<Record<string, CardCosmeticDisplay>> = {
   prism_sweep: { kind: "animation" },
   ember_aura: { kind: "animation" },
   frame_halo: { kind: "animation", frameHalo: true },
@@ -103,10 +101,44 @@ export const CARD_COSMETIC_DISPLAY: Readonly<
   midnight_sakura: { kind: "back" }
 };
 
+const RARITY_PRICED_ANIMATIONS = [
+  "burned_card",
+  "showcase_vhs",
+  "showcase_sakura",
+  "cracked_glass",
+  "showcase_embers",
+  "showcase_cyber",
+  "frame_halo"
+] as const;
+
+export const CARD_COSMETIC_DISPLAY: Readonly<
+  Record<string, CardCosmeticDisplay>
+> = {
+  ...BASE_CARD_COSMETICS,
+  ...Object.fromEntries(
+    RARITY_PRICED_ANIMATIONS.flatMap(effectId =>
+      (["ssr", "lr"] as const).map(tier => [
+        `${effectId}_${tier}`,
+        { ...BASE_CARD_COSMETICS[effectId], effectId, tier }
+      ])
+    )
+  )
+};
+
 export function cosmeticNameId(id: string) {
-  return CARD_COSMETIC_DISPLAY[id]?.infinityRarity === "SSR"
-    ? id.slice(0, -4)
-    : id;
+  const display = CARD_COSMETIC_DISPLAY[id];
+  return (
+    display?.effectId ??
+    (display?.infinityRarity === "SSR" ? id.slice(0, -4) : id)
+  );
+}
+
+export function cosmeticLabelRarity(id: string) {
+  const display = CARD_COSMETIC_DISPLAY[id];
+  return (
+    display?.infinityRarity ??
+    (display?.effectId ? display.tier?.toUpperCase() : undefined)
+  );
 }
 
 export function cardCosmeticEligibility(id: string) {
@@ -138,7 +170,8 @@ export type CardCosmeticLoadout = Partial<Record<PerCardCosmeticKind, string>>;
 export type CardCosmeticColorFamily = "reflection" | "lightning";
 
 export function cosmeticOfferAnchor(id: string) {
-  return `shop-cosmetic-${id}`;
+  const display = CARD_COSMETIC_DISPLAY[id];
+  return `shop-cosmetic-${display?.tier === "ssr" ? (display.effectId ?? id) : id}`;
 }
 
 export type CosmeticCollectionFilter = { id: string; equippedOnly: boolean };
