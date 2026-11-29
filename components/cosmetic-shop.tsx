@@ -151,7 +151,7 @@ export function CosmeticShop({
           ? item.kind === "back"
           : item.kind === "animation" &&
             display?.kind === "animation" &&
-            (!display.tier || display.tier === view))
+            (display.tier === view || (!display.tier && view !== "special")))
       );
     }) ?? [];
   const products = new Map<
