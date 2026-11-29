@@ -431,11 +431,13 @@
 }
 
 .yk-customize-option[data-cosmetic="burned_card"] .yk-customize-sample {
-  border-color: #a8714970;
+  border-color: transparent;
   background:
-    url("/assets/card-effects/consumed-paper-thumbnail.webp") center / contain
+    url("/assets/card-effects/consumed-paper-thumbnail.webp") center / 100% 100%
       no-repeat,
-    linear-gradient(145deg, #50312a, #1a151b 74%);
+    linear-gradient(145deg, #f3d6a5, #b67d4f);
+  mask: url("/assets/card-effects/consumed-paper-cutout.webp") center / 100%
+    100% no-repeat;
 }
 
 .yk-customize-option[data-cosmetic="violet_dusk"] > .yk-customize-thumb {

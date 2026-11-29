@@ -1211,6 +1211,12 @@
   z-index: 3;
 }
 
+.yk-card-interior:has(> [data-cosmetic-animation="burned_card"])
+  > .yk-card-art {
+  mask: url("/assets/card-effects/consumed-paper-cutout.webp") center / 100%
+    100% no-repeat;
+}
+
 .yk-card-cosmetic-motion[data-consumed-visible] {
   --consumed-fire-content: "";
 }
