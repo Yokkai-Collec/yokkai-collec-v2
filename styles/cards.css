@@ -1221,6 +1221,7 @@
   inset: 0;
   background: url("/assets/card-effects/consumed-paper.webp") center / 100% 100%
     no-repeat;
+  filter: saturate(0.22) brightness(0.67);
 }
 
 @media (prefers-reduced-motion: no-preference) {
