@@ -2,10 +2,15 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const assets = new URL("../public/assets/card-effects/", import.meta.url);
-const width = 192;
-const height = 269;
-const frames = 40;
-const atlasWidth = width * frames;
+const width = 160;
+const height = 224;
+// The CSS traverses one row every 640 ms, then advances to the next row.
+const columns = 16;
+const rows = 15;
+const frames = columns * rows;
+const atlasWidth = width * columns;
+const atlasHeight = height * rows;
+const scale = width / 192;
 const cycle = Math.PI * 2;
 const clamp = value => Math.max(0, Math.min(1, value));
 
@@ -114,12 +119,29 @@ const hotSpots = [
   }
 ];
 
-const cutout = Buffer.alloc(atlasWidth * height * 4);
+const timeline = Array.from({ length: frames }, (_, frame) => {
+  const time = frame / frames;
+  const column = frame % columns;
+  const row = Math.floor(frame / columns);
+  return {
+    time,
+    offset: (row * height * atlasWidth + column * width) * 4,
+    sources: hotSpots.map(spot => {
+      const phase = cycle * (time + spot.phase);
+      const strength = (0.5 + 0.5 * Math.sin(phase)) ** 2.4;
+      return {
+        burn: strength * spot.depth,
+        glow: strength * (spot.glow ?? 1) * (0.82 + Math.cos(phase) * 0.18)
+      };
+    })
+  };
+});
+const cutout = Buffer.alloc(atlasWidth * atlasHeight * 4);
 const heat = Buffer.alloc(cutout.length);
 for (let y = 0; y < height; y++) {
   for (let x = 0; x < width; x++) {
     const index = y * width + x;
-    const depth = outerDepth[index];
+    const depth = outerDepth[index] / scale;
     if (depth === 0) continue;
     const weights = hotSpots.map(spot => {
       const dx = (x / width - spot.x) / spot.width;
@@ -127,25 +149,20 @@ for (let y = 0; y < height; y++) {
       return clamp(1 - dx * dx - dy * dy) ** 1.5;
     });
     const seam = opening[index]
-      ? artDepth[index] - 0.5
-      : 0.5 - innerDepth[index];
+      ? (artDepth[index] - 0.5) / scale
+      : (0.5 - innerDepth[index]) / scale;
+    const textureX = x / scale;
+    const textureY = y / scale;
     const roughness =
-      Math.sin(x * 0.67 + y * 0.51) * 0.46 +
-      Math.sin(x * 1.9 - y * 0.81) * 0.32;
-    for (let frame = 0; frame < frames; frame++) {
-      const offset = (y * atlasWidth + frame * width + x) * 4;
-      const time = frame / frames;
+      Math.sin(textureX * 0.67 + textureY * 0.51) * 0.46 +
+      Math.sin(textureX * 1.9 - textureY * 0.81) * 0.32;
+    for (const frame of timeline) {
+      const offset = frame.offset + (y * atlasWidth + x) * 4;
       let burn = 0;
       let glow = 0;
-      hotSpots.forEach((spot, index) => {
-        const phase = cycle * (time + spot.phase);
-        const intensity = 0.5 + 0.5 * Math.sin(phase);
-        const spread = weights[index] * Math.pow(intensity, 2.4);
-        burn = Math.max(burn, spread * spot.depth);
-        glow = Math.max(
-          glow,
-          spread * (spot.glow ?? 1) * (0.82 + Math.cos(phase) * 0.18)
-        );
+      frame.sources.forEach((source, index) => {
+        burn = Math.max(burn, weights[index] * source.burn);
+        glow = Math.max(glow, weights[index] * source.glow);
       });
       // Open one notch to the outside so no strip of paper creates a second rim.
       const outerEdge = depth - 0.5;
@@ -157,18 +174,20 @@ for (let y = 0; y < height; y++) {
         advance -
         roughness * approach;
       const exposed = Math.min(outerEdge, front);
-      cutout[offset + 3] = Math.round(clamp(exposed + 0.5) * 255);
+      cutout[offset + 3] = Math.round(clamp(exposed * scale + 0.5) * 255);
       if (exposed <= 0 || seam <= 0 || approach < 1) continue;
 
       const flicker =
         0.76 +
-        0.13 * Math.sin(x * 1.2 + y * 0.85 - 4 * cycle * time) +
-        0.11 * Math.sin(x * 0.56 - y * 1.31 + 3 * cycle * time);
+        0.13 *
+          Math.sin(textureX * 1.2 + textureY * 0.85 - 4 * cycle * frame.time) +
+        0.11 *
+          Math.sin(textureX * 0.56 - textureY * 1.31 + 3 * cycle * frame.time);
       const rim = Math.exp(-Math.pow((front - 1.55) / 0.9, 2));
       const halo = Math.exp(-Math.max(0, front) / 2.25);
-      const flame = clamp(
-        glow * flicker * clamp(exposed) * (rim * 1.9 + halo * 0.38)
-      );
+      const flame =
+        clamp(advance / 0.45) *
+        clamp(glow * flicker * clamp(exposed) * (rim * 1.9 + halo * 0.38));
       const soot = clamp(burn / 3) * clamp(1 - Math.max(0, front) / 4) * 0.72;
       const opacity = flame + soot * (1 - flame);
       if (opacity < 0.012) continue;
@@ -182,7 +201,7 @@ for (let y = 0; y < height; y++) {
   }
 }
 
-const raw = { width: atlasWidth, height, channels: 4 };
+const raw = { width: atlasWidth, height: atlasHeight, channels: 4 };
 await Promise.all([
   sharp(cutout, { raw })
     .webp({ lossless: true, effort: 6 })

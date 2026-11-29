@@ -1200,7 +1200,13 @@
   animation: yk-cosmetic-ember 3.6s ease-in-out infinite alternate;
 }
 
-@property --yk-consumed-frame {
+@property --yk-consumed-column {
+  syntax: "<percentage>";
+  initial-value: 0%;
+  inherits: true;
+}
+
+@property --yk-consumed-row {
   syntax: "<percentage>";
   initial-value: 0%;
   inherits: true;
@@ -1231,30 +1237,40 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .yk-card-interior:has(> [data-consumed-visible]) {
-    /* One frame index keeps the paper, art and lit edge in sync. */
-    animation: yk-consumed-front 9.6s steps(40, jump-none) infinite;
-    --yk-consumed-atlas-width: 4000%;
+    /* 16 frames per row and 15 rows keep the three layers at 25 fps. */
+    animation:
+      yk-consumed-column 640ms steps(16, jump-none) infinite,
+      yk-consumed-row 9.6s steps(15, jump-none) infinite;
+    --yk-consumed-atlas-size: 1600% 1500%;
   }
 
   .yk-card-interior:has(> [data-consumed-visible]) > .yk-card-art,
   [data-consumed-visible] > .yk-consumed-paper,
   [data-consumed-visible]::after {
-    mask: url("/assets/card-effects/consumed-paper-front-cutout.webp?v=2")
-      var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
+    mask: url("/assets/card-effects/consumed-paper-front-cutout.webp?v=3")
+      var(--yk-consumed-column) var(--yk-consumed-row) /
+      var(--yk-consumed-atlas-size) no-repeat;
   }
 
   [data-consumed-visible]::after {
     position: absolute;
     inset: 0;
     content: "";
-    background: url("/assets/card-effects/consumed-paper-front-heat.webp?v=2")
-      var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
+    background: url("/assets/card-effects/consumed-paper-front-heat.webp?v=3")
+      var(--yk-consumed-column) var(--yk-consumed-row) /
+      var(--yk-consumed-atlas-size) no-repeat;
   }
 }
 
-@keyframes yk-consumed-front {
+@keyframes yk-consumed-column {
   to {
-    --yk-consumed-frame: 100%;
+    --yk-consumed-column: 100%;
+  }
+}
+
+@keyframes yk-consumed-row {
+  to {
+    --yk-consumed-row: 100%;
   }
 }
 
