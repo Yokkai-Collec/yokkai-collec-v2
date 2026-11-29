@@ -19,11 +19,12 @@ const newestFirst = (a: CollectedCard, b: CollectedCard) =>
 
 export function groupCollection(
   cards: CollectedCard[],
-  preferred: Readonly<Record<string, string>> = {}
+  preferred: Readonly<Record<string, string>> = {},
+  keyFor: (card: CollectedCard) => string = collectionGroupKey
 ): CollectionGroup[] {
   const groups = new Map<string, CollectedCard[]>();
   for (const card of cards) {
-    const key = collectionGroupKey(card);
+    const key = keyFor(card);
     groups.set(key, [...(groups.get(key) ?? []), card]);
   }
   return [...groups].map(([key, copies]) => {
@@ -42,6 +43,15 @@ export function groupCollection(
       )
     };
   });
+}
+
+export function groupTradeCards(cards: CollectedCard[]): CollectionGroup[] {
+  return groupCollection(
+    cards,
+    {},
+    card =>
+      `${collectionGroupKey(card)}:${card.cosmetics?.animation ?? ""}:${card.cosmetics?.filter ?? ""}`
+  );
 }
 
 // Destructive actions keep custom art when there are enough ordinary copies.

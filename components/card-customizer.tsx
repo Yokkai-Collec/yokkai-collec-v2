@@ -22,7 +22,7 @@ import { createClient } from "@/utils/supabase/client";
 import { publishPlayerSnapshotInvalidation } from "@/lib/data/player-state";
 import type { Rarity } from "@/lib/data/cards";
 
-type Feedback = "saved" | "copiesExhausted" | "equipFailed";
+type Feedback = "saved" | "copiesExhausted" | "equipFailed" | "tradeCardHeld";
 type Choice = { kind: PerCardCosmeticKind; id: string | null };
 type Variant = {
   id: string;
@@ -175,6 +175,8 @@ export function CardCustomizer({
         if (!fresh.error && fresh.data) {
           onInventory(fresh.data as CardCosmeticInventory);
         }
+      } else if (error?.message === "TRADE_CARD_FROZEN") {
+        setFeedback("tradeCardHeld");
       } else {
         setFeedback("equipFailed");
       }

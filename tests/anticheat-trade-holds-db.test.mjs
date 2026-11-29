@@ -52,6 +52,11 @@ test("trade review reserves cards and Karas and settles exactly once", async t =
       [sender, catalog]
     )
   ).rows[0].id;
+  const animation = "showcase_sparkles_lr";
+  await db.query(
+    "insert into public.card_cosmetic_purchases(user_id,cosmetic_id,quantity,price_paid) values($1,$2,1,2000)",
+    [sender, animation]
+  );
   const opening = (
     await db.query(
       "insert into public.regular_pack_openings(opened_by,source) values($1,'timed') returning id",
@@ -79,6 +84,13 @@ test("trade review reserves cards and Karas and settles exactly once", async t =
         [sender, receiver, cards, karas]
       )
     ).rows[0].id;
+  const equip = effect =>
+    asUser(
+      sender,
+      "select public.set_card_cosmetic($1,'animation',$2) result",
+      [card, effect]
+    );
+  await equip(animation);
   const accept = id =>
     asUser(receiver, "select public.respond_trade_offer($1,'accept') result", [
       id
@@ -114,6 +126,7 @@ test("trade review reserves cards and Karas and settles exactly once", async t =
     asUser(sender, "select public.create_auction($1,10,15) result", [card]),
     /TRADE_CARD_FROZEN/
   );
+  await assert.rejects(equip(null), /TRADE_CARD_FROZEN/);
   const overlapping = await makeOffer([card], 0);
   await assert.rejects(accept(overlapping), /TRADE_CARD_FROZEN/);
   const quarantine = async id =>
@@ -134,6 +147,15 @@ test("trade review reserves cards and Karas and settles exactly once", async t =
   assert.equal(await resolve(admin, q, "release"), "RELEASED");
   await assert.rejects(resolve(admin, q, "cancel"), /QUARANTINE_CHANGED/);
   assert.equal(await status(held), "accepted");
+  const recipientInventory = await asUser(
+    receiver,
+    "select public.get_my_card_cosmetics() result"
+  );
+  assert.deepEqual(recipientInventory.equipped[card], { animation });
+  assert.deepEqual(recipientInventory.copies[animation], {
+    quantity: 1,
+    available: 0
+  });
   assert.deepEqual(
     (
       await db.query(

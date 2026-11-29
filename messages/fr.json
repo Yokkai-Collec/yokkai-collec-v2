@@ -212,6 +212,7 @@
     "defaultLook": "Par défaut",
     "findCosmetics": "Découvrir les cosmétiques dans la boutique",
     "equipFailed": "Impossible d’appliquer ce cosmétique. Réessaie.",
+    "tradeCardHeld": "Tu pourras modifier les effets de cette carte après la vérification de l’échange.",
     "copiesExhausted": "Tous tes exemplaires de ce cosmétique sont déjà équipés.",
     "equipOption": "{name} · {available, number} dispo.",
     "kinds": {
@@ -3133,6 +3134,7 @@
     "duplicateTradeCard": "Chaque exemplaire de carte ne peut apparaître qu’une fois.",
     "tradeCardUnavailable": "Une carte sélectionnée n’est plus disponible.",
     "tradeCardListed": "Une carte sélectionnée est maintenant aux enchères.",
+    "tradeCosmeticsChanged": "Un effet de carte a changé depuis l’envoi de cette offre. Envoie une nouvelle offre pour continuer.",
     "tradeCardLocked": "Une carte sélectionnée est maintenant verrouillée.",
     "friendshipExists": "Tu es déjà ami avec ce joueur ou une demande est en attente.",
     "messageLength": "Écris un message de 1 à 2 000 caractères.",

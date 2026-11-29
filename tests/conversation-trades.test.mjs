@@ -351,24 +351,28 @@ test("trade cards show both correctly oriented lots and only recipients receive 
       StatusPill: ({ children }) => React.createElement("span", null, children)
     },
     "@/components/yokai-card": {
-      YokaiCard: ({ name }) => React.createElement("span", null, name)
+      YokaiCard: ({ name, cosmetics }) =>
+        React.createElement(
+          "span",
+          { "data-effect": cosmetics?.animation },
+          name
+        )
     },
-    "@/lib/ui/collection-groups": {
-      groupCollection: cards =>
-        cards.map(card => ({
-          key: card.instanceId,
-          cards: [card],
-          representative: card
-        }))
-    },
+    "@/components/trade-card-effects": load(
+      "components/trade-card-effects.tsx",
+      {
+        "@/lib/ui/card-cosmetics": load("lib/ui/card-cosmetics.ts")
+      }
+    ),
+    "@/lib/ui/collection-groups": load("lib/ui/collection-groups.ts"),
     "@/lib/data/trades": {
       tradeStatusPresentation: status => ({ label: status, tone: "neutral" })
     }
   });
-  const html = (viewerId, status = "pending") =>
+  const html = (viewerId, status = "pending", patch = {}) =>
     renderToStaticMarkup(
       React.createElement(ConversationTrade, {
-        offer: offer("trade-1", { status }),
+        offer: offer("trade-1", { status, ...patch }),
         viewerId,
         busy: false,
         onRespond: () => {}
@@ -387,6 +391,23 @@ test("trade cards show both correctly oriented lots and only recipients receive 
     /You give<\/h4>.*125 Karas.*You receive<\/h4>.*50 Karas/
   );
   assert.doesNotMatch(sender, />Accept<\/button>|>Decline<\/button>/);
+  const card = {
+    id: "card",
+    name: "Card with two copies",
+    rarity: "LR",
+    obtainedAt: "2026-10-19T00:00:00Z",
+    instanceId: "equipped",
+    cosmetics: { animation: "showcase_sparkles_lr" }
+  };
+  const equipped = html("alice", "pending", {
+    offeredCards: [card, { ...card, instanceId: "plain", cosmetics: undefined }]
+  });
+  assert.equal(
+    (equipped.match(/class="yk-conversation-trade-art"/g) ?? []).length,
+    2
+  );
+  assert.match(equipped, /data-effect="showcase_sparkles_lr"/);
+  assert.match(equipped, />Sparkles<\/small>/);
   for (const status of ["accepted", "declined", "countered", "cancelled"])
     assert.doesNotMatch(
       html("alice", status),

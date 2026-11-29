@@ -3,7 +3,7 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
-test("auctions reserve and transfer the advertised effects, while trades release them", async t => {
+test("auctions and trades transfer the advertised effects with their cards", async t => {
   const { db } = await replayMigrations();
   t.after(() => db.close());
 
@@ -151,31 +151,73 @@ test("auctions reserve and transfer the advertised effects, while trades release
     "insert into public.friendships(user_id,friend_id,status) values($1,$2,'accepted')",
     [seller, buyer]
   );
-  const offer = await asUser(
+  await equip(buyer, plainCard, "filter", null);
+  await equip(buyer, tradeCard, "filter", filter);
+  const makeOffer = () =>
+    asUser(
+      seller,
+      "select public.create_trade_offer($1,array[$2]::uuid[],0,array[$3]::uuid[]) result",
+      [buyer, cancelledCard, tradeCard]
+    );
+  const respond = (id, action = "accept") =>
+    asUser(buyer, "select public.respond_trade_offer($1,$2) result", [
+      id,
+      action
+    ]);
+  const context = await asUser(
     seller,
-    "select public.create_trade_offer($1,array[$2]::uuid[],0,array[$3]::uuid[]) result",
-    [buyer, cancelledCard, tradeCard]
+    "select public.get_trade_context($1) result",
+    [buyer]
   );
-  assert.equal(
-    await asUser(
-      buyer,
-      "select public.respond_trade_offer($1,'accept') result",
-      [offer]
-    ),
-    true
+  assert.deepEqual(
+    context.ownCards.find(card => card.instanceId === cancelledCard)?.cosmetics,
+    { animation }
+  );
+  assert.deepEqual(
+    context.friendCards.find(card => card.instanceId === tradeCard)?.cosmetics,
+    loadout
+  );
+  const staleOffer = await makeOffer();
+  await equip(buyer, tradeCard, "filter", null);
+  await assert.rejects(respond(staleOffer), /TRADE_COSMETICS_CHANGED/);
+  assert.equal(await ownerOf(cancelledCard), seller);
+  assert.equal(await ownerOf(tradeCard), buyer);
+  assert.equal(await respond(staleOffer, "decline"), false);
+
+  await equip(buyer, tradeCard, "filter", filter);
+  const offer = await makeOffer();
+  assert.equal(await respond(offer), true);
+  await assert.rejects(
+    respond(offer),
+    /TRADE_NOT_PENDING|TRADE_ALREADY_ACCEPTED/
   );
   assert.equal(await ownerOf(cancelledCard), buyer);
   assert.equal(await ownerOf(tradeCard), seller);
   const sellerAfterTrade = await inventory(seller);
   const buyerAfterTrade = await inventory(buyer);
-  assert.equal(buyerAfterTrade.equipped[cancelledCard], undefined);
-  assert.equal(sellerAfterTrade.equipped[tradeCard], undefined);
-  assert.deepEqual(sellerAfterTrade.copies[animation], {
-    quantity: 2,
-    available: 2
+  assert.deepEqual(buyerAfterTrade.equipped[cancelledCard], { animation });
+  assert.deepEqual(sellerAfterTrade.equipped[tradeCard], loadout);
+  assert.deepEqual(sellerAfterTrade.copies[filter], {
+    quantity: 1,
+    available: 0
   });
-  assert.deepEqual(buyerAfterTrade.copies[animation], {
+  assert.equal(buyerAfterTrade.copies[filter], undefined);
+  assert.deepEqual(sellerAfterTrade.copies[animation], {
     quantity: 2,
     available: 1
   });
+  assert.deepEqual(buyerAfterTrade.copies[animation], {
+    quantity: 2,
+    available: 0
+  });
+  await equip(seller, tradeCard, "filter", null);
+  for (const query of ["list_trade_offers()", "list_trade_offers_page()"]) {
+    for (const participant of [seller, buyer]) {
+      const result = await asUser(participant, `select public.${query} result`);
+      const offers = result.items ?? result;
+      const displayed = offers.find(item => item.id === offer);
+      assert.deepEqual(displayed?.offeredCards[0].cosmetics, { animation });
+      assert.deepEqual(displayed?.requestedCards[0].cosmetics, loadout);
+    }
+  }
 });

@@ -212,6 +212,7 @@
     "defaultLook": "Default",
     "findCosmetics": "Find cosmetics in the shop",
     "equipFailed": "This cosmetic couldn’t be applied. Please try again.",
+    "tradeCardHeld": "You can change this card’s effects once the trade review ends.",
     "copiesExhausted": "All your copies of this cosmetic are already equipped.",
     "equipOption": "{name} · {available, number} available",
     "kinds": {
@@ -3133,6 +3134,7 @@
     "duplicateTradeCard": "Each card copy can only appear once.",
     "tradeCardUnavailable": "A selected card is no longer available.",
     "tradeCardListed": "A selected card is now listed for sale.",
+    "tradeCosmeticsChanged": "A card effect changed after this offer was sent. Send a new offer to continue.",
     "tradeCardLocked": "A selected card is now locked.",
     "friendshipExists": "You're already friends or have a pending request with this player.",
     "messageLength": "Write a message between 1 and 2,000 characters.",

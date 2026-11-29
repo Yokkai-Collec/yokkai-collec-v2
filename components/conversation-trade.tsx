@@ -5,7 +5,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button, Karas, StatusPill } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
-import { groupCollection } from "@/lib/ui/collection-groups";
+import { TradeCardEffects } from "@/components/trade-card-effects";
+import { groupTradeCards } from "@/lib/ui/collection-groups";
 import { tradeStatusPresentation, type TradeOffer } from "@/lib/data/trades";
 import type { CollectedCard } from "@/lib/data/cards";
 
@@ -24,7 +25,7 @@ function Lot({
       <h4>{title}</h4>
       {cards.length ? (
         <div className="yk-conversation-trade-cards">
-          {groupCollection(cards).map(group => {
+          {groupTradeCards(cards).map(group => {
             const card =
               group.cards.find(copy => copy.customImageUrl) ??
               group.representative;
@@ -51,6 +52,7 @@ function Lot({
                       : ""}
                     {group.cards.length > 1 ? ` ×${group.cards.length}` : ""}
                   </strong>
+                  <TradeCardEffects cosmetics={card.cosmetics} />
                   {card.customImageUrl && <small>{t("customImage")}</small>}
                 </div>
               </div>
