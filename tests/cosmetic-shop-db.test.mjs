@@ -71,7 +71,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
 
   const initial = await shop(user);
   assert.equal(initial.invocationBack, null);
-  assert.equal(initial.items.length, 42);
+  assert.equal(initial.items.length, 54);
   const animationPrices = {
     burned_card: [1500, 2000],
     showcase_vhs: [1500, 2000],
@@ -89,6 +89,24 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
       ["lr", lr]
     ]) {
       const id = `${effect}_${rarity}`;
+      assert.deepEqual(
+        initial.items.find(item => item.id === id),
+        {
+          id,
+          kind: "animation",
+          price,
+          quantity: 0,
+          available: 0
+        }
+      );
+    }
+  }
+  for (const color of ["blue", "violet", "red", "gold", "green", "black"]) {
+    for (const [rarity, price] of [
+      ["ssr", 500],
+      ["lr", 1000]
+    ]) {
+      const id = `frame_halo_${color}_${rarity}`;
       assert.deepEqual(
         initial.items.find(item => item.id === id),
         {
@@ -730,6 +748,38 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   assert.deepEqual(pageCopies(await cosmeticPage(other, "burned_card", true)), [
     copiesByName.common
   ]);
+
+  await db.query(
+    "update public.user_profiles set karas_balance=1500 where user_id=$1",
+    [other]
+  );
+  await buy("frame_halo_gold_ssr", 500, 1, randomUUID(), other);
+  const haloPurchase = await buy(
+    "frame_halo_black_lr",
+    1000,
+    1,
+    randomUUID(),
+    other
+  );
+  assert.equal(haloPurchase.balance, 0);
+  await assert.rejects(
+    equip(other, "animation", "frame_halo_gold_ssr", eligibleCard),
+    /COSMETIC_CARD_INELIGIBLE/
+  );
+  await assert.rejects(
+    equip(other, "animation", "frame_halo_black_lr", eligibleSsr),
+    /COSMETIC_CARD_INELIGIBLE/
+  );
+  await equip(other, "animation", "frame_halo_gold_ssr", eligibleSsr);
+  await equip(other, "animation", "frame_halo_black_lr", eligibleCard);
+  const halos = await inventory(other);
+  assert.equal(halos.equipped[eligibleSsr].animation, "frame_halo_gold_ssr");
+  assert.equal(halos.equipped[eligibleCard].animation, "frame_halo_black_lr");
+  assert.deepEqual(halos.copies.frame_halo_lr, { quantity: 2, available: 2 });
+  assert.deepEqual(
+    pageCopies(await cosmeticPage(other, "frame_halo_black_lr", true)),
+    [eligibleCard]
+  );
 
   await db.query(
     "insert into public.card_cosmetic_purchases(user_id,cosmetic_id,quantity,price_paid) values($1,'showcase_frost',2,1800)",

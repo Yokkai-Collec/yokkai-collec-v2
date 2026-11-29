@@ -992,7 +992,44 @@
   inset: 1px;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: inset 0 0 9px #8caeff78;
+  box-shadow: inset 0 0 9px var(--halo-aura, #8caeff78);
+}
+
+.yk-card-frame-halo[data-halo-color="blue"] {
+  --halo-color: #39abff;
+}
+
+.yk-card-frame-halo[data-halo-color="violet"] {
+  --halo-color: #b66afe;
+}
+
+.yk-card-frame-halo[data-halo-color="red"] {
+  --halo-color: #ff4268;
+}
+
+.yk-card-frame-halo[data-halo-color="gold"] {
+  --halo-color: #f6c76e;
+}
+
+.yk-card-frame-halo[data-halo-color="green"] {
+  --halo-color: #37e8a0;
+}
+
+.yk-card-frame-halo[data-halo-color]:not([data-halo-color="spectral"]) {
+  --halo-aura: color-mix(in srgb, var(--halo-color) 48%, transparent);
+  --halo-mid: color-mix(in srgb, var(--halo-color) 60%, transparent);
+  --halo-line: color-mix(in srgb, var(--halo-color) 82%, white);
+  --halo-peak: color-mix(in srgb, var(--halo-color) 32%, white);
+  --halo-low: color-mix(in srgb, var(--halo-color) 26%, transparent);
+  --halo-tail: color-mix(in srgb, var(--halo-color) 76%, transparent);
+}
+
+.yk-card-frame-halo[data-halo-color="black"] {
+  --halo-color: #17151b;
+  --halo-aura: #100e149c;
+  --halo-line: #7d7884;
+  --halo-peak: #e0dce5;
+  --halo-tail: #26232bd9;
 }
 
 .yk-card-frame-halo::after {
@@ -1002,12 +1039,12 @@
   border-radius: inherit;
   background: conic-gradient(
     from var(--yk-halo-angle),
-    #7261e778 0deg,
-    #a0c7ff 55deg,
-    #eefaff 77deg,
-    #867bff44 130deg,
-    #8ff3efbb 220deg,
-    #7261e778 360deg
+    var(--halo-mid, #7261e778) 0deg,
+    var(--halo-line, #a0c7ff) 55deg,
+    var(--halo-peak, #eefaff) 77deg,
+    var(--halo-low, #867bff44) 130deg,
+    var(--halo-tail, #8ff3efbb) 220deg,
+    var(--halo-mid, #7261e778) 360deg
   );
   mask:
     linear-gradient(#000 0 0) content-box,

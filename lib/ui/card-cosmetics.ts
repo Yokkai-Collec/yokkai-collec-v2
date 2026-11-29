@@ -14,6 +14,15 @@ type CardReflectionColor = "original" | (typeof CARD_REFLECTION_COLORS)[number];
 type CardLightningColor =
   "white" | "violet" | "blue" | "gold" | "red" | "black";
 type InfinityRarity = "SSR" | "LR";
+const HALO_COLORS = [
+  "blue",
+  "violet",
+  "red",
+  "gold",
+  "green",
+  "black"
+] as const;
+type CardHaloColor = "spectral" | (typeof HALO_COLORS)[number];
 
 const LIGHTNING_COLORS = [
   "white",
@@ -51,6 +60,7 @@ type CardCosmeticDisplay = {
   reflectionColor?: CardReflectionColor;
   showcaseScene?: CardShowcaseScene;
   frameHalo?: true;
+  haloColor?: CardHaloColor;
   crackedGlass?: true;
 };
 
@@ -119,7 +129,26 @@ export const CARD_COSMETIC_DISPLAY: Readonly<
     RARITY_PRICED_ANIMATIONS.flatMap(effectId =>
       (["ssr", "lr"] as const).map(tier => [
         `${effectId}_${tier}`,
-        { ...BASE_CARD_COSMETICS[effectId], effectId, tier }
+        {
+          ...BASE_CARD_COSMETICS[effectId],
+          effectId,
+          tier,
+          ...(effectId === "frame_halo" ? { haloColor: "spectral" } : {})
+        }
+      ])
+    )
+  ),
+  ...Object.fromEntries(
+    HALO_COLORS.flatMap(haloColor =>
+      (["ssr", "lr"] as const).map(tier => [
+        `frame_halo_${haloColor}_${tier}`,
+        {
+          kind: "animation",
+          frameHalo: true,
+          effectId: "frame_halo",
+          tier,
+          haloColor
+        }
       ])
     )
   )
@@ -167,7 +196,17 @@ export function canEquipCardCosmetic(
 
 export type PerCardCosmeticKind = Exclude<CardCosmeticKind, "back">;
 export type CardCosmeticLoadout = Partial<Record<PerCardCosmeticKind, string>>;
-export type CardCosmeticColorFamily = "reflection" | "lightning";
+export type CardCosmeticColorFamily = "reflection" | "lightning" | "halo";
+
+export function cardCosmeticFinish(id: string) {
+  const cosmetic = CARD_COSMETIC_DISPLAY[id];
+  if (cosmetic?.haloColor)
+    return { family: "halo", color: cosmetic.haloColor } as const;
+  if (cosmetic?.reflectionColor)
+    return { family: "reflection", color: cosmetic.reflectionColor } as const;
+  if (cosmetic?.lightningColor)
+    return { family: "lightning", color: cosmetic.lightningColor } as const;
+}
 
 export function cosmeticOfferAnchor(id: string) {
   const display = CARD_COSMETIC_DISPLAY[id];
@@ -197,11 +236,13 @@ export function readCosmeticCollectionFilter(
 
 export const CARD_COSMETIC_COLOR_ORDER = [
   "original",
+  "spectral",
   "white",
   "blue",
   "violet",
   "red",
   "gold",
+  "green",
   "black"
 ];
 
@@ -209,7 +250,11 @@ export function replayCardCosmeticColor(
   preview: Element | null | undefined,
   family: CardCosmeticColorFamily
 ) {
-  if (!preview || matchMedia("(prefers-reduced-motion: reduce)").matches)
+  if (
+    !preview ||
+    family === "halo" ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
     return;
   // Seek to a visible moment in the effect's existing animation.
   const [selector, progress] =

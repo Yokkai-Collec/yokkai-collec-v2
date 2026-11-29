@@ -9,6 +9,7 @@ import {
   CARD_COSMETIC_COLOR_ORDER,
   canEquipCardCosmetic,
   cardCosmeticEligibility,
+  cardCosmeticFinish,
   cosmeticLabelRarity,
   cosmeticNameId,
   cosmeticOfferAnchor,
@@ -127,16 +128,13 @@ export function CardCustomizer({
   for (const [id, cosmetic] of products) {
     const kind = cosmetic.kind;
     if (kind === "back") continue;
-    const family = cosmetic.reflectionColor
-      ? "reflection"
-      : cosmetic.lightningColor
-        ? "lightning"
-        : undefined;
+    const finish = cardCosmeticFinish(id);
+    const family = finish?.family;
     const key = family ?? id;
     const variant = {
       id,
       cosmetic: { ...cosmetic, kind },
-      color: cosmetic.reflectionColor ?? cosmetic.lightningColor
+      color: finish?.color
     };
     const group = groups.get(key);
     if (group) group.variants.push(variant);

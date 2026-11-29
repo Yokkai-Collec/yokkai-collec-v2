@@ -136,15 +136,18 @@
     "chooseColor": "Couleurs de {name}",
     "families": {
       "reflection": "Reflet Infinity",
-      "lightning": "Foudre Infinity"
+      "lightning": "Foudre Infinity",
+      "halo": "Halo spectral"
     },
     "colors": {
       "original": "Original rose et blanc",
+      "spectral": "Spectral original",
       "white": "Blanc",
       "violet": "Violet",
       "blue": "Bleu",
       "red": "Rouge",
       "gold": "Doré",
+      "green": "Vert",
       "black": "Noir"
     },
     "tiers": {
@@ -168,6 +171,7 @@
     "backPurchaseSuccess": "« {name} » acheté. Tu peux l’activer ici pour tes invocations.",
     "emptyCategory": "Aucun article dans ce rayon.",
     "cosmeticWithRarity": "{name} · {rarity}",
+    "cosmeticWithColor": "{name} · {color}",
     "infinitySsrEligibility": "Utilisable uniquement sur les cartes SSR Infinity.",
     "infinityLrEligibility": "Utilisable uniquement sur les cartes LR Infinity.",
     "ssrEligibility": "Utilisable uniquement sur les cartes SSR.",

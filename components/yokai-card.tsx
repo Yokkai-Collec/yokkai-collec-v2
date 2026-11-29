@@ -583,7 +583,11 @@ export function YokaiCard({
         </div>
       </div>
       {animationStyle?.frameHalo && (
-        <span className="yk-card-frame-halo" aria-hidden="true" />
+        <span
+          className="yk-card-frame-halo"
+          data-halo-color={animationStyle.haloColor}
+          aria-hidden="true"
+        />
       )}
       {rarity === "LR" &&
         !blackoutPreview &&

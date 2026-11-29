@@ -265,6 +265,10 @@
   --finish-color: #f5c670;
 }
 
+.yk-cosmetic-swatch[data-color="green"] {
+  --finish-color: #37e8a0;
+}
+
 .yk-cosmetic-swatch[data-color="black"] {
   --finish-color: #a491bd;
 }
@@ -355,6 +359,10 @@
     #e969a3 57%,
     #f5a4c8
   );
+}
+
+.yk-cosmetic-swatch[data-color="spectral"] > span {
+  background: linear-gradient(135deg, #ae78ff, #b2e0ff 52%, #6eeadf);
 }
 
 .yk-cosmetic-swatch[data-color="black"] > span {

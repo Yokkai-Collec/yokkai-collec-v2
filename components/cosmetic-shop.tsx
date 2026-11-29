@@ -16,6 +16,7 @@ import {
   CARD_COSMETIC_COLOR_ORDER,
   CARD_COSMETIC_TIERS,
   cardCosmeticEligibility,
+  cardCosmeticFinish,
   cosmeticCollectionHref,
   cosmeticLabelRarity,
   cosmeticNameId,
@@ -32,18 +33,11 @@ type CosmeticShopItem = CardCosmeticShop["items"][number];
 type ShopView = CardCosmeticTier | "backs";
 
 function offerColor(item: CosmeticShopItem) {
-  const display = CARD_COSMETIC_DISPLAY[item.id];
-  return display?.reflectionColor ?? display?.lightningColor;
-}
-
-function offerFamily(id: string): CardCosmeticColorFamily | undefined {
-  const display = CARD_COSMETIC_DISPLAY[id];
-  if (display?.reflectionColor) return "reflection";
-  if (display?.lightningColor) return "lightning";
+  return cardCosmeticFinish(item.id)?.color;
 }
 
 function offerGroupKey(id: string, family: CardCosmeticColorFamily) {
-  return `${family}-${CARD_COSMETIC_DISPLAY[id]?.infinityRarity}`;
+  return `${family}-${cosmeticLabelRarity(id)}`;
 }
 
 function CosmeticCardPreview({
@@ -111,7 +105,7 @@ export function CosmeticShop({
   );
   const [finishes, setFinishes] = useState<Record<string, string>>(() => {
     if (!offer) return {};
-    const family = offerFamily(offer.id);
+    const family = cardCosmeticFinish(offer.id)?.family;
     return family ? { [offerGroupKey(offer.id, family)]: offer.id } : {};
   });
   const format = useFormatter();
@@ -165,7 +159,7 @@ export function CosmeticShop({
     { family?: CardCosmeticColorFamily; variants: CosmeticShopItem[] }
   >();
   for (const item of visibleItems) {
-    const family = offerFamily(item.id);
+    const family = cardCosmeticFinish(item.id)?.family;
     const key = family ? offerGroupKey(item.id, family) : item.id;
     const group = products.get(key);
     if (group) group.variants.push(item);
@@ -173,9 +167,17 @@ export function CosmeticShop({
   }
 
   function offerName(id: string, family?: CardCosmeticColorFamily) {
-    const name = family
+    const effectName = family
       ? t(`families.${family}`)
       : t(`items.${cosmeticNameId(id)}`);
+    const finish = cardCosmeticFinish(id);
+    const name =
+      !family && finish?.family === "halo"
+        ? t("cosmeticWithColor", {
+            name: effectName,
+            color: t(`colors.${finish.color}`)
+          })
+        : effectName;
     const rarity = cosmeticLabelRarity(id);
     return rarity ? t("cosmeticWithRarity", { name, rarity }) : name;
   }
