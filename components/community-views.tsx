@@ -30,6 +30,7 @@ import {
   buildAuctionLists,
   presentAuction
 } from "@/lib/ui/auction-presentation";
+import { cardCosmeticFinish, cosmeticNameId } from "@/lib/ui/card-cosmetics";
 import {
   getCataloguePage,
   getGameInfo,
@@ -77,6 +78,7 @@ import {
   placeBid,
   sendAuctionChatMessage,
   toggleWatch,
+  type AuctionData,
   type AuctionDetail
 } from "@/lib/data/market";
 import { subscribePlayerSnapshotInvalidation } from "@/lib/data/player-state";
@@ -428,7 +430,7 @@ export type AuctionPresentation = {
   mysteryMisses?: number | null;
   id: string;
   ownedCount?: number;
-  card: Card;
+  card: AuctionData["card"];
   amount: number;
   remaining: string;
   remainingSeconds: number;
@@ -1796,6 +1798,25 @@ export function AuctionView({
     offerValue > auction.balance;
   const biddable = !!onBid && !auction.finished && auction.nextBid != null;
   const franchise = auction.card.anime?.trim();
+  const includedCosmetics = Object.values(auction.card.cosmetics ?? {}).flatMap(
+    id => {
+      const nameKey = `cosmeticShop.items.${cosmeticNameId(id)}`;
+      if (!t.has(nameKey)) return [];
+      const finish = cardCosmeticFinish(id);
+      const name = t(nameKey);
+      return [
+        {
+          id,
+          name: finish
+            ? t("cosmeticShop.cosmeticWithColor", {
+                name,
+                color: t(`cosmeticShop.colors.${finish.color}`)
+              })
+            : name
+        }
+      ];
+    }
+  );
   return (
     <div
       className={`yk-auction-page${auction.isMystery ? " yk-mystery-detail" : ""}`}
@@ -1827,6 +1848,23 @@ export function AuctionView({
                 {auction.status && <AuctionStatus status={auction.status} />}
               </div>
               <h2 className="mt-2 font-display">{auction.card.name}</h2>
+              {includedCosmetics.length > 0 && (
+                <div className="mt-2 text-sm text-ink-2">
+                  <p className="font-semibold">
+                    {t("cosmeticShop.auctionEffectsIncluded")}
+                  </p>
+                  <ul className="mt-1 flex flex-wrap gap-2">
+                    {includedCosmetics.map(({ id, name }) => (
+                      <li
+                        key={id}
+                        className="rounded-full border border-veil px-2 py-1"
+                      >
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {!auction.isMystery && (
                 <p className="yk-auction-seller mt-2 flex-wrap text-sm text-ink-2">
                   {franchise && (

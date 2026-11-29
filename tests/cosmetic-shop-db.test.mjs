@@ -71,11 +71,13 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
 
   const initial = await shop(user);
   assert.equal(initial.invocationBack, null);
-  assert.equal(initial.items.length, 54);
+  assert.equal(initial.items.length, 59);
   const animationPrices = {
     burned_card: [1500, 2000],
     showcase_vhs: [1500, 2000],
     showcase_sakura: [1500, 2000],
+    showcase_love: [1000, 1500],
+    showcase_sparkles: [1000, 1500],
     cracked_glass: [1000, 1500],
     showcase_embers: [1000, 1500],
     showcase_cyber: [1000, 1500],
@@ -126,16 +128,28 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   await assert.rejects(buy("showcase_feathers", 900), /COSMETIC_UNAVAILABLE/);
   await assert.rejects(buy("showcase_velvet", 900), /COSMETIC_UNAVAILABLE/);
   await assert.rejects(buy("showcase_mist", 900), /COSMETIC_UNAVAILABLE/);
-  await assert.rejects(buy("showcase_frost", 900), /COSMETIC_UNAVAILABLE/);
+  assert.deepEqual(
+    initial.items.find(item => item.id === "showcase_frost"),
+    {
+      id: "showcase_frost",
+      kind: "animation",
+      price: 900,
+      quantity: 0,
+      available: 0
+    }
+  );
+  await assert.rejects(buy("showcase_frost", 1), /COSMETIC_PRICE_CHANGED/);
   assert.deepEqual(
     initial.items
       .filter(item => item.id.startsWith("showcase_"))
       .map(item => item.id)
       .sort(),
-    Object.keys(animationPrices)
-      .filter(id => id.startsWith("showcase_"))
-      .flatMap(id => [`${id}_lr`, `${id}_ssr`])
-      .sort()
+    [
+      "showcase_frost",
+      ...Object.keys(animationPrices)
+        .filter(id => id.startsWith("showcase_"))
+        .flatMap(id => [`${id}_lr`, `${id}_ssr`])
+    ].sort()
   );
   const infinityOffers = Object.fromEntries(
     initial.items
@@ -782,11 +796,41 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   );
 
   await db.query(
-    "insert into public.card_cosmetic_purchases(user_id,cosmetic_id,quantity,price_paid) values($1,'showcase_frost',2,1800)",
+    "update public.user_profiles set karas_balance=5000 where user_id=$1",
     [other]
   );
-  assert.ok(
-    !(await shop(other)).items.some(item => item.id === "showcase_frost")
+  for (const [id, price, compatible, incompatible] of [
+    ["showcase_love_ssr", 1000, eligibleSsr, eligibleCard],
+    ["showcase_love_lr", 1500, eligibleCard, eligibleSsr],
+    ["showcase_sparkles_ssr", 1000, eligibleSsr, eligibleCard],
+    ["showcase_sparkles_lr", 1500, eligibleCard, eligibleSsr]
+  ]) {
+    await buy(id, price, 1, randomUUID(), other);
+    await assert.rejects(
+      equip(other, "animation", id, incompatible),
+      /COSMETIC_CARD_INELIGIBLE/
+    );
+    await equip(other, "animation", id, compatible);
+    assert.deepEqual(pageCopies(await cosmeticPage(other, id, true)), [
+      compatible
+    ]);
+  }
+
+  await db.query(
+    "update public.user_profiles set karas_balance=1800 where user_id=$1",
+    [other]
+  );
+  const frostPurchase = await buy(
+    "showcase_frost",
+    900,
+    2,
+    randomUUID(),
+    other
+  );
+  assert.equal(frostPurchase.balance, 0);
+  assert.equal(
+    frostPurchase.items.find(item => item.id === "showcase_frost").available,
+    2
   );
   await equip(other, "animation", "showcase_frost", copiesByName.common);
   const frostInventory = await inventory(other);

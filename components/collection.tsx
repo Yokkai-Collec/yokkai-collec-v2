@@ -38,6 +38,7 @@ import { isBlackoutCard, YokaiCard } from "@/components/yokai-card";
 import { CardCosmeticEntry } from "@/components/card-cosmetic-editor";
 import { CardCustomizer } from "@/components/card-customizer";
 import { createClient } from "@/utils/supabase/client";
+import { subscribePlayerSnapshotInvalidation } from "@/lib/data/player-state";
 import {
   cosmeticLabelRarity,
   canEquipCardCosmetic,
@@ -378,15 +379,27 @@ export function CollectionView({
   const customizeButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (readOnly || localPreview || pathname !== "/collection") return;
-    const controller = new AbortController();
-    void createClient()
-      .rpc("get_my_card_cosmetics")
-      .abortSignal(controller.signal)
-      .then(({ data, error }) => {
-        if (!controller.signal.aborted && !error && data)
-          setCardCosmetics(data as CardCosmeticInventory);
-      });
-    return () => controller.abort();
+    let request: AbortController | undefined;
+    const loadInventory = () => {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      void createClient()
+        .rpc("get_my_card_cosmetics")
+        .abortSignal(controller.signal)
+        .then(({ data, error }) => {
+          if (!controller.signal.aborted && !error && data)
+            setCardCosmetics(data as CardCosmeticInventory);
+        });
+    };
+    loadInventory();
+    const unsubscribe = subscribePlayerSnapshotInvalidation(scopes => {
+      if (scopes.includes("collection")) loadInventory();
+    });
+    return () => {
+      request?.abort();
+      unsubscribe();
+    };
   }, [readOnly, localPreview, pathname]);
   useEffect(() => {
     if (!customizing) return;
@@ -2711,6 +2724,7 @@ export function CollectionView({
                   }
                   customizing={customizing}
                   busy={cosmeticBusy}
+                  frozen={!!selectedMeta?.frozen}
                   onCustomize={() => setCustomizing(true)}
                   onBack={backToCardDetails}
                   customizeButtonRef={customizeButtonRef}
@@ -3566,8 +3580,9 @@ export function CollectionView({
                 <div className="yk-auction-modal-art">
                   <YokaiCard
                     {...selected}
-                    image={selected.image}
+                    image={selected.catalogueImage || selected.image}
                     fallbackImage={selected.catalogueImage}
+                    cosmetics={equippedCosmetics}
                   />
                 </div>
                 <div className="min-w-0">
@@ -3649,6 +3664,7 @@ export function CollectionView({
               </div>
               <ul className="yk-auction-modal-notes">
                 <li>{tc("thisCardWillBeLockedUntilTheAuction")}</li>
+                {!localPreview && <li>{tCosmetic("auctionEffectsPolicy")}</li>}
                 {selected.customImageUrl && (
                   <li>{tc("thisCardsCustomImageWillBeReset")}</li>
                 )}

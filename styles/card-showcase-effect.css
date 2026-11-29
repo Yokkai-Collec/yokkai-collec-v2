@@ -23,8 +23,7 @@
   :is(
     .yk-showcase-lightning-effect,
     .yk-showcase-secret-fog-back,
-    .yk-showcase-celestial-feathers,
-    .yk-showcase-frost-v3
+    .yk-showcase-celestial-feathers
   ) {
   background: transparent;
 }
@@ -35,22 +34,169 @@
   content: none;
 }
 
-.yk-card-showcase-effect .yk-showcase-frost-v3-texture {
-  background-size: 100% 100%;
-  mask-image: radial-gradient(
-    ellipse 62% 62% at center,
-    transparent 48%,
-    #0009 69%,
-    #000 85%
-  );
-  filter: brightness(1.35);
-  mix-blend-mode: screen;
+.yk-card-showcase-effect[data-card-scene="frost"] {
+  --frost-atlas: url("/assets/card-effects/frost-growth-atlas.webp");
+  border-radius: inherit;
 }
 
-.yk-card-showcase-effect .yk-showcase-frost-v3-glimmer {
-  box-shadow:
-    inset 0 5px 12px #b9edffa6,
-    inset 0 -4px 12px #66bdff85;
+.yk-card-frost-snow {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(#000 86%, transparent 100%);
+  transform: skewX(-5deg);
+}
+
+.yk-card-frost-snow::before,
+.yk-card-frost-snow::after {
+  content: "";
+  position: absolute;
+  inset: -100% -9% 0;
+  background-size: 100% 50%;
+  background-repeat: repeat-y;
+}
+
+.yk-card-frost-snow::before {
+  --snow-texture: url("/assets/card-effects/frost-snow.png");
+  background-image: var(--snow-texture), var(--snow-texture);
+  background-position:
+    center top,
+    76% 33%;
+  background-size:
+    100% 50%,
+    137% 50%;
+  filter: drop-shadow(0 0 0.35px #e6f4ffb0)
+    drop-shadow(0 0.4px 0.65px #273e5baa);
+}
+
+.yk-card-frost-snow::after {
+  background-image:
+    radial-gradient(ellipse 2.6% 1.9% at 12% 24%, #f9fcffc4, transparent),
+    radial-gradient(ellipse 1.8% 1.35% at 76% 40%, #fffc, transparent),
+    radial-gradient(ellipse 1.4% 1.1% at 49% 48%, #f5fbffba, transparent),
+    radial-gradient(ellipse 2.9% 2.35% at 39% 76%, #eaf4ffb0, transparent),
+    radial-gradient(ellipse 1.4% 1.1% at 90% 89%, #fff9, transparent),
+    radial-gradient(ellipse 1.9% 1.2% at 63% 93%, #fff9, transparent);
+  opacity: 0.9;
+}
+
+.yk-card-frost-flake {
+  position: absolute;
+  inset: 0 auto 0 var(--flake-x);
+  width: clamp(5px, var(--flake-size), 24px);
+  opacity: 0.72;
+  transform: translateY(var(--flake-y));
+}
+
+.yk-card-frost-flake::before {
+  content: "";
+  display: block;
+  aspect-ratio: 1;
+  background: url("/assets/card-effects/frost-snowflake.png") center / contain
+    no-repeat;
+  filter: drop-shadow(0 0.4px 0.6px #182c49b0);
+}
+
+.yk-card-frost-flake:nth-child(even)::before {
+  rotate: 24deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-frost-moving] .yk-card-frost-snow::before {
+    animation: yk-card-snowfall 10s -4s linear infinite;
+  }
+
+  [data-frost-moving] .yk-card-frost-snow::after {
+    animation: yk-card-snowfall 6.5s -1.5s linear infinite;
+  }
+
+  [data-frost-moving] .yk-card-frost-flake {
+    animation: yk-card-frost-flake-fall var(--flake-duration) var(--flake-delay)
+      linear infinite;
+  }
+
+  [data-frost-moving] .yk-card-frost-flake::before {
+    animation: yk-card-frost-flake-turn var(--flake-duration) var(--flake-delay)
+      linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-card-frost-snow::before {
+    opacity: 0.54;
+  }
+
+  .yk-card-frost-snow::after {
+    opacity: 0.4;
+  }
+
+  .yk-card-frost-flake {
+    opacity: 0.52;
+  }
+}
+
+@keyframes yk-card-snowfall {
+  to {
+    transform: translateY(50%);
+  }
+}
+
+@keyframes yk-card-frost-flake-fall {
+  from {
+    opacity: 0;
+    transform: translate(-3cqw, -8%);
+  }
+  15%,
+  80% {
+    opacity: 0.85;
+  }
+  45% {
+    transform: translate(2.5cqw, 42%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-2cqw, 101%);
+  }
+}
+
+@keyframes yk-card-frost-flake-turn {
+  to {
+    transform: rotate(60deg);
+  }
+}
+
+.yk-card-frost-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: clamp(1px, 1.1cqw, 4px);
+  background: url("/assets/card-effects/frost-crystals.webp") center / 100% 100%
+    no-repeat;
+  mask:
+    linear-gradient(#000 28%, transparent 55%) intersect,
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0.34;
+}
+
+.yk-card-frost-corner {
+  --frost-cell: var(--frost-atlas) calc(1300% / 31) var(--frost-row, 0%) / 3200%
+    400% no-repeat;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 49%;
+  height: 37%;
+  background: var(--frost-cell);
+  /* Keep the bright crystal detail and attenuate the translucent wash. */
+  mask: var(--frost-cell) luminance;
+  opacity: 0.9;
+}
+
+.yk-card-frost-corner[data-corner="upper-right"] {
+  right: 0;
+  left: auto;
+  --frost-row: calc(100% / 3);
+  width: 48%;
+  height: 39%;
 }
 
 .yk-card-showcase-effect .yk-showcase-vhs-vignette {
@@ -80,6 +226,218 @@
   mask-image: linear-gradient(black 72%, #0008 86%, transparent 100%);
 }
 
+.yk-card-showcase-effect[data-card-scene="love"] {
+  background:
+    radial-gradient(ellipse at 0% 100%, #ff326745, transparent 54%),
+    radial-gradient(ellipse at 100% 93%, #f6488990, transparent 31%);
+}
+
+.yk-love-heart {
+  display: block;
+  aspect-ratio: 1;
+  background: linear-gradient(155deg, #ffd1fa 7%, #ff8ce8 57%, #f960d8);
+  clip-path: polygon(
+    50% 92%,
+    39% 82%,
+    23% 67%,
+    11% 54%,
+    5% 42%,
+    4% 30%,
+    8% 20%,
+    15% 12%,
+    24% 8%,
+    34% 8%,
+    43% 12%,
+    50% 20%,
+    57% 12%,
+    66% 8%,
+    76% 8%,
+    85% 12%,
+    92% 20%,
+    96% 30%,
+    95% 42%,
+    89% 54%,
+    77% 67%,
+    61% 82%
+  );
+}
+
+.yk-card-love-particle {
+  position: absolute;
+  inset: 0 auto 0 var(--love-x);
+  width: clamp(2px, var(--love-size), 35px);
+  opacity: var(--love-opacity, 0.82);
+  transform-origin: top center;
+  transform: translateY(var(--love-rest));
+}
+
+.yk-card-love-particle::before {
+  content: "";
+  position: absolute;
+  width: 285%;
+  aspect-ratio: 1;
+  top: 0;
+  left: 50%;
+  translate: -50% -33%;
+  background: radial-gradient(
+    circle,
+    #ff61e58a 4%,
+    #fa49d763 24%,
+    #f72bca32 42%,
+    transparent 71%
+  );
+}
+
+.yk-card-love-particle > .yk-love-heart {
+  position: relative;
+  width: 100%;
+  transform: rotate(var(--love-tilt, 6deg));
+}
+
+.yk-card-love-particle:nth-child(3n + 1) {
+  --love-duration: 8.8s;
+  --love-drift: 27cqw;
+  --love-tilt: 13deg;
+}
+
+.yk-card-love-particle:nth-child(3n + 2) {
+  --love-duration: 10.2s;
+  --love-drift: 18cqw;
+  --love-tilt: -9deg;
+  --love-opacity: 0.69;
+}
+
+.yk-card-love-particle:nth-child(n + 12) {
+  --love-opacity: 0.86;
+  --love-duration: 11.6s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-love-moving] .yk-card-love-particle {
+    animation: yk-card-love-drift var(--love-duration, 7.9s) var(--love-delay)
+      linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-card-love-particle:nth-child(n + 7) {
+    display: none;
+  }
+}
+
+@container yokai (max-width: 110px) {
+  .yk-card-love-particle:nth-child(n + 9) {
+    display: none;
+  }
+}
+
+@keyframes yk-card-love-drift {
+  from {
+    opacity: 0;
+    transform: translate(-6cqw, -10%) scale(0.78);
+  }
+  14%,
+  82% {
+    opacity: var(--love-opacity, 0.82);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--love-drift, 22cqw), 105%) scale(1.06);
+  }
+}
+
+.yk-sparkle-flare {
+  position: absolute;
+  aspect-ratio: 1;
+  color: #fff;
+  background:
+    radial-gradient(
+      circle closest-side,
+      #fff 5%,
+      currentColor 12%,
+      transparent 30%
+    ),
+    radial-gradient(ellipse 48% 4% at 50% 50%, currentColor, transparent),
+    radial-gradient(ellipse 4% 50% at 50% 50%, currentColor, transparent),
+    radial-gradient(
+      circle closest-side,
+      color-mix(in srgb, currentColor 40%, transparent),
+      transparent 78%
+    );
+}
+
+.yk-sparkle-flare::before {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  transform: rotate(45deg);
+  background:
+    radial-gradient(ellipse 49% 3% at 50% 50%, currentColor, transparent),
+    radial-gradient(ellipse 3% 49% at 50% 50%, currentColor, transparent);
+  opacity: 0.5;
+}
+
+.yk-card-glint {
+  top: var(--glint-y);
+  left: var(--glint-x);
+  width: clamp(6px, var(--glint-size), 64px);
+  translate: -50% -50%;
+  opacity: 0.63;
+}
+
+.yk-card-glint:nth-child(3n) {
+  --glint-cycle: 5.8s;
+  --glint-drift: -3.2cqw;
+  rotate: -12deg;
+}
+
+.yk-card-glint:nth-child(3n + 2) {
+  --glint-cycle: 4.5s;
+  --glint-drift: 3.4cqw;
+  rotate: 13deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-sparkles-moving] .yk-card-glint {
+    animation: yk-card-glint var(--glint-cycle, 5.2s) var(--glint-delay)
+      ease-in-out infinite;
+  }
+}
+
+@container yokai (max-width: 100px) {
+  .yk-card-glint:nth-child(n + 10) {
+    display: none;
+  }
+}
+
+@keyframes yk-card-glint {
+  0% {
+    opacity: 0;
+    scale: 0.28;
+    transform: translateY(var(--glint-rise, 3cqw));
+  }
+  32% {
+    opacity: 1;
+    scale: 1.15;
+  }
+  49% {
+    opacity: 0.74;
+    scale: 0.94;
+  }
+  64% {
+    opacity: 0.42;
+    scale: 0.62;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.25;
+    transform: translate(
+      var(--glint-drift, 1.7cqw),
+      calc(var(--glint-rise, 3cqw) * -1)
+    );
+  }
+}
+
 .yk-card-showcase-effect[data-card-scene="embers"] {
   background:
     radial-gradient(ellipse 63% 40% at 12% 103%, #ff923462, transparent 83%),
@@ -93,12 +451,12 @@
 
 .yk-card-showcase-effect[data-card-scene="cyber"] {
   background:
-    radial-gradient(ellipse at 0% 15%, #16295960, transparent 72%),
-    radial-gradient(ellipse at 100% 87%, #20234a5c, transparent 62%);
+    radial-gradient(ellipse at 95% 5%, #15489344, transparent 68%),
+    radial-gradient(ellipse at 0% 96%, #19376938, transparent 67%);
 }
 
 .yk-card-showcase-effect [data-atmosphere="cyber"] {
-  mask-image: linear-gradient(transparent 2%, #000 19% 77%, transparent 98%);
+  mask-image: linear-gradient(transparent, #000 12% 84%, transparent);
 }
 
 .yk-card-showcase-effect[data-card-scene="velvet"] {

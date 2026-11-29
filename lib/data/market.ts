@@ -1,4 +1,5 @@
 import type { FirstLrCopySource } from "@/lib/data/first-lr-copies";
+import type { CardCosmeticLoadout } from "@/lib/ui/card-cosmetics";
 import { createClient } from "@/utils/supabase/client";
 import { readRpcPages } from "@/lib/data/rpc-pages.mjs";
 import {
@@ -14,7 +15,7 @@ export type AuctionData = {
   mysteryLrChance?: number | null;
   mysteryMisses?: number | null;
   id: string;
-  card: Card & { shiny?: boolean; isEvolved?: boolean; catalogueImage?: string; firstLrCopy?: FirstLrCopySource | null };
+  card: Card & { shiny?: boolean; isEvolved?: boolean; catalogueImage?: string; firstLrCopy?: FirstLrCopySource | null; cosmetics?: CardCosmeticLoadout };
   amount: number;
   endsAt: string;
   status: "active" | "sold" | "expired";

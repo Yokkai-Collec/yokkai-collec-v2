@@ -1664,33 +1664,52 @@ function ShowcaseParticleEffect({
     const makeStar = (): Star => ({
       x: random(0, width),
       y: random(0, height),
-      radius: onCard ? random(0.5, 1.45) : random(0.35, 1.55),
-      alpha: onCard ? random(0.24, 0.76) : random(0.15, 0.66),
+      radius: onCard ? random(0.3, 0.95) : random(0.35, 1.55),
+      alpha: onCard ? random(0.2, 0.52) : random(0.15, 0.66),
       phase: random(0, Math.PI * 2),
       frequency: random(0.7, 1.6),
       blue: Math.random() > 0.65
     });
-    const makeMeteor = (initial = false): Meteor => {
-      const speed = onCard ? width * random(0.95, 1.4) : random(230, 480);
-      const entersLeft = onCard && Math.random() < 0.72;
-      const hues = onCard ? [202, 217, 234, 258] : [205, 225, 265, 315];
+    const makeCardMeteor = (
+      initial = false,
+      bright = Math.random() < 0.2
+    ): Meteor => {
+      const speed = width * (bright ? random(0.8, 1.08) : random(0.6, 0.9));
+      const entersRight = Math.random() < 0.5;
       return {
         x: initial
-          ? random(width * (onCard ? 0.35 : 0), width * (onCard ? 0.87 : 1))
-          : entersLeft
-            ? -random(4, 16)
-            : random(-width * 0.26, width * (onCard ? 0.45 : 0.95)),
+          ? width * random(0.03, 1.06)
+          : entersRight
+            ? width * random(1.005, 1.12)
+            : width * random(0.08, 1.06),
         y: initial
-          ? random(height * (onCard ? 0.2 : 0), height * (onCard ? 0.72 : 1))
-          : entersLeft
-            ? random(height * 0.03, height * 0.61)
-            : random(-height * 0.3, -12),
+          ? height * random(0.05, 0.94)
+          : entersRight
+            ? height * random(0, 0.74)
+            : height * random(-0.12, -0.015),
+        vx: -speed * random(0.47, 0.56),
+        vy: speed * random(0.81, 0.89),
+        life: random(2.45, 3.4),
+        age: 0,
+        trail: width * (bright ? random(0.2, 0.34) : random(0.04, 0.15)),
+        width:
+          (bright ? random(1.5, 2.35) : random(0.7, 1.3)) * particleScale(),
+        alpha: bright ? random(0.88, 1) : random(0.48, 0.82),
+        hue: random(204, 220)
+      };
+    };
+    const makeMeteor = (initial = false): Meteor => {
+      const speed = random(230, 480);
+      const hues = [205, 225, 265, 315];
+      return {
+        x: initial ? random(0, width) : random(-width * 0.26, width * 0.95),
+        y: initial ? random(0, height) : random(-height * 0.3, -12),
         vx: speed * random(0.63, 0.95),
         vy: speed * random(0.35, 0.6),
-        life: onCard ? random(1.15, 1.6) : random(0.52, 1.13),
+        life: random(0.52, 1.13),
         age: 0,
-        trail: onCard ? width * random(0.55, 0.86) : random(75, 170),
-        width: onCard ? random(1.65, 2.9) : random(1.5, 3.1),
+        trail: random(75, 170),
+        width: random(1.5, 3.1),
         alpha: random(0.75, 1),
         hue: hues[Math.floor(random(0, hues.length))]
       };
@@ -1700,12 +1719,16 @@ function ShowcaseParticleEffect({
         petals = Array.from({ length: petalCount() }, () => makePetal(true));
         return;
       }
-      stars = Array.from({ length: onCard ? 34 : 58 }, makeStar);
+      stars = Array.from({ length: onCard ? 22 : 58 }, makeStar);
       meteors = [];
       meteorClock = 0;
-      const count = onCard ? 3 : Math.max(3, Math.round(intensity / 15));
+      const count = onCard
+        ? Math.round(10 + 6 * particleScale())
+        : Math.max(3, Math.round(intensity / 15));
       for (let index = 0; index < count; index++) {
-        const meteor = makeMeteor(true);
+        const meteor = onCard
+          ? makeCardMeteor(true, index % 5 === 0)
+          : makeMeteor(true);
         meteor.age = random(0.12, 0.5);
         meteors.push(meteor);
       }
@@ -1818,8 +1841,8 @@ function ShowcaseParticleEffect({
           meteor.y - y * meteor.trail
         );
         context.strokeStyle = gradient;
-        context.lineWidth = meteor.width * (onCard ? 4 : 3);
-        context.globalAlpha = alpha * (onCard ? 0.28 : 0.18);
+        context.lineWidth = meteor.width * (onCard ? 5 : 3);
+        context.globalAlpha = alpha * (onCard ? 0.38 : 0.18);
         context.lineCap = "round";
         context.stroke();
         context.globalAlpha = 1;
@@ -1828,10 +1851,16 @@ function ShowcaseParticleEffect({
         context.stroke();
         context.globalAlpha = alpha * 0.95;
         context.fillStyle = "#fefcff";
-        context.shadowColor = "rgba(196,222,255,.9)";
-        context.shadowBlur = onCard ? 10 : 12;
+        context.shadowColor = onCard ? "#7abfff" : "rgba(196,222,255,.9)";
+        context.shadowBlur = onCard ? meteor.width * 5.5 : 12;
         context.beginPath();
-        context.arc(meteor.x, meteor.y, meteor.width * 1.2, 0, Math.PI * 2);
+        context.arc(
+          meteor.x,
+          meteor.y,
+          meteor.width * (onCard ? 0.7 : 1.2),
+          0,
+          Math.PI * 2
+        );
         context.fill();
         context.shadowBlur = 0;
         context.globalAlpha = 1;
@@ -1858,9 +1887,11 @@ function ShowcaseParticleEffect({
         });
         return;
       }
-      meteorClock += delta * (0.5 + boundedIntensity * (onCard ? 2.6 : 5.5));
+      meteorClock +=
+        delta *
+        (0.5 + boundedIntensity * (onCard ? 6 + 4 * particleScale() : 5.5));
       while (meteorClock >= 1) {
-        meteors.push(makeMeteor());
+        meteors.push(onCard ? makeCardMeteor() : makeMeteor());
         meteorClock -= 1;
       }
       meteors = meteors.filter(meteor => {
@@ -1869,6 +1900,7 @@ function ShowcaseParticleEffect({
         meteor.age += delta;
         return (
           meteor.age < meteor.life &&
+          (!onCard || meteor.x > -meteor.trail - 20) &&
           meteor.x < width + meteor.trail + 20 &&
           meteor.y < height + meteor.trail + 20
         );

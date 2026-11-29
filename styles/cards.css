@@ -979,90 +979,81 @@
   }
 }
 
-/* Purchasable effects stay below the card text and reuse the base frame. */
+/* The halo moves across the visible metal frame, below the artwork. */
 @property --yk-halo-angle {
   syntax: "<angle>";
   inherits: false;
-  initial-value: 0deg;
+  initial-value: -28deg;
 }
 
-.yk-card-frame-halo {
-  position: absolute;
-  z-index: 4;
-  inset: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: inset 0 0 9px var(--halo-aura, #8caeff78);
-}
-
-.yk-card-frame-halo[data-halo-color="blue"] {
+[data-halo-color="blue"] {
   --halo-color: #39abff;
 }
 
-.yk-card-frame-halo[data-halo-color="violet"] {
+[data-halo-color="violet"] {
   --halo-color: #b66afe;
 }
 
-.yk-card-frame-halo[data-halo-color="red"] {
+[data-halo-color="red"] {
   --halo-color: #ff4268;
 }
 
-.yk-card-frame-halo[data-halo-color="gold"] {
+[data-halo-color="gold"] {
   --halo-color: #f6c76e;
 }
 
-.yk-card-frame-halo[data-halo-color="green"] {
+[data-halo-color="green"] {
   --halo-color: #37e8a0;
 }
 
-.yk-card-frame-halo[data-halo-color]:not([data-halo-color="spectral"]) {
-  --halo-aura: color-mix(in srgb, var(--halo-color) 48%, transparent);
-  --halo-mid: color-mix(in srgb, var(--halo-color) 60%, transparent);
-  --halo-line: color-mix(in srgb, var(--halo-color) 82%, white);
-  --halo-peak: color-mix(in srgb, var(--halo-color) 32%, white);
-  --halo-low: color-mix(in srgb, var(--halo-color) 26%, transparent);
-  --halo-tail: color-mix(in srgb, var(--halo-color) 76%, transparent);
+[data-halo-color]:not([data-halo-color="spectral"]) {
+  --halo-trail: color-mix(in srgb, var(--halo-color) 30%, transparent);
+  --halo-body: color-mix(in srgb, var(--halo-color) 84%, transparent);
+  --halo-shoulder: color-mix(in srgb, var(--halo-color) 70%, #eef7ffb0);
+  --halo-glint: color-mix(in srgb, var(--halo-color) 42%, #fffef6e0);
+  --halo-fade: color-mix(in srgb, var(--halo-color) 36%, transparent);
 }
 
-.yk-card-frame-halo[data-halo-color="black"] {
+[data-halo-color="black"] {
   --halo-color: #17151b;
-  --halo-aura: #100e149c;
-  --halo-line: #7d7884;
-  --halo-peak: #e0dce5;
-  --halo-tail: #26232bd9;
+  --halo-trail: #43394f70;
+  --halo-body: #100e16ec;
+  --halo-shoulder: #6f667bc7;
+  --halo-glint: #d8d0e5d9;
+  --halo-fade: #382f46a0;
 }
 
-.yk-card-frame-halo::after {
-  position: absolute;
-  inset: 0;
-  padding: 3px;
-  border-radius: inherit;
-  background: conic-gradient(
-    from var(--yk-halo-angle),
-    var(--halo-mid, #7261e778) 0deg,
-    var(--halo-line, #a0c7ff) 55deg,
-    var(--halo-peak, #eefaff) 77deg,
-    var(--halo-low, #867bff44) 130deg,
-    var(--halo-tail, #8ff3efbb) 220deg,
-    var(--halo-mid, #7261e778) 360deg
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  animation: yk-card-frame-halo 4.8s linear infinite;
-  content: "";
+.yk-card :is(.yk-card-frame, .yk-shiny-frame)[data-halo-color] {
+  background-image:
+    conic-gradient(
+      from var(--yk-halo-angle),
+      transparent 0deg,
+      var(--halo-trail, #9467ff66) 22deg,
+      var(--halo-body, #7d92ffe0) 54deg,
+      var(--halo-shoulder, #a5ccffe0) 75deg,
+      var(--halo-glint, #e6fffae0) 87deg 92deg,
+      var(--halo-shoulder, #a5f0ece0) 105deg,
+      var(--halo-fade, #74dfdb70) 124deg,
+      transparent 151deg 360deg
+    ),
+    var(--card-frame);
+  animation: none;
 }
 
-@keyframes yk-card-frame-halo {
+@keyframes yk-halo-sweep {
   to {
-    --yk-halo-angle: 360deg;
+    --yk-halo-angle: 332deg;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .yk-card-frame-halo::after {
-    animation: none;
+@media (prefers-reduced-motion: no-preference) {
+  .yk-card :is(.yk-card-frame, .yk-shiny-frame)[data-halo-color] {
+    animation: yk-halo-sweep 5.8s linear infinite;
+  }
+
+  /* The rotating LR frame already carries the reflection around the edge. */
+  .yk-animated.yk-rarity-LR .yk-card-frame[data-halo-color] {
+    animation: var(--card-spin, none);
   }
 }
 
@@ -1071,7 +1062,50 @@
 }
 
 .yk-card[data-cosmetic-filter="violet_dusk"] .yk-card-art {
-  filter: grayscale(0.4) sepia(0.4) hue-rotate(210deg) saturate(1.85);
+  filter: grayscale(1) contrast(1.12);
+}
+
+.yk-card-film-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: url("/assets/card-effects/film-grain.png") 0 0 / 96px 96px;
+  mix-blend-mode: soft-light;
+  opacity: 0.5;
+}
+
+.yk-card-film-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 1.3px 0.8px at 17% 36%, #fff, transparent 100%),
+    radial-gradient(circle 1.2px at 70% 59%, #fff, transparent 100%),
+    radial-gradient(ellipse 0.9px 1.7px at 82% 27%, #000, transparent 100%),
+    radial-gradient(circle 1.4px at 25% 72%, #000, transparent 100%);
+  opacity: 0.42;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yk-animated .yk-card-film-grain::after {
+    animation: yk-film-dust 9s ease-in-out infinite;
+  }
+}
+
+@keyframes yk-film-dust {
+  0%,
+  38%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  67% {
+    opacity: 0.82;
+  }
+  80% {
+    opacity: 0.12;
+  }
 }
 
 .yk-card-cosmetic-motion {

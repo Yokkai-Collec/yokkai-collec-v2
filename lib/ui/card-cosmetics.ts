@@ -40,6 +40,8 @@ export const CARD_SHOWCASE_SCENES = [
   "lightning",
   "mist",
   "sakura",
+  "love",
+  "sparkles",
   "embers",
   "frost",
   "feathers",
@@ -67,7 +69,7 @@ type CardCosmeticDisplay = {
 const BASE_CARD_COSMETICS: Readonly<Record<string, CardCosmeticDisplay>> = {
   prism_sweep: { kind: "animation" },
   ember_aura: { kind: "animation" },
-  frame_halo: { kind: "animation", frameHalo: true },
+  frame_halo: { kind: "animation", frameHalo: true, haloColor: "spectral" },
   cracked_glass: { kind: "animation", crackedGlass: true },
   burned_card: { kind: "animation" },
   ...Object.fromEntries(
@@ -115,6 +117,8 @@ const RARITY_PRICED_ANIMATIONS = [
   "burned_card",
   "showcase_vhs",
   "showcase_sakura",
+  "showcase_love",
+  "showcase_sparkles",
   "cracked_glass",
   "showcase_embers",
   "showcase_cyber",
@@ -132,8 +136,7 @@ export const CARD_COSMETIC_DISPLAY: Readonly<
         {
           ...BASE_CARD_COSMETICS[effectId],
           effectId,
-          tier,
-          ...(effectId === "frame_halo" ? { haloColor: "spectral" } : {})
+          tier
         }
       ])
     )

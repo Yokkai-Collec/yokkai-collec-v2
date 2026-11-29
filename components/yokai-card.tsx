@@ -311,6 +311,9 @@ export function YokaiCard({
   const lightning = animationStyle?.lightningColor;
   const reflection = animationStyle?.reflectionColor;
   const showcaseScene = animationStyle?.showcaseScene;
+  const haloColor = animationStyle?.frameHalo
+    ? (animationStyle.haloColor ?? "spectral")
+    : undefined;
   const franchise = formatLicenseName(anime?.trim());
   const sparkCount = !animated
     ? 0
@@ -377,8 +380,13 @@ export function YokaiCard({
         role="img"
         aria-label={`${name}, ${cardRarityLabel(rarity, shiny, isEvolved)}, ${franchise || category}`}
       >
-        <div className="yk-card-frame" />
-        {special && <div className="yk-shiny-frame" />}
+        <div
+          className="yk-card-frame"
+          data-halo-color={special ? undefined : haloColor}
+        />
+        {special && (
+          <div className="yk-shiny-frame" data-halo-color={haloColor} />
+        )}
         <div className="yk-card-interior">
           {rarity === "LR" && !sunset && <div className="yk-card-line" />}
           {image && (
@@ -435,6 +443,9 @@ export function YokaiCard({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img {...artProps} alt="" />
                 </>
+              )}
+              {cosmetics?.filter === "violet_dusk" && (
+                <span className="yk-card-film-grain" aria-hidden="true" />
               )}
             </div>
           )}
@@ -582,13 +593,6 @@ export function YokaiCard({
           </div>
         </div>
       </div>
-      {animationStyle?.frameHalo && (
-        <span
-          className="yk-card-frame-halo"
-          data-halo-color={animationStyle.haloColor}
-          aria-hidden="true"
-        />
-      )}
       {rarity === "LR" &&
         !blackoutPreview &&
         Boolean(firstLrCopy || instanceId || copyInstanceIds?.length) && (

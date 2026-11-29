@@ -130,7 +130,7 @@ export function CardCustomizer({
     if (kind === "back") continue;
     const finish = cardCosmeticFinish(id);
     const family = finish?.family;
-    const key = family ?? id;
+    const key = family ?? cosmetic.effectId ?? id;
     const variant = {
       id,
       cosmetic: { ...cosmetic, kind },
@@ -221,6 +221,7 @@ export function CardCustomizer({
                 ) ??
                 equippedVariant ??
                 variants.find(item => copies[item.id]?.available > 0) ??
+                variants.find(item => onSale.has(item.id)) ??
                 variants[0];
               const { id, cosmetic, color } = variant;
               const applied = id === equipped?.[cosmetic.kind];
@@ -230,9 +231,10 @@ export function CardCustomizer({
               const name = family
                 ? t(`families.${family}`)
                 : t(`items.${effectId}`);
-              const rarity = cosmeticLabelRarity(id);
-              const label = rarity
-                ? t("cosmeticWithRarity", { name, rarity })
+              const labelRarity =
+                family === "halo" ? rarity : cosmeticLabelRarity(id);
+              const label = labelRarity
+                ? t("cosmeticWithRarity", { name, rarity: labelRarity })
                 : name;
               const attributes = {
                 "data-cosmetic": cosmetic.effectId ?? id,
@@ -248,9 +250,24 @@ export function CardCustomizer({
               const tile = (
                 <>
                   <span className="yk-customize-thumb" aria-hidden="true">
+                    {cosmetic.showcaseScene === "love" && (
+                      <>
+                        <span className="yk-love-heart" />
+                        <span className="yk-love-heart" />
+                        <span className="yk-love-heart" />
+                      </>
+                    )}
+                    {cosmetic.showcaseScene === "sparkles" && (
+                      <>
+                        <span className="yk-sparkle-flare" />
+                        <span className="yk-sparkle-flare" />
+                        <span className="yk-sparkle-flare" />
+                      </>
+                    )}
                     {(family ||
                       effectId === "cracked_glass" ||
-                      effectId === "burned_card") && (
+                      effectId === "burned_card" ||
+                      effectId === "violet_dusk") && (
                       <span className="yk-customize-sample" />
                     )}
                   </span>
@@ -273,6 +290,21 @@ export function CardCustomizer({
                   </button>
                 );
               }
+              // The legacy and rarity-specific spectral halos share one swatch.
+              const swatches = new Map<string, Variant>();
+              for (const option of variants) {
+                if (!option.color) continue;
+                const existing = swatches.get(option.color);
+                if (
+                  !existing ||
+                  option.id === id ||
+                  (existing.id !== id &&
+                    !copies[existing.id]?.available &&
+                    copies[option.id]?.available)
+                ) {
+                  swatches.set(option.color, option);
+                }
+              }
               return (
                 <div
                   key={key}
@@ -294,7 +326,7 @@ export function CardCustomizer({
                     role="group"
                     aria-label={t("chooseColor", { name: label })}
                   >
-                    {[...variants]
+                    {[...swatches.values()]
                       .sort(
                         (a, b) =>
                           CARD_COSMETIC_COLOR_ORDER.indexOf(a.color ?? "") -

@@ -12,6 +12,7 @@ export function CardCosmeticEntry({
   onBack,
   customizing,
   busy,
+  frozen,
   customizeButtonRef,
   animationPreview,
   children
@@ -20,6 +21,7 @@ export function CardCosmeticEntry({
   onBack: () => void;
   customizing: boolean;
   busy: boolean;
+  frozen?: boolean;
   customizeButtonRef: Ref<HTMLButtonElement>;
   animationPreview?: { id: string | null };
   children: ReactNode;
@@ -44,7 +46,8 @@ export function CardCosmeticEntry({
           type="button"
           ref={customizeButtonRef}
           onClick={customizing ? onBack : onCustomize}
-          disabled={customizing && busy}
+          disabled={customizing ? busy : frozen}
+          title={frozen && !customizing ? t("auctionEffectsLocked") : undefined}
           className="yk-button yk-button-primary"
         >
           {t(customizing ? "backToCardDetails" : "customize")}

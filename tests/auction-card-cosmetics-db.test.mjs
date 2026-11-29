@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { randomUUID } from "node:crypto";
+import { replayMigrations } from "../scripts/replay-migrations.mjs";
+
+test("auctions reserve and transfer the advertised effects, while trades release them", async t => {
+  const { db } = await replayMigrations();
+  t.after(() => db.close());
+
+  const seller = randomUUID();
+  const buyer = randomUUID();
+  const animation = "showcase_sparkles_lr";
+  const filter = "violet_dusk";
+  const loadout = { animation, filter };
+  const one = async (sql, args = []) =>
+    (await db.query(sql, args)).rows[0]?.result;
+  const asUser = async (user, sql, args = []) => {
+    await db.exec("set role authenticated");
+    try {
+      await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+        user
+      ]);
+      return await one(sql, args);
+    } finally {
+      await db.exec("reset role");
+    }
+  };
+  const inventory = user =>
+    asUser(user, "select public.get_my_card_cosmetics() result");
+  const equip = (user, card, kind, effect) =>
+    asUser(user, "select public.set_card_cosmetic($1,$2,$3) result", [
+      card,
+      kind,
+      effect
+    ]);
+  const list = card =>
+    asUser(seller, "select public.create_auction($1,10,15) result", [card]);
+  const detail = auction =>
+    asUser(buyer, "select public.get_auction($1) result", [auction]);
+  const ownerOf = card =>
+    one("select user_id result from public.user_cards where id=$1", [card]);
+
+  await db.exec(
+    "alter table auth.users add column if not exists banned_until timestamptz"
+  );
+  await db.query(
+    `insert into auth.users(id,raw_user_meta_data)
+     values($1,'{"pseudo":"EffectsSeller"}'),($2,'{"pseudo":"EffectsBuyer"}')`,
+    [seller, buyer]
+  );
+  await db.query(
+    "update public.user_profiles set karas_balance=100 where user_id=any($1::uuid[])",
+    [[seller, buyer]]
+  );
+  const catalogue = await one(
+    `insert into public.cards(source_id,nom,categorie,rarete_base,image_url,source)
+     values('auction-effects','Auction Effects','ANIME/MANGA','LR','https://example.test/card.png','test')
+     returning id result`
+  );
+  const addCopy = user =>
+    one(
+      "insert into public.user_cards(user_id,card_id,rarity) values($1,$2,'LR') returning id result",
+      [user, catalogue]
+    );
+  const saleCard = await addCopy(seller);
+  const cancelledCard = await addCopy(seller);
+  const plainCard = await addCopy(seller);
+  const tradeCard = await addCopy(buyer);
+  await db.query(
+    `insert into public.card_cosmetic_purchases(user_id,cosmetic_id,quantity,price_paid)
+     values($1,$3,3,4500),($1,$4,1,400),($2,$3,1,1500)`,
+    [seller, buyer, animation, filter]
+  );
+  for (const card of [saleCard, cancelledCard, plainCard]) {
+    await equip(seller, card, "animation", animation);
+  }
+  await equip(seller, saleCard, "filter", filter);
+  await equip(buyer, tradeCard, "animation", animation);
+  await equip(seller, plainCard, "animation", null);
+
+  const auction = await list(saleCard);
+  const cancelled = await list(cancelledCard);
+  const plain = await list(plainCard);
+  assert.deepEqual((await detail(auction)).card.cosmetics, loadout);
+  assert.deepEqual((await detail(plain)).card.cosmetics, {});
+  for (const [query, params] of [
+    ["select public.browse_auctions_page() result"],
+    ["select public.list_auctions_page() result"],
+    ["select public.list_auctions() result"],
+    ["select public.get_profile_active_auctions($1) result", [seller]]
+  ]) {
+    const result = await asUser(buyer, query, params);
+    const listings = result.items ?? result;
+    assert.deepEqual(
+      listings.find(item => item.id === auction)?.card.cosmetics,
+      loadout
+    );
+  }
+  await assert.rejects(
+    equip(seller, saleCard, "animation", null),
+    /CARD_FROZEN/
+  );
+  await assert.rejects(
+    equip(seller, plainCard, "animation", animation),
+    /CARD_FROZEN/
+  );
+  assert.deepEqual((await inventory(seller)).copies[animation], {
+    quantity: 3,
+    available: 1
+  });
+  await asUser(seller, "select public.cancel_auction($1) result", [cancelled]);
+  assert.deepEqual((await inventory(seller)).equipped[cancelledCard], {
+    animation
+  });
+
+  for (const id of [auction, plain]) {
+    await asUser(buyer, "select public.place_bid($1,20) result", [id]);
+    await db.query("update public.auctions set ends_at=now() where id=$1", [
+      id
+    ]);
+  }
+  await db.exec("select public.settle_expired_auctions()");
+  await db.exec("select public.settle_expired_auctions()");
+  assert.equal(await ownerOf(saleCard), buyer);
+  assert.equal(await ownerOf(plainCard), buyer);
+  const sellerAfterSale = await inventory(seller);
+  const buyerAfterSale = await inventory(buyer);
+  assert.deepEqual(buyerAfterSale.equipped[saleCard], loadout);
+  assert.equal(buyerAfterSale.equipped[plainCard], undefined);
+  assert.deepEqual(buyerAfterSale.copies[animation], {
+    quantity: 2,
+    available: 0
+  });
+  assert.deepEqual(buyerAfterSale.copies[filter], {
+    quantity: 1,
+    available: 0
+  });
+  assert.deepEqual(sellerAfterSale.copies[animation], {
+    quantity: 2,
+    available: 1
+  });
+  assert.equal(sellerAfterSale.copies[filter], undefined);
+  assert.equal(sellerAfterSale.equipped[saleCard], undefined);
+  assert.deepEqual((await detail(auction)).card.cosmetics, loadout);
+
+  await equip(buyer, saleCard, "filter", null);
+  await equip(buyer, plainCard, "filter", filter);
+  assert.deepEqual((await inventory(buyer)).equipped[plainCard], { filter });
+  assert.deepEqual((await detail(auction)).card.cosmetics, loadout);
+  await db.query(
+    "insert into public.friendships(user_id,friend_id,status) values($1,$2,'accepted')",
+    [seller, buyer]
+  );
+  const offer = await asUser(
+    seller,
+    "select public.create_trade_offer($1,array[$2]::uuid[],0,array[$3]::uuid[]) result",
+    [buyer, cancelledCard, tradeCard]
+  );
+  assert.equal(
+    await asUser(
+      buyer,
+      "select public.respond_trade_offer($1,'accept') result",
+      [offer]
+    ),
+    true
+  );
+  assert.equal(await ownerOf(cancelledCard), buyer);
+  assert.equal(await ownerOf(tradeCard), seller);
+  const sellerAfterTrade = await inventory(seller);
+  const buyerAfterTrade = await inventory(buyer);
+  assert.equal(buyerAfterTrade.equipped[cancelledCard], undefined);
+  assert.equal(sellerAfterTrade.equipped[tradeCard], undefined);
+  assert.deepEqual(sellerAfterTrade.copies[animation], {
+    quantity: 2,
+    available: 2
+  });
+  assert.deepEqual(buyerAfterTrade.copies[animation], {
+    quantity: 2,
+    available: 1
+  });
+});
