@@ -88,12 +88,30 @@ if (queue.length < opening.length / 2) {
 const innerDepth = distanceFrom(index => opening[index] === 1);
 const artDepth = distanceFrom(index => opening[index] === 0);
 
-// Ignition starts at the inner seam in the four marked corner regions.
+// The four corner burns are deeper and brighter than the two side embers.
 const hotSpots = [
   { x: 0.22, y: 0.055, width: 0.27, height: 0.11, phase: 0.92, depth: 6.1 },
   { x: 0.88, y: 0.06, width: 0.17, height: 0.14, phase: 0.65, depth: 5.6 },
   { x: 0.085, y: 0.925, width: 0.17, height: 0.14, phase: 0.41, depth: 6.4 },
-  { x: 0.9, y: 0.94, width: 0.17, height: 0.14, phase: 0.18, depth: 6.8 }
+  { x: 0.9, y: 0.94, width: 0.17, height: 0.14, phase: 0.18, depth: 6.8 },
+  {
+    x: 0.06,
+    y: 0.47,
+    width: 0.085,
+    height: 0.15,
+    phase: 0.28,
+    depth: 2.65,
+    glow: 0.54
+  },
+  {
+    x: 0.94,
+    y: 0.57,
+    width: 0.085,
+    height: 0.15,
+    phase: 0.78,
+    depth: 2.65,
+    glow: 0.54
+  }
 ];
 
 const cutout = Buffer.alloc(atlasWidth * height * 4);
@@ -124,7 +142,10 @@ for (let y = 0; y < height; y++) {
         const intensity = 0.5 + 0.5 * Math.sin(phase);
         const spread = weights[index] * Math.pow(intensity, 2.4);
         burn = Math.max(burn, spread * spot.depth);
-        glow = Math.max(glow, spread * (0.82 + Math.cos(phase) * 0.18));
+        glow = Math.max(
+          glow,
+          spread * (spot.glow ?? 1) * (0.82 + Math.cos(phase) * 0.18)
+        );
       });
       // Open one notch to the outside so no strip of paper creates a second rim.
       const outerEdge = depth - 0.5;

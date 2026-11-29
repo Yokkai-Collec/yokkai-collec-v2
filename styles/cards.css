@@ -1232,14 +1232,14 @@
 @media (prefers-reduced-motion: no-preference) {
   .yk-card-interior:has(> [data-consumed-visible]) {
     /* One frame index keeps the paper, art and lit edge in sync. */
-    animation: yk-consumed-front 6.4s steps(40, jump-none) infinite;
+    animation: yk-consumed-front 9.6s steps(40, jump-none) infinite;
     --yk-consumed-atlas-width: 4000%;
   }
 
   .yk-card-interior:has(> [data-consumed-visible]) > .yk-card-art,
   [data-consumed-visible] > .yk-consumed-paper,
   [data-consumed-visible]::after {
-    mask: url("/assets/card-effects/consumed-paper-front-cutout.webp")
+    mask: url("/assets/card-effects/consumed-paper-front-cutout.webp?v=2")
       var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
   }
 
@@ -1247,7 +1247,7 @@
     position: absolute;
     inset: 0;
     content: "";
-    background: url("/assets/card-effects/consumed-paper-front-heat.webp")
+    background: url("/assets/card-effects/consumed-paper-front-heat.webp?v=2")
       var(--yk-consumed-frame) 0 / var(--yk-consumed-atlas-width) 100% no-repeat;
   }
 }
