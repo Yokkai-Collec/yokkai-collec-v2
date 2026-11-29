@@ -15,6 +15,7 @@ function setup(path, handler) {
   const context = {
     exports: {},
     require: name => {
+      if (name === "@/lib/data/trade-context") return {};
       if (name.startsWith("@/messages/trade-limits/"))
         return {
           __esModule: true,

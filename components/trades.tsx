@@ -20,7 +20,7 @@ import {
 } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
 import { CardFranchise } from "@/components/card-franchise";
-import { TradeCollectionBrowser } from "@/components/trade-collection-browser";
+import { CardPicker } from "@/components/trade-collection-browser";
 import {
   getFriendships,
   getFriendshipsPage,
@@ -55,14 +55,8 @@ import {
 } from "@/lib/data/cards";
 import {
   groupCollection,
-  pruneUnavailableSelection,
-  selectGroupQuantity,
-  type CollectionGroup
+  pruneUnavailableSelection
 } from "@/lib/ui/collection-groups";
-import {
-  tradeOwnershipIndex,
-  type OwnedTradeVariant
-} from "@/lib/ui/trade-ownership";
 
 import { createDemandPager } from "@/lib/data/demand-pages";
 
@@ -73,133 +67,6 @@ const rarityText: Record<Rarity, string> = {
   SSR: "text-rarity-ssr",
   LR: "text-rarity-lr"
 };
-
-function TradeCardControls({
-  group,
-  ownedCount,
-  selected,
-  onChange
-}: {
-  group: CollectionGroup;
-  ownedCount: number;
-  selected: Set<string>;
-  onChange: (next: Set<string>) => void;
-}) {
-  const t = useTranslations();
-  const quantity = group.cards.filter(card =>
-    selected.has(card.instanceId)
-  ).length;
-  return (
-    <div
-      className="yk-trade-picker-controls"
-      data-selected={quantity > 0}
-      data-group-key={group.key}
-    >
-      <div
-        className="yk-trade-quantity"
-        aria-label={t("socialUi.copiesOf", { name: group.representative.name })}
-      >
-        <button
-          type="button"
-          disabled={quantity === 0}
-          aria-label={t("socialUi.removeCopy", {
-            name: group.representative.name
-          })}
-          onClick={() =>
-            onChange(selectGroupQuantity(selected, group.cards, quantity - 1))
-          }
-        >
-          −
-        </button>
-        <output aria-live="polite">{quantity}</output>
-        <button
-          type="button"
-          disabled={quantity === group.cards.length}
-          aria-label={t("socialUi.addCopy", {
-            name: group.representative.name
-          })}
-          onClick={() =>
-            onChange(selectGroupQuantity(selected, group.cards, quantity + 1))
-          }
-        >
-          +
-        </button>
-      </div>
-      {(ownedCount > 0 || group.isFirstOwner) && (
-        <div className="yk-trade-picker-badges">
-          {ownedCount > 0 && (
-            <span className="yk-trade-ownership is-owned">
-              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
-                <path
-                  d="m4 8 2.5 2.5L12 5"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span>
-                {t("tradeDesign.alreadyOwned", { count: ownedCount })}
-              </span>
-            </span>
-          )}
-          {group.isFirstOwner && (
-            <span className="yk-trade-first-owner">
-              {t("tradeDesign.firstOwnerShort")}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-function CardPicker({
-  open,
-  onClose,
-  title,
-  cards,
-  ownedVariants,
-  selected,
-  onChange
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  cards: CollectedCard[];
-  ownedVariants?: readonly OwnedTradeVariant[];
-  selected: Set<string>;
-  onChange: (next: Set<string>) => void;
-}) {
-  const tPr4 = useTranslations();
-  const ownership = useMemo(
-    () => (ownedVariants ? tradeOwnershipIndex(ownedVariants) : undefined),
-    [ownedVariants]
-  );
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={title}
-      className="yk-trade-picker-modal yk-trade-collection-picker yk-friend-collection-modal yk-friend-card-grid-modal"
-    >
-      <TradeCollectionBrowser
-        cards={cards}
-        renderCardControls={group => (
-          <TradeCardControls
-            group={group}
-            ownedCount={ownership?.variants.get(group.key) ?? 0}
-            selected={selected}
-            onChange={onChange}
-          />
-        )}
-      />
-      <footer className="yk-trade-picker-footer">
-        <span>{tPr4("socialUi.selectedCopies", { count: selected.size })}</span>
-        <Button onClick={onClose}>{tPr4("socialUi.confirmSelection")}</Button>
-      </footer>
-    </Modal>
-  );
-}
 
 type OfferCardsProps = {
   cards: CollectedCard[];
