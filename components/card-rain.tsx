@@ -7,25 +7,30 @@ const random = (seed: number) => {
   return value - Math.floor(value);
 };
 
-const drops = Array.from({ length: 64 }, (_, index) => {
-  const seed = index * 9;
-  const depth = random(seed + 1);
-  const sticks = index < 44;
-  const landing = sticks ? 0.09 + 0.88 * random(seed + 2) : 1.07;
-  const flight = (510 + (1 - depth) * 340) * (0.55 + 0.45 * landing);
-  const hold = sticks ? 2000 + 2600 * random(seed + 3) : 0;
-  return {
-    x: 0.04 + random(seed + 4) * 0.92,
-    landing,
-    flight,
-    hold,
-    period: flight + hold + 150 + random(seed + 5) * 620,
-    phase: random(seed + 6),
-    size: 1.05 + 4.0 * depth ** 2.4,
-    drift: 0.019 + random(seed + 7) * 0.04,
-    width: 0.86 + random(seed + 8) * 0.27
-  };
-});
+const glassDropCount = 68;
+const passingDropCount = 20;
+const drops = Array.from(
+  { length: glassDropCount + passingDropCount },
+  (_, index) => {
+    const seed = index * 9;
+    const depth = random(seed + 1);
+    const sticks = index < glassDropCount;
+    const landing = sticks ? 0.09 + 0.88 * random(seed + 2) : 1.07;
+    const flight = (765 + (1 - depth) * 510) * (0.55 + 0.45 * landing);
+    const hold = sticks ? 2600 + 3000 * random(seed + 3) : 0;
+    return {
+      x: 0.04 + random(seed + 4) * 0.92,
+      landing,
+      flight,
+      hold,
+      period: flight + hold + 150 + random(seed + 5) * 620,
+      phase: random(seed + 6),
+      size: 1.05 + 4.0 * depth ** 2.4,
+      drift: 0.019 + random(seed + 7) * 0.04,
+      width: 0.86 + random(seed + 8) * 0.27
+    };
+  }
+);
 
 function createFallingDrop() {
   const sprite = document.createElement("canvas");
