@@ -32,6 +32,45 @@ export type CosmeticShopState = CardCosmeticShop;
 type CosmeticShopItem = CardCosmeticShop["items"][number];
 type ShopView = CardCosmeticTier | "backs";
 
+const DEFAULT_PREVIEW_CARD = {
+  name: "Satoru Gojo",
+  category: "ANIME/MANGA",
+  anime: "Jujutsu Kaisen",
+  image: "/assets/premium-examples/gojo-original.png"
+};
+
+const COSMETIC_PREVIEW_CARDS: Partial<
+  Record<string, typeof DEFAULT_PREVIEW_CARD>
+> = {
+  showcase_love_ssr: {
+    name: "Ahri",
+    category: "VIDEO GAMES",
+    anime: "K/DA",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/af015720bcef64537375a5e4d0bfcd888c077850cfdb1b3733534ede1648e81f-7a703ade-016c-457a-8533-c4cfc370487c"
+  },
+  frame_halo_ssr: {
+    name: "Dabi",
+    category: "ANIME/MANGA",
+    anime: "My Hero Academia",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/d60486d745aa5bf50b337b189d356452a74c0c71c5c0a13f78eb2a800d3e3dbb"
+  },
+  cracked_glass: {
+    name: "Conquest",
+    category: "COMICS",
+    anime: "Invincible",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/6e7c0ffcd510c793913edf2bbcbdc59a284bc6f9b98ac2969a3d331de82e1467-2796fc99-83b4-4b17-bff7-9131d45d691b"
+  },
+  burned_card: {
+    name: "Monkey D. Luffy",
+    category: "ANIME/MANGA",
+    anime: "One Piece",
+    image: "/assets/landing/luffy.webp"
+  }
+};
+
 function offerColor(item: CosmeticShopItem) {
   return cardCosmeticFinish(item.id)?.color;
 }
@@ -48,9 +87,11 @@ const CosmeticCardPreview = memo(function CosmeticCardPreview({
   tier: ShopView;
 }) {
   const infinityRarity = CARD_COSMETIC_DISPLAY[item.id]?.infinityRarity;
-  const previewLuffy =
-    cosmeticNameId(item.id) === "burned_card" ||
-    CARD_COSMETIC_DISPLAY[item.id]?.crackedGlass;
+  const effect = cosmeticNameId(item.id);
+  const preview =
+    COSMETIC_PREVIEW_CARDS[`${effect}_${tier}`] ??
+    COSMETIC_PREVIEW_CARDS[effect] ??
+    DEFAULT_PREVIEW_CARD;
   return (
     <div className="yk-cosmetic-preview-card" aria-hidden="true">
       {item.kind === "back" ? (
@@ -64,16 +105,9 @@ const CosmeticCardPreview = memo(function CosmeticCardPreview({
         />
       ) : (
         <YokaiCard
-          name={previewLuffy ? "Monkey D. Luffy" : "Satoru Gojo"}
-          category="ANIME/MANGA"
-          anime={previewLuffy ? "One Piece" : "Jujutsu Kaisen"}
+          {...preview}
           rarity={tier === "ssr" ? "SSR" : "LR"}
           isEvolved={tier === "special"}
-          image={
-            previewLuffy
-              ? "/assets/landing/luffy.webp"
-              : "/assets/premium-examples/gojo-original.png"
-          }
           animated={false}
           cosmetics={{ animation: item.id }}
         />
