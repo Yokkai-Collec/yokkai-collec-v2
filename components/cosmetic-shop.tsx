@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { memo, useRef, useState, type ReactNode } from "react";
 import { setInvocationCardBack } from "@/app/shop/actions";
-import { CardBack, YokaiCard } from "@/components/yokai-card";
+import {
+  CardBack,
+  YokaiCard,
+  type YokaiCardProps
+} from "@/components/yokai-card";
 import { CardBackInvocationPreview } from "@/components/card-back-invocation-preview";
 import { CompatibleCardList } from "@/components/compatible-card-list";
 import { Topbar } from "@/components/topbar";
@@ -40,7 +44,7 @@ const DEFAULT_PREVIEW_CARD = {
 };
 
 const COSMETIC_PREVIEW_CARDS: Partial<
-  Record<string, typeof DEFAULT_PREVIEW_CARD>
+  Record<string, Pick<YokaiCardProps, "name" | "category" | "anime" | "image">>
 > = {
   showcase_love_ssr: {
     name: "Ahri",
@@ -62,6 +66,19 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     anime: "Arcane",
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/cf3dd309e02bb68b94d23f9189d323cf243cb8e011c82a6ba3d1b7cef9835191-c78427a0-826b-4f1b-b156-ea2314deecfa"
+  },
+  showcase_sakura_ssr: {
+    name: "Doja Cat",
+    category: "ARTIST",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/4723a30f988da246da0548acf53296c7eb6a48077679099f930038f17013bf30"
+  },
+  burned_card_ssr: {
+    name: "Ace Portgas",
+    category: "ANIME/MANGA",
+    anime: "One Piece",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/b00314a71fc796bc930e55169261d8dd5f13276a89913cf8f66491f209e6170a-7b85adf2468d2b26"
   },
   cracked_glass: {
     name: "Conquest",
