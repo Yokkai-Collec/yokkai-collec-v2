@@ -687,6 +687,12 @@
   stroke-width: 0.32;
   opacity: 0.63;
 }
+.yk-lightning-corners {
+  opacity: 0.82;
+}
+.yk-lightning-corners path {
+  stroke-width: 0.72;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .yk-lightning-strike {
@@ -705,6 +711,18 @@
   .yk-lightning-branches {
     animation: yk-lightning-branches 6.3s var(--strike-delay, 0s) linear
       infinite;
+  }
+  .yk-lightning-corners path {
+    animation: yk-lightning-strike 4.8s var(--strike-delay, 0s) linear infinite;
+  }
+  .yk-lightning-corners path:nth-child(2) {
+    --strike-delay: -1.2s;
+  }
+  .yk-lightning-corners path:nth-child(3) {
+    --strike-delay: -2.4s;
+  }
+  .yk-lightning-corners path:nth-child(4) {
+    --strike-delay: -3.6s;
   }
 }
 @keyframes yk-lightning-strike {
@@ -925,6 +943,9 @@
   }
   .yk-lightning-strike:not(:first-child) {
     display: none;
+  }
+  .yk-lightning-corners {
+    opacity: 0.3;
   }
 }
 
