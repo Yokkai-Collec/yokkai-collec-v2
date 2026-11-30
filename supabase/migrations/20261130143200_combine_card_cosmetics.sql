@@ -87,6 +87,7 @@ declare
   change record;
   inventory jsonb;
 begin
+  perform public.assert_player_not_banned();
   if jsonb_typeof(p_changes) is distinct from 'object'
     or p_changes = '{}'::jsonb then
     raise exception 'INVALID_COSMETIC_LOADOUT';

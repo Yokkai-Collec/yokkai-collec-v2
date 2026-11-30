@@ -299,7 +299,7 @@ test("PR4 retains exact card markup, RPC names and RPC arguments", () => {
   for (const [file, expected] of Object.entries(golden)) {
     const ast = ts.createSourceFile(
       file,
-      read(file),
+      read(file).replaceAll("\r\n", "\n"),
       ts.ScriptTarget.Latest,
       true,
       file.endsWith("tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
