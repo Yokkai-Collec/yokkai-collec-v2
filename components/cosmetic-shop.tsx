@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import { useRef, useState, type ReactNode } from "react";
+import { memo, useRef, useState, type ReactNode } from "react";
 import { setInvocationCardBack } from "@/app/shop/actions";
 import { CardBack, YokaiCard } from "@/components/yokai-card";
 import { CardBackInvocationPreview } from "@/components/card-back-invocation-preview";
@@ -40,7 +40,7 @@ function offerGroupKey(id: string, family: CardCosmeticColorFamily) {
   return `${family}-${cosmeticLabelRarity(id)}`;
 }
 
-function CosmeticCardPreview({
+const CosmeticCardPreview = memo(function CosmeticCardPreview({
   item,
   tier
 }: {
@@ -80,7 +80,7 @@ function CosmeticCardPreview({
       )}
     </div>
   );
-}
+});
 type Notice = "insufficient" | "priceChanged" | "purchaseFailed";
 
 export function CosmeticShop({
@@ -133,6 +133,8 @@ export function CosmeticShop({
   }>();
   const purchasing = useRef(false);
   const requestId = useRef<string>(null);
+  const tierBar = useRef<HTMLDivElement>(null);
+  const results = useRef<HTMLDivElement>(null);
   const units = Number(quantity);
   const maxQuantity =
     selected && shop
@@ -180,6 +182,20 @@ export function CosmeticShop({
         : effectName;
     const rarity = cosmeticLabelRarity(id);
     return rarity ? t("cosmeticWithRarity", { name, rarity }) : name;
+  }
+
+  function chooseTier(tier: ShopView) {
+    if (tier === view) return;
+    const bar = tierBar.current;
+    const start = results.current;
+    if (
+      bar &&
+      start &&
+      start.getBoundingClientRect().top < bar.getBoundingClientRect().bottom
+    ) {
+      start.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+    setView(tier);
   }
 
   async function purchase() {
@@ -283,6 +299,7 @@ export function CosmeticShop({
 
         <section aria-labelledby="shop-card-cosmetics">
           <div
+            ref={tierBar}
             className="yk-cosmetic-shop-tiers"
             role="group"
             aria-label={t("tiersLabel")}
@@ -294,20 +311,20 @@ export function CosmeticShop({
                 data-tier={option}
                 aria-pressed={view === option}
                 aria-label={t(`tiers.${option}`)}
-                aria-describedby={`shop-${option}-tier-detail`}
+                aria-describedby={
+                  option === "special" ? "shop-special-tier-detail" : undefined
+                }
                 aria-controls="shop-section-results"
-                onClick={() => setView(option)}
+                onClick={() => chooseTier(option)}
               >
                 <span className="yk-cosmetic-tier-icon" aria-hidden="true" />
                 <span className="yk-cosmetic-tier-name">
                   <strong>{t(`tiers.${option}`)}</strong>
-                  <small id={`shop-${option}-tier-detail`}>
-                    {t(
-                      option === "special"
-                        ? "specialTierDetail"
-                        : "standardTierDetail"
-                    )}
-                  </small>
+                  {option === "special" && (
+                    <small id="shop-special-tier-detail">
+                      {t("specialTierDetail")}
+                    </small>
+                  )}
                 </span>
               </button>
             ))}
@@ -318,7 +335,7 @@ export function CosmeticShop({
               aria-label={t("kinds.back")}
               aria-describedby="shop-backs-tier-detail"
               aria-controls="shop-section-results"
-              onClick={() => setView("backs")}
+              onClick={() => chooseTier("backs")}
             >
               <span className="yk-cosmetic-tier-icon" aria-hidden="true" />
               <span className="yk-cosmetic-tier-name">
@@ -330,6 +347,7 @@ export function CosmeticShop({
             </button>
           </div>
           <div
+            ref={results}
             id="shop-section-results"
             className="yk-cosmetic-shop-results"
             data-view={view}
@@ -364,7 +382,11 @@ export function CosmeticShop({
             {shop && (products.size > 0 || view === "backs") ? (
               <ul className="yk-cosmetic-shop-grid">
                 {view === "backs" && (
-                  <li className="yk-cosmetic-offer" data-kind="back">
+                  <li
+                    className="yk-cosmetic-offer"
+                    data-kind="back"
+                    data-tone="backs"
+                  >
                     <div className="yk-cosmetic-offer-art">
                       <div
                         className="yk-cosmetic-preview-card"
@@ -420,12 +442,14 @@ export function CosmeticShop({
                   const eligibilityId = eligibility
                     ? `shop-${key}-eligibility`
                     : undefined;
+                  const display = CARD_COSMETIC_DISPLAY[item.id];
                   return (
                     <li
                       key={key}
                       id={cosmeticOfferAnchor(item.id)}
                       className="yk-cosmetic-offer"
                       data-kind={item.kind}
+                      data-tone={display?.showcaseScene ?? view}
                     >
                       <div className="yk-cosmetic-offer-art">
                         <CosmeticCardPreview item={item} tier={view} />
