@@ -37,7 +37,12 @@ const drops = Array.from({ length: columns * rows }, (_, index) => {
     phase: random(seed + 8),
     period: 7200 + random(seed + 9) * 6200,
     arrival: 240 + random(seed + 1031) * 240,
-    release: 1100 + random(seed + 7151) * 1300
+    release: 1100 + random(seed + 7151) * 1300,
+    slideDistance:
+      index < columns * (rows - 1) && index % 5 === 1 && depth > 0.6
+        ? 0.018 + random(seed + 2093) * 0.024
+        : 0,
+    slideDuration: 560 + random(seed + 6389) * 370
   };
 });
 
@@ -193,8 +198,9 @@ export function CardRain({ visible }: { visible: boolean }) {
       if (!ctx || !width || !height) return;
       ctx.clearRect(0, 0, width, height);
       const sample = artwork && canSample(artwork.source) ? artwork : undefined;
+      const reducedMotion = motion.matches;
       for (const drop of drops) {
-        const age = motion.matches
+        const age = reducedMotion
           ? drop.period / 2
           : now + drop.period * drop.phase;
         const cycle = Math.floor(age / drop.period);
@@ -207,11 +213,16 @@ export function CardRain({ visible }: { visible: boolean }) {
         const radiusX =
           drop.size * scale * (0.68 + arrive * 0.32 + spread * 0.18);
         const radiusY = radiusX * drop.aspect * (1 - spread * 0.25);
-        const x = width * position.x;
-        const y = height * position.y;
+        const slide = reducedMotion
+          ? 0
+          : width *
+            drop.slideDistance *
+            smooth((elapsed - drop.period * 0.45) / drop.slideDuration);
+        const x = width * position.x + slide * drop.tilt * 0.14;
+        const y = height * position.y + slide;
         const opacity = drop.opacity * arrive * fade;
         if (sample && drop.size > 3.9) {
-          const edgeFade = smooth(Math.min(position.y, 1 - position.y) / 0.18);
+          const edgeFade = smooth(Math.min(y, height - y) / (height * 0.18));
           refractArtwork(
             ctx,
             sample,
