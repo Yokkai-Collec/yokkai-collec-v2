@@ -675,10 +675,6 @@
       minmax(0, 1fr);
   }
 
-  .yk-detail-grid-customizing > .yk-detail-side {
-    margin-block-start: clamp(1.5rem, 9dvh, 7rem);
-  }
-
   .yk-detail-grid-customizing .yk-detail-cosmetic-actions {
     margin-top: 0;
   }
