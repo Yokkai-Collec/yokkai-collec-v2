@@ -205,6 +205,7 @@
 
 .yk-cosmetic-shop-results {
   min-width: 0;
+  container: cosmetic-shop / inline-size;
 }
 
 .yk-cosmetic-shop-heading {
@@ -320,6 +321,15 @@
   max-width: 100%;
 }
 
+.yk-cosmetic-offer[data-kind="animation"] .yk-cosmetic-offer-art {
+  min-height: 0;
+  padding: 0.7rem;
+}
+
+.yk-cosmetic-offer[data-kind="animation"] .yk-cosmetic-preview-card {
+  width: clamp(5.5rem, 19vw, 7.25rem);
+}
+
 .yk-cosmetic-offer-art .yk-cosmetic-preview-card {
   filter: drop-shadow(0 0.55rem 0.85rem #0908138d);
 }
@@ -350,6 +360,11 @@
   gap: 0.42rem;
   min-width: 0;
   padding: clamp(0.8rem, 1.2vw, 1rem);
+}
+
+.yk-cosmetic-offer[data-kind="animation"] .yk-cosmetic-offer-body {
+  gap: 0.32rem;
+  padding: clamp(0.65rem, 1vw, 0.85rem);
 }
 
 .yk-cosmetic-offer-body h3,
@@ -441,6 +456,38 @@
   white-space: normal;
 }
 
+.yk-button.yk-cosmetic-buy {
+  padding-inline: clamp(0.8rem, 1.4vw, 1.2rem);
+  border-radius: 999px;
+}
+
+.yk-button.yk-cosmetic-buy:not(:disabled) {
+  border-color: var(--color-pack-accent);
+  background: linear-gradient(
+    110deg,
+    var(--color-pack-button-start),
+    var(--color-pack-button-middle) 55%,
+    var(--color-pack-button-end)
+  );
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--color-pack-accent) 22%, transparent),
+    inset 0 1px 0
+      color-mix(in srgb, var(--color-pack-button-ink) 16%, transparent);
+  color: var(--color-pack-button-ink);
+}
+
+.yk-button.yk-cosmetic-buy:not(:disabled):focus-visible {
+  background: var(--color-veil-strong);
+  box-shadow: var(--shadow-interactive);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .yk-button.yk-cosmetic-buy:not(:disabled):hover {
+    background: var(--color-veil-strong);
+    box-shadow: var(--shadow-interactive);
+  }
+}
+
 .yk-cosmetic-offer-links {
   display: flex;
   flex-wrap: wrap;
@@ -459,6 +506,17 @@
   padding-inline: 0.7rem;
   text-align: center;
   white-space: normal;
+}
+
+.yk-cosmetic-offer[data-kind="animation"] .yk-cosmetic-offer-links {
+  padding-top: 0;
+}
+
+.yk-cosmetic-offer[data-kind="animation"]
+  .yk-cosmetic-offer-links
+  + .yk-cosmetic-offer-actions {
+  margin-top: 0;
+  padding-top: 0.4rem;
 }
 
 .yk-modal.yk-cosmetic-compatible-modal {
@@ -818,12 +876,52 @@
   }
 }
 
-@media (min-width: 1120px) {
-  .yk-cosmetic-shop-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+@media (min-width: 980px) {
+  @container cosmetic-shop (min-width: 52rem) {
+    .yk-cosmetic-shop-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 
-  .yk-cosmetic-shop-results[data-view="backs"] .yk-cosmetic-shop-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    .yk-cosmetic-offer[data-kind="animation"] .yk-cosmetic-offer-art {
+      min-height: 11.6rem;
+    }
+
+    .yk-cosmetic-offer:has(.yk-cosmetic-options) {
+      --palette-width: calc(3 * 44px + 0.2rem);
+      position: relative;
+    }
+
+    .yk-cosmetic-offer:has(.yk-cosmetic-options) .yk-cosmetic-offer-art {
+      padding-inline-end: calc(var(--palette-width) + 1.1rem);
+    }
+
+    .yk-cosmetic-offer:has(.yk-cosmetic-options) .yk-cosmetic-preview-card {
+      width: 100%;
+      max-width: 7.25rem;
+    }
+
+    .yk-cosmetic-offer .yk-cosmetic-options {
+      position: absolute;
+      inset-block-start: 0.7rem;
+      inset-inline-end: 0.65rem;
+      width: var(--palette-width);
+      margin: 0;
+    }
+  }
+}
+
+@media (min-width: 1120px) {
+  @container cosmetic-shop (min-width: 67rem) {
+    .yk-cosmetic-shop-results[data-view="backs"] .yk-cosmetic-shop-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
+@media (min-width: 1200px) {
+  @container cosmetic-shop (min-width: 67rem) {
+    .yk-cosmetic-shop-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 }

@@ -440,7 +440,12 @@ export function CosmeticShop({
                         <h3>{title}</h3>
                         {eligibility && (
                           <p
-                            className="yk-cosmetic-eligibility"
+                            className={
+                              eligibility === "ssrEligibility" ||
+                              eligibility === "lrEligibility"
+                                ? "sr-only"
+                                : "yk-cosmetic-eligibility"
+                            }
                             id={eligibilityId}
                           >
                             {t(eligibility)}
@@ -558,6 +563,7 @@ export function CosmeticShop({
                               <Karas amount={item.price} />
                               <Button
                                 variant="primary"
+                                className="yk-cosmetic-buy"
                                 disabled={pending || !canAfford}
                                 aria-describedby={eligibilityId}
                                 aria-label={
