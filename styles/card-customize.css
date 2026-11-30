@@ -59,17 +59,6 @@
   line-height: 1.45;
 }
 
-.yk-customize-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem 0.8rem;
-}
-
-.yk-customize-toolbar p {
-  flex: 1 1 15rem;
-}
-
 .yk-customize-section {
   display: grid;
   min-width: 0;
@@ -634,13 +623,18 @@
   text-align: center;
 }
 
-.yk-customize-actions > :last-child {
+.yk-customize-actions > .yk-customize-primary {
   grid-area: 1 / 2;
   justify-self: end;
 }
 
-.yk-customize-actions > .yk-button:not(:last-child) {
+.yk-customize-actions > .yk-button:not(.yk-customize-primary),
+.yk-customize-hint {
   grid-column: 1 / -1;
+}
+
+.yk-customize-hint {
+  margin: 0;
 }
 
 .yk-customize-feedback {

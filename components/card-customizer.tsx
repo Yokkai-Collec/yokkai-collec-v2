@@ -352,26 +352,23 @@ export function CardCustomizer({
     >
       {copies ? (
         <div className="yk-customize-content">
-          <div className="yk-customize-toolbar">
-            <Button
-              variant="danger"
-              className="yk-customize-default"
-              aria-pressed={!hasEquipped && !changed}
-              disabled={busy || (!hasEquipped && !changed)}
-              onClick={() => {
-                if (hasEquipped) {
-                  void save({ finish: null, animation: null, filter: null });
-                } else {
-                  setDraft(undefined);
-                  onPreview(undefined);
-                  setFeedback(undefined);
-                }
-              }}
-            >
-              {t("defaultLook")}
-            </Button>
-            {sections.length === 2 && <p>{t("combineEffectsHint")}</p>}
-          </div>
+          <Button
+            variant="danger"
+            className="yk-customize-default"
+            aria-pressed={!hasEquipped && !changed}
+            disabled={busy || (!hasEquipped && !changed)}
+            onClick={() => {
+              if (hasEquipped) {
+                void save({ finish: null, animation: null, filter: null });
+              } else {
+                setDraft(undefined);
+                onPreview(undefined);
+                setFeedback(undefined);
+              }
+            }}
+          >
+            {t("defaultLook")}
+          </Button>
           {sections.map(section => (
             <section
               key={section.title}
@@ -419,11 +416,15 @@ export function CardCustomizer({
           </Button>
         )}
         {toShop ? (
-          <Link className="yk-button yk-button-primary" href={toShop}>
+          <Link
+            className="yk-button yk-button-primary yk-customize-primary"
+            href={toShop}
+          >
             {t("buyInShop")}
           </Link>
         ) : (
           <Button
+            className="yk-customize-primary"
             onClick={() => {
               if (canApply && draft) void save(draft);
             }}
@@ -431,6 +432,9 @@ export function CardCustomizer({
           >
             {t(busy ? "applyingCosmetic" : "applyCosmetic")}
           </Button>
+        )}
+        {copies && sections.length === 2 && (
+          <p className="yk-customize-hint">{t("combineEffectsHint")}</p>
         )}
       </div>
     </section>
