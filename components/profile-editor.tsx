@@ -54,6 +54,7 @@ const showcaseAppearance = (card: CollectedCard) =>
     card.image,
     card.shiny,
     card.isEvolved,
+    card.cosmetics?.finish,
     card.cosmetics?.animation,
     card.cosmetics?.filter
   ]);

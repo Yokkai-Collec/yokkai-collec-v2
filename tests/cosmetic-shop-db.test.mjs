@@ -431,7 +431,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
       );
       await equip(other, "animation", id, copy);
       assert.deepEqual((await inventory(other)).equipped[copy], {
-        animation: id
+        finish: id
       });
     } else {
       await assert.rejects(
@@ -476,7 +476,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     cosmeticPage(other, "obsidian_seal"),
     /COLLECTION_PAGE_INVALID/
   );
-  await equip(other, "animation", null, eligibleSsr);
+  await equip(other, "finish", null, eligibleSsr);
   assert.deepEqual(
     pageCopies(await cosmeticPage(other, "infinity_lightning_ssr", true)),
     []
@@ -514,7 +514,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
       quantity: 1,
       available: 0
     });
-    assert.equal((await inventory(other)).equipped[eligibleCard].animation, id);
+    assert.equal((await inventory(other)).equipped[eligibleCard].finish, id);
     const ssrId = `${id}_ssr`;
     await buy(ssrId, 2000, 1, randomUUID(), other);
     await assert.rejects(
@@ -577,7 +577,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
       /COSMETIC_CARD_INELIGIBLE/
     );
     await equip(other, "animation", id, compatible);
-    assert.equal((await inventory(other)).equipped[compatible].animation, id);
+    assert.equal((await inventory(other)).equipped[compatible].finish, id);
   }
   assert.deepEqual((await inventory(other)).copies.infinity_reflection_blue, {
     quantity: 2,
@@ -709,6 +709,10 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     (await readShowcase()).featuredCards[0].cosmetics.animation,
     "cracked_glass_lr"
   );
+  assert.equal(
+    (await readShowcase()).featuredCards[0].cosmetics.finish,
+    "frame_halo_lr"
+  );
   await db.query(
     "update public.user_profiles set is_public=false where user_id=$1",
     [other]
@@ -718,6 +722,11 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     pageCopies(await cosmeticPage(other, "cracked_glass_lr", true)),
     [copiesByName.shiny]
   );
+  assert.deepEqual((await inventory(other)).copies.frame_halo_lr, {
+    quantity: 2,
+    available: 0
+  });
+  await equip(other, "finish", null, copiesByName.shiny);
   assert.deepEqual((await inventory(other)).copies.frame_halo_lr, {
     quantity: 2,
     available: 1
@@ -781,9 +790,10 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   await equip(other, "animation", "frame_halo_gold_ssr", eligibleSsr);
   await equip(other, "animation", "frame_halo_black_lr", eligibleCard);
   const halos = await inventory(other);
-  assert.equal(halos.equipped[eligibleSsr].animation, "frame_halo_gold_ssr");
-  assert.equal(halos.equipped[eligibleCard].animation, "frame_halo_black_lr");
-  assert.deepEqual(halos.copies.frame_halo_lr, { quantity: 2, available: 2 });
+  assert.equal(halos.equipped[eligibleSsr].finish, "frame_halo_gold_ssr");
+  assert.equal(halos.equipped[eligibleCard].finish, "frame_halo_black_lr");
+  assert.equal(halos.equipped[card].finish, "frame_halo_lr");
+  assert.deepEqual(halos.copies.frame_halo_lr, { quantity: 2, available: 1 });
   assert.deepEqual(
     pageCopies(await cosmeticPage(other, "frame_halo_black_lr", true)),
     [eligibleCard]
@@ -816,6 +826,54 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   }
 
   assert.equal((await shop(other)).balance, 0);
+  const saveLoadout = changes =>
+    call(other, "select public.set_card_cosmetic_loadout($1,$2) result", [
+      eligibleCard,
+      JSON.stringify(changes)
+    ]);
+  await assert.rejects(
+    saveLoadout({
+      animation: "showcase_sparkles_lr",
+      finish: "infinity_lightning_ssr"
+    }),
+    /COSMETIC_CARD_INELIGIBLE/
+  );
+  assert.equal(
+    (await inventory(other)).equipped[eligibleCard].animation,
+    "showcase_rain_lr"
+  );
+  assert.equal(
+    (await inventory(other)).equipped[eligibleCard].finish,
+    "frame_halo_black_lr"
+  );
+  const combined = await saveLoadout({
+    finish: "infinity_lightning",
+    animation: "showcase_rain_lr"
+  });
+  assert.deepEqual(combined.equipped[eligibleCard], {
+    finish: "infinity_lightning",
+    animation: "showcase_rain_lr"
+  });
+  await assert.rejects(
+    saveLoadout({ filter: "violet_dusk" }),
+    /COSMETIC_COPIES_EXHAUSTED/
+  );
+  assert.deepEqual(
+    (await inventory(other)).equipped[eligibleCard],
+    combined.equipped[eligibleCard]
+  );
+  await equip(other, "filter", null, card);
+  const replaced = await saveLoadout({ filter: "violet_dusk" });
+  assert.deepEqual(replaced.equipped[eligibleCard], {
+    finish: "infinity_lightning",
+    filter: "violet_dusk"
+  });
+  const reset = await saveLoadout({
+    finish: null,
+    animation: null,
+    filter: null
+  });
+  assert.equal(reset.equipped[eligibleCard], undefined);
   await db.query(
     "insert into public.card_cosmetic_purchases(user_id,cosmetic_id,quantity,price_paid) values($1,'showcase_frost',2,1800)",
     [other]

@@ -44,10 +44,11 @@ import {
   canEquipCardCosmetic,
   cosmeticCollectionHref,
   cosmeticNameId,
+  normalizeCardCosmetics,
   readCosmeticCollectionFilter,
+  type CardCosmeticChanges,
   type CardCosmeticInventory,
   type CosmeticCollectionFilter,
-  type PerCardCosmeticKind,
   type CardCosmeticShop
 } from "@/lib/ui/card-cosmetics";
 import { CardShell } from "@/components/card-shell";
@@ -369,10 +370,7 @@ export function CollectionView({
   const [cosmeticPageRevision, setCosmeticPageRevision] = useState(0);
   const [customizing, setCustomizing] = useState(false);
   const [cosmeticBusy, setCosmeticBusy] = useState(false);
-  const [cosmeticPreview, setCosmeticPreview] = useState<{
-    kind: PerCardCosmeticKind;
-    id: string | null;
-  }>();
+  const [cosmeticPreview, setCosmeticPreview] = useState<CardCosmeticChanges>();
   const [cosmeticOffers, setCosmeticOffers] = useState<
     CardCosmeticShop["items"]
   >([]);
@@ -612,11 +610,22 @@ export function CollectionView({
   }, [remote, cards, seenCards, groupCopies]);
   const selectedMeta = selected ? presentation[selected.instanceId] : undefined;
   const equippedCosmetics =
-    selected && cardCosmetics?.equipped[selected.instanceId];
+    selected &&
+    normalizeCardCosmetics(cardCosmetics?.equipped[selected.instanceId]);
   const detailCosmetics = cosmeticPreview
     ? {
-        ...equippedCosmetics,
-        [cosmeticPreview.kind]: cosmeticPreview.id ?? undefined
+        animation:
+          cosmeticPreview.animation === undefined
+            ? equippedCosmetics?.animation
+            : (cosmeticPreview.animation ?? undefined),
+        filter:
+          cosmeticPreview.filter === undefined
+            ? equippedCosmetics?.filter
+            : (cosmeticPreview.filter ?? undefined),
+        finish:
+          cosmeticPreview.finish === undefined
+            ? equippedCosmetics?.finish
+            : (cosmeticPreview.finish ?? undefined)
       }
     : equippedCosmetics;
   const filtered = useMemo(
@@ -2717,11 +2726,7 @@ export function CollectionView({
               {!readOnly && !localPreview && pathname === "/collection" ? (
                 <CardCosmeticEntry
                   key={selected.instanceId}
-                  animationPreview={
-                    cosmeticPreview?.kind === "animation"
-                      ? cosmeticPreview
-                      : undefined
-                  }
+                  finishPreview={cosmeticPreview?.finish}
                   customizing={customizing}
                   busy={cosmeticBusy}
                   frozen={!!selectedMeta?.frozen}
@@ -3099,9 +3104,6 @@ export function CollectionView({
                 isEvolved={selected.isEvolved}
                 busy={cosmeticBusy}
                 onBusyChange={setCosmeticBusy}
-                equippedFilterId={
-                  cosmeticFilter?.equippedOnly ? cosmeticFilter.id : undefined
-                }
                 onViewEquipped={viewEquippedCosmetic}
                 onInventory={inventory => {
                   setCardCosmetics(inventory);

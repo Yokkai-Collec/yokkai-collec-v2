@@ -1,7 +1,105 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
+
+test("pre-existing auction and trade snapshots keep Infinity finishes after the slot migration", async t => {
+  const directory = new URL("../supabase/migrations/", import.meta.url);
+  const migration = "20261130120000_combine_card_cosmetics.sql";
+  const migrations = readdirSync(directory)
+    .filter(name => name.endsWith(".sql") && name < migration)
+    .sort();
+  const { db } = await replayMigrations({ migrations });
+  t.after(() => db.close());
+
+  const seller = randomUUID();
+  const buyer = randomUUID();
+  const finish = "infinity_lightning";
+  await db.query(
+    `insert into auth.users(id,raw_user_meta_data)
+     values($1,'{"pseudo":"LegacyEffectsSeller"}'),($2,'{"pseudo":"LegacyEffectsBuyer"}')`,
+    [seller, buyer]
+  );
+  await db.query(
+    "update public.user_profiles set karas_balance=100 where user_id=$1",
+    [buyer]
+  );
+  await db.query(
+    "insert into public.friendships(user_id,friend_id,status) values($1,$2,'accepted')",
+    [seller, buyer]
+  );
+  const {
+    rows: [{ id: lot }, { id: offered }, { id: requested }]
+  } = await db.query(
+    `with catalogue as (
+       insert into public.cards(source_id,nom,categorie,rarete_base,image_url,source)
+       values('legacy-effects','Legacy Effects','ANIME/MANGA','LR','https://example.test/card.png','test')
+       returning id
+     )
+     insert into public.user_cards(user_id,card_id,rarity,is_evolved)
+     select owner, id, 'LR', true from catalogue cross join unnest(array[$1,$1,$2]::uuid[]) owner
+     returning id`,
+    [seller, buyer]
+  );
+  await db.query(
+    "insert into public.card_cosmetic_purchases(user_id,cosmetic_id,quantity,price_paid) values($1,$2,2,5000)",
+    [seller, finish]
+  );
+  const call = async (player, sql, params) => {
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      player
+    ]);
+    await db.exec("set role authenticated");
+    try {
+      return (await db.query(sql, params)).rows[0]?.result;
+    } finally {
+      await db.exec("reset role");
+    }
+  };
+  for (const card of [lot, offered]) {
+    await call(seller, "select public.set_card_cosmetic($1,'animation',$2)", [
+      card,
+      finish
+    ]);
+  }
+  const auction = await call(
+    seller,
+    "select public.create_auction($1,10,15) result",
+    [lot]
+  );
+  const trade = await call(
+    seller,
+    "select public.create_trade_offer($1,array[$2]::uuid[],0,array[$3]::uuid[]) result",
+    [buyer, offered, requested]
+  );
+
+  await db.exec(readFileSync(new URL(migration, directory), "utf8"));
+  await call(buyer, "select public.place_bid($1,20) result", [auction]);
+  await db.query("update public.auctions set ends_at=now() where id=$1", [
+    auction
+  ]);
+  await db.exec("select public.settle_expired_auctions()");
+  assert.equal(
+    await call(buyer, "select public.respond_trade_offer($1,'accept') result", [
+      trade
+    ]),
+    true
+  );
+
+  const buyerInventory = await call(
+    buyer,
+    "select public.get_my_card_cosmetics() result"
+  );
+  assert.deepEqual(buyerInventory.equipped, {
+    [lot]: { finish },
+    [offered]: { finish }
+  });
+  assert.deepEqual(buyerInventory.copies[finish], {
+    quantity: 2,
+    available: 0
+  });
+});
 
 test("auctions and trades transfer the advertised effects with their cards", async t => {
   const { db } = await replayMigrations();
@@ -11,7 +109,8 @@ test("auctions and trades transfer the advertised effects with their cards", asy
   const buyer = randomUUID();
   const animation = "showcase_sparkles_lr";
   const filter = "violet_dusk";
-  const loadout = { animation, filter };
+  const finish = "infinity_lightning";
+  const loadout = { animation, filter, finish };
   const one = async (sql, args = []) =>
     (await db.query(sql, args)).rows[0]?.result;
   const asUser = async (user, sql, args = []) => {
@@ -59,7 +158,7 @@ test("auctions and trades transfer the advertised effects with their cards", asy
   );
   const addCopy = user =>
     one(
-      "insert into public.user_cards(user_id,card_id,rarity) values($1,$2,'LR') returning id result",
+      "insert into public.user_cards(user_id,card_id,rarity,is_evolved) values($1,$2,'LR',true) returning id result",
       [user, catalogue]
     );
   const saleCard = await addCopy(seller);
@@ -68,14 +167,16 @@ test("auctions and trades transfer the advertised effects with their cards", asy
   const tradeCard = await addCopy(buyer);
   await db.query(
     `insert into public.card_cosmetic_purchases(user_id,cosmetic_id,quantity,price_paid)
-     values($1,$3,3,4500),($1,$4,1,400),($2,$3,1,1500)`,
-    [seller, buyer, animation, filter]
+     values($1,$3,3,4500),($1,$4,1,400),($2,$3,1,1500),($1,$5,1,2500),($2,$5,1,2500)`,
+    [seller, buyer, animation, filter, finish]
   );
   for (const card of [saleCard, cancelledCard, plainCard]) {
     await equip(seller, card, "animation", animation);
   }
   await equip(seller, saleCard, "filter", filter);
+  await equip(seller, saleCard, "finish", finish);
   await equip(buyer, tradeCard, "animation", animation);
+  await equip(buyer, tradeCard, "finish", finish);
   await equip(seller, plainCard, "animation", null);
 
   const auction = await list(saleCard);
@@ -140,6 +241,11 @@ test("auctions and trades transfer the advertised effects with their cards", asy
     available: 1
   });
   assert.equal(sellerAfterSale.copies[filter], undefined);
+  assert.equal(sellerAfterSale.copies[finish], undefined);
+  assert.deepEqual(buyerAfterSale.copies[finish], {
+    quantity: 2,
+    available: 0
+  });
   assert.equal(sellerAfterSale.equipped[saleCard], undefined);
   assert.deepEqual((await detail(auction)).card.cosmetics, loadout);
 
@@ -202,6 +308,14 @@ test("auctions and trades transfer the advertised effects with their cards", asy
     available: 0
   });
   assert.equal(buyerAfterTrade.copies[filter], undefined);
+  assert.deepEqual(sellerAfterTrade.copies[finish], {
+    quantity: 1,
+    available: 0
+  });
+  assert.deepEqual(buyerAfterTrade.copies[finish], {
+    quantity: 1,
+    available: 0
+  });
   assert.deepEqual(sellerAfterTrade.copies[animation], {
     quantity: 2,
     available: 1

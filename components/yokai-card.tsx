@@ -17,6 +17,7 @@ import type { Rarity } from "@/lib/data/cards";
 import {
   CARD_COSMETIC_DISPLAY,
   cosmeticNameId,
+  normalizeCardCosmetics,
   type CardCosmeticLoadout
 } from "@/lib/ui/card-cosmetics";
 import "@/styles/cards.css";
@@ -282,8 +283,9 @@ export function YokaiCard({
   imageSizes,
   categoryAccessory,
   rarityAccessory,
-  cosmetics
+  cosmetics: loadout
 }: YokaiCardProps) {
+  const cosmetics = normalizeCardCosmetics(loadout);
   const blackoutPreview = id?.startsWith("blackout-") ?? false;
   const blackout = isBlackoutCard({ id, image, catalogueImage });
   const t = useTranslations("collectionShared");
@@ -300,11 +302,14 @@ export function YokaiCard({
   const animationStyle = cosmetics?.animation
     ? CARD_COSMETIC_DISPLAY[cosmetics.animation]
     : undefined;
-  const lightning = animationStyle?.lightningColor;
-  const reflection = animationStyle?.reflectionColor;
+  const finish = cosmetics?.finish
+    ? CARD_COSMETIC_DISPLAY[cosmetics.finish]
+    : undefined;
+  const lightning = finish?.lightningColor;
+  const reflection = finish?.reflectionColor;
   const showcaseScene = animationStyle?.showcaseScene;
-  const haloColor = animationStyle?.frameHalo
-    ? (animationStyle.haloColor ?? "spectral")
+  const haloColor = finish?.frameHalo
+    ? (finish.haloColor ?? "spectral")
     : undefined;
   const franchise = formatLicenseName(anime?.trim());
   const sparkCount = !animated
@@ -444,8 +449,6 @@ export function YokaiCard({
           <div className="yk-card-foil" />
           {showcaseScene && <CardShowcaseEffect scene={showcaseScene} />}
           {cosmetics?.animation &&
-            !lightning &&
-            !reflection &&
             !showcaseScene &&
             (cosmeticNameId(cosmetics.animation) === "burned_card" ? (
               <ConsumedCardEffect />

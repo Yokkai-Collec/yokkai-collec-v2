@@ -14,7 +14,7 @@ export function CardCosmeticEntry({
   busy,
   frozen,
   customizeButtonRef,
-  animationPreview,
+  finishPreview,
   children
 }: {
   onCustomize: () => void;
@@ -23,19 +23,19 @@ export function CardCosmeticEntry({
   busy: boolean;
   frozen?: boolean;
   customizeButtonRef: Ref<HTMLButtonElement>;
-  animationPreview?: { id: string | null };
+  finishPreview?: string | null;
   children: ReactNode;
 }) {
   const t = useTranslations("cosmeticShop");
   const art = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (!animationPreview?.id) return;
-    const effect = CARD_COSMETIC_DISPLAY[animationPreview.id];
+    if (!finishPreview) return;
+    const effect = CARD_COSMETIC_DISPLAY[finishPreview];
     if (effect?.reflectionColor)
       replayCardCosmeticColor(art.current, "reflection");
     if (effect?.lightningColor)
       replayCardCosmeticColor(art.current, "lightning");
-  }, [animationPreview]);
+  }, [finishPreview]);
   return (
     <>
       <div ref={art} className="yk-detail-art">

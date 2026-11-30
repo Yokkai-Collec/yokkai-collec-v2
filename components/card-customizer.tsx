@@ -13,8 +13,11 @@ import {
   cosmeticLabelRarity,
   cosmeticNameId,
   cosmeticOfferAnchor,
+  normalizeCardCosmetics,
+  type CardCosmeticChanges,
   type CardCosmeticColorFamily,
   type CardCosmeticInventory,
+  type CardCosmeticSlot,
   type PerCardCosmeticKind,
   type CardCosmeticShop
 } from "@/lib/ui/card-cosmetics";
@@ -23,7 +26,7 @@ import { publishPlayerSnapshotInvalidation } from "@/lib/data/player-state";
 import type { Rarity } from "@/lib/data/cards";
 
 type Feedback = "saved" | "copiesExhausted" | "equipFailed" | "tradeCardHeld";
-type Choice = { kind: PerCardCosmeticKind; id: string | null };
+const slots = ["finish", "animation", "filter"] as const;
 type Variant = {
   id: string;
   cosmetic: (typeof CARD_COSMETIC_DISPLAY)[string] & {
@@ -44,7 +47,6 @@ export function CardCustomizer({
   offers,
   rarity,
   isEvolved,
-  equippedFilterId,
   busy,
   onBusyChange,
   onViewEquipped,
@@ -56,20 +58,19 @@ export function CardCustomizer({
   offers: CardCosmeticShop["items"];
   rarity: Rarity;
   isEvolved: boolean;
-  equippedFilterId?: string;
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   onViewEquipped: (id: string) => void;
   onInventory: (inventory: CardCosmeticInventory) => void;
-  onPreview: (choice: Choice | undefined) => void;
+  onPreview: (changes: CardCosmeticChanges | undefined) => void;
 }) {
   const t = useTranslations("cosmeticShop");
   const [finishes, setFinishes] = useState<
     Partial<Record<CardCosmeticColorFamily, string>>
   >({});
   const copies = inventory?.copies;
-  const equipped = inventory?.equipped[instanceId];
-  const [draft, setDraft] = useState<Choice>();
+  const equipped = normalizeCardCosmetics(inventory?.equipped[instanceId]);
+  const [draft, setDraft] = useState<CardCosmeticChanges>();
   const [feedback, setFeedback] = useState<Feedback>();
   const saving = useRef(false);
   const panel = useRef<HTMLElement>(null);
@@ -77,37 +78,33 @@ export function CardCustomizer({
     panel.current?.closest("dialog")?.scrollTo(0, 0);
     panel.current?.focus({ preventScroll: true });
   }, []);
-  const filteredKind = equippedFilterId
-    ? (Object.entries(equipped ?? {}).find(
-        ([, id]) => id === equippedFilterId
-      )?.[0] as PerCardCosmeticKind | undefined)
-    : undefined;
-  const equippedKind =
-    filteredKind ??
-    (equipped?.animation
-      ? "animation"
-      : equipped?.filter
-        ? "filter"
-        : undefined);
-  const kind = draft?.kind ?? equippedKind ?? "animation";
-  const current = equipped?.[kind] ?? null;
-  const removableKind = current ? kind : equippedKind;
-  const chosen = draft ? draft.id : current;
-  const selectedCopies = chosen ? (copies?.[chosen]?.available ?? 0) : 0;
-  const allCopiesEquipped = Boolean(
-    chosen && copies?.[chosen]?.quantity && selectedCopies === 0
+  const selectedFor = (slot: CardCosmeticSlot) =>
+    draft?.[slot] === undefined ? equipped?.[slot] : draft[slot];
+  const changed = slots.some(
+    slot =>
+      draft?.[slot] !== undefined && draft[slot] !== (equipped?.[slot] ?? null)
   );
-  const changed = chosen !== current;
-  const eligible = canEquipCardCosmetic(chosen, rarity, isEvolved);
-  const canApply =
-    Boolean(copies) &&
-    changed &&
-    eligible &&
-    (chosen === null || selectedCopies > 0);
+  const hasEquipped = slots.some(slot => equipped?.[slot]);
+  const blocked = slots
+    .map(slot =>
+      draft?.[slot] !== equipped?.[slot] ? draft?.[slot] : undefined
+    )
+    .find(id =>
+      Boolean(
+        id &&
+        (!canEquipCardCosmetic(id, rarity, isEvolved) ||
+          !copies?.[id]?.available)
+      )
+    );
+  const allCopiesEquipped = Boolean(
+    blocked && copies?.[blocked]?.quantity && copies[blocked].available === 0
+  );
+  const eligible = canEquipCardCosmetic(blocked ?? null, rarity, isEvolved);
+  const canApply = Boolean(copies) && changed && !blocked;
   const onSale = new Set(offers.map(offer => offer.id));
   const toShop =
-    changed && chosen && eligible && onSale.has(chosen) && selectedCopies === 0
-      ? `/shop?cosmetic=${encodeURIComponent(chosen)}#${cosmeticOfferAnchor(chosen)}`
+    blocked && eligible && onSale.has(blocked)
+      ? `/shop?cosmetic=${encodeURIComponent(blocked)}#${cosmeticOfferAnchor(blocked)}`
       : undefined;
   const products = Object.entries(CARD_COSMETIC_DISPLAY)
     .filter(
@@ -144,24 +141,25 @@ export function CardCustomizer({
     ([, a], [, b]) => Number(Boolean(b.family)) - Number(Boolean(a.family))
   );
 
-  function choose(kind: PerCardCosmeticKind, id: string | null) {
-    const choice = { kind, id };
-    setDraft(choice);
-    onPreview(choice);
+  function choose(slot: CardCosmeticSlot, id: string | null) {
+    const changes = { ...draft, [slot]: id };
+    if (id && slot === "animation") changes.filter = null;
+    if (id && slot === "filter") changes.animation = null;
+    setDraft(changes);
+    onPreview(changes);
     setFeedback(undefined);
   }
 
-  async function save({ kind, id }: Choice) {
+  async function save(changes: CardCosmeticChanges) {
     if (busy || saving.current) return;
     saving.current = true;
     onBusyChange(true);
     setFeedback(undefined);
     try {
       const db = createClient();
-      const { data, error } = await db.rpc("set_card_cosmetic", {
+      const { data, error } = await db.rpc("set_card_cosmetic_loadout", {
         p_card_id: instanceId,
-        p_kind: kind,
-        p_cosmetic_id: id
+        p_changes: changes
       });
       if (!error && data) {
         onInventory(data as CardCosmeticInventory);
@@ -201,23 +199,29 @@ export function CardCustomizer({
           <Button
             variant="danger"
             className="yk-customize-default"
-            aria-pressed={!removableKind && chosen === null}
-            disabled={busy || (!removableKind && !changed)}
+            aria-pressed={!hasEquipped && !changed}
+            disabled={busy || (!hasEquipped && !changed)}
             onClick={() => {
-              if (removableKind) void save({ kind: removableKind, id: null });
-              else choose(kind, null);
+              if (hasEquipped) {
+                void save({ finish: null, animation: null, filter: null });
+              } else {
+                setDraft(undefined);
+                onPreview(undefined);
+                setFeedback(undefined);
+              }
             }}
           >
             {t("defaultLook")}
           </Button>
           <div className="yk-customize-options">
             {tiles.map(([key, { family, variants }]) => {
+              const slot = family ? "finish" : variants[0].cosmetic.kind;
+              const selected = selectedFor(slot);
               const equippedVariant = variants.find(
-                item => item.id === equipped?.[item.cosmetic.kind]
+                item => item.id === equipped?.[slot]
               );
               const variant =
-                (!draft ? equippedVariant : undefined) ??
-                variants.find(item => item.id === draft?.id) ??
+                variants.find(item => item.id === selected) ??
                 variants.find(
                   item => item.id === (family && finishes[family])
                 ) ??
@@ -226,9 +230,9 @@ export function CardCustomizer({
                 variants.find(item => onSale.has(item.id)) ??
                 variants[0];
               const { id, cosmetic, color } = variant;
-              const applied = id === equipped?.[cosmetic.kind];
+              const applied = id === equipped?.[slot];
               const stock = copies[id];
-              const active = draft ? chosen === id : applied;
+              const active = selected === id;
               const effectId = cosmeticNameId(id);
               const name = family
                 ? t(`families.${family}`)
@@ -285,7 +289,7 @@ export function CardCustomizer({
                     {...attributes}
                     aria-pressed={active}
                     disabled={busy}
-                    onClick={() => choose(cosmetic.kind, id)}
+                    onClick={() => choose(slot, active ? null : id)}
                   >
                     {tile}
                     <small>{status}</small>
@@ -319,7 +323,7 @@ export function CardCustomizer({
                     type="button"
                     aria-pressed={active}
                     disabled={busy}
-                    onClick={() => choose(cosmetic.kind, id)}
+                    onClick={() => choose(slot, active ? null : id)}
                   >
                     {tile}
                   </button>
@@ -351,7 +355,7 @@ export function CardCustomizer({
                                 ...value,
                                 [family]: option.id
                               }));
-                              choose(option.cosmetic.kind, option.id);
+                              choose(slot, option.id);
                             }}
                           >
                             <span aria-hidden="true" />
@@ -385,21 +389,21 @@ export function CardCustomizer({
         <p className="yk-customize-feedback" aria-live="polite">
           {feedback
             ? t(feedback)
-            : changed && chosen && !eligible
-              ? t(cardCosmeticEligibility(chosen))
-              : changed && chosen && !copies?.[chosen]
+            : blocked && !eligible
+              ? t(cardCosmeticEligibility(blocked))
+              : blocked && !copies?.[blocked]
                 ? t("notOwned")
-                : changed && chosen && selectedCopies === 0
+                : blocked
                   ? t("copiesExhausted")
                   : changed
                     ? t("previewOnly")
                     : null}
         </p>
-        {!removableKind && changed && allCopiesEquipped && chosen && (
+        {allCopiesEquipped && blocked && (
           <Button
             variant="secondary"
             disabled={busy}
-            onClick={() => onViewEquipped(chosen)}
+            onClick={() => onViewEquipped(blocked)}
           >
             {t("viewEquippedCards")}
           </Button>
@@ -411,7 +415,7 @@ export function CardCustomizer({
         ) : (
           <Button
             onClick={() => {
-              if (canApply) void save({ kind, id: chosen });
+              if (canApply && draft) void save(draft);
             }}
             disabled={!canApply || busy}
           >

@@ -50,7 +50,7 @@ export function groupTradeCards(cards: CollectedCard[]): CollectionGroup[] {
     cards,
     {},
     card =>
-      `${collectionGroupKey(card)}:${card.cosmetics?.animation ?? ""}:${card.cosmetics?.filter ?? ""}`
+      `${collectionGroupKey(card)}:${card.cosmetics?.finish ?? ""}:${card.cosmetics?.animation ?? ""}:${card.cosmetics?.filter ?? ""}`
   );
 }
 

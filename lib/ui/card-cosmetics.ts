@@ -201,7 +201,20 @@ export function canEquipCardCosmetic(
 }
 
 export type PerCardCosmeticKind = Exclude<CardCosmeticKind, "back">;
-export type CardCosmeticLoadout = Partial<Record<PerCardCosmeticKind, string>>;
+export type CardCosmeticSlot = PerCardCosmeticKind | "finish";
+export type CardCosmeticLoadout = Partial<Record<CardCosmeticSlot, string>>;
+export type CardCosmeticChanges = Partial<
+  Record<CardCosmeticSlot, string | null>
+>;
+
+export function normalizeCardCosmetics(loadout?: CardCosmeticLoadout) {
+  if (!loadout?.animation || !cardCosmeticFinish(loadout.animation))
+    return loadout;
+  return {
+    finish: loadout.finish ?? loadout.animation,
+    filter: loadout.filter
+  };
+}
 export type CardCosmeticColorFamily = "reflection" | "lightning" | "halo";
 
 export function cardCosmeticFinish(id: string) {
