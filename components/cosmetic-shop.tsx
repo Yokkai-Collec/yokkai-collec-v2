@@ -210,11 +210,11 @@ const COSMETIC_PREVIEW_CARDS: Partial<
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/1d5901b85ea0dd04b17526f95929e75cd274a836b82fb9548fd0984a66c8b972"
   },
   infinity_lightning_ssr: {
-    name: "Raiden (Cyborg Ninja)",
-    category: "VIDEO GAMES",
-    anime: "Metal Gear Solid",
+    name: "Hajime Kashimo",
+    category: "ANIME/MANGA",
+    anime: "Jujutsu Kaisen",
     image:
-      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f08e16dddeaf4bb2246104263138868eaa2c2b96b1700ffbca019df7aee329a8"
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/3aac1e737adda960a9bbf9840d1a75c9e757015181d6087cb00aefbc5fd5a823-4cdbb09065e64d32"
   },
   infinity_lightning_lr: gogetaPreview,
   silver_screen_ssr: {
