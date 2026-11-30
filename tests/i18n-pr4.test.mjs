@@ -271,13 +271,14 @@ test("social ICU counts and interpolated player names resolve in both languages"
 // Walid approved unifying the trade picker with CollectionView: its duplicate
 // mobile card was removed. Pin the shared collection's exact card markup too.
 // The validated Shiny fusion adds variant-aware previews to the shared card markup.
+// Card customization adds the equipped grid and detail previews to CollectionView.
 const golden = {
   "components/community-views.tsx":
     "15f0f4c8b6b53eef826b53565d42f41acbb3386659d53b2ab723212762303880",
   "components/trades.tsx":
     "7d40dec00e9e3094ee74a289d6a384f83309d229059713774318c8f9f2680e3e",
   "components/collection.tsx":
-    "008152e1baf0575c5c2cf57ff5441aa2a4c7b77b6f9cbc93af77ac3be0a3c82d",
+    "a3ed2d55a05743939f4bcdd03f8700820fda951760248e81b8d4b418f81a679f",
   "components/conversation-trade.tsx":
     "2a52f8358cd939dafe6bc0fce9429c43005751db37fd7bd64baa550ab593a549",
   "lib/data/market.ts":

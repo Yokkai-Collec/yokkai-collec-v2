@@ -54,9 +54,9 @@
     "artwork": "/assets/events/blackout/cards/ken-kaneki.webp"
   },
   {
-    "id": "blackout-eren-yeager",
-    "name": "Eren Yeager (Blackout)",
-    "anime": "Attack on Titan",
-    "artwork": "/assets/events/blackout/cards/eren-yeager.webp"
+    "id": "blackout-gojo-satoru",
+    "name": "Satoru Gojo (Blackout)",
+    "anime": "JUJUTSU KAISEN",
+    "artwork": "/assets/events/blackout/cards/satoru-gojo.gif"
   }
 ]

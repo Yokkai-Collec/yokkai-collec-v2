@@ -72,6 +72,11 @@ begin
       $after$'friendCards',public.trade_selectable_cards($after$
     ),
     (
+      'public.get_trade_context_compact(uuid)', $before$'own', lots.own,$before$,
+      $after$'cosmetics', public.trade_cosmetics_for_cards(array(select id from eligible)),
+    'own', lots.own,$after$
+    ),
+    (
       'public.anticheat_settle_trade(public.trade_offers,uuid)',
       $before$  if (select count(*) from public.user_profiles$before$,
       $after$  -- Both inventories are locked. Compare with the effects both parties were shown.

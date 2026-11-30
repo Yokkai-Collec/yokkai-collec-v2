@@ -4,6 +4,7 @@ import { readRpcPages } from "@/lib/data/rpc-pages.mjs";
 import tradeLimitsEnglish from "@/messages/trade-limits/en.json";
 import tradeLimitsFrench from "@/messages/trade-limits/fr.json";
 import type { OwnedTradeVariant } from "@/lib/ui/trade-ownership";
+import { readCompactTradeContext } from "@/lib/data/trade-context";
 import {
   invalidatePlayerSnapshots,
   withLiveCardFranchises,
@@ -239,6 +240,11 @@ async function call<T>(
   ) as T;
 }
 export const getTradeContext = async (friendId: string) => {
+  const compact = await readCompactTradeContext(db().rpc.bind(db()), friendId);
+  if (compact) {
+    if ("error" in compact) throw new Error(tradeErrorMessage(compact.error));
+    return compact.context;
+  }
   const context = await call<TradeContext>("get_trade_context", {
     p_friend_id: friendId
   });

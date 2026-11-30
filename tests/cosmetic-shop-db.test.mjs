@@ -1025,7 +1025,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
 
 test("Infinity rarity split preserves previously equipped copies and total ownership", async t => {
   const directory = new URL("../supabase/migrations/", import.meta.url);
-  const name = "20261127010000_split_infinity_cosmetics_by_rarity.sql";
+  const name = "20261130141600_split_infinity_cosmetics_by_rarity.sql";
   const migrations = readdirSync(directory)
     .filter(file => file.endsWith(".sql") && file < name)
     .sort();

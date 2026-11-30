@@ -438,6 +438,7 @@ const allowlist = {
   ], // Same score/visibility guards, max 100 rows; literal username search and accepted friends + self only. Ranks computed globally before filtering; private breakdown only for auth.uid().
   "public.get_shared_card(text)": ["anon", "authenticated"], // Public share token intentionally exposes the shared card projection.
   "public.get_trade_context(uuid)": ["authenticated"], // Reads a permitted trading context for the viewer.
+  "public.get_trade_context_compact(uuid)": ["authenticated"], // Same friendship guard, compact trading inventories.
   "public.is_current_user_admin()": ["authenticated"], // RLS helper answers only whether the current player is an admin.
   "public.is_pseudo_available(text)": ["anon", "authenticated"], // Signup intentionally exposes only pseudo availability.
   "public.is_pseudo_required()": ["authenticated"], // Only auth.uid()'s pending OAuth username flag; no other profile data.

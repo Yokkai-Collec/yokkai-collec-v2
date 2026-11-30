@@ -6,7 +6,7 @@ import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
 test("pre-existing auction and trade snapshots keep Infinity finishes after the slot migration", async t => {
   const directory = new URL("../supabase/migrations/", import.meta.url);
-  const migration = "20261130120000_combine_card_cosmetics.sql";
+  const migration = "20261130143200_combine_card_cosmetics.sql";
   const migrations = readdirSync(directory)
     .filter(name => name.endsWith(".sql") && name < migration)
     .sort();
@@ -283,6 +283,13 @@ test("auctions and trades transfer the advertised effects with their cards", asy
     context.friendCards.find(card => card.instanceId === tradeCard)?.cosmetics,
     loadout
   );
+  const compact = await asUser(
+    seller,
+    "select public.get_trade_context_compact($1) result",
+    [buyer]
+  );
+  assert.deepEqual(compact.cosmetics[cancelledCard], { animation });
+  assert.deepEqual(compact.cosmetics[tradeCard], loadout);
   const staleOffer = await makeOffer();
   await equip(buyer, tradeCard, "filter", null);
   await assert.rejects(respond(staleOffer), /TRADE_COSMETICS_CHANGED/);

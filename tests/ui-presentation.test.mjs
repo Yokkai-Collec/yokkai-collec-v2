@@ -1025,7 +1025,12 @@ test("une carte d'ami ouvre une proposition d'échange présélectionnée et ext
     normalizeWhitespace(/setRequested\(new Set\(\[initialRequestedCardId\]\)\)/)
   );
   assert.match(
-    normalizeWhitespace(trades),
+    normalizeWhitespace(
+      readFileSync(
+        path.join(root, "components/trade-collection-browser.tsx"),
+        "utf8"
+      )
+    ),
     normalizeWhitespace(
       /selectGroupQuantity\(selected,group\.cards,quantity[+-]1\)/
     )
@@ -1669,7 +1674,7 @@ test("l’avatar ouvre un menu profil compact avec résumé et actions", () => {
   assert.match(
     normalizeWhitespace(topbar),
     normalizeWhitespace(
-      /href="\/catalog" aria-current=\{ view === "search" \|\| view === "wishlist" \? "page" : undefined \}.*?> \{t\("explore"\)\}/
+      /href="\/catalog" aria-current=\{ view === "search" \|\| view === "wishlist" \? "page" : undefined \}.*?> \{t\("catalog"\)\}/
     )
   );
   assert.match(
@@ -2410,8 +2415,13 @@ test("la modale de détail hiérarchise verrouillage, progression et actions ava
     "utf8"
   );
   const modal = source.slice(
-    source.indexOf('title={tc("cardDetails")}'),
+    source.indexOf(
+      'title={customizing ? tCosmetic("customize") : tc("cardDetails")}'
+    ),
     source.indexOf('tc("destroyCopiesLabel")')
+  );
+  assert.ok(
+    modal.indexOf("<CardCosmeticEntry") < modal.indexOf("yk-detail-art")
   );
   assert.ok(modal.indexOf("yk-detail-art") < modal.indexOf("yk-detail-folder"));
   assert.ok(
@@ -2426,7 +2436,7 @@ test("la modale de détail hiérarchise verrouillage, progression et actions ava
   assert.match(
     normalizeWhitespace(modal),
     normalizeWhitespace(
-      /headerActions=\{!detailOnly&&!readOnly\?detailUtilityActions:undefined\}/
+      /headerActions=\{!customizing&&!detailOnly&&!readOnly\?detailUtilityActions:undefined\}/
     )
   );
   assert.match(
@@ -2580,7 +2590,7 @@ test("la Collection groupe les tuiles et sélectionne tous les exemplaires dispo
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /const groups = groupCollection\(filtered, displayedCopies\)/
+      /const groups = useMemo\(\(\) => groupCollection\(filtered, displayedCopies\), \[filtered, displayedCopies\]\)/
     )
   );
   assert.match(
