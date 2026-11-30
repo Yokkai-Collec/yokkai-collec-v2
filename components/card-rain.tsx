@@ -17,15 +17,13 @@ const rows = 9;
 const drops = Array.from({ length: columns * rows }, (_, index) => {
   const seed = index * 9;
   const depth = random(seed + 1);
+  const row = Math.floor(index / columns);
+  const slides = row < rows - 1 && index % 5 === 1 && depth > 0.6;
   const positions = Array.from({ length: 3 }, (_, cycle) => ({
     x:
       ((index % columns) + 0.12 + random(seed + 2 + cycle * 257) * 0.76) /
       columns,
-    y:
-      (Math.floor(index / columns) +
-        0.14 +
-        random(seed + 3 + cycle * 257) * 0.72) /
-      rows
+    y: (row + 0.14 + random(seed + 3 + cycle * 257) * 0.72) / rows
   }));
   return {
     positions,
@@ -38,11 +36,9 @@ const drops = Array.from({ length: columns * rows }, (_, index) => {
     period: 7200 + random(seed + 9) * 6200,
     arrival: 240 + random(seed + 1031) * 240,
     release: 1100 + random(seed + 7151) * 1300,
-    slideDistance:
-      index < columns * (rows - 1) && index % 5 === 1 && depth > 0.6
-        ? 0.018 + random(seed + 2093) * 0.024
-        : 0,
-    slideDuration: 560 + random(seed + 6389) * 370
+    slideDistance: slides ? 0.048 + random(seed + 2093) * 0.047 : 0,
+    slideDuration: 800 + random(seed + 6389) * 450,
+    slidesToBottom: slides && row >= 2 && index % 20 === 11
   };
 });
 
@@ -213,13 +209,22 @@ export function CardRain({ visible }: { visible: boolean }) {
         const radiusX =
           drop.size * scale * (0.68 + arrive * 0.32 + spread * 0.18);
         const radiusY = radiusX * drop.aspect * (1 - spread * 0.25);
-        const slide = reducedMotion
-          ? 0
-          : width *
-            drop.slideDistance *
-            smooth((elapsed - drop.period * 0.45) / drop.slideDuration);
-        const x = width * position.x + slide * drop.tilt * 0.14;
-        const y = height * position.y + slide;
+        let x = width * position.x;
+        let y = height * position.y;
+        if (!reducedMotion && drop.slideDistance > 0) {
+          const distance = drop.slidesToBottom
+            ? Math.max(0, height - Math.max(radiusX, radiusY) - y)
+            : width * drop.slideDistance;
+          const duration = drop.slidesToBottom
+            ? 650 + (distance / height) * 4600
+            : drop.slideDuration;
+          const start = drop.slidesToBottom
+            ? drop.period - drop.release - 800 - duration
+            : drop.period * 0.45;
+          const progress = smooth((elapsed - start) / duration);
+          x += Math.min(distance, width * 0.12) * drop.tilt * 0.14 * progress;
+          y += distance * progress;
+        }
         const opacity = drop.opacity * arrive * fade;
         if (sample && drop.size > 3.9) {
           const edgeFade = smooth(Math.min(y, height - y) / (height * 0.18));
