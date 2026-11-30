@@ -50,11 +50,18 @@ const COSMETIC_PREVIEW_CARDS: Partial<
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/af015720bcef64537375a5e4d0bfcd888c077850cfdb1b3733534ede1648e81f-7a703ade-016c-457a-8533-c4cfc370487c"
   },
   frame_halo_ssr: {
-    name: "Dabi",
-    category: "ANIME/MANGA",
-    anime: "My Hero Academia",
+    name: "Alien X",
+    category: "SERIE",
+    anime: "Ben 10",
     image:
-      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/d60486d745aa5bf50b337b189d356452a74c0c71c5c0a13f78eb2a800d3e3dbb"
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c00d2aff19b660c8dc6cfc7d204812849e7d922bedb1dc1fe969d60bc9204a87"
+  },
+  showcase_vhs_lr: {
+    name: "Jinx",
+    category: "VIDEO GAMES",
+    anime: "Arcane",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/cf3dd309e02bb68b94d23f9189d323cf243cb8e011c82a6ba3d1b7cef9835191-c78427a0-826b-4f1b-b156-ea2314deecfa"
   },
   cracked_glass: {
     name: "Conquest",
