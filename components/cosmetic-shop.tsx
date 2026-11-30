@@ -60,6 +60,13 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c00d2aff19b660c8dc6cfc7d204812849e7d922bedb1dc1fe969d60bc9204a87"
   },
+  showcase_vhs_ssr: {
+    name: "Nightmare",
+    category: "VIDEO GAMES",
+    anime: "Five Nights at Freddy's",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/7b1de535f8681eafd9cfcac49ef3288e9beff402426cf4338483fbb58db9c26b"
+  },
   showcase_vhs_lr: {
     name: "Jinx",
     category: "VIDEO GAMES",
