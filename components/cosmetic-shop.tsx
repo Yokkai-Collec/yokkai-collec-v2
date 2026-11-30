@@ -201,7 +201,13 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9d9e5a38f9abc7ef3df4d26f48fd7a328eea8f4a78b14bd087518700a029ef72"
   },
-  infinity_reflection_ssr: hawksPreview,
+  infinity_reflection_ssr: {
+    name: "Starlight",
+    category: "SERIE",
+    anime: "The Boys",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/914fb4ff32d003c646d96e087639e55ad828505a3aee2877c79fb130a0f4d4fd"
+  },
   infinity_reflection_lr: {
     name: "2B",
     category: "VIDEO GAMES",
@@ -209,13 +215,7 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/1d5901b85ea0dd04b17526f95929e75cd274a836b82fb9548fd0984a66c8b972"
   },
-  infinity_lightning_ssr: {
-    name: "Hajime Kashimo",
-    category: "ANIME/MANGA",
-    anime: "Jujutsu Kaisen",
-    image:
-      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/3aac1e737adda960a9bbf9840d1a75c9e757015181d6087cb00aefbc5fd5a823-4cdbb09065e64d32"
-  },
+  infinity_lightning_ssr: hawksPreview,
   infinity_lightning_lr: gogetaPreview,
   silver_screen_ssr: {
     name: "Kento Nanami",
