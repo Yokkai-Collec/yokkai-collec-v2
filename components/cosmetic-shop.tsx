@@ -67,11 +67,25 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/cf3dd309e02bb68b94d23f9189d323cf243cb8e011c82a6ba3d1b7cef9835191-c78427a0-826b-4f1b-b156-ea2314deecfa"
   },
-  showcase_sakura_ssr: {
+  showcase_cyber_ssr: {
     name: "Doja Cat",
     category: "ARTIST",
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/4723a30f988da246da0548acf53296c7eb6a48077679099f930038f17013bf30"
+  },
+  showcase_sakura_ssr: {
+    name: "Byakuya Kuchiki",
+    category: "ANIME/MANGA",
+    anime: "Bleach",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/e0679ec74939064e800eaa602c693aba2c4118472fa060b3ea7ed5bdff6bd622-181449b7-7d5c-4c92-8097-1bffb29a97a9"
+  },
+  showcase_frost_ssr: {
+    name: "Aokiji Kuzan",
+    category: "ANIME/MANGA",
+    anime: "One Piece",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f54c330d1ae60f71162c9abd2ccac4a6a4da63999accdd0534fe1e50ed3c2b79-46aae05fa390de13"
   },
   burned_card_ssr: {
     name: "Ace Portgas",
