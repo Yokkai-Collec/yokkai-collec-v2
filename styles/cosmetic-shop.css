@@ -886,26 +886,53 @@
       min-height: 11.6rem;
     }
 
-    .yk-cosmetic-offer:has(.yk-cosmetic-options) {
-      --palette-width: calc(3 * 44px + 0.2rem);
-      position: relative;
+    .yk-cosmetic-shop-results:not([data-view="special"]) {
+      .yk-cosmetic-offer:has(.yk-cosmetic-options) {
+        --palette-width: calc(3 * 44px + 0.2rem);
+        position: relative;
+      }
+
+      .yk-cosmetic-offer:has(.yk-cosmetic-options) .yk-cosmetic-offer-art {
+        padding-inline-end: calc(var(--palette-width) + 1.1rem);
+      }
+
+      .yk-cosmetic-offer:has(.yk-cosmetic-options) .yk-cosmetic-preview-card {
+        width: 100%;
+        max-width: 7.25rem;
+      }
+
+      .yk-cosmetic-offer .yk-cosmetic-options {
+        position: absolute;
+        inset-block-start: 0.7rem;
+        inset-inline-end: 0.65rem;
+        width: var(--palette-width);
+        margin: 0;
+      }
     }
 
-    .yk-cosmetic-offer:has(.yk-cosmetic-options) .yk-cosmetic-offer-art {
-      padding-inline-end: calc(var(--palette-width) + 1.1rem);
-    }
+    .yk-cosmetic-shop-results[data-view="special"] {
+      .yk-cosmetic-shop-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
 
-    .yk-cosmetic-offer:has(.yk-cosmetic-options) .yk-cosmetic-preview-card {
-      width: 100%;
-      max-width: 7.25rem;
-    }
+      .yk-cosmetic-offer {
+        display: grid;
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      }
 
-    .yk-cosmetic-offer .yk-cosmetic-options {
-      position: absolute;
-      inset-block-start: 0.7rem;
-      inset-inline-end: 0.65rem;
-      width: var(--palette-width);
-      margin: 0;
+      .yk-cosmetic-offer-art {
+        padding: 1rem;
+        border-bottom: 0;
+        border-inline-end: 1px solid var(--color-veil);
+      }
+
+      .yk-cosmetic-preview-card {
+        width: min(100%, 10.5rem);
+      }
+
+      .yk-cosmetic-offer-body {
+        padding: clamp(0.85rem, 1.4vw, 1.2rem);
+      }
     }
   }
 }
