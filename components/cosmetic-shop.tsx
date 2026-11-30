@@ -202,11 +202,11 @@ const COSMETIC_PREVIEW_CARDS: Partial<
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9d9e5a38f9abc7ef3df4d26f48fd7a328eea8f4a78b14bd087518700a029ef72"
   },
   infinity_reflection_ssr: {
-    name: "Starlight",
-    category: "SERIE",
-    anime: "The Boys",
+    name: "Shinobu Kochou",
+    category: "ANIME/MANGA",
+    anime: "Demon Slayer: Kimetsu no Yaiba",
     image:
-      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/914fb4ff32d003c646d96e087639e55ad828505a3aee2877c79fb130a0f4d4fd"
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/21c55e15afc9bd1f6c99337b41e4baf29b3559c30e57ba8bc86b5f9d1cd767ac-842ae1f0ef4b3bc7"
   },
   infinity_reflection_lr: {
     name: "2B",
