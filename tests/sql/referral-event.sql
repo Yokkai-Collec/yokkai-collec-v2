@@ -114,5 +114,14 @@ begin
  if exists(select 1 from public.referral_event_qualified(event_id)) then raise exception 'Grace incorrectly extends early signups'; end if;
  update public.referral_events set ends_at=stamp-interval '25 hours' where id=event_id;
  if exists(select 1 from public.referral_event_qualified(event_id)) then raise exception 'Late qualification counted'; end if;
+
+ -- Monthly reset: the worker opens the next one-month edition with the same milestones.
+ perform public.settle_referral_events();
+ perform public.settle_referral_events();
+ if (select count(*) from public.referral_events)<>2 or not exists(
+  select 1 from public.referral_events n join public.referral_events o on o.id=event_id
+  where n.starts_at=o.ends_at and n.ends_at=((o.ends_at at time zone 'UTC')+interval '1 month') at time zone 'UTC'
+  and (select count(*) from public.referral_event_tiers t where t.event_id=n.id)=5)
+ then raise exception 'Monthly referral event not renewed'; end if;
 end;$$;
 rollback;
