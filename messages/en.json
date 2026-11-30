@@ -91,6 +91,17 @@
     "openPacks": "View my packs",
     "reopen": "Reopen announcement"
   },
+  "shopReleaseAnnouncement": {
+    "update": "Update",
+    "title": "Customize your cards",
+    "effectsTitle": "Effects and card backs",
+    "effectsBody": "Spend your Karas on effects for SSR, LR, and Infinity cards. Try out colors and watch the Shattered Glass effect in the Shop.",
+    "collectionTitle": "Make them yours",
+    "collectionBody": "Combine a lighting effect and a card effect in your Collection. You can also choose a card back for your summons.",
+    "proDiscount": "Get 10% off card effects with Pro.",
+    "dismiss": "Got it",
+    "openShop": "Explore the Shop"
+  },
   "mysteryAnnouncement": {
     "title": "Mystery Auction evolves",
     "release": "Two daily editions · progressive LR chance",

@@ -18,6 +18,7 @@ import { FloatingMessenger } from "@/components/floating-messenger";
 import { LinkedAccountNotice } from "@/components/linked-account-notice";
 import { AccountSanctionNotice } from "@/components/account-sanction-notice";
 import { PlayerWarningNotice } from "@/components/player-warning-notice";
+import { ShopReleaseAnnouncementGate } from "@/components/shop-release-announcement-gate";
 import { NetworkSecurityObserver } from "@/components/network-security-observer";
 import "./globals.css";
 import "../styles/ui.css";
@@ -152,6 +153,7 @@ export default async function RootLayout({
       "rankingProgress",
       "mysteryAnnouncement",
       "packsMarketAnnouncement",
+      "shopReleaseAnnouncement",
       "accountSanctions",
       "playerWarnings",
       "sanctionAppeals",
@@ -231,6 +233,9 @@ export default async function RootLayout({
                 <LinkedAccountNotice />
                 <AccountSanctionNotice />
                 <PlayerWarningNotice />
+                <Suspense fallback={null}>
+                  <ShopReleaseAnnouncementGate />
+                </Suspense>
                 <ReferralReminder />
                 <Suspense fallback={null}>
                   <DiscordPromo enabled />
