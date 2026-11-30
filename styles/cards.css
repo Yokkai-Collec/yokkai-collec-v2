@@ -696,21 +696,14 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .yk-lightning-strike {
-    animation: yk-lightning-strike 6.3s var(--strike-delay, 0s) linear infinite;
-  }
-  .yk-lightning-strike:nth-child(2) {
-    --strike-delay: -2.1s;
-  }
-  .yk-lightning-strike:nth-child(3) {
-    --strike-delay: -4.2s;
+    animation: yk-lightning-strike 6.3s linear infinite;
   }
   .yk-lightning-core {
     stroke-dasharray: 100;
-    animation: yk-lightning-trace 6.3s var(--strike-delay, 0s) ease-out infinite;
+    animation: yk-lightning-trace 6.3s ease-out infinite;
   }
   .yk-lightning-branches {
-    animation: yk-lightning-branches 6.3s var(--strike-delay, 0s) linear
-      infinite;
+    animation: yk-lightning-branches 6.3s linear infinite;
   }
   .yk-lightning-corners path {
     animation: yk-lightning-strike 4.8s var(--strike-delay, 0s) linear infinite;
@@ -940,9 +933,6 @@
   }
   .yk-lightning-strike {
     opacity: 0.4;
-  }
-  .yk-lightning-strike:not(:first-child) {
-    display: none;
   }
   .yk-lightning-corners {
     opacity: 0.3;

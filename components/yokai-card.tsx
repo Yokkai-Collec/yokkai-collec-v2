@@ -52,26 +52,6 @@ export const GRID_CARD_IMAGE_SIZES =
 // large ones are only picked for landscape art (see fitCoverSizes).
 const GRID_CARD_WIDTHS = [256, 384, 640, 1080, 1920];
 
-const lightningStrikes = [
-  {
-    glow: [39, 39, 22, 15],
-    core: "M23 -2 25 8 30 11 28 17 34 21 35 27 42 32 40 37 47 44 45 50 49 56 46 62 52 69 51 74 56 81 55 86 61 92 58 97 62 105 60 109 64 116 63 127 67 133",
-    branches:
-      "M34 21 28 26 27 32 22 33 20 41 15 44 13 54 M42 32 49 33 53 30 60 34 64 32 69 38 77 40 80 46 M60 34 64 40 64 45 70 51 M49 56 55 55 59 61 66 64 67 70 73 75 79 74 86 83 M66 64 73 62 78 66 83 64 M55 86 49 91 44 90 43 98 37 102 36 111"
-  },
-  {
-    glow: [72, 33, 20, 12],
-    core: "M101 10 92 14 89 21 85 20 81 29 74 29 70 36 71 41 64 47 65 52 59 57 57 64 51 66 52 73 45 80 47 84 41 91 43 96 37 103 39 111 34 117 35 122",
-    branches:
-      "M81 29 85 34 84 40 90 44 87 49 92 55 M70 36 65 32 61 33 57 28 50 29 46 23 40 20 38 14 M57 28 55 35 50 38 49 44 M64 47 71 49 74 56 81 58 85 65 90 66 94 72 M74 56 69 61 72 67 69 73 M51 66 42 64 39 69 32 70 26 77 22 75 13 82 M39 69 37 63 33 59 M41 91 46 96 46 101 53 106 56 113"
-  },
-  {
-    glow: [26, 78, 21, 16],
-    core: "M-2 95 5 90 10 91 14 84 20 85 25 79 28 80 34 72 40 73 44 66 48 65 51 58 57 57 59 50 66 48 68 42 72 43 77 37 75 32 81 29 83 23 90 20 92 13",
-    branches:
-      "M14 84 12 77 15 73 11 68 13 61 M25 79 28 86 34 86 36 93 42 97 44 105 49 109 M36 93 42 92 47 95 55 93 61 99 M44 66 40 61 41 54 36 49 37 44 30 40 27 33 M36 49 31 50 25 47 20 49 M59 50 63 55 67 55 71 61 77 60 82 66 89 66 M77 37 86 40 90 37 96 40"
-  }
-] as const;
 // Art fills the portrait frame (object-fit: cover). Landscape art is scaled up
 // to the frame height and cropped, so a variant chosen by the tile width alone
 // is too small and looks blurry. Once loaded, ask for a variant as wide as the
@@ -492,23 +472,24 @@ export function YokaiCard({
                   viewBox="0 0 100 140"
                   preserveAspectRatio="none"
                 >
-                  {lightningStrikes.map(({ core, branches, glow }) => (
-                    <g className="yk-lightning-strike" key={core}>
-                      <ellipse
-                        className="yk-lightning-haze"
-                        cx={glow[0]}
-                        cy={glow[1]}
-                        rx={glow[2]}
-                        ry={glow[3]}
-                      />
-                      <path className="yk-lightning-branches" d={branches} />
-                      <path
-                        className="yk-lightning-core"
-                        pathLength="100"
-                        d={core}
-                      />
-                    </g>
-                  ))}
+                  <g className="yk-lightning-strike">
+                    <ellipse
+                      className="yk-lightning-haze"
+                      cx="39"
+                      cy="39"
+                      rx="22"
+                      ry="15"
+                    />
+                    <path
+                      className="yk-lightning-branches"
+                      d="M34 21 28 26 27 32 22 33 M42 32 49 33 53 30 60 34 M55 86 49 91 44 90 43 98"
+                    />
+                    <path
+                      className="yk-lightning-core"
+                      pathLength="100"
+                      d="M23 -2 25 8 30 11 28 17 34 21 35 27 42 32 40 37 47 44 45 50 49 56 46 62 52 69 51 74 56 81 55 86 61 92 58 97 62 105 60 109 64 116 63 127 67 133"
+                    />
+                  </g>
                   <g className="yk-lightning-corners">
                     <path d="M3 10 8 19 5 20 12 31 7 29 10 41 4 49 M8 19 14 21 17 28 M10 41 15 44 13 50" />
                     <path d="M98 2 95 10 98 8 95 20 97 17 92 29 94 36 M95 20 90 23 87 28 M92 29 87 32 85 36" />
