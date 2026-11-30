@@ -13,8 +13,8 @@ import { CardBackInvocationPreview } from "@/components/card-back-invocation-pre
 import { CompatibleCardList } from "@/components/compatible-card-list";
 import { Topbar } from "@/components/topbar";
 import { Button, Karas, Modal } from "@/components/ui";
-import { invalidatePlayerSnapshots } from "@/lib/data/cards";
 import { AUTH_EVOLUTION_CARDS } from "@/lib/auth/showcase-cards";
+import { invalidatePlayerSnapshots } from "@/lib/data/cards";
 import {
   CARD_COSMETIC_DISPLAY,
   CARD_COSMETIC_COLOR_ORDER,
@@ -42,6 +42,8 @@ const DEFAULT_PREVIEW_CARD = {
   anime: "Jujutsu Kaisen",
   image: "/assets/premium-examples/gojo-original.png"
 };
+
+const [gogetaPreview, hawksPreview] = AUTH_EVOLUTION_CARDS;
 
 const COSMETIC_PREVIEW_CARDS: Partial<
   Record<string, Pick<YokaiCardProps, "name" | "category" | "anime" | "image">>
@@ -196,7 +198,23 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     anime: "Invincible",
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9d9e5a38f9abc7ef3df4d26f48fd7a328eea8f4a78b14bd087518700a029ef72"
-  }
+  },
+  infinity_reflection_ssr: hawksPreview,
+  infinity_reflection_lr: {
+    name: "2B",
+    category: "VIDEO GAMES",
+    anime: "Nier Automata",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/1d5901b85ea0dd04b17526f95929e75cd274a836b82fb9548fd0984a66c8b972"
+  },
+  infinity_lightning_ssr: {
+    name: "Raiden (Cyborg Ninja)",
+    category: "VIDEO GAMES",
+    anime: "Metal Gear Solid",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f08e16dddeaf4bb2246104263138868eaa2c2b96b1700ffbca019df7aee329a8"
+  },
+  infinity_lightning_lr: gogetaPreview
 };
 
 function offerColor(item: CosmeticShopItem) {
@@ -215,25 +233,20 @@ const CosmeticCardPreview = memo(function CosmeticCardPreview({
   tier: ShopView;
 }) {
   const infinityRarity = CARD_COSMETIC_DISPLAY[item.id]?.infinityRarity;
-  const preview =
-    COSMETIC_PREVIEW_CARDS[`${cosmeticNameId(item.id)}_${tier}`] ??
-    DEFAULT_PREVIEW_CARD;
+  const rarity = infinityRarity ?? (tier === "ssr" ? "SSR" : "LR");
+  const previewKey = infinityRarity
+    ? `infinity_${cardCosmeticFinish(item.id)?.family}_${rarity.toLowerCase()}`
+    : `${cosmeticNameId(item.id)}_${tier}`;
+  const preview = COSMETIC_PREVIEW_CARDS[previewKey] ?? DEFAULT_PREVIEW_CARD;
   return (
     <div className="yk-cosmetic-preview-card" aria-hidden="true">
       {item.kind === "back" ? (
         <CardBack cosmetic={item.id} />
-      ) : infinityRarity ? (
-        <YokaiCard
-          {...AUTH_EVOLUTION_CARDS[infinityRarity === "LR" ? 0 : 1]}
-          isEvolved
-          animated={false}
-          cosmetics={{ animation: item.id }}
-        />
       ) : (
         <YokaiCard
           {...preview}
-          rarity={tier === "ssr" ? "SSR" : "LR"}
-          isEvolved={tier === "special"}
+          rarity={rarity}
+          isEvolved={Boolean(infinityRarity)}
           animated={false}
           cosmetics={{ animation: item.id }}
         />
