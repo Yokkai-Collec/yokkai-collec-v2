@@ -418,35 +418,41 @@
 .yk-customize-option[data-scene="rain"] > .yk-customize-thumb {
   background:
     radial-gradient(
-      ellipse at 19% 34%,
-      #e2f4f5 0 1px,
-      #53798470 2px,
-      transparent 4px
-    ),
-    radial-gradient(ellipse at 57% 49%, #daedef 0 1px, transparent 3px),
+        ellipse at 52% 70%,
+        #d9edf4df,
+        #314d62a6 56%,
+        transparent 74%
+      )
+      19% 28% / 5px 9px no-repeat,
     radial-gradient(
-      ellipse at 80% 65%,
-      #e2f4f5 0 1.5px,
-      #283b48 3px,
-      transparent 5px
-    ),
-    linear-gradient(
-        88deg,
-        transparent 43%,
-        #96bfc57f 48%,
-        #bfdee0 54%,
-        transparent 57%
+        ellipse at 54% 68%,
+        #d9edf4e6,
+        #34576da8 55%,
+        transparent 73%
       )
-      31% 20% / 12% 60% no-repeat,
-    linear-gradient(
-        92deg,
-        transparent 43%,
-        #92b3c474 48%,
-        #cae2e6 54%,
-        transparent 57%
+      38% 63% / 7px 12px no-repeat,
+    radial-gradient(
+        ellipse at 52% 69%,
+        #e3f2f6dc,
+        #3a566b9a 54%,
+        transparent 72%
       )
-      69% 42% / 13% 64% no-repeat,
-    radial-gradient(ellipse at 50% 100%, #324953, #111c26 80%);
+      55% 32% / 6px 10px no-repeat,
+    radial-gradient(
+        ellipse at 46% 67%,
+        #d9edf4ca,
+        #314d6299 54%,
+        transparent 74%
+      )
+      83% 50% / 6px 9px no-repeat,
+    radial-gradient(
+        ellipse at 53% 69%,
+        #d9edf4e6,
+        #2d4e63a6 54%,
+        transparent 73%
+      )
+      69% 75% / 5px 9px no-repeat,
+    radial-gradient(ellipse at 50% 100%, #273e4d, #101926 80%);
 }
 
 .yk-customize-option[data-cosmetic="cracked_glass"] > .yk-customize-thumb {

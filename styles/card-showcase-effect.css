@@ -445,10 +445,6 @@
     linear-gradient(0deg, #a5362050, #52160620 12%, transparent 30%);
 }
 
-.yk-card-showcase-effect[data-card-scene="rain"] {
-  background: linear-gradient(90deg, #17282e29, transparent 18% 82%, #17282e29);
-}
-
 .yk-card-rain-canvas {
   display: block;
   width: 100%;
