@@ -83,7 +83,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     cracked_glass: [1000, 1500],
     showcase_embers: [1000, 1500],
     showcase_cyber: [1000, 1500],
-    frame_halo: [500, 1000]
+    frame_halo: [250, 500]
   };
   for (const [effect, [ssr, lr]] of Object.entries(animationPrices)) {
     assert.ok(!initial.items.some(item => item.id === effect));
@@ -107,8 +107,8 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   }
   for (const color of ["blue", "violet", "red", "gold", "green", "black"]) {
     for (const [rarity, price] of [
-      ["ssr", 500],
-      ["lr", 1000]
+      ["ssr", 250],
+      ["lr", 500]
     ]) {
       const id = `frame_halo_${color}_${rarity}`;
       assert.deepEqual(
@@ -123,6 +123,11 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
       );
     }
   }
+  await assert.rejects(buy("frame_halo_ssr", 500), /COSMETIC_PRICE_CHANGED/);
+  await assert.rejects(
+    buy("frame_halo_black_lr", 1000),
+    /COSMETIC_PRICE_CHANGED/
+  );
   assert.ok(!initial.items.some(item => item.id === "prism_sweep"));
   await assert.rejects(buy("prism_sweep", 450), /COSMETIC_UNAVAILABLE/);
   await assert.rejects(buy("ember_aura", 900), /COSMETIC_UNAVAILABLE/);
@@ -655,11 +660,11 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     assert.deepEqual(sakuraCopies[id], { quantity: 1, available: 0 });
   }
   await db.query(
-    "update public.user_profiles set karas_balance=2000 where user_id=$1",
+    "update public.user_profiles set karas_balance=1000 where user_id=$1",
     [other]
   );
   assert.equal(
-    (await buy("frame_halo_lr", 1000, 2, randomUUID(), other)).balance,
+    (await buy("frame_halo_lr", 500, 2, randomUUID(), other)).balance,
     0
   );
   await assert.rejects(
@@ -767,13 +772,13 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   ]);
 
   await db.query(
-    "update public.user_profiles set karas_balance=1500 where user_id=$1",
+    "update public.user_profiles set karas_balance=750 where user_id=$1",
     [other]
   );
-  await buy("frame_halo_gold_ssr", 500, 1, randomUUID(), other);
+  await buy("frame_halo_gold_ssr", 250, 1, randomUUID(), other);
   const haloPurchase = await buy(
     "frame_halo_black_lr",
-    1000,
+    500,
     1,
     randomUUID(),
     other
