@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import {
@@ -65,6 +65,7 @@ export function CardCustomizer({
   onPreview: (changes: CardCosmeticChanges | undefined) => void;
 }) {
   const t = useTranslations("cosmeticShop");
+  const sectionId = useId();
   const [finishes, setFinishes] = useState<
     Partial<Record<CardCosmeticColorFamily, string>>
   >({});
@@ -137,9 +138,11 @@ export function CardCustomizer({
     if (group) group.variants.push(variant);
     else groups.set(key, { family, variants: [variant] });
   }
-  const tiles = Array.from(groups).sort(
-    ([, a], [, b]) => Number(Boolean(b.family)) - Number(Boolean(a.family))
-  );
+  const tiles = Array.from(groups);
+  const sections = [
+    { title: "finishSection", tiles: tiles.filter(([, tile]) => tile.family) },
+    { title: "effectSection", tiles: tiles.filter(([, tile]) => !tile.family) }
+  ].filter(section => section.tiles.length > 0);
 
   function choose(slot: CardCosmeticSlot, id: string | null) {
     const changes = { ...draft, [slot]: id };
@@ -186,6 +189,159 @@ export function CardCustomizer({
     }
   }
 
+  function renderOption(
+    [key, { family, variants }]: (typeof tiles)[number],
+    stockById: CardCosmeticInventory["copies"]
+  ) {
+    const slot = family ? "finish" : variants[0].cosmetic.kind;
+    const selected = selectedFor(slot);
+    const equippedVariant = variants.find(item => item.id === equipped?.[slot]);
+    const variant =
+      variants.find(item => item.id === selected) ??
+      variants.find(item => item.id === (family && finishes[family])) ??
+      equippedVariant ??
+      variants.find(item => stockById[item.id]?.available > 0) ??
+      variants.find(item => onSale.has(item.id)) ??
+      variants[0];
+    const { id, cosmetic, color } = variant;
+    const applied = id === equipped?.[slot];
+    const stock = stockById[id];
+    const active = selected === id;
+    const effectId = cosmeticNameId(id);
+    const name = family ? t(`families.${family}`) : t(`items.${effectId}`);
+    const labelRarity = family === "halo" ? rarity : cosmeticLabelRarity(id);
+    const label = labelRarity
+      ? t("cosmeticWithRarity", { name, rarity: labelRarity })
+      : name;
+    const attributes = {
+      "data-cosmetic": cosmetic.effectId ?? id,
+      "data-scene": cosmetic.showcaseScene,
+      "data-treatment": family,
+      "data-color": color
+    };
+    const status = applied
+      ? t("equippedOnCard")
+      : !stock
+        ? t("notOwned")
+        : t("availableCopies", { count: stock.available });
+    const tile = (
+      <>
+        <span className="yk-customize-thumb" aria-hidden="true">
+          {cosmetic.showcaseScene === "love" && (
+            <>
+              <span className="yk-love-heart" />
+              <span className="yk-love-heart" />
+              <span className="yk-love-heart" />
+            </>
+          )}
+          {cosmetic.showcaseScene === "sparkles" && (
+            <>
+              <span className="yk-sparkle-flare" />
+              <span className="yk-sparkle-flare" />
+              <span className="yk-sparkle-flare" />
+            </>
+          )}
+          {(family ||
+            cosmetic.kind === "filter" ||
+            effectId === "cracked_glass" ||
+            effectId === "burned_card") && (
+            <span className="yk-customize-sample" />
+          )}
+        </span>
+        <strong>{label}</strong>
+      </>
+    );
+    if (!family) {
+      return (
+        <button
+          type="button"
+          key={key}
+          className="yk-customize-option yk-showcase-scene-choice"
+          {...attributes}
+          aria-pressed={active}
+          disabled={busy}
+          onClick={() => choose(slot, active ? null : id)}
+        >
+          {tile}
+          <small>{status}</small>
+        </button>
+      );
+    }
+    // The legacy and rarity-specific spectral halos share one swatch.
+    const swatches = new Map<string, Variant>();
+    for (const option of variants) {
+      if (!option.color) continue;
+      const existing = swatches.get(option.color);
+      if (
+        !existing ||
+        option.id === id ||
+        (existing.id !== id &&
+          !stockById[existing.id]?.available &&
+          stockById[option.id]?.available)
+      ) {
+        swatches.set(option.color, option);
+      }
+    }
+    return (
+      <div
+        key={key}
+        className="yk-customize-option yk-customize-color-group"
+        {...attributes}
+        data-selected={active || undefined}
+      >
+        <button
+          className="yk-customize-color-preview"
+          type="button"
+          aria-pressed={active}
+          disabled={busy}
+          onClick={() => choose(slot, active ? null : id)}
+        >
+          {tile}
+        </button>
+        <div
+          className="yk-customize-swatches"
+          role="group"
+          aria-label={t("chooseColor", { name: label })}
+        >
+          {[...swatches.values()]
+            .sort(
+              (a, b) =>
+                CARD_COSMETIC_COLOR_ORDER.indexOf(a.color ?? "") -
+                CARD_COSMETIC_COLOR_ORDER.indexOf(b.color ?? "")
+            )
+            .map(option => {
+              const colorLabel = t(`colors.${option.color}`);
+              return (
+                <button
+                  type="button"
+                  key={option.id}
+                  className="yk-customize-swatch"
+                  aria-label={colorLabel}
+                  title={colorLabel}
+                  data-color={option.color}
+                  aria-pressed={option.id === id}
+                  disabled={busy}
+                  onClick={() => {
+                    setFinishes(value => ({
+                      ...value,
+                      [family]: option.id
+                    }));
+                    choose(slot, option.id);
+                  }}
+                >
+                  <span aria-hidden="true" />
+                </button>
+              );
+            })}
+        </div>
+        <div className="yk-customize-palette-caption" aria-live="polite">
+          <span>{t(`colors.${color}`)}</span>
+          <small>{status}</small>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <section
       ref={panel}
@@ -196,184 +352,38 @@ export function CardCustomizer({
     >
       {copies ? (
         <div className="yk-customize-content">
-          <Button
-            variant="danger"
-            className="yk-customize-default"
-            aria-pressed={!hasEquipped && !changed}
-            disabled={busy || (!hasEquipped && !changed)}
-            onClick={() => {
-              if (hasEquipped) {
-                void save({ finish: null, animation: null, filter: null });
-              } else {
-                setDraft(undefined);
-                onPreview(undefined);
-                setFeedback(undefined);
-              }
-            }}
-          >
-            {t("defaultLook")}
-          </Button>
-          <div className="yk-customize-options">
-            {tiles.map(([key, { family, variants }]) => {
-              const slot = family ? "finish" : variants[0].cosmetic.kind;
-              const selected = selectedFor(slot);
-              const equippedVariant = variants.find(
-                item => item.id === equipped?.[slot]
-              );
-              const variant =
-                variants.find(item => item.id === selected) ??
-                variants.find(
-                  item => item.id === (family && finishes[family])
-                ) ??
-                equippedVariant ??
-                variants.find(item => copies[item.id]?.available > 0) ??
-                variants.find(item => onSale.has(item.id)) ??
-                variants[0];
-              const { id, cosmetic, color } = variant;
-              const applied = id === equipped?.[slot];
-              const stock = copies[id];
-              const active = selected === id;
-              const effectId = cosmeticNameId(id);
-              const name = family
-                ? t(`families.${family}`)
-                : t(`items.${effectId}`);
-              const labelRarity =
-                family === "halo" ? rarity : cosmeticLabelRarity(id);
-              const label = labelRarity
-                ? t("cosmeticWithRarity", { name, rarity: labelRarity })
-                : name;
-              const attributes = {
-                "data-cosmetic": cosmetic.effectId ?? id,
-                "data-scene": cosmetic.showcaseScene,
-                "data-treatment": family,
-                "data-color": color
-              };
-              const status = applied
-                ? t("equippedOnCard")
-                : !stock
-                  ? t("notOwned")
-                  : t("availableCopies", { count: stock.available });
-              const tile = (
-                <>
-                  <span className="yk-customize-thumb" aria-hidden="true">
-                    {cosmetic.showcaseScene === "love" && (
-                      <>
-                        <span className="yk-love-heart" />
-                        <span className="yk-love-heart" />
-                        <span className="yk-love-heart" />
-                      </>
-                    )}
-                    {cosmetic.showcaseScene === "sparkles" && (
-                      <>
-                        <span className="yk-sparkle-flare" />
-                        <span className="yk-sparkle-flare" />
-                        <span className="yk-sparkle-flare" />
-                      </>
-                    )}
-                    {(family ||
-                      cosmetic.kind === "filter" ||
-                      effectId === "cracked_glass" ||
-                      effectId === "burned_card") && (
-                      <span className="yk-customize-sample" />
-                    )}
-                  </span>
-                  <strong>{label}</strong>
-                </>
-              );
-              if (!family) {
-                return (
-                  <button
-                    type="button"
-                    key={key}
-                    className="yk-customize-option yk-showcase-scene-choice"
-                    {...attributes}
-                    aria-pressed={active}
-                    disabled={busy}
-                    onClick={() => choose(slot, active ? null : id)}
-                  >
-                    {tile}
-                    <small>{status}</small>
-                  </button>
-                );
-              }
-              // The legacy and rarity-specific spectral halos share one swatch.
-              const swatches = new Map<string, Variant>();
-              for (const option of variants) {
-                if (!option.color) continue;
-                const existing = swatches.get(option.color);
-                if (
-                  !existing ||
-                  option.id === id ||
-                  (existing.id !== id &&
-                    !copies[existing.id]?.available &&
-                    copies[option.id]?.available)
-                ) {
-                  swatches.set(option.color, option);
+          <div className="yk-customize-toolbar">
+            <Button
+              variant="danger"
+              className="yk-customize-default"
+              aria-pressed={!hasEquipped && !changed}
+              disabled={busy || (!hasEquipped && !changed)}
+              onClick={() => {
+                if (hasEquipped) {
+                  void save({ finish: null, animation: null, filter: null });
+                } else {
+                  setDraft(undefined);
+                  onPreview(undefined);
+                  setFeedback(undefined);
                 }
-              }
-              return (
-                <div
-                  key={key}
-                  className="yk-customize-option yk-customize-color-group"
-                  {...attributes}
-                  data-selected={active || undefined}
-                >
-                  <button
-                    className="yk-customize-color-preview"
-                    type="button"
-                    aria-pressed={active}
-                    disabled={busy}
-                    onClick={() => choose(slot, active ? null : id)}
-                  >
-                    {tile}
-                  </button>
-                  <div
-                    className="yk-customize-swatches"
-                    role="group"
-                    aria-label={t("chooseColor", { name: label })}
-                  >
-                    {[...swatches.values()]
-                      .sort(
-                        (a, b) =>
-                          CARD_COSMETIC_COLOR_ORDER.indexOf(a.color ?? "") -
-                          CARD_COSMETIC_COLOR_ORDER.indexOf(b.color ?? "")
-                      )
-                      .map(option => {
-                        const colorLabel = t(`colors.${option.color}`);
-                        return (
-                          <button
-                            type="button"
-                            key={option.id}
-                            className="yk-customize-swatch"
-                            aria-label={colorLabel}
-                            title={colorLabel}
-                            data-color={option.color}
-                            aria-pressed={option.id === id}
-                            disabled={busy}
-                            onClick={() => {
-                              setFinishes(value => ({
-                                ...value,
-                                [family]: option.id
-                              }));
-                              choose(slot, option.id);
-                            }}
-                          >
-                            <span aria-hidden="true" />
-                          </button>
-                        );
-                      })}
-                  </div>
-                  <div
-                    className="yk-customize-palette-caption"
-                    aria-live="polite"
-                  >
-                    <span>{t(`colors.${color}`)}</span>
-                    <small>{status}</small>
-                  </div>
-                </div>
-              );
-            })}
+              }}
+            >
+              {t("defaultLook")}
+            </Button>
+            {sections.length === 2 && <p>{t("combineEffectsHint")}</p>}
           </div>
+          {sections.map(section => (
+            <section
+              key={section.title}
+              className="yk-customize-section"
+              aria-labelledby={sectionId + section.title}
+            >
+              <h3 id={sectionId + section.title}>{t(section.title)}</h3>
+              <div className="yk-customize-options">
+                {section.tiles.map(tile => renderOption(tile, copies))}
+              </div>
+            </section>
+          ))}
           {products.length === 0 && (
             <Link className="yk-customize-shop-link" href="/shop">
               {t("findCosmetics")}
