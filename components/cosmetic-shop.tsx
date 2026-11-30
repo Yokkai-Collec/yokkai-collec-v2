@@ -353,6 +353,8 @@ export function CosmeticShop({
       : 0;
   const canPurchase =
     Number.isInteger(units) && units > 0 && units <= maxQuantity;
+  const showProOffer =
+    shop && !shop.items.some(item => item.regularPrice != null);
   const visibleItems =
     shop?.items.filter(item => {
       const display = CARD_COSMETIC_DISPLAY[item.id];
@@ -504,6 +506,19 @@ export function CosmeticShop({
             <CardBack cosmetic="midnight_sakura" />
           </div>
         </header>
+
+        {showProOffer && (
+          <div className="yk-cosmetic-pro-offer">
+            <p>
+              {t.rich("proOffer", {
+                discount: chunks => <strong>{chunks}</strong>
+              })}
+            </p>
+            <Link href="/premium" className="yk-button yk-button-secondary">
+              {t("discoverPro")}
+            </Link>
+          </div>
+        )}
 
         <section aria-labelledby="shop-card-cosmetics">
           <div

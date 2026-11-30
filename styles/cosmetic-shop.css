@@ -83,6 +83,30 @@
   transform: translate(-50%, -50%) rotate(12deg);
 }
 
+.yk-cosmetic-pro-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: clamp(0.8rem, 1.5vw, 1.15rem);
+  padding: 0.55rem clamp(0.75rem, 2vw, 1.1rem);
+  border: 1px solid #aa91e94d;
+  border-radius: 0.9rem;
+  background: #1c182f;
+  color: var(--color-ink-2);
+  font-size: 0.9rem;
+}
+
+.yk-cosmetic-pro-offer strong {
+  color: #dec8ff;
+}
+
+.yk-cosmetic-pro-offer > .yk-button {
+  padding-inline: 0.8rem;
+  white-space: normal;
+}
+
 .yk-cosmetic-shop-tiers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
