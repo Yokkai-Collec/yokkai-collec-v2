@@ -1,7 +1,3 @@
-.yk-cosmetic-shop {
-  --shop-scroll-offset: calc(var(--topbar-height, 4.5rem) + 0.75rem);
-}
-
 .yk-page-transition .yk-cosmetic-shop,
 .yk-cosmetic-shop {
   width: min(calc(100% - 2 * var(--layout-gutter-compact)), 76rem);
@@ -209,7 +205,6 @@
 
 .yk-cosmetic-shop-results {
   min-width: 0;
-  scroll-margin-top: var(--shop-scroll-offset);
 }
 
 .yk-cosmetic-shop-heading {
@@ -233,7 +228,7 @@
 
 .yk-cosmetic-offer {
   --offer-accent: #b2bbf0;
-  scroll-margin-top: var(--shop-scroll-offset);
+  scroll-margin-top: calc(var(--topbar-height, 4.5rem) + 0.75rem);
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -805,17 +800,9 @@
 }
 
 @media (min-width: 760px) {
-  .yk-cosmetic-shop {
-    --shop-scroll-offset: calc(var(--topbar-height, 4.5rem) + 5.1rem);
-  }
-
   .yk-cosmetic-shop-tiers {
-    position: sticky;
-    top: calc(var(--topbar-height, 4.5rem) + 0.4rem);
-    z-index: 5;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     padding: 0.42rem;
-    box-shadow: 0 0.4rem 1.3rem #05060d50;
   }
 
   .yk-cosmetic-shop-tiers button {

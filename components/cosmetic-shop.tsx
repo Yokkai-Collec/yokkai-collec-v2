@@ -133,8 +133,6 @@ export function CosmeticShop({
   }>();
   const purchasing = useRef(false);
   const requestId = useRef<string>(null);
-  const tierBar = useRef<HTMLDivElement>(null);
-  const results = useRef<HTMLDivElement>(null);
   const units = Number(quantity);
   const maxQuantity =
     selected && shop
@@ -182,20 +180,6 @@ export function CosmeticShop({
         : effectName;
     const rarity = cosmeticLabelRarity(id);
     return rarity ? t("cosmeticWithRarity", { name, rarity }) : name;
-  }
-
-  function chooseTier(tier: ShopView) {
-    if (tier === view) return;
-    const bar = tierBar.current;
-    const start = results.current;
-    if (
-      bar &&
-      start &&
-      start.getBoundingClientRect().top < bar.getBoundingClientRect().bottom
-    ) {
-      start.scrollIntoView({ block: "start", behavior: "instant" });
-    }
-    setView(tier);
   }
 
   async function purchase() {
@@ -299,7 +283,6 @@ export function CosmeticShop({
 
         <section aria-labelledby="shop-card-cosmetics">
           <div
-            ref={tierBar}
             className="yk-cosmetic-shop-tiers"
             role="group"
             aria-label={t("tiersLabel")}
@@ -315,7 +298,7 @@ export function CosmeticShop({
                   option === "special" ? "shop-special-tier-detail" : undefined
                 }
                 aria-controls="shop-section-results"
-                onClick={() => chooseTier(option)}
+                onClick={() => setView(option)}
               >
                 <span className="yk-cosmetic-tier-icon" aria-hidden="true" />
                 <span className="yk-cosmetic-tier-name">
@@ -335,7 +318,7 @@ export function CosmeticShop({
               aria-label={t("kinds.back")}
               aria-describedby="shop-backs-tier-detail"
               aria-controls="shop-section-results"
-              onClick={() => chooseTier("backs")}
+              onClick={() => setView("backs")}
             >
               <span className="yk-cosmetic-tier-icon" aria-hidden="true" />
               <span className="yk-cosmetic-tier-name">
@@ -347,7 +330,6 @@ export function CosmeticShop({
             </button>
           </div>
           <div
-            ref={results}
             id="shop-section-results"
             className="yk-cosmetic-shop-results"
             data-view={view}
