@@ -355,6 +355,19 @@ export function CosmeticShop({
     else products.set(key, { family, variants: [item] });
   }
 
+  const offers = Array.from(products, ([key, { family, variants }]) => {
+    const sortedVariants = [...variants].sort(
+      (a, b) =>
+        CARD_COSMETIC_COLOR_ORDER.indexOf(offerColor(a) ?? "") -
+        CARD_COSMETIC_COLOR_ORDER.indexOf(offerColor(b) ?? "")
+    );
+    const item =
+      sortedVariants.find(variant => variant.id === finishes[key]) ??
+      sortedVariants[0];
+    return { key, family, sortedVariants, item };
+  });
+  if (view !== "backs") offers.sort((a, b) => a.item.price - b.item.price);
+
   function offerName(id: string, family?: CardCosmeticColorFamily) {
     const effectName = family
       ? t(`families.${family}`)
@@ -550,7 +563,7 @@ export function CosmeticShop({
               </p>
             )}
             {!selected && failure && <p role="alert">{t(failure)}</p>}
-            {shop && (products.size > 0 || view === "backs") ? (
+            {shop && (offers.length > 0 || view === "backs") ? (
               <ul className="yk-cosmetic-shop-grid">
                 {view === "backs" && (
                   <li
@@ -591,16 +604,7 @@ export function CosmeticShop({
                     </div>
                   </li>
                 )}
-                {Array.from(products, ([key, { family, variants }]) => {
-                  const sortedVariants = [...variants].sort(
-                    (a, b) =>
-                      CARD_COSMETIC_COLOR_ORDER.indexOf(offerColor(a) ?? "") -
-                      CARD_COSMETIC_COLOR_ORDER.indexOf(offerColor(b) ?? "")
-                  );
-                  const item =
-                    sortedVariants.find(
-                      variant => variant.id === finishes[key]
-                    ) ?? sortedVariants[0];
+                {offers.map(({ key, family, sortedVariants, item }) => {
                   const color = offerColor(item);
                   const title = offerName(item.id, family);
                   const canAfford = shop.balance >= item.price;
