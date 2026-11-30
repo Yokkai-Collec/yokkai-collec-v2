@@ -695,68 +695,76 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* The four corners and the center each get one fifth of the same cycle. */
+  .yk-evolved-lightning {
+    --lightning-cycle: 6s;
+  }
   .yk-lightning-strike {
-    animation: yk-lightning-strike 6.3s linear infinite;
+    --strike-delay: -1.2s;
+  }
+  .yk-lightning-strike,
+  .yk-lightning-corners path {
+    animation: yk-lightning-strike var(--lightning-cycle)
+      var(--strike-delay, 0s) linear infinite;
   }
   .yk-lightning-core {
     stroke-dasharray: 100;
-    animation: yk-lightning-trace 6.3s ease-out infinite;
+    animation: yk-lightning-trace var(--lightning-cycle) var(--strike-delay)
+      ease-out infinite;
   }
   .yk-lightning-branches {
-    animation: yk-lightning-branches 6.3s linear infinite;
-  }
-  .yk-lightning-corners path {
-    animation: yk-lightning-strike 4.8s var(--strike-delay, 0s) linear infinite;
+    animation: yk-lightning-branches var(--lightning-cycle) var(--strike-delay)
+      linear infinite;
   }
   .yk-lightning-corners path:nth-child(2) {
-    --strike-delay: -1.2s;
+    --strike-delay: -4.8s;
   }
   .yk-lightning-corners path:nth-child(3) {
-    --strike-delay: -2.4s;
+    --strike-delay: -3.6s;
   }
   .yk-lightning-corners path:nth-child(4) {
-    --strike-delay: -3.6s;
+    --strike-delay: -2.4s;
   }
 }
 @keyframes yk-lightning-strike {
   0%,
-  9%,
-  32%,
+  2%,
+  19%,
   100% {
     opacity: 0;
   }
-  16% {
+  8% {
     opacity: 1;
   }
-  21% {
+  12% {
     opacity: 0.48;
   }
-  27% {
+  16% {
     opacity: 0.16;
   }
 }
 @keyframes yk-lightning-trace {
   0%,
-  10%,
+  2%,
   to {
     stroke-dashoffset: 100;
   }
-  16%,
-  33% {
+  8%,
+  19% {
     stroke-dashoffset: 0;
   }
 }
 @keyframes yk-lightning-branches {
   0%,
-  12%,
-  32%,
+  4%,
+  19%,
   to {
     opacity: 0;
   }
-  16% {
+  8% {
     opacity: 0.82;
   }
-  24% {
+  14% {
     opacity: 0.43;
   }
 }

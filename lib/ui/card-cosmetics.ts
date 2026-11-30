@@ -281,11 +281,11 @@ export function replayCardCosmeticColor(
     matchMedia("(prefers-reduced-motion: reduce)").matches
   )
     return;
-  // Seek to a visible moment in the effect's existing animation.
+  // Seek to the reflection sweep or the central strike of the lightning cycle.
   const [selector, progress] =
     family === "reflection"
       ? ([".yk-evolved-scan", 0.44] as const)
-      : ([".yk-evolved-lightning", 0.16] as const);
+      : ([".yk-evolved-lightning", 0.88] as const);
   for (const layer of preview.querySelectorAll(selector)) {
     for (const animation of layer.getAnimations({ subtree: true })) {
       const duration = animation.effect?.getTiming().duration;
