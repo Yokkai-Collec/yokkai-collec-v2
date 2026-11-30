@@ -28,15 +28,15 @@ function load(path, imports) {
           ? { LocaleSelector: () => null }
           : Object.hasOwn(imports, name)
             ? imports[name]
-            : name === "@/lib/ui/packs-market-announcement"
-              ? packsMarketAnnouncement
+            : name === "@/lib/ui/shop-release-announcement"
+              ? shopReleaseAnnouncement
               : require(name),
     process: { env: {} }
   });
   return loadedModule.exports;
 }
 
-const packsMarketAnnouncement = load("lib/ui/packs-market-announcement.ts", {});
+const shopReleaseAnnouncement = load("lib/ui/shop-release-announcement.ts", {});
 
 test("the anonymous home page renders the same signup and shell with referral parameters intact", async () => {
   const AuthLayout = () => null;
@@ -89,28 +89,56 @@ test("the connected home page renders the dashboard for the authenticated player
   const dashboard = tree;
   assert.equal(dashboard.type, HomeDashboard);
   assert.equal(dashboard.props.userId, "home-player");
-  assert.equal(dashboard.props.announcePacksMarket, true);
-
-  player.user_metadata.yokkai_seen_mystery_auction_announcement =
-    "2026-11-mystery-twice-daily-lr";
-  const afterOlderReceipt = await home.default({
-    searchParams: Promise.resolve({})
-  });
-  assert.equal(afterOlderReceipt.props.announcePacksMarket, true);
-
-  player.user_metadata[
-    packsMarketAnnouncement.PACKS_MARKET_ANNOUNCEMENT_METADATA_KEY
-  ] = packsMarketAnnouncement.PACKS_MARKET_ANNOUNCEMENT_ID;
-  const afterReceipt = await home.default({
-    searchParams: Promise.resolve({})
-  });
-  assert.equal(afterReceipt.props.announcePacksMarket, false);
 });
 
-test("the dashboard mounts only the current release announcement", () => {
+test("the shared layout offers the shop announcement once per signed-in player", async () => {
+  const ShopReleaseNotice = () => null;
+  const player = { id: "shop-player", user_metadata: {} };
+  let session = null;
+  let verifiedPlayer = null;
+  const { ShopReleaseAnnouncementGate } = load(
+    "components/shop-release-announcement-gate.tsx",
+    {
+      "@/components/shop-release-announcement": { ShopReleaseNotice },
+      "@/lib/auth/session": {
+        getCurrentUser: async () => session,
+        getVerifiedUser: async () => verifiedPlayer
+      }
+    }
+  );
+  assert.equal(await ShopReleaseAnnouncementGate(), null);
+
+  session = { id: player.id, user_metadata: {} };
+  assert.equal(await ShopReleaseAnnouncementGate(), null);
+
+  verifiedPlayer = player;
+  const firstVisit = await ShopReleaseAnnouncementGate();
+  assert.equal(firstVisit.type, ShopReleaseNotice);
+  assert.equal(firstVisit.props.userId, "shop-player");
+  assert.equal(firstVisit.props.enabled, true);
+  player.user_metadata.yokkai_seen_mystery_auction_announcement =
+    "2026-11-mystery-twice-daily-lr";
+  player.user_metadata.yokkai_seen_packs_market_announcement =
+    "2026-11-regular-pity-auction-limits";
+  const afterOlderReceipt = await ShopReleaseAnnouncementGate();
+  assert.equal(afterOlderReceipt.props.enabled, true);
+
+  player.user_metadata[shopReleaseAnnouncement.SHOP_RELEASE_METADATA_KEY] =
+    shopReleaseAnnouncement.SHOP_RELEASE_ID;
+  const afterReceipt = await ShopReleaseAnnouncementGate();
+  assert.equal(afterReceipt.props.enabled, false);
+  session = player;
+  verifiedPlayer = null;
+  const withUpdatedSession = await ShopReleaseAnnouncementGate();
+  assert.equal(withUpdatedSession.props.enabled, false);
+});
+
+test("only the current release announcement is mounted globally", () => {
+  const layout = readFileSync("app/layout.tsx", "utf8");
   const dashboard = readFileSync("components/home-dashboard.tsx", "utf8");
-  assert.match(dashboard, /<PacksMarketReleaseNotice\b/);
-  assert.doesNotMatch(dashboard, /<MysteryAuctionAnnouncement\b/);
+  assert.match(layout, /<ShopReleaseAnnouncementGate\b/);
+  assert.doesNotMatch(layout + dashboard, /<PacksMarketReleaseNotice\b/);
+  assert.doesNotMatch(layout + dashboard, /<MysteryAuctionAnnouncement\b/);
 });
 
 test("the retired compensation popup is never queried or rendered, even for an eligible player", async () => {

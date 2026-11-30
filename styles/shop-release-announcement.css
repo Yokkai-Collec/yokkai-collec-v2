@@ -1,0 +1,34 @@
+.yk-modal.yk-shop-release-announcement {
+  border-color: #67608b;
+  background: #141322;
+  box-shadow:
+    0 32px 96px #080514d6,
+    0 0 48px #ac7cff26;
+}
+
+.yk-shop-release-announcement .yk-packs-market-hero {
+  border-color: #a590d33d;
+  background:
+    radial-gradient(ellipse at 82% 55%, #7752ae8a, transparent 62%),
+    linear-gradient(120deg, #1a162e, #2c2046);
+}
+
+.yk-shop-release-announcement .yk-packs-market-label {
+  color: #dec6ff;
+}
+
+.yk-shop-release-announcement .yk-packs-market-topic {
+  border-color: #a28ace46;
+  background: #201b32;
+}
+
+.yk-shop-release-pro {
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.85rem;
+  border-left: 2px solid #d5ab66;
+  border-radius: 0 8px 8px 0;
+  background: #2a2429;
+  color: #f2d8ab;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}

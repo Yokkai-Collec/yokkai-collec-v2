@@ -91,6 +91,17 @@
     "openPacks": "Voir mes packs",
     "reopen": "Rouvrir l’annonce"
   },
+  "shopReleaseAnnouncement": {
+    "update": "Mise à jour",
+    "title": "Personnalise tes cartes",
+    "effectsTitle": "Effets et dos de cartes",
+    "effectsBody": "Achète des effets pour tes cartes SSR, LR et Infinity avec tes Karas. Teste les couleurs et regarde la Vitre brisée voler en éclats dans la Boutique.",
+    "collectionTitle": "À toi de combiner",
+    "collectionBody": "Dans ta Collection, combine un effet lumineux et un effet de carte. Choisis aussi un dos de carte pour tes invocations.",
+    "proDiscount": "Avec Pro, profite de 10 % de réduction sur les effets de carte.",
+    "dismiss": "Compris",
+    "openShop": "Découvrir la Boutique"
+  },
   "mysteryAnnouncement": {
     "title": "Mystery Auction évolue",
     "release": "Deux éditions par jour · chance de LR progressive",

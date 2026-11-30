@@ -1,6 +1,5 @@
 import { EventsHub } from "@/components/events-hub";
 import { GtaSunsetHomeBanner } from "@/components/gta-sunset-event";
-import { PacksMarketReleaseNotice } from "@/components/packs-market-announcement";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { AmbientGlow } from "@/components/ambient-glow";
@@ -125,10 +124,7 @@ async function latest(userId: string) {
   return <LatestPulls cards={cards} />;
 }
 
-async function packs(
-  kind: "regular" | "decision" = "regular",
-  announceTo?: string
-) {
+async function packs(kind: "regular" | "decision" = "regular") {
   const client = createClient(await cookies());
   const { data, error } = await client
     .rpc(
@@ -148,9 +144,6 @@ async function packs(
             : (data as HomePackStatus)
         }
       />
-      {kind === "regular" && announceTo && data?.lrPity?.target === 500 && (
-        <PacksMarketReleaseNotice key={announceTo} userId={announceTo} />
-      )}
     </>
   );
 }
@@ -248,13 +241,7 @@ async function HomeTopbar() {
   );
 }
 
-export function HomeDashboard({
-  userId,
-  announcePacksMarket = false
-}: {
-  userId: string;
-  announcePacksMarket?: boolean;
-}) {
+export function HomeDashboard({ userId }: { userId: string }) {
   const t = useTranslations("homeDashboard");
   const discordEnabled = Boolean(getDiscordInviteUrl());
   return (
@@ -271,11 +258,7 @@ export function HomeDashboard({
         <EventsHub home />
         <HomePacks>
           <Suspense fallback={<HomeSkeleton />}>
-            <PanelData
-              load={() =>
-                packs("regular", announcePacksMarket ? userId : undefined)
-              }
-            />
+            <PanelData load={() => packs("regular")} />
           </Suspense>
 
           <Suspense fallback={<HomeSkeleton />}>

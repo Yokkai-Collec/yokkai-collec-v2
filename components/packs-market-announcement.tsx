@@ -2,45 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Modal } from "@/components/ui";
-import { acknowledgePacksMarketAnnouncement } from "@/app/packs-market-announcement/actions";
-import { PACKS_MARKET_ANNOUNCEMENT_ID } from "@/lib/ui/packs-market-announcement";
 import "@/styles/packs-market-announcement.css";
 
 const auctionLimits = [
   { plan: "Basic", previous: 3, current: 5 },
   { plan: "Pro", previous: 6, current: 10 }
 ];
-const seenInTab = new Set<string>();
-
-export function PacksMarketReleaseNotice({ userId }: { userId: string }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const key = `yokkai:announcement:${PACKS_MARKET_ANNOUNCEMENT_ID}:${userId}`;
-    let timer: ReturnType<typeof setTimeout>;
-    function show() {
-      if (seenInTab.has(key)) return;
-      try {
-        if (localStorage.getItem(key)) return;
-      } catch {}
-      if (document.hidden || document.querySelector("dialog[open]")) {
-        timer = setTimeout(show, 500);
-        return;
-      }
-      seenInTab.add(key);
-      try {
-        localStorage.setItem(key, "1");
-      } catch {}
-      setOpen(true);
-      void acknowledgePacksMarketAnnouncement().catch(() => undefined);
-    }
-    timer = setTimeout(show, 1100);
-    return () => clearTimeout(timer);
-  }, [userId]);
-  return <PacksMarketAnnouncement open={open} onClose={() => setOpen(false)} />;
-}
 
 export function PacksMarketAnnouncement({
   open,
