@@ -35,7 +35,9 @@ const drops = Array.from({ length: columns * rows }, (_, index) => {
     opacity: 0.59 + random(seed + 6) * 0.37,
     shape: Math.floor(random(seed + 7) * 5),
     phase: random(seed + 8),
-    period: 7200 + random(seed + 9) * 6200
+    period: 7200 + random(seed + 9) * 6200,
+    arrival: 240 + random(seed + 1031) * 240,
+    release: 1100 + random(seed + 7151) * 1300
   };
 });
 
@@ -73,8 +75,8 @@ function createGlassDrop(variant: number) {
   ctx.save();
   ctx.clip(outline);
   const caustic = ctx.createRadialGradient(47, 58, 0, 47, 57, 26);
-  caustic.addColorStop(0, "#eaf8ff96");
-  caustic.addColorStop(0.35, "#a9c7d34d");
+  caustic.addColorStop(0, "#eaf8ff85");
+  caustic.addColorStop(0.35, "#a9c7d333");
   caustic.addColorStop(1, "#a9c7d300");
   ctx.fillStyle = caustic;
   ctx.fillRect(0, 0, 72, 72);
@@ -84,7 +86,7 @@ function createGlassDrop(variant: number) {
   sheen.addColorStop(0.48, "#ebf8ffe8");
   sheen.addColorStop(1, "#b3dbee8c");
   ctx.strokeStyle = sheen;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.4;
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(56, 39);
@@ -95,6 +97,76 @@ function createGlassDrop(variant: number) {
 }
 
 let sprites: HTMLCanvasElement[] | undefined;
+
+function canSample(source: HTMLImageElement | HTMLVideoElement) {
+  return source instanceof HTMLVideoElement
+    ? source.readyState >= 2
+    : source.complete && source.naturalWidth > 0;
+}
+
+function projectArtwork(
+  art: Element | null | undefined,
+  width: number,
+  height: number
+) {
+  if (!art || !width || !height) return;
+  const video = art.querySelector("video");
+  const image = [...art.querySelectorAll("img")].reverse().find(canSample);
+  const source = video && canSample(video) ? video : image;
+  if (!source) return;
+
+  const sourceWidth =
+    source instanceof HTMLVideoElement
+      ? source.videoWidth
+      : source.naturalWidth;
+  const sourceHeight =
+    source instanceof HTMLVideoElement
+      ? source.videoHeight
+      : source.naturalHeight;
+  if (!sourceWidth || !sourceHeight) return;
+
+  const position = getComputedStyle(source).objectPosition.split(" ");
+  const fraction = (value?: string) =>
+    value?.endsWith("%") ? parseFloat(value) / 100 : 0.5;
+  const scale = Math.max(width / sourceWidth, height / sourceHeight);
+  return {
+    source,
+    scale,
+    left: (width - sourceWidth * scale) * fraction(position[0]),
+    top: (height - sourceHeight * scale) * fraction(position[1]),
+    filter: getComputedStyle(art).filter
+  };
+}
+
+function refractArtwork(
+  ctx: CanvasRenderingContext2D,
+  art: NonNullable<ReturnType<typeof projectArtwork>>,
+  x: number,
+  y: number,
+  radiusX: number,
+  radiusY: number,
+  tilt: number,
+  opacity: number
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x, y, radiusX * 0.67, radiusY * 0.7, tilt, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.globalAlpha = opacity;
+  ctx.filter = art.filter;
+  ctx.drawImage(
+    art.source,
+    (x - art.left - radiusX * 0.38) / art.scale,
+    (y - art.top - radiusY * 1.02) / art.scale,
+    (radiusX * 1.32) / art.scale,
+    (radiusY * 1.38) / art.scale,
+    x - radiusX * 0.84,
+    y - radiusY * 0.84,
+    radiusX * 1.68,
+    radiusY * 1.68
+  );
+  ctx.restore();
+}
 
 export function CardRain({ visible }: { visible: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -113,28 +185,48 @@ export function CardRain({ visible }: { visible: boolean }) {
     let scale = 1;
     let frame = 0;
     let lastPaint = 0;
+    const interior = canvas.closest(".yk-card-interior");
+    const card = interior?.closest(".yk-card");
+    let artwork: ReturnType<typeof projectArtwork>;
 
     function paint(now: number) {
       if (!ctx || !width || !height) return;
       ctx.clearRect(0, 0, width, height);
+      const sample = artwork && canSample(artwork.source) ? artwork : undefined;
       for (const drop of drops) {
         const age = motion.matches
           ? drop.period / 2
           : now + drop.period * drop.phase;
         const cycle = Math.floor(age / drop.period);
         const elapsed = age % drop.period;
-        const arrive = smooth(elapsed / 380);
-        const fade = smooth((drop.period - elapsed - 550) / 1700);
+        const arrive = smooth(elapsed / drop.arrival);
+        const fade = smooth((drop.period - elapsed - 550) / drop.release);
         if (arrive * fade === 0) continue;
         const position = drop.positions[cycle % drop.positions.length];
         const spread = Math.sin(arrive * Math.PI);
         const radiusX =
           drop.size * scale * (0.68 + arrive * 0.32 + spread * 0.18);
         const radiusY = radiusX * drop.aspect * (1 - spread * 0.25);
+        const x = width * position.x;
+        const y = height * position.y;
+        const opacity = drop.opacity * arrive * fade;
+        if (sample && drop.size > 3.9) {
+          const edgeFade = smooth(Math.min(position.y, 1 - position.y) / 0.18);
+          refractArtwork(
+            ctx,
+            sample,
+            x,
+            y,
+            radiusX,
+            radiusY,
+            drop.tilt,
+            opacity * edgeFade * 0.56
+          );
+        }
         ctx.save();
-        ctx.translate(width * position.x, height * position.y);
+        ctx.translate(x, y);
         ctx.rotate(drop.tilt);
-        ctx.globalAlpha = drop.opacity * arrive * fade;
+        ctx.globalAlpha = opacity;
         ctx.drawImage(
           glass[drop.shape],
           -radiusX,
@@ -156,6 +248,11 @@ export function CardRain({ visible }: { visible: boolean }) {
 
     function sync() {
       cancelAnimationFrame(frame);
+      artwork = projectArtwork(
+        interior?.querySelector(".yk-card-art"),
+        width,
+        height
+      );
       paint(performance.now());
       if (visible && !document.hidden && !motion.matches)
         frame = requestAnimationFrame(tick);
@@ -176,12 +273,20 @@ export function CardRain({ visible }: { visible: boolean }) {
 
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
+    const filter = new MutationObserver(sync);
+    if (card)
+      filter.observe(card, { attributeFilter: ["data-cosmetic-filter"] });
+    interior?.addEventListener("load", sync, true);
+    interior?.addEventListener("loadeddata", sync, true);
     motion.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     resize();
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      filter.disconnect();
+      interior?.removeEventListener("load", sync, true);
+      interior?.removeEventListener("loadeddata", sync, true);
       motion.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
