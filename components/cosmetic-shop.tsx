@@ -87,6 +87,26 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f54c330d1ae60f71162c9abd2ccac4a6a4da63999accdd0534fe1e50ed3c2b79-46aae05fa390de13"
   },
+  showcase_embers_ssr: {
+    name: "Heatblast",
+    category: "SERIE",
+    anime: "Ben 10",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/1c2013473fbecc67e7518fd302ba167d917233c5b0d23c7a674fd939e994b497"
+  },
+  showcase_sparkles_ssr: {
+    name: "Jeff Buckley",
+    category: "ARTIST",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/519a13eb58d1014739dea2d4d4d9b01698c365f3c2348362107cea6797e23782-6ddff2da-42d4-4e1a-bc05-cf1f7519cce2"
+  },
+  showcase_rain_ssr: {
+    name: "Jayce",
+    category: "VIDEO GAMES",
+    anime: "Arcane",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c1edf93b6e8fa0e5b3912c53ba541a286d98c22f63a7d5fc50adc0f63fdcf787-650df176-93ff-424b-af68-a5b8e9df8ea6"
+  },
   burned_card_ssr: {
     name: "Ace Portgas",
     category: "ANIME/MANGA",
