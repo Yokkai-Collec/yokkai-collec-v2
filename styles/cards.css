@@ -638,15 +638,16 @@
   height: 100%;
   overflow: visible;
   fill: none;
+  --lightning-outer-glow: #7eb8ff;
+}
+.yk-evolved-lightning path {
   stroke: var(--lightning-stroke, #fff);
-  stroke-width: 0.72;
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: drop-shadow(
-      0 0 1px var(--lightning-edge, var(--lightning-stroke, #fff))
+      0 0 0.5px var(--lightning-edge, var(--lightning-stroke, #fff))
     )
-    drop-shadow(0 0 3px var(--lightning-inner-glow, #fff))
-    drop-shadow(0 0 8px var(--lightning-outer-glow, #e1f0ffd9));
+    drop-shadow(0 0 1.2cqw var(--lightning-inner-glow, #9bd7ff));
 }
 .yk-evolved-lightning[data-lightning-color="violet"] {
   --lightning-stroke: #e6c3ff;
@@ -674,38 +675,78 @@
   --lightning-inner-glow: #b5a9c6;
   --lightning-outer-glow: #77618ecc;
 }
-.yk-evolved-lightning path {
-  opacity: 0;
-  animation: yk-evolved-lightning 4.8s linear infinite;
+.yk-lightning-haze {
+  fill: var(--lightning-outer-glow);
+  filter: blur(7cqw);
+  opacity: 0.36;
 }
-.yk-evolved-lightning path:nth-child(2) {
-  animation-delay: -2.4s;
+.yk-lightning-core {
+  stroke-width: 0.65;
 }
-.yk-evolved-lightning path:nth-child(3) {
-  animation-delay: -1.2s;
+.yk-lightning-branches {
+  stroke-width: 0.32;
+  opacity: 0.63;
 }
-.yk-evolved-lightning path:nth-child(4) {
-  animation-delay: -3.6s;
+
+@media (prefers-reduced-motion: no-preference) {
+  .yk-lightning-strike {
+    animation: yk-lightning-strike 6.3s var(--strike-delay, 0s) linear infinite;
+  }
+  .yk-lightning-strike:nth-child(2) {
+    --strike-delay: -2.1s;
+  }
+  .yk-lightning-strike:nth-child(3) {
+    --strike-delay: -4.2s;
+  }
+  .yk-lightning-core {
+    stroke-dasharray: 100;
+    animation: yk-lightning-trace 6.3s var(--strike-delay, 0s) ease-out infinite;
+  }
+  .yk-lightning-branches {
+    animation: yk-lightning-branches 6.3s var(--strike-delay, 0s) linear
+      infinite;
+  }
 }
-.yk-evolved-lightning path:nth-child(5) {
-  animation-delay: -0.6s;
-}
-@keyframes yk-evolved-lightning {
+@keyframes yk-lightning-strike {
   0%,
-  10%,
-  50%,
+  9%,
+  32%,
   100% {
     opacity: 0;
   }
-  14%,
-  31% {
+  16% {
     opacity: 1;
   }
-  24% {
-    opacity: 0.35;
+  21% {
+    opacity: 0.48;
   }
-  44% {
-    opacity: 0.55;
+  27% {
+    opacity: 0.16;
+  }
+}
+@keyframes yk-lightning-trace {
+  0%,
+  10%,
+  to {
+    stroke-dashoffset: 100;
+  }
+  16%,
+  33% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes yk-lightning-branches {
+  0%,
+  12%,
+  32%,
+  to {
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.82;
+  }
+  24% {
+    opacity: 0.43;
   }
 }
 .yk-evolved-scan {
@@ -879,9 +920,11 @@
   .yk-evolved.yk-animated .yk-card-clip::after {
     animation: none;
   }
-  .yk-evolved-lightning path {
-    animation: none;
-    opacity: 0.2;
+  .yk-lightning-strike {
+    opacity: 0.4;
+  }
+  .yk-lightning-strike:not(:first-child) {
+    display: none;
   }
 }
 

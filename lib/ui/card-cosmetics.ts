@@ -266,9 +266,9 @@ export function replayCardCosmeticColor(
   const [selector, progress] =
     family === "reflection"
       ? ([".yk-evolved-scan", 0.44] as const)
-      : ([".yk-evolved-lightning path", 0.16] as const);
+      : ([".yk-evolved-lightning", 0.16] as const);
   for (const layer of preview.querySelectorAll(selector)) {
-    for (const animation of layer.getAnimations()) {
+    for (const animation of layer.getAnimations({ subtree: true })) {
       const duration = animation.effect?.getTiming().duration;
       if (typeof duration === "number")
         animation.currentTime = duration * progress;
