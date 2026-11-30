@@ -480,11 +480,19 @@
     100% no-repeat;
 }
 
-.yk-customize-option[data-cosmetic="violet_dusk"] > .yk-customize-thumb {
+.yk-customize-option:is(
+    [data-cosmetic="silver_screen"],
+    [data-cosmetic="violet_dusk"]
+  )
+  > .yk-customize-thumb {
   background: radial-gradient(ellipse at 50% 110%, #575757, #161616 78%);
 }
 
-.yk-customize-option[data-cosmetic="violet_dusk"] .yk-customize-sample {
+.yk-customize-option:is(
+    [data-cosmetic="silver_screen"],
+    [data-cosmetic="violet_dusk"]
+  )
+  .yk-customize-sample {
   border-color: #d4d4d4a6;
   background:
     url("/assets/card-effects/film-grain.png") 0 0 / 96px 96px,

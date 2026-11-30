@@ -267,9 +267,9 @@ export function CardCustomizer({
                       </>
                     )}
                     {(family ||
+                      cosmetic.kind === "filter" ||
                       effectId === "cracked_glass" ||
-                      effectId === "burned_card" ||
-                      effectId === "violet_dusk") && (
+                      effectId === "burned_card") && (
                       <span className="yk-customize-sample" />
                     )}
                   </span>
