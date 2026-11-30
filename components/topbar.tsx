@@ -322,7 +322,7 @@ export function Topbar({
             }
             onClick={() => setMobileMenu(false)}
           >
-            {t("explore")}
+            {t("catalog")}
           </Link>
           <Link
             href="/shop"
