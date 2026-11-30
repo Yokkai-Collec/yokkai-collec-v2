@@ -327,7 +327,7 @@
 }
 
 .yk-cosmetic-offer[data-kind="animation"] .yk-cosmetic-preview-card {
-  width: clamp(5.5rem, 19vw, 7.25rem);
+  width: min(100%, 10.5rem);
 }
 
 .yk-cosmetic-offer-art .yk-cosmetic-preview-card {
@@ -848,10 +848,11 @@
 @media (360px <= width <= 660px) {
   .yk-cosmetic-offer[data-kind="animation"] {
     display: grid;
-    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   }
 
   .yk-cosmetic-offer[data-kind="animation"] .yk-cosmetic-offer-art {
+    padding: 0.55rem;
     border-bottom: 0;
     border-inline-end: 1px solid var(--color-veil);
   }
@@ -877,18 +878,22 @@
 }
 
 @media (min-width: 980px) {
-  @container cosmetic-shop (min-width: 52rem) {
+  @container cosmetic-shop (min-width: 60rem) {
     .yk-cosmetic-shop-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .yk-cosmetic-offer[data-kind="animation"] .yk-cosmetic-offer-art {
-      min-height: 11.6rem;
+      min-height: 17.6rem;
+    }
+
+    .yk-cosmetic-offer[data-kind="animation"] .yk-cosmetic-preview-card {
+      width: min(100%, 11.5rem);
     }
 
     .yk-cosmetic-shop-results:not([data-view="special"]) {
       .yk-cosmetic-offer:has(.yk-cosmetic-options) {
-        --palette-width: calc(3 * 44px + 0.2rem);
+        --palette-width: calc(2 * 44px + 0.1rem);
         position: relative;
       }
 
@@ -896,14 +901,9 @@
         padding-inline-end: calc(var(--palette-width) + 1.1rem);
       }
 
-      .yk-cosmetic-offer:has(.yk-cosmetic-options) .yk-cosmetic-preview-card {
-        width: 100%;
-        max-width: 7.25rem;
-      }
-
       .yk-cosmetic-offer .yk-cosmetic-options {
         position: absolute;
-        inset-block-start: 0.7rem;
+        inset-block-start: 1.15rem;
         inset-inline-end: 0.65rem;
         width: var(--palette-width);
         margin: 0;
@@ -927,7 +927,7 @@
       }
 
       .yk-cosmetic-preview-card {
-        width: min(100%, 10.5rem);
+        width: min(100%, 12.5rem);
       }
 
       .yk-cosmetic-offer-body {
@@ -940,14 +940,6 @@
 @media (min-width: 1120px) {
   @container cosmetic-shop (min-width: 67rem) {
     .yk-cosmetic-shop-results[data-view="backs"] .yk-cosmetic-shop-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-}
-
-@media (min-width: 1200px) {
-  @container cosmetic-shop (min-width: 67rem) {
-    .yk-cosmetic-shop-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
