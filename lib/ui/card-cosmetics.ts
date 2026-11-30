@@ -309,5 +309,6 @@ export type CardCosmeticShop = {
     id: string;
     kind: CardCosmeticKind;
     price: number;
+    regularPrice?: number;
   } & CardCosmeticCopies)[];
 };

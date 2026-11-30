@@ -4,6 +4,106 @@ import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
+test("Pro cosmetic prices are computed by the server and old purchase retries stay idempotent", async t => {
+  const { db } = await replayMigrations();
+  t.after(() => db.close());
+  const ordinary = randomUUID();
+  const member = randomUUID();
+  await db.query(
+    `insert into auth.users(id,raw_user_meta_data)
+     values($1,'{"pseudo":"RegularCosmetics"}'),($2,'{"pseudo":"ProCosmetics"}')`,
+    [ordinary, member]
+  );
+  await db.query(
+    "update public.user_profiles set karas_balance=7000 where user_id=any($1::uuid[])",
+    [[ordinary, member]]
+  );
+  await db.query(
+    `insert into public.pro_access_grants(user_id,reason,expires_at)
+     values($1,'Cosmetic shop fixture',clock_timestamp()+interval '1 day')`,
+    [member]
+  );
+
+  const asPlayer = async (player, sql, params = []) => {
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      player
+    ]);
+    await db.exec("set role authenticated");
+    try {
+      return (await db.query(sql, params)).rows[0].result;
+    } finally {
+      await db.exec("reset role");
+    }
+  };
+  const shop = player =>
+    asPlayer(player, "select public.get_card_cosmetic_shop() result");
+  const buy = (player, id, price, quantity = 1, request = randomUUID()) =>
+    asPlayer(player, "select public.buy_card_cosmetic($1,$2,$3,$4) result", [
+      id,
+      price,
+      quantity,
+      request
+    ]);
+  const find = (snapshot, id) => snapshot.items.find(item => item.id === id);
+  const standard = await shop(ordinary);
+  const pro = await shop(member);
+  for (const [id, regularPrice, price] of [
+    ["frame_halo_ssr", 250, 225],
+    ["silver_screen", 1000, 900],
+    ["violet_dusk", 1500, 1350],
+    ["infinity_lightning", 2500, 2250],
+    ["obsidian_seal", 650, 650]
+  ]) {
+    assert.equal(find(standard, id).price, regularPrice);
+    assert.equal(find(standard, id).regularPrice, undefined);
+    assert.equal(find(pro, id).price, price);
+    assert.equal(
+      find(pro, id).regularPrice,
+      price < regularPrice ? regularPrice : undefined
+    );
+  }
+  await assert.rejects(
+    buy(ordinary, "silver_screen", 900),
+    /COSMETIC_PRICE_CHANGED/
+  );
+  await assert.rejects(
+    buy(member, "obsidian_seal", 585),
+    /COSMETIC_PRICE_CHANGED/
+  );
+  await assert.rejects(
+    buy(member, "silver_screen", 1000),
+    /COSMETIC_PRICE_CHANGED/
+  );
+  assert.equal((await buy(ordinary, "silver_screen", 1000)).balance, 6000);
+  const request = randomUUID();
+  const purchase = await buy(member, "violet_dusk", 1350, 2, request);
+  assert.equal(purchase.balance, 4300);
+  assert.equal(find(purchase, "violet_dusk").quantity, 2);
+  assert.equal((await buy(member, "obsidian_seal", 650)).balance, 3650);
+  await db.query(
+    "update public.pro_access_grants set expires_at=clock_timestamp()-interval '1 second' where user_id=$1",
+    [member]
+  );
+  const retry = await buy(member, "violet_dusk", 1350, 2, request);
+  assert.equal(retry.balance, 3650);
+  assert.equal(find(retry, "violet_dusk").quantity, 2);
+  assert.equal(find(retry, "violet_dusk").price, 1500);
+  assert.equal(find(retry, "violet_dusk").regularPrice, undefined);
+  await assert.rejects(
+    buy(member, "violet_dusk", 1350),
+    /COSMETIC_PRICE_CHANGED/
+  );
+  assert.equal((await buy(member, "violet_dusk", 1500)).balance, 2150);
+  const { rows } = await db.query(
+    "select quantity, price_paid from public.card_cosmetic_purchases where user_id=$1 and cosmetic_id='violet_dusk'",
+    [member]
+  );
+  assert.deepEqual(
+    rows.map(row => [row.quantity, Number(row.price_paid)]),
+    [[3, 4200]]
+  );
+});
+
 test("cosmetics charge once per order, reserve one copy per card, and release copies on transfer", async t => {
   const { db } = await replayMigrations();
   t.after(() => db.close());

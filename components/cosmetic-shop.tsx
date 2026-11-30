@@ -272,6 +272,28 @@ const CosmeticCardPreview = memo(function CosmeticCardPreview({
 });
 type Notice = "insufficient" | "priceChanged" | "purchaseFailed";
 
+function CosmeticPrice({
+  price,
+  regularPrice
+}: Pick<CosmeticShopItem, "price" | "regularPrice">) {
+  const t = useTranslations("cosmeticShop");
+  const format = useFormatter();
+  if (regularPrice == null) return <Karas amount={price} />;
+
+  return (
+    <span className="yk-cosmetic-price">
+      <span className="yk-cosmetic-price-discount">
+        <span className="sr-only">
+          {t("regularPrice", { amount: regularPrice })}
+        </span>
+        <del aria-hidden="true">{format.number(regularPrice)}</del>
+        <span className="yk-cosmetic-price-pro">{t("proDiscount")}</span>
+      </span>
+      <Karas amount={price} />
+    </span>
+  );
+}
+
 export function CosmeticShop({
   account,
   name,
@@ -753,7 +775,10 @@ export function CosmeticShop({
                             </Button>
                           ) : (
                             <>
-                              <Karas amount={item.price} />
+                              <CosmeticPrice
+                                price={item.price}
+                                regularPrice={item.regularPrice}
+                              />
                               <Button
                                 variant="primary"
                                 className="yk-cosmetic-buy"
@@ -873,7 +898,10 @@ export function CosmeticShop({
                 <div>
                   <dt>{t("unitPrice")}</dt>
                   <dd>
-                    <Karas amount={selected.price} />
+                    <CosmeticPrice
+                      price={selected.price}
+                      regularPrice={selected.regularPrice}
+                    />
                   </dd>
                 </div>
                 {canPurchase && (

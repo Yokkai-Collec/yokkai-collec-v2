@@ -120,6 +120,8 @@
     "loadFailed": "The shop couldn’t be loaded.",
     "confirmTitle": "Confirm your purchase",
     "unitPrice": "Unit price",
+    "regularPrice": "Regular price {amount, number} Karas",
+    "proDiscount": "−10% Pro",
     "quantity": "Quantity",
     "lessCopies": "Remove one copy",
     "moreCopies": "Add one copy",

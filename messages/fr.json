@@ -120,6 +120,8 @@
     "loadFailed": "Impossible de charger la boutique.",
     "confirmTitle": "Confirmer l’achat",
     "unitPrice": "Prix unitaire",
+    "regularPrice": "Prix normal {amount, number} Karas",
+    "proDiscount": "−10 % Pro",
     "quantity": "Quantité",
     "lessCopies": "Retirer un exemplaire",
     "moreCopies": "Ajouter un exemplaire",
