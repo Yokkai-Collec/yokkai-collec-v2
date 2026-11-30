@@ -207,6 +207,12 @@ export type CardCosmeticChanges = Partial<
   Record<CardCosmeticSlot, string | null>
 >;
 
+export function cardCosmeticPreviewLoadout(id: string): CardCosmeticLoadout {
+  return CARD_COSMETIC_DISPLAY[id]?.kind === "filter"
+    ? { filter: id }
+    : { animation: id };
+}
+
 export function normalizeCardCosmetics(loadout?: CardCosmeticLoadout) {
   if (!loadout?.animation || !cardCosmeticFinish(loadout.animation))
     return loadout;

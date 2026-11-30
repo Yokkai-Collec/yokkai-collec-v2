@@ -14,7 +14,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     [user, other]
   );
   await db.query(
-    "update public.user_profiles set karas_balance=5650 where user_id=$1",
+    "update public.user_profiles set karas_balance=6400 where user_id=$1",
     [user]
   );
   const type = (
@@ -72,6 +72,22 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   const initial = await shop(user);
   assert.equal(initial.invocationBack, null);
   assert.equal(initial.items.length, 62);
+  for (const [id, price, oldPrice] of [
+    ["silver_screen", 1000, 250],
+    ["violet_dusk", 1500, 400]
+  ]) {
+    assert.deepEqual(
+      initial.items.find(item => item.id === id),
+      {
+        id,
+        kind: "filter",
+        price,
+        quantity: 0,
+        available: 0
+      }
+    );
+    await assert.rejects(buy(id, oldPrice), /COSMETIC_PRICE_CHANGED/);
+  }
   const animationPrices = {
     burned_card: [1500, 2000],
     showcase_vhs: [1500, 2000],
@@ -220,11 +236,11 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     equip(user, "animation", "showcase_cyber_lr"),
     /COSMETIC_NOT_OWNED/
   );
-  assert.equal((await shop(user)).balance, 5650);
+  assert.equal((await shop(user)).balance, 6400);
 
   const order = randomUUID();
   const bought = await buy("showcase_cyber_lr", 1500, 2, order);
-  assert.equal(bought.balance, 2650);
+  assert.equal(bought.balance, 3400);
   assert.equal(
     bought.items.find(item => item.id === "showcase_cyber_lr").quantity,
     2
@@ -235,12 +251,12 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     /COSMETIC_REQUEST_MISMATCH/
   );
   const another = await buy("showcase_cyber_lr", 1500);
-  assert.equal(another.balance, 1150);
+  assert.equal(another.balance, 1900);
   assert.equal(
     another.items.find(item => item.id === "showcase_cyber_lr").quantity,
     3
   );
-  await buy("silver_screen", 250);
+  assert.equal((await buy("silver_screen", 1000)).balance, 900);
   await buy("obsidian_seal", 650);
   assert.equal((await shop(user)).balance, 250);
   await assert.rejects(buy("astral_atlas", 1200), /INSUFFICIENT_KARAS/);
@@ -251,7 +267,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
         [user]
       )
     ).rows.map(row => Number(row.price_paid)),
-    [250, 650, 4500]
+    [650, 1000, 4500]
   );
 
   await assert.rejects(
@@ -487,10 +503,13 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
     []
   );
   await db.query(
-    "update public.user_profiles set karas_balance=400 where user_id=$1",
+    "update public.user_profiles set karas_balance=1500 where user_id=$1",
     [other]
   );
-  await buy("violet_dusk", 400, 1, randomUUID(), other);
+  assert.equal(
+    (await buy("violet_dusk", 1500, 1, randomUUID(), other)).balance,
+    0
+  );
   await assert.rejects(
     equip(other, "filter", "violet_dusk", originalSsr),
     /COSMETIC_CARD_INELIGIBLE/

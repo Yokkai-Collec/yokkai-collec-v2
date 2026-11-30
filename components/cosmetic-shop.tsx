@@ -21,6 +21,7 @@ import {
   CARD_COSMETIC_TIERS,
   cardCosmeticEligibility,
   cardCosmeticFinish,
+  cardCosmeticPreviewLoadout,
   cosmeticCollectionHref,
   cosmeticLabelRarity,
   cosmeticNameId,
@@ -152,10 +153,11 @@ const COSMETIC_PREVIEW_CARDS: Partial<
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/519a13eb58d1014739dea2d4d4d9b01698c365f3c2348362107cea6797e23782-6ddff2da-42d4-4e1a-bc05-cf1f7519cce2"
   },
   showcase_sparkles_lr: {
-    name: "Hatsune Miku",
-    category: "VOCALOID",
+    name: "Ranni",
+    category: "VIDEO GAMES",
+    anime: "Elden Ring",
     image:
-      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/dd26b2006e236b4a28e891fc09756fb39315654f6f0ccf108decc0d0269fb0be"
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/e570c5fe835e1ead6f92ce48ce2abe118072f1d666406a1d50bba2b5ecc3b7d7"
   },
   showcase_rain_ssr: {
     name: "Jayce",
@@ -214,7 +216,21 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f08e16dddeaf4bb2246104263138868eaa2c2b96b1700ffbca019df7aee329a8"
   },
-  infinity_lightning_lr: gogetaPreview
+  infinity_lightning_lr: gogetaPreview,
+  silver_screen_ssr: {
+    name: "Kento Nanami",
+    category: "ANIME/MANGA",
+    anime: "Jujutsu Kaisen",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/187b65b47ba9f23140287357ecabb8310b2c324279138404862fea74b7544fb9-8fe54efc6733eb81"
+  },
+  violet_dusk_lr: {
+    name: "Thomas Shelby",
+    category: "SERIE",
+    anime: "Peaky Blinders",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9028177f6732f1f0dfa589d26feaceead37e29b9dc3518ad111cd2721f6f36dc"
+  }
 };
 
 function offerColor(item: CosmeticShopItem) {
@@ -248,7 +264,7 @@ const CosmeticCardPreview = memo(function CosmeticCardPreview({
           rarity={rarity}
           isEvolved={Boolean(infinityRarity)}
           animated={false}
-          cosmetics={{ animation: item.id }}
+          cosmetics={cardCosmeticPreviewLoadout(item.id)}
         />
       )}
     </div>
@@ -322,8 +338,8 @@ export function CosmeticShop({
         t.has(`items.${cosmeticNameId(item.id)}`) &&
         (view === "backs"
           ? item.kind === "back"
-          : item.kind === "animation" &&
-            display?.kind === "animation" &&
+          : item.kind !== "back" &&
+            display?.kind === item.kind &&
             (display.tier === view || (!display.tier && view !== "special")))
       );
     }) ?? [];

@@ -12,6 +12,7 @@ import {
   getCollectionGroupsPage,
   type CollectionPage
 } from "@/lib/data/collection-pages";
+import { cardCosmeticPreviewLoadout } from "@/lib/ui/card-cosmetics";
 import { toggleFilterValue } from "@/lib/ui/card-search";
 import type { CollectionFilters } from "@/lib/ui/collection-filter";
 
@@ -350,7 +351,7 @@ function CompatibleCardResults({
                     image={card.image}
                     fallbackImage={card.catalogueImage}
                     imageSizes="(max-width: 480px) 46vw, 190px"
-                    cosmetics={{ animation: cosmeticId }}
+                    cosmetics={cardCosmeticPreviewLoadout(cosmeticId)}
                     hideFirstLrBadge
                   />
                 </CardShell>
