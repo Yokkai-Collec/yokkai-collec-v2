@@ -7,54 +7,75 @@ const random = (seed: number) => {
   return value - Math.floor(value);
 };
 
-const drops = Array.from({ length: 36 }, (_, index) => {
-  const seed = index * 7;
+const drops = Array.from({ length: 64 }, (_, index) => {
+  const seed = index * 9;
   const depth = random(seed + 1);
+  const sticks = index < 44;
+  const landing = sticks ? 0.09 + 0.88 * random(seed + 2) : 1.07;
+  const flight = (510 + (1 - depth) * 340) * (0.55 + 0.45 * landing);
+  const hold = sticks ? 2000 + 2600 * random(seed + 3) : 0;
   return {
-    x: (index + 0.1 + 0.8 * random(seed + 2)) / 36,
-    phase: random(seed + 3),
-    size: 1.35 + 4.2 * depth ** 2,
-    period: 2 + (1 - depth) * 2.1 + random(seed + 4) * 0.45,
-    stretch: 1.1 + depth * 0.24,
-    drift: (random(seed + 5) - 0.5) * 0.05,
-    opacity: 0.6 + depth * 0.4
+    x: 0.04 + random(seed + 4) * 0.92,
+    landing,
+    flight,
+    hold,
+    period: flight + hold + 150 + random(seed + 5) * 620,
+    phase: random(seed + 6),
+    size: 1.05 + 4.0 * depth ** 2.4,
+    drift: 0.019 + random(seed + 7) * 0.04,
+    width: 0.86 + random(seed + 8) * 0.27
   };
 });
 
-function createDroplet() {
+function createFallingDrop() {
   const sprite = document.createElement("canvas");
-  sprite.width = 48;
-  sprite.height = 56;
+  sprite.width = 24;
+  sprite.height = 60;
   const ctx = sprite.getContext("2d");
   if (!ctx) return sprite;
 
-  const lens = ctx.createRadialGradient(30, 32, 2, 23, 27, 24);
-  lens.addColorStop(0, "#c1d6db05");
-  lens.addColorStop(0.5, "#45637112");
-  lens.addColorStop(0.78, "#15262d55");
-  lens.addColorStop(1, "#040a0c91");
+  const light = ctx.createLinearGradient(0, 0, 14, 58);
+  light.addColorStop(0, "#b7cbd800");
+  light.addColorStop(0.47, "#a0b8c545");
+  light.addColorStop(0.79, "#d1e5f3be");
+  light.addColorStop(1, "#e3f0f8ee");
+  ctx.fillStyle = light;
+  ctx.beginPath();
+  ctx.moveTo(11, 0);
+  ctx.bezierCurveTo(13, 22, 20, 45, 16, 54);
+  ctx.bezierCurveTo(13, 64, 6, 55, 7, 47);
+  ctx.bezierCurveTo(8, 34, 10, 17, 11, 0);
+  ctx.fill();
+  return sprite;
+}
+
+function createGlassDrop() {
+  const sprite = document.createElement("canvas");
+  sprite.width = 48;
+  sprite.height = 48;
+  const ctx = sprite.getContext("2d");
+  if (!ctx) return sprite;
+
+  const lens = ctx.createLinearGradient(16, 4, 31, 42);
+  lens.addColorStop(0, "#1d292f9c");
+  lens.addColorStop(0.42, "#829da820");
+  lens.addColorStop(0.69, "#9caeb10c");
+  lens.addColorStop(1, "#142429af");
   ctx.fillStyle = lens;
   ctx.beginPath();
-  ctx.moveTo(24, 6);
-  ctx.bezierCurveTo(36, 7, 41, 20, 41, 31);
-  ctx.bezierCurveTo(40, 46, 29, 52, 17, 47);
-  ctx.bezierCurveTo(8, 43, 5, 34, 8, 22);
-  ctx.bezierCurveTo(10, 14, 18, 7, 24, 6);
+  ctx.moveTo(21, 9);
+  ctx.bezierCurveTo(30, 7, 40, 16, 39, 26);
+  ctx.bezierCurveTo(38, 37, 29, 43, 17, 39);
+  ctx.bezierCurveTo(5, 35, 7, 24, 11, 18);
+  ctx.bezierCurveTo(14, 13, 16, 10, 21, 9);
   ctx.fill();
-  ctx.lineCap = "round";
 
-  // Opposite highlights give the clear bead volume over light and dark art.
-  ctx.strokeStyle = "#eaf7fbbf";
-  ctx.lineWidth = 3.6;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#e4f1fae0";
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(12, 20);
-  ctx.quadraticCurveTo(15, 12, 23, 10);
-  ctx.stroke();
-  ctx.strokeStyle = "#f5fcfbee";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(29, 45);
-  ctx.quadraticCurveTo(36, 41, 37, 35);
+  ctx.moveTo(29, 37);
+  ctx.quadraticCurveTo(35, 34, 36, 28);
   ctx.stroke();
   return sprite;
 }
@@ -67,7 +88,8 @@ export function CardRain({ visible }: { visible: boolean }) {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const drop = createDroplet();
+    const falling = createFallingDrop();
+    const glass = createGlassDrop();
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let width = 0;
     let height = 0;
@@ -78,20 +100,42 @@ export function CardRain({ visible }: { visible: boolean }) {
     function paint(now: number) {
       if (!ctx || !width) return;
       ctx.clearRect(0, 0, width, height);
-      for (const bead of drops) {
-        const age = (now / (bead.period * 1000) + bead.phase) % 1;
-        const y = height * (age * (0.92 + age * 0.23) - 0.075);
-        const x = width * (bead.x + bead.drift * (age - 0.5));
-        const radius = bead.size * scale;
-        const dropHeight = radius * (bead.stretch + age * 0.15);
+      for (const drop of drops) {
+        const elapsed = motion.matches
+          ? drop.flight + drop.hold * 0.3
+          : (now + drop.period * drop.phase) % drop.period;
+        const size = drop.size * scale;
 
-        ctx.globalAlpha = bead.opacity;
+        if (elapsed < drop.flight) {
+          const age = elapsed / drop.flight;
+          const y = height * (-0.075 + (drop.landing + 0.075) * age ** 1.25);
+          const x = width * (drop.x - drop.drift * (1 - age));
+          const length = size * (2.1 + age * 2.4);
+          ctx.globalAlpha = 0.82;
+          ctx.drawImage(
+            falling,
+            x - size * 0.57,
+            y - length,
+            size * 1.14,
+            length
+          );
+          continue;
+        }
+
+        const onGlass = elapsed - drop.flight;
+        if (onGlass >= drop.hold) continue;
+        const x = width * drop.x;
+        const y = height * drop.landing;
+        const flatten = 0.28 * Math.exp(-onGlass / 105);
+        const radiusX = size * (drop.width + flatten);
+        const radiusY = size * (1 - flatten);
+        ctx.globalAlpha = Math.min(0.93, (drop.hold - onGlass) / 440);
         ctx.drawImage(
-          drop,
-          x - radius,
-          y - dropHeight,
-          radius * 2,
-          dropHeight * 2
+          glass,
+          x - radiusX,
+          y - radiusY,
+          radiusX * 2,
+          radiusY * 2
         );
       }
       ctx.globalAlpha = 1;
@@ -107,7 +151,7 @@ export function CardRain({ visible }: { visible: boolean }) {
 
     function sync() {
       cancelAnimationFrame(frame);
-      paint(motion.matches ? 3300 : performance.now());
+      paint(performance.now());
       if (visible && !document.hidden && !motion.matches)
         frame = requestAnimationFrame(tick);
     }
