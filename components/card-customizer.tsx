@@ -402,8 +402,8 @@ export function CardCustomizer({
                 ? t("notOwned")
                 : blocked
                   ? t("copiesExhausted")
-                  : changed
-                    ? t("previewOnly")
+                  : copies && sections.length === 2
+                    ? t("combineEffectsHint")
                     : null}
         </p>
         {allCopiesEquipped && blocked && (
@@ -432,9 +432,6 @@ export function CardCustomizer({
           >
             {t(busy ? "applyingCosmetic" : "applyCosmetic")}
           </Button>
-        )}
-        {copies && sections.length === 2 && (
-          <p className="yk-customize-hint">{t("combineEffectsHint")}</p>
         )}
       </div>
     </section>

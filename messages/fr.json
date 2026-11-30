@@ -203,7 +203,6 @@
     "notOwned": "Non possédé",
     "equippedOnCard": "Équipé sur cette carte",
     "availableCopies": "{count, plural, =0 {Tous équipés} one {# exemplaire disponible} other {# exemplaires disponibles}}",
-    "previewOnly": "Aperçu en cours",
     "applyCosmetic": "Appliquer",
     "buyInShop": "Acheter en boutique",
     "applyingCosmetic": "Application…",
