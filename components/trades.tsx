@@ -21,6 +21,7 @@ import {
 import { YokaiCard } from "@/components/yokai-card";
 import { CardFranchise } from "@/components/card-franchise";
 import { CardPicker } from "@/components/trade-collection-browser";
+import { TradeCardEffects } from "@/components/trade-card-effects";
 import {
   getFriendships,
   getFriendshipsPage,
@@ -54,7 +55,7 @@ import {
   type Rarity
 } from "@/lib/data/cards";
 import {
-  groupCollection,
+  groupTradeCards,
   pruneUnavailableSelection
 } from "@/lib/ui/collection-groups";
 
@@ -81,7 +82,7 @@ function ReviewCards({ cards, onRemove }: OfferCardsProps) {
   return cards.length ? (
     <div className="yk-trade-lot-grid">
       <div className="yk-trade-review-cards">
-        {groupCollection(cards).map(group => {
+        {groupTradeCards(cards).map(group => {
           const card =
             group.cards.find(copy => copy.customImageUrl) ??
             group.representative;
@@ -133,6 +134,7 @@ function ReviewCards({ cards, onRemove }: OfferCardsProps) {
                 </span>
                 <strong>{card.name}</strong>
                 <CardFranchise card={card} className="yk-trade-card-license" />
+                <TradeCardEffects cosmetics={card.cosmetics} />
                 {card.customImageUrl && (
                   <small>{tPr4("socialUi.customImage")}</small>
                 )}

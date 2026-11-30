@@ -69,6 +69,19 @@ function collection(readOnly = false) {
       if (!modules.has(name)) modules.set(name, load(`${name.slice(2)}.ts`));
       return modules.get(name);
     }
+    if (name === "@/utils/supabase/client")
+      return {
+        createClient: () => ({
+          rpc(name) {
+            assert.equal(name, "get_my_card_cosmetics");
+            return {
+              abortSignal: () => Promise.resolve({ data: null, error: null })
+            };
+          }
+        })
+      };
+    if (name === "@/lib/data/player-state")
+      return { subscribePlayerSnapshotInvalidation: () => () => {} };
     if (name === "@/lib/data/wishlist")
       return { getCardDiscovery: () => assert.fail("No live data") };
     if (name === "next/link") return { default: "a" };
@@ -81,6 +94,7 @@ function collection(readOnly = false) {
       exports: {},
       require,
       URLSearchParams,
+      AbortController,
       window: {
         location: { search: "" },
         matchMedia: () => ({

@@ -310,6 +310,25 @@
   "public.binder_profile_widgets": {
     "sections": ["binder_profile_widgets"]
   },
+  "public.card_cosmetic_equipment": {
+    "sections": ["card_cosmetic_equipment"],
+    "note": "Own card instance IDs and their equipped cosmetic slots and items."
+  },
+  "public.card_cosmetic_offers": {
+    "excluded": "Global catalogue of cosmetic items and prices shared by all players; no player records."
+  },
+  "public.card_cosmetic_orders": {
+    "sections": ["card_cosmetic_orders"],
+    "note": "Own purchased items, quantities and unit prices. Internal retry identifiers are excluded."
+  },
+  "public.card_cosmetic_purchases": {
+    "sections": ["card_cosmetic_inventory"],
+    "note": "Own cosmetic inventory, copy counts, amount paid and recorded purchase dates."
+  },
+  "public.invocation_card_backs": {
+    "sections": ["invocation_card_back"],
+    "note": "Own active invocation card back selection."
+  },
   "public.card_categories": {
     "excluded": "Global catalogue configuration."
   },

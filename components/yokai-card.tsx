@@ -2,12 +2,24 @@
 
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { useTranslations } from "next-intl";
+import { CardShowcaseEffect } from "@/components/card-showcase-effect";
+import { useInvocationCardBack } from "@/components/invocation-card-back";
 
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
+import {
+  invocationBackFrame,
+  invocationBackImage
+} from "@/lib/ui/booster-opening-document";
 import type { FirstLrCopySource } from "@/lib/data/first-lr-copies";
 import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode, SyntheticEvent } from "react";
 import type { Rarity } from "@/lib/data/cards";
+import {
+  CARD_COSMETIC_DISPLAY,
+  cosmeticNameId,
+  normalizeCardCosmetics,
+  type CardCosmeticLoadout
+} from "@/lib/ui/card-cosmetics";
 import "@/styles/cards.css";
 
 export type YokaiCardProps = {
@@ -32,6 +44,7 @@ export type YokaiCardProps = {
   imageLoading?: "lazy" | "eager";
   categoryAccessory?: ReactNode;
   rarityAccessory?: ReactNode;
+  cosmetics?: CardCosmeticLoadout;
 };
 // Grid size for card tiles: about 190 px on desktop, 2 columns on phones.
 export const GRID_CARD_IMAGE_SIZES =
@@ -39,6 +52,7 @@ export const GRID_CARD_IMAGE_SIZES =
 // Widths allowed by the Next image optimizer (imageSizes + deviceSizes). The
 // large ones are only picked for landscape art (see fitCoverSizes).
 const GRID_CARD_WIDTHS = [256, 384, 640, 1080, 1920];
+
 // Art fills the portrait frame (object-fit: cover). Landscape art is scaled up
 // to the frame height and cropped, so a variant chosen by the tile width alone
 // is too small and looks blurry. Once loaded, ask for a variant as wide as the
@@ -110,6 +124,211 @@ const spots = [
   [8, 40],
   [58, 70]
 ];
+
+let consumedCardObserver: IntersectionObserver | undefined;
+let observedConsumedCards = 0;
+
+function observeConsumedCard(layer: HTMLDivElement | null) {
+  if (!layer) return;
+  if (typeof IntersectionObserver === "undefined") {
+    layer.dataset.consumedVisible = "";
+    return;
+  }
+  const observer = (consumedCardObserver ??= new IntersectionObserver(
+    entries => {
+      for (const { target, isIntersecting } of entries) {
+        target.toggleAttribute("data-consumed-visible", isIntersecting);
+      }
+    }
+  ));
+  observedConsumedCards++;
+  observer.observe(layer);
+  return () => {
+    observer.unobserve(layer);
+    if (--observedConsumedCards === 0) {
+      observer.disconnect();
+      consumedCardObserver = undefined;
+    }
+  };
+}
+
+function ConsumedCardEffect() {
+  return (
+    <div
+      className="yk-card-cosmetic-motion"
+      data-cosmetic-animation="burned_card"
+      ref={observeConsumedCard}
+      aria-hidden="true"
+    >
+      <span className="yk-consumed-paper" />
+    </div>
+  );
+}
+
+const glassImpacts = [
+  {
+    x: 85,
+    y: 22.86,
+    region: "polygon(0 0, 100% 0, 100% 76%, 0 50%)",
+    delay: 100,
+    scale: 1,
+    directions: [145, 172, 201, 230, 268, 305, 24, 58, 91, 123]
+  },
+  {
+    x: 13.33,
+    y: 78.81,
+    region: "polygon(0 50%, 100% 76%, 100% 100%, 0 100%)",
+    delay: 250,
+    scale: 0.72,
+    directions: [6, 48, 96, 142, 224, 276, 322]
+  }
+];
+
+function playGlassBreak(layer: HTMLDivElement) {
+  const burst = document.createElement("span");
+  burst.className = "yk-glass-burst";
+  layer.append(burst);
+  const animations: Animation[] = [];
+
+  for (const { x, y, region, delay, scale, directions } of glassImpacts) {
+    const pane = document.createElement("span");
+    pane.className = "yk-glass-pane";
+    pane.style.clipPath = region;
+    const cracks = document.createElement("span");
+    cracks.className = "yk-glass-cracks";
+    pane.append(cracks);
+    burst.append(pane);
+    animations.push(
+      cracks.animate(
+        [
+          { clipPath: `circle(0% at ${x}% ${y}%)` },
+          { clipPath: `circle(120% at ${x}% ${y}%)` }
+        ],
+        {
+          delay,
+          duration: 230,
+          easing: "cubic-bezier(.15,.7,.25,1)",
+          fill: "both"
+        }
+      )
+    );
+
+    const spark = document.createElement("span");
+    spark.className = "yk-glass-spark";
+    spark.style.left = `${x}%`;
+    spark.style.top = `${y}%`;
+    burst.append(spark);
+    animations.push(
+      spark.animate(
+        [
+          {
+            opacity: 0,
+            transform: `translate(-50%, -50%) scale(${scale * 0.5})`
+          },
+          { opacity: 0.82, offset: 0.17 },
+          {
+            opacity: 0,
+            transform: `translate(-50%, -50%) scale(${scale * 1.45})`
+          }
+        ],
+        { delay, duration: 260, fill: "both" }
+      )
+    );
+
+    for (const [index, angle] of directions.entries()) {
+      const shard = document.createElement("span");
+      shard.className = "yk-glass-shard";
+      shard.style.left = `${x}%`;
+      shard.style.top = `${y}%`;
+      shard.style.width = `${(2.4 + (index % 4) * 0.9) * scale}cqw`;
+      burst.append(shard);
+
+      const radians = (angle * Math.PI) / 180;
+      const distance = (12 + (index % 5) * 4.7) * scale;
+      const dx = Math.cos(radians) * distance;
+      const dy = Math.sin(radians) * distance;
+      const turn = (index % 2 === 0 ? 1 : -1) * (80 + index * 17);
+      animations.push(
+        shard.animate(
+          [
+            {
+              opacity: 0,
+              transform: `translate(-50%, -50%) rotate(${angle}deg) scale(.3)`
+            },
+            { opacity: 0.96, offset: 0.15 },
+            {
+              opacity: 0,
+              transform: `translate(${dx.toFixed(2)}cqw, ${dy.toFixed(2)}cqw) rotate(${angle + turn}deg) scale(.5)`
+            }
+          ],
+          {
+            delay: delay + (index % 3) * 16,
+            duration: 350 + (index % 4) * 70,
+            easing: "cubic-bezier(.12,.58,.32,1)",
+            fill: "both"
+          }
+        )
+      );
+    }
+  }
+
+  void Promise.allSettled(animations.map(animation => animation.finished)).then(
+    () => {
+      burst.remove();
+      delete layer.dataset.glassBreaking;
+    }
+  );
+}
+
+let glassBreakObserver: IntersectionObserver | undefined;
+
+function observeGlassBreak(layer: HTMLDivElement | null) {
+  if (
+    !layer ||
+    typeof IntersectionObserver === "undefined" ||
+    typeof layer.animate !== "function" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return;
+  }
+  const observer = (glassBreakObserver ??= new IntersectionObserver(
+    entries => {
+      for (const { target, intersectionRatio } of entries) {
+        if (intersectionRatio < 0.2) continue;
+        observer.unobserve(target);
+        const pane = target as HTMLDivElement;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          delete pane.dataset.glassBreaking;
+        } else {
+          playGlassBreak(pane);
+        }
+      }
+    },
+    { threshold: 0.2 }
+  ));
+  layer.dataset.glassBreaking = "";
+  observer.observe(layer);
+
+  return () => {
+    observer.unobserve(layer);
+    layer
+      .querySelector(".yk-glass-burst")
+      ?.getAnimations({ subtree: true })
+      .forEach(animation => animation.cancel());
+    delete layer.dataset.glassBreaking;
+  };
+}
+
+function CrackedGlassEffect() {
+  return (
+    <div
+      className="yk-card-cosmetic-motion"
+      data-cosmetic-animation="cracked_glass"
+      ref={observeGlassBreak}
+      aria-hidden="true"
+    />
+  );
+}
 
 function FirstLrCopyBadge({
   instanceId,
@@ -228,8 +447,10 @@ export function YokaiCard({
   catalogueImage,
   imageSizes,
   categoryAccessory,
-  rarityAccessory
+  rarityAccessory,
+  cosmetics: loadout
 }: YokaiCardProps) {
+  const cosmetics = normalizeCardCosmetics(loadout);
   const blackoutPreview = id?.startsWith("blackout-") ?? false;
   const blackout = isBlackoutCard({ id, image, catalogueImage });
   const t = useTranslations("collectionShared");
@@ -243,6 +464,21 @@ export function YokaiCard({
   const evolvedStyle =
     (evolved || (blackout && rarity === "LR")) && !(shiny && rarity === "LR");
   const special = holo || evolvedStyle;
+  const animationStyle = cosmetics?.animation
+    ? CARD_COSMETIC_DISPLAY[cosmetics.animation]
+    : undefined;
+  const animationName = cosmetics?.animation
+    ? cosmeticNameId(cosmetics.animation)
+    : undefined;
+  const finish = cosmetics?.finish
+    ? CARD_COSMETIC_DISPLAY[cosmetics.finish]
+    : undefined;
+  const lightning = finish?.lightningColor;
+  const reflection = finish?.reflectionColor;
+  const showcaseScene = animationStyle?.showcaseScene;
+  const haloColor = finish?.frameHalo
+    ? (finish.haloColor ?? "spectral")
+    : undefined;
   const franchise = formatLicenseName(anime?.trim());
   const sparkCount = !animated
     ? 0
@@ -299,6 +535,7 @@ export function YokaiCard({
   };
   return (
     <div
+      data-cosmetic-filter={cosmetics?.filter}
       data-sunset={sunset || undefined}
       data-blackout={blackout || undefined}
       className={`yk-card yk-rarity-${rarity} ${evolvedStyle ? "yk-evolved" : holo ? "yk-shiny" : ""} ${animated ? "yk-animated" : ""} ${className}`}
@@ -308,8 +545,13 @@ export function YokaiCard({
         role="img"
         aria-label={`${name}, ${cardRarityLabel(rarity, shiny, isEvolved)}, ${franchise || category}`}
       >
-        <div className="yk-card-frame" />
-        {special && <div className="yk-shiny-frame" />}
+        <div
+          className="yk-card-frame"
+          data-halo-color={special ? undefined : haloColor}
+        />
+        {special && (
+          <div className="yk-shiny-frame" data-halo-color={haloColor} />
+        )}
         <div className="yk-card-interior">
           {rarity === "LR" && !sunset && <div className="yk-card-line" />}
           {image && (
@@ -367,13 +609,68 @@ export function YokaiCard({
                   <img {...artProps} alt="" />
                 </>
               )}
+              {cosmetics?.filter === "violet_dusk" && (
+                <span className="yk-card-film-grain" aria-hidden="true" />
+              )}
             </div>
           )}
           <div className="yk-card-foil" />
+          {showcaseScene && <CardShowcaseEffect scene={showcaseScene} />}
+          {cosmetics?.animation &&
+            !showcaseScene &&
+            (animationName === "burned_card" ? (
+              <ConsumedCardEffect />
+            ) : animationName === "cracked_glass" ? (
+              <CrackedGlassEffect />
+            ) : (
+              <div
+                className="yk-card-cosmetic-motion"
+                data-cosmetic-animation={animationName}
+                aria-hidden="true"
+              />
+            ))}
           {special && <div className="yk-holo" />}
-          {evolvedStyle && (
+          {(evolvedStyle || lightning || reflection) && (
             <div className="yk-evolved-energy" aria-hidden="true">
-              <span className="yk-evolved-scan" />
+              {(evolvedStyle || reflection) && (
+                <span
+                  className="yk-evolved-scan"
+                  data-reflection-color={reflection}
+                />
+              )}
+              {lightning && (
+                <svg
+                  className="yk-evolved-lightning"
+                  data-lightning-color={lightning}
+                  viewBox="0 0 100 140"
+                  preserveAspectRatio="none"
+                >
+                  <g className="yk-lightning-strike">
+                    <ellipse
+                      className="yk-lightning-haze"
+                      cx="39"
+                      cy="39"
+                      rx="22"
+                      ry="15"
+                    />
+                    <path
+                      className="yk-lightning-branches"
+                      d="M34 21 28 26 27 32 22 33 M42 32 49 33 53 30 60 34 M55 86 49 91 44 90 43 98"
+                    />
+                    <path
+                      className="yk-lightning-core"
+                      pathLength="100"
+                      d="M23 -2 25 8 30 11 28 17 34 21 35 27 42 32 40 37 47 44 45 50 49 56 46 62 52 69 51 74 56 81 55 86 61 92 58 97 62 105 60 109 64 116 63 127 67 133"
+                    />
+                  </g>
+                  <g className="yk-lightning-corners">
+                    <path d="M3 10 8 19 5 20 12 31 7 29 10 41 4 49 M8 19 14 21 17 28 M10 41 15 44 13 50" />
+                    <path d="M98 2 95 10 98 8 95 20 97 17 92 29 94 36 M95 20 90 23 87 28 M92 29 87 32 85 36" />
+                    <path d="M97 104 91 114 95 113 87 125 91 124 84 134 73 131 M91 114 85 115 82 121 M84 134 80 128 74 126" />
+                    <path d="M3 87 9 96 5 95 12 107 7 105 10 118 4 129 M9 96 15 98 17 104 M10 118 17 121 20 128" />
+                  </g>
+                </svg>
+              )}
             </div>
           )}
           {spots.slice(0, sparkCount).map(([left, top], i) => (
@@ -431,6 +728,14 @@ export function YokaiCard({
                     )}
                   </span>
                 )}
+                {showcaseScene === "vhs" && (
+                  <span className="yk-card-vhs-hud">
+                    <span className="yk-card-vhs-rec" aria-hidden="true">
+                      REC
+                    </span>
+                    {rarityAccessory}
+                  </span>
+                )}
               </span>
             </div>
             {categoryAccessory && (
@@ -438,7 +743,7 @@ export function YokaiCard({
                 {categoryAccessory}
               </div>
             )}
-            {rarityAccessory && (
+            {rarityAccessory && showcaseScene !== "vhs" && (
               <div className="yk-card-rarity-accessory">{rarityAccessory}</div>
             )}
             {!image && (
@@ -473,24 +778,29 @@ export function YokaiCard({
   );
 }
 
-export function CardBack({ className = "" }: { className?: string }) {
+export function CardBack({
+  className = "",
+  cosmetic
+}: {
+  className?: string;
+  cosmetic?: string;
+}) {
   const t = useTranslations("collectionShared");
-  const style = useOwnProfileStyle();
+  const invocationBack = useInvocationCardBack();
+  const back = cosmetic ?? invocationBack;
+  const frame = invocationBackFrame(back);
   return (
     <div
       role="img"
       aria-label={t("cardBack")}
       className={`yk-card-back ${className}`}
+      data-cosmetic-back={back ?? undefined}
       style={
-        style?.cardBackUrl
-          ? {
-              backgroundImage: `url(${JSON.stringify(style.cardBackUrl)})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center"
-            }
-          : undefined
+        frame ??
+        (back
+          ? { backgroundImage: `url(${invocationBackImage(back)})` }
+          : undefined)
       }
     />
   );
 }
-import { useOwnProfileStyle } from "@/components/pro-access";

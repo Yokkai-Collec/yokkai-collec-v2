@@ -22,6 +22,7 @@ type Copy = [
 type CompactContext = Pick<TradeContext, "friend" | "balance"> & {
   catalogue: CatalogueEntry[];
   own: Copy[];
+  cosmetics?: Record<string, NonNullable<CollectedCard["cosmetics"]>>;
   other: Copy[];
   owned: [cataloguePosition: number, flags: number, count: number][];
 };
@@ -63,6 +64,7 @@ export async function readCompactTradeContext(
     obtainedAt,
     customImageUrl,
     folderId,
+    cosmetics: compact.cosmetics?.[instanceId],
     shiny: (flags & 1) !== 0,
     isEvolved: (flags & 2) !== 0,
     isFirstOwner: (flags & 4) !== 0

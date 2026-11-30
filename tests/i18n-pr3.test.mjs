@@ -197,8 +197,9 @@ const golden = {
     "41141cd0932aa96e1d88ce7731a13b51ab4ee62d6dc6eefe77c5923fc61658a4",
   "components/profile-style-fields.tsx":
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  // The profile showcase editor reads equipped card cosmetics.
   "lib/data/profile.ts":
-    "8f555e3bf98d1b5372f0b092d843ce277feac8261c337c07643df148acd7eb34",
+    "f5433533fca6a6d22244006bca57ec0ef297049a9d43aa6375783bfc3a080f8e",
   "lib/data/profile-wall.ts":
     "66f9cd5f7123ceb7b9c1921dcc92fe2b51d4ec2fba80ca0f3adf661aa9222acb",
   "lib/data/profile-market.ts":

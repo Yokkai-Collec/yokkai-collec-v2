@@ -153,9 +153,56 @@
   pointer-events: none;
 }
 .yk-card-badges {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 2cqw;
+}
+.yk-card-vhs-hud {
+  position: absolute;
+  inset-block-start: calc(100% + clamp(3px, 1.8cqw, 5px));
+  inset-inline-end: 0;
+  display: grid;
+  justify-items: end;
+  gap: clamp(2px, 1.2cqw, 4px);
+  pointer-events: none;
+}
+.yk-card-vhs-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: #fff5f6;
+  font:
+    700 clamp(6px, 4.5cqw, 12px) / 1 ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 5px #000;
+}
+.yk-card-vhs-rec::before {
+  content: "";
+  inline-size: 0.52em;
+  block-size: 0.52em;
+  border-radius: 50%;
+  background: #ff4259;
+  box-shadow: 0 0 0.35em #ff4259b0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yk-card-vhs-rec::before {
+    animation: yk-card-vhs-rec-blink 2.8s ease-in-out infinite;
+  }
+}
+@keyframes yk-card-vhs-rec-blink {
+  0%,
+  25%,
+  100% {
+    opacity: 1;
+  }
+  55%,
+  70% {
+    opacity: 0.28;
+  }
 }
 .yk-card-copy-status {
   position: absolute;
@@ -594,47 +641,134 @@
   height: 100%;
   overflow: visible;
   fill: none;
-  stroke: #fff;
-  stroke-width: 0.72;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #fff)
-    drop-shadow(0 0 8px rgba(225, 240, 255, 0.85));
+  --lightning-outer-glow: #7eb8ff;
 }
 .yk-evolved-lightning path {
-  opacity: 0;
+  stroke: var(--lightning-stroke, #fff);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(
+      0 0 0.5px var(--lightning-edge, var(--lightning-stroke, #fff))
+    )
+    drop-shadow(0 0 1.2cqw var(--lightning-inner-glow, #9bd7ff));
 }
-.yk-evolved.yk-animated .yk-evolved-lightning path {
-  animation: yk-evolved-lightning 4.8s linear infinite;
+.yk-evolved-lightning[data-lightning-color="violet"] {
+  --lightning-stroke: #e6c3ff;
+  --lightning-inner-glow: #b86dff;
+  --lightning-outer-glow: #8e36ff;
 }
-.yk-evolved.yk-animated .yk-evolved-lightning path:nth-child(2) {
-  animation-delay: -2.4s;
+.yk-evolved-lightning[data-lightning-color="blue"] {
+  --lightning-stroke: #bdefff;
+  --lightning-inner-glow: #36c5ff;
+  --lightning-outer-glow: #147bff;
 }
-.yk-evolved.yk-animated .yk-evolved-lightning path:nth-child(3) {
-  animation-delay: -1.2s;
+.yk-evolved-lightning[data-lightning-color="gold"] {
+  --lightning-stroke: #ffe7a3;
+  --lightning-inner-glow: #ffb62f;
+  --lightning-outer-glow: #ff922e;
 }
-.yk-evolved.yk-animated .yk-evolved-lightning path:nth-child(4) {
-  animation-delay: -3.6s;
+.yk-evolved-lightning[data-lightning-color="red"] {
+  --lightning-stroke: #ff9da5;
+  --lightning-inner-glow: #ff344a;
+  --lightning-outer-glow: #db0b25;
 }
-.yk-evolved:not(.yk-animated) .yk-evolved-lightning path {
-  opacity: 0.22;
+.yk-evolved-lightning[data-lightning-color="black"] {
+  --lightning-stroke: #08070c;
+  --lightning-edge: #f2edf8;
+  --lightning-inner-glow: #b5a9c6;
+  --lightning-outer-glow: #77618ecc;
 }
-@keyframes yk-evolved-lightning {
+.yk-lightning-haze {
+  fill: var(--lightning-outer-glow);
+  filter: blur(7cqw);
+  opacity: 0.36;
+}
+.yk-lightning-core {
+  stroke-width: 0.65;
+}
+.yk-lightning-branches {
+  stroke-width: 0.32;
+  opacity: 0.63;
+}
+.yk-lightning-corners {
+  opacity: 0.82;
+}
+.yk-lightning-corners path {
+  stroke-width: 0.72;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The four corners and the center each get one fifth of the same cycle. */
+  .yk-evolved-lightning {
+    --lightning-cycle: 6s;
+  }
+  .yk-lightning-strike {
+    --strike-delay: -1.2s;
+  }
+  .yk-lightning-strike,
+  .yk-lightning-corners path {
+    animation: yk-lightning-strike var(--lightning-cycle)
+      var(--strike-delay, 0s) linear infinite;
+  }
+  .yk-lightning-core {
+    stroke-dasharray: 100;
+    animation: yk-lightning-trace var(--lightning-cycle) var(--strike-delay)
+      ease-out infinite;
+  }
+  .yk-lightning-branches {
+    animation: yk-lightning-branches var(--lightning-cycle) var(--strike-delay)
+      linear infinite;
+  }
+  .yk-lightning-corners path:nth-child(2) {
+    --strike-delay: -4.8s;
+  }
+  .yk-lightning-corners path:nth-child(3) {
+    --strike-delay: -3.6s;
+  }
+  .yk-lightning-corners path:nth-child(4) {
+    --strike-delay: -2.4s;
+  }
+}
+@keyframes yk-lightning-strike {
   0%,
-  10%,
-  50%,
+  2%,
+  19%,
   100% {
     opacity: 0;
   }
-  14%,
-  31% {
+  8% {
     opacity: 1;
   }
-  24% {
-    opacity: 0.35;
+  12% {
+    opacity: 0.48;
   }
-  44% {
-    opacity: 0.55;
+  16% {
+    opacity: 0.16;
+  }
+}
+@keyframes yk-lightning-trace {
+  0%,
+  2%,
+  to {
+    stroke-dashoffset: 100;
+  }
+  8%,
+  19% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes yk-lightning-branches {
+  0%,
+  4%,
+  19%,
+  to {
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.82;
+  }
+  14% {
+    opacity: 0.43;
   }
 }
 .yk-evolved-scan {
@@ -655,6 +789,46 @@
 }
 .yk-evolved.yk-animated .yk-evolved-scan {
   animation: yk-evolved-scan 3.8s ease-in-out infinite;
+}
+.yk-evolved-scan[data-reflection-color] {
+  animation: yk-evolved-scan 3.8s ease-in-out infinite;
+}
+.yk-evolved-scan[data-reflection-color="original"] {
+  --evolution-rgb: 255, 67, 155;
+  --evolution-light-rgb: 255, 225, 239;
+}
+.yk-evolved-scan[data-reflection-color]:not(
+    [data-reflection-color="original"]
+  ) {
+  --reflection-strength: var(--reflection-intensity, 0.85);
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgb(var(--reflection-tone) / calc(0.19 * var(--reflection-strength))) 41%,
+    rgb(var(--reflection-tone) / calc(0.58 * var(--reflection-strength))) 46%,
+    rgb(var(--reflection-light) / var(--reflection-strength)) 49.7%,
+    rgb(var(--reflection-light) / calc(0.96 * var(--reflection-strength))) 50.3%,
+    rgb(var(--reflection-tone) / calc(0.45 * var(--reflection-strength))) 52.8%,
+    rgb(var(--reflection-light) / calc(0.28 * var(--reflection-strength))) 54.5%,
+    rgb(var(--reflection-tone) / calc(0.13 * var(--reflection-strength))) 58%,
+    transparent 64%
+  );
+}
+.yk-evolved-scan[data-reflection-color="violet"] {
+  --reflection-tone: 155 77 255;
+  --reflection-light: 245 228 255;
+}
+.yk-evolved-scan[data-reflection-color="blue"] {
+  --reflection-tone: 36 165 255;
+  --reflection-light: 223 251 255;
+}
+.yk-evolved-scan[data-reflection-color="red"] {
+  --reflection-tone: 255 40 66;
+  --reflection-light: 255 212 221;
+}
+.yk-evolved-scan[data-reflection-color="gold"] {
+  --reflection-tone: 251 158 31;
+  --reflection-light: 255 241 191;
 }
 .yk-evolved.yk-animated .yk-card-interior::before,
 .yk-shiny.yk-animated .yk-card-interior::before {
@@ -763,13 +937,16 @@
   .yk-evolved.yk-animated .yk-card-frame,
   .yk-evolved.yk-animated .yk-card-foil,
   .yk-evolved.yk-animated .yk-evolved-scan,
+  .yk-evolved-scan[data-reflection-color],
   .yk-evolved.yk-animated .yk-card-interior::before,
   .yk-evolved.yk-animated .yk-card-clip::after {
     animation: none;
   }
-  .yk-evolved.yk-animated .yk-evolved-lightning path {
-    animation: none;
-    opacity: 0.2;
+  .yk-lightning-strike {
+    opacity: 0.4;
+  }
+  .yk-lightning-corners {
+    opacity: 0.3;
   }
 }
 
@@ -865,4 +1042,363 @@
   .yk-sparkle {
     display: none;
   }
+}
+
+/* The halo moves across the visible metal frame, below the artwork. */
+@property --yk-halo-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: -28deg;
+}
+
+[data-halo-color="blue"] {
+  --halo-color: #39abff;
+}
+
+[data-halo-color="violet"] {
+  --halo-color: #b66afe;
+}
+
+[data-halo-color="red"] {
+  --halo-color: #ff4268;
+}
+
+[data-halo-color="gold"] {
+  --halo-color: #f6c76e;
+}
+
+[data-halo-color="green"] {
+  --halo-color: #37e8a0;
+}
+
+[data-halo-color]:not([data-halo-color="spectral"]) {
+  --halo-trail: color-mix(in srgb, var(--halo-color) 30%, transparent);
+  --halo-body: color-mix(in srgb, var(--halo-color) 84%, transparent);
+  --halo-shoulder: color-mix(in srgb, var(--halo-color) 70%, #eef7ffb0);
+  --halo-glint: color-mix(in srgb, var(--halo-color) 42%, #fffef6e0);
+  --halo-fade: color-mix(in srgb, var(--halo-color) 36%, transparent);
+}
+
+[data-halo-color="black"] {
+  --halo-color: #17151b;
+  --halo-trail: #43394f70;
+  --halo-body: #100e16ec;
+  --halo-shoulder: #6f667bc7;
+  --halo-glint: #d8d0e5d9;
+  --halo-fade: #382f46a0;
+}
+
+.yk-card :is(.yk-card-frame, .yk-shiny-frame)[data-halo-color] {
+  background-image:
+    conic-gradient(
+      from var(--yk-halo-angle),
+      transparent 0deg,
+      var(--halo-trail, #9467ff66) 22deg,
+      var(--halo-body, #7d92ffe0) 54deg,
+      var(--halo-shoulder, #a5ccffe0) 75deg,
+      var(--halo-glint, #e6fffae0) 87deg 92deg,
+      var(--halo-shoulder, #a5f0ece0) 105deg,
+      var(--halo-fade, #74dfdb70) 124deg,
+      transparent 151deg 360deg
+    ),
+    var(--card-frame);
+  animation: none;
+}
+
+@keyframes yk-halo-sweep {
+  to {
+    --yk-halo-angle: 332deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yk-card :is(.yk-card-frame, .yk-shiny-frame)[data-halo-color] {
+    animation: yk-halo-sweep 5.8s linear infinite;
+  }
+
+  /* The rotating LR frame already carries the reflection around the edge. */
+  .yk-animated.yk-rarity-LR .yk-card-frame[data-halo-color] {
+    animation: var(--card-spin, none);
+  }
+}
+
+.yk-card[data-cosmetic-filter="silver_screen"] .yk-card-art {
+  filter: grayscale(1) contrast(1.14) brightness(1.06);
+}
+
+.yk-card[data-cosmetic-filter="violet_dusk"] .yk-card-art {
+  filter: grayscale(1) contrast(1.12);
+}
+
+.yk-card-film-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: url("/assets/card-effects/film-grain.png") 0 0 / 96px 96px;
+  mix-blend-mode: soft-light;
+  opacity: 0.5;
+}
+
+.yk-card-film-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 1.3px 0.8px at 17% 36%, #fff, transparent 100%),
+    radial-gradient(circle 1.2px at 70% 59%, #fff, transparent 100%),
+    radial-gradient(ellipse 0.9px 1.7px at 82% 27%, #000, transparent 100%),
+    radial-gradient(circle 1.4px at 25% 72%, #000, transparent 100%);
+  opacity: 0.42;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yk-animated .yk-card-film-grain::after {
+    animation: yk-film-dust 9s ease-in-out infinite;
+  }
+}
+
+@keyframes yk-film-dust {
+  0%,
+  38%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  67% {
+    opacity: 0.82;
+  }
+  80% {
+    opacity: 0.12;
+  }
+}
+
+.yk-card-cosmetic-motion {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+:is(
+  [data-cosmetic-animation="cracked_glass"],
+  .yk-customize-option[data-cosmetic="cracked_glass"]
+) {
+  --glass-impact: url("/assets/card-effects/cracked-glass-impact.svg");
+}
+
+.yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"],
+.yk-glass-cracks,
+.yk-customize-option[data-cosmetic="cracked_glass"]
+  .yk-customize-sample::before {
+  background: var(--glass-impact) center / 100% 100% no-repeat;
+}
+
+.yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"] {
+  z-index: 3;
+}
+
+.yk-glass-burst,
+.yk-glass-pane,
+.yk-glass-cracks {
+  position: absolute;
+  inset: 0;
+}
+
+.yk-glass-shard,
+.yk-glass-spark {
+  position: absolute;
+  opacity: 0;
+}
+
+.yk-glass-shard {
+  aspect-ratio: 1.65;
+  clip-path: polygon(0 26%, 100% 0, 62% 100%, 20% 77%);
+  background: linear-gradient(153deg, #f8fcff 21%, #87bce689 39%, #edf8ff 68%);
+}
+
+.yk-glass-spark {
+  width: 23%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    circle,
+    #f6fbffd9,
+    #b8dcff46 31%,
+    transparent 68%
+  );
+}
+
+.yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"]::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      133deg,
+      transparent 37%,
+      #d5f1ff18 46%,
+      #e6f6ff4d 50%,
+      #d5f1ff18 55%,
+      transparent 63%
+    )
+    100% center / 250% 100% no-repeat;
+  mask: var(--glass-impact) center / 100% 100% no-repeat;
+  mask-mode: luminance;
+  animation: yk-cracked-glass-sheen 4.6s ease-in-out infinite;
+  content: "";
+}
+
+@keyframes yk-cracked-glass-sheen {
+  0%,
+  25% {
+    background-position: 100% center;
+  }
+  69%,
+  100% {
+    background-position: 0 center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-glass-burst,
+  .yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"]::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yk-card-cosmetic-motion[data-glass-breaking] {
+    background-image: none;
+  }
+
+  .yk-card-cosmetic-motion[data-glass-breaking]::after {
+    visibility: hidden;
+  }
+}
+
+.yk-card-cosmetic-motion[data-cosmetic-animation="prism_sweep"] {
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    #b799ff42 44%,
+    #e7faff9c 50%,
+    #92eee747 56%,
+    transparent 65%
+  );
+  background-size: 240% 100%;
+  animation: yk-cosmetic-prism 4.4s ease-in-out infinite;
+}
+
+.yk-card-cosmetic-motion[data-cosmetic-animation="ember_aura"] {
+  background: radial-gradient(
+    ellipse at 50% 105%,
+    #f28527c9,
+    #f8432631 44%,
+    transparent 70%
+  );
+  box-shadow: inset 0 -12px 27px #f0793070;
+  animation: yk-cosmetic-ember 3.6s ease-in-out infinite alternate;
+}
+
+@property --yk-consumed-column {
+  syntax: "<percentage>";
+  initial-value: 0%;
+  inherits: true;
+}
+
+@property --yk-consumed-row {
+  syntax: "<percentage>";
+  initial-value: 0%;
+  inherits: true;
+}
+
+.yk-card-cosmetic-motion[data-cosmetic-animation="burned_card"] {
+  z-index: 3;
+}
+
+.yk-card-interior:has(> [data-cosmetic-animation="burned_card"])
+  > .yk-card-art {
+  mask: url("/assets/card-effects/consumed-paper-cutout.webp") center / 100%
+    100% no-repeat;
+}
+
+.yk-card-interior:has(> [data-cosmetic-animation="burned_card"])
+  > :is(.yk-card-foil, .yk-sparkle) {
+  display: none;
+}
+
+.yk-consumed-paper {
+  position: absolute;
+  inset: 0;
+  background: url("/assets/card-effects/consumed-paper.webp") center / 100% 100%
+    no-repeat;
+  filter: saturate(0.22) brightness(0.67);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yk-card-interior:has(> [data-consumed-visible]) {
+    /* 16 frames per row and 15 rows keep the three layers at 25 fps. */
+    animation:
+      yk-consumed-column 640ms steps(16, jump-none) infinite,
+      yk-consumed-row 9.6s steps(15, jump-none) infinite;
+    --yk-consumed-atlas-size: 1600% 1500%;
+  }
+
+  .yk-card-interior:has(> [data-consumed-visible]) > .yk-card-art,
+  [data-consumed-visible] > .yk-consumed-paper,
+  [data-consumed-visible]::after {
+    mask: url("/assets/card-effects/consumed-paper-front-cutout.webp?v=3")
+      var(--yk-consumed-column) var(--yk-consumed-row) /
+      var(--yk-consumed-atlas-size) no-repeat;
+  }
+
+  [data-consumed-visible]::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: url("/assets/card-effects/consumed-paper-front-heat.webp?v=3")
+      var(--yk-consumed-column) var(--yk-consumed-row) /
+      var(--yk-consumed-atlas-size) no-repeat;
+  }
+}
+
+@keyframes yk-consumed-column {
+  to {
+    --yk-consumed-column: 100%;
+  }
+}
+
+@keyframes yk-consumed-row {
+  to {
+    --yk-consumed-row: 100%;
+  }
+}
+
+@keyframes yk-cosmetic-prism {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@keyframes yk-cosmetic-ember {
+  from {
+    opacity: 0.38;
+    transform: translateY(8%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-3%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-card-cosmetic-motion {
+    animation: none;
+    background-position: center;
+  }
+}
+
+.yk-card-back[data-cosmetic-back] {
+  background-size: 100% 100%;
 }

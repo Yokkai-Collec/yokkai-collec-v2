@@ -194,6 +194,69 @@ test("every public, Auth and Storage relation has an explicit export projection 
   }
 });
 
+test("cosmetic exports contain only the player’s inventory, order details and selections", async t => {
+  const { db, build } = await setup(t);
+  await db.query(
+    "insert into public.card_cosmetic_purchases(user_id,cosmetic_id,price_paid,quantity) values " +
+      "($1,'silver_screen',1000,1),($2,'silver_screen',900,1)," +
+      "($1,'obsidian_seal',650,1),($2,'astral_atlas',1200,1)",
+    [a, b]
+  );
+  await db.query(
+    "insert into public.card_cosmetic_orders(user_id,request_id,cosmetic_id,quantity,unit_price) values " +
+      "($1,$3,'silver_screen',1,1000),($2,$3,'silver_screen',1,900)",
+    [a, b, request]
+  );
+  const cards = (
+    await db.query(
+      `with test_card as (
+         insert into public.cards(source_id,nom,categorie,rarete_base,image_url,source)
+         values('export-cosmetics-fixture','Export Cosmetics Fixture','ANIME/MANGA','SSR','/fixture.webp','manual')
+         returning id
+       )
+       insert into public.user_cards(user_id,card_id,rarity)
+       select owner,id,'SSR' from test_card cross join unnest(array[$1,$2]::uuid[]) owner
+       returning id,user_id`,
+      [a, b]
+    )
+  ).rows;
+  await db.query(
+    `insert into public.card_cosmetic_equipment(card_id,user_id,kind,cosmetic_id)
+     values($1,$2,'filter','silver_screen'),($3,$4,'filter','silver_screen')`,
+    [
+      cards.find(card => card.user_id === a).id,
+      a,
+      cards.find(card => card.user_id === b).id,
+      b
+    ]
+  );
+  await db.query(
+    "insert into public.invocation_card_backs(user_id,cosmetic_id) values($1,'obsidian_seal'),($2,'astral_atlas')",
+    [a, b]
+  );
+  const data = await build(a);
+  assert.deepEqual(
+    data.card_cosmetic_inventory
+      .map(({ cosmetic_id, price_paid }) => [cosmetic_id, price_paid])
+      .sort(),
+    [
+      ["obsidian_seal", 650],
+      ["silver_screen", 1000]
+    ]
+  );
+  assert.deepEqual(data.card_cosmetic_orders, [
+    { cosmetic_id: "silver_screen", quantity: 1, unit_price: 1000 }
+  ]);
+  assert.deepEqual(data.card_cosmetic_equipment, [
+    {
+      card_id: cards.find(card => card.user_id === a).id,
+      slot: "filter",
+      cosmetic_id: "silver_screen"
+    }
+  ]);
+  assert.deepEqual(data.invocation_card_back, { cosmetic_id: "obsidian_seal" });
+});
+
 test("event reward exports contain only the player's own receipts", async t => {
   const { db, build } = await setup(t);
   const event = (

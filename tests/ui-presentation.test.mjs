@@ -1670,13 +1670,12 @@ test("l’avatar ouvre un menu profil compact avec résumé et actions", () => {
     normalizeWhitespace(topbar),
     normalizeWhitespace(/yk-mobile-account/)
   );
-  assert.ok(
-    normalizeWhitespace(topbar).indexOf(
-      normalizeWhitespace('href="/wishlist"')
-    ) <
-      normalizeWhitespace(topbar).indexOf(
-        normalizeWhitespace('href="/catalog" aria-current')
-      )
+  assert.doesNotMatch(topbar, /href="\/wishlist"/);
+  assert.match(
+    normalizeWhitespace(topbar),
+    normalizeWhitespace(
+      /href="\/catalog" aria-current=\{ view === "search" \|\| view === "wishlist" \? "page" : undefined \}.*?> \{t\("catalog"\)\}/
+    )
   );
   assert.match(
     normalizeWhitespace(topbar),
@@ -2416,8 +2415,13 @@ test("la modale de détail hiérarchise verrouillage, progression et actions ava
     "utf8"
   );
   const modal = source.slice(
-    source.indexOf('title={tc("cardDetails")}'),
+    source.indexOf(
+      'title={customizing ? tCosmetic("customize") : tc("cardDetails")}'
+    ),
     source.indexOf('tc("destroyCopiesLabel")')
+  );
+  assert.ok(
+    modal.indexOf("<CardCosmeticEntry") < modal.indexOf("yk-detail-art")
   );
   assert.ok(modal.indexOf("yk-detail-art") < modal.indexOf("yk-detail-folder"));
   assert.ok(
@@ -2432,7 +2436,7 @@ test("la modale de détail hiérarchise verrouillage, progression et actions ava
   assert.match(
     normalizeWhitespace(modal),
     normalizeWhitespace(
-      /headerActions=\{!detailOnly&&!readOnly\?detailUtilityActions:undefined\}/
+      /headerActions=\{!customizing&&!detailOnly&&!readOnly\?detailUtilityActions:undefined\}/
     )
   );
   assert.match(

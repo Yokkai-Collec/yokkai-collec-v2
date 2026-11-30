@@ -2,7 +2,93 @@
 
 import { useEffect, useRef } from "react";
 
-export function ShowcaseEmbers({ enabled = true }: { enabled?: boolean }) {
+const random = (seed: number) => {
+  const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+  return value - Math.floor(value);
+};
+
+const cardEmbers = Array.from({ length: 68 }, (_, index) => {
+  const seed = index * 11;
+  const depth = random(seed + 1);
+  const rise = random(seed + 2);
+  return {
+    startX: random(seed + 3) * 1.08 - 0.04,
+    startY: 0.93 + random(seed + 4) * 0.13,
+    rise: 0.18 + rise * rise * 0.79,
+    drift: (random(seed + 5) - 0.43) * 0.38,
+    curl: 0.018 + random(seed + 6) * 0.055,
+    phase: random(seed + 7) * Math.PI * 2,
+    offset: random(seed + 8),
+    duration: 2.6 + random(seed + 9) * 3.3,
+    depth,
+    color: Math.floor(random(seed + 10) * 3)
+  };
+});
+
+function paintCardEmbers(
+  ctx: CanvasRenderingContext2D,
+  glows: HTMLCanvasElement[],
+  width: number,
+  height: number,
+  time: number
+) {
+  const scale = Math.min(1.5, Math.max(0.6, width / 160));
+  ctx.save();
+  ctx.lineCap = "round";
+
+  for (const ember of cardEmbers) {
+    const age = (time / ember.duration + ember.offset) % 1;
+    const drift = age * ember.drift;
+    const twist = age * 6 + ember.phase;
+    const curl = Math.sin(twist) * ember.curl;
+    const x = width * (ember.startX + drift + curl);
+    const y = height * (ember.startY - age * ember.rise);
+    const fade = Math.min(1, age * 14, (1 - age) * 5);
+    const heat =
+      (1 - age * 0.6) * (0.88 + 0.12 * Math.sin(time * 6 + ember.phase));
+    const size = scale * (0.51 + ember.depth * ember.depth * 1.04);
+    const trail = size * (1.4 + ember.rise * 4.1);
+    const lean =
+      (((ember.drift + 6 * ember.curl * Math.cos(twist)) / ember.rise) *
+        width) /
+      height;
+    const bloom = size * (2.1 + ember.depth * 2.6);
+
+    ctx.globalAlpha = fade * heat * (0.46 + ember.depth * 0.44);
+    ctx.drawImage(
+      glows[ember.color],
+      x - bloom,
+      y - bloom,
+      bloom * 2,
+      bloom * 2
+    );
+
+    ctx.strokeStyle = ember.color === 0 ? "#f25724" : "#ff853b";
+    ctx.globalAlpha = fade * heat * 0.67;
+    ctx.lineWidth = size * 0.67;
+    ctx.beginPath();
+    ctx.moveTo(x - lean * trail, y + trail);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    ctx.strokeStyle = ember.color === 0 ? "#ff9155" : "#ffdc95";
+    ctx.globalAlpha = fade * heat;
+    ctx.lineWidth = size * 0.76;
+    ctx.beginPath();
+    ctx.moveTo(x - lean * size, y + size);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function ShowcaseEmbers({
+  enabled = true,
+  onCard = false
+}: {
+  enabled?: boolean;
+  onCard?: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -15,10 +101,6 @@ export function ShowcaseEmbers({ enabled = true }: { enabled?: boolean }) {
       disposed = false;
     let width = 1,
       height = 1;
-    const random = (seed: number) => {
-      const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
-      return value - Math.floor(value);
-    };
     // Small cached glow textures keep the particle pass inexpensive on phones.
     const colors = ["255,102,36", "255,166,64", "255,214,136"];
     const glows = colors.map(color => {
@@ -37,6 +119,10 @@ export function ShowcaseEmbers({ enabled = true }: { enabled?: boolean }) {
     function paint(time: number) {
       if (!ctx) return;
       ctx.clearRect(0, 0, width, height);
+      if (onCard) {
+        paintCardEmbers(ctx, glows, width, height, time);
+        return;
+      }
       const count = Math.min(
         180,
         Math.max(42, Math.round((width * height) / 2200))
@@ -120,7 +206,7 @@ export function ShowcaseEmbers({ enabled = true }: { enabled?: boolean }) {
       motion.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [enabled]);
+  }, [enabled, onCard]);
   return (
     <canvas
       ref={ref}

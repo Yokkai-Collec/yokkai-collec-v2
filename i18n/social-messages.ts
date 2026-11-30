@@ -108,6 +108,8 @@ for (const [message, key] of Object.entries({
   "Each card copy can only appear once.": "socialUi.duplicateTradeCard",
   "A selected card is no longer available.": "socialUi.tradeCardUnavailable",
   "A selected card is now listed for sale.": "socialUi.tradeCardListed",
+  "A card effect changed after this offer was sent. Send a new offer to continue.":
+    "socialUi.tradeCosmeticsChanged",
   "A selected card is now locked.": "socialUi.tradeCardLocked",
   "You're already friends or have a pending request with this player.":
     "socialUi.friendshipExists",

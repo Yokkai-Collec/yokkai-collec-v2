@@ -1,5 +1,6 @@
 "use client";
 import { EventsHub } from "@/components/events-hub";
+import { ExploreNavigation } from "@/components/explore-navigation";
 import { MysteryAuctionTile } from "@/components/mystery-auction";
 import { CardFranchise } from "@/components/card-franchise";
 import { PlayerTitle } from "@/components/player-title";
@@ -29,15 +30,16 @@ import {
   buildAuctionLists,
   presentAuction
 } from "@/lib/ui/auction-presentation";
+import { cardCosmeticFinish, cosmeticNameId } from "@/lib/ui/card-cosmetics";
 import {
   getCataloguePage,
   getGameInfo,
-  getUserCollection,
   invalidatePlayerSnapshots,
   type Card,
   type CollectedCard,
   type Rarity
 } from "@/lib/data/cards";
+import { getProfileEditorCollection } from "@/lib/data/profile";
 import { useNotificationItems, Topbar } from "@/components/topbar";
 import {
   Avatar,
@@ -76,6 +78,7 @@ import {
   placeBid,
   sendAuctionChatMessage,
   toggleWatch,
+  type AuctionData,
   type AuctionDetail
 } from "@/lib/data/market";
 import { subscribePlayerSnapshotInvalidation } from "@/lib/data/player-state";
@@ -427,7 +430,7 @@ export type AuctionPresentation = {
   mysteryMisses?: number | null;
   id: string;
   ownedCount?: number;
-  card: Card;
+  card: AuctionData["card"];
   amount: number;
   remaining: string;
   remainingSeconds: number;
@@ -1795,6 +1798,25 @@ export function AuctionView({
     offerValue > auction.balance;
   const biddable = !!onBid && !auction.finished && auction.nextBid != null;
   const franchise = auction.card.anime?.trim();
+  const includedCosmetics = Object.values(auction.card.cosmetics ?? {}).flatMap(
+    id => {
+      const nameKey = `cosmeticShop.items.${cosmeticNameId(id)}`;
+      if (!t.has(nameKey)) return [];
+      const finish = cardCosmeticFinish(id);
+      const name = t(nameKey);
+      return [
+        {
+          id,
+          name: finish
+            ? t("cosmeticShop.cosmeticWithColor", {
+                name,
+                color: t(`cosmeticShop.colors.${finish.color}`)
+              })
+            : name
+        }
+      ];
+    }
+  );
   return (
     <div
       className={`yk-auction-page${auction.isMystery ? " yk-mystery-detail" : ""}`}
@@ -1826,6 +1848,23 @@ export function AuctionView({
                 {auction.status && <AuctionStatus status={auction.status} />}
               </div>
               <h2 className="mt-2 font-display">{auction.card.name}</h2>
+              {includedCosmetics.length > 0 && (
+                <div className="mt-2 text-sm text-ink-2">
+                  <p className="font-semibold">
+                    {t("cosmeticShop.auctionEffectsIncluded")}
+                  </p>
+                  <ul className="mt-1 flex flex-wrap gap-2">
+                    {includedCosmetics.map(({ id, name }) => (
+                      <li
+                        key={id}
+                        className="rounded-full border border-veil px-2 py-1"
+                      >
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {!auction.isMystery && (
                 <p className="yk-auction-seller mt-2 flex-wrap text-sm text-ink-2">
                   {franchise && (
@@ -2838,9 +2877,6 @@ export function WishlistView({
               {tv("getAnAlertWhenOneOfTheseCards")}
             </p>
           </div>
-          <Link href="/catalog" className="yk-button yk-button-secondary">
-            {tv("discoverCards")}
-          </Link>
         </div>
       )}
       {error && (
@@ -3090,7 +3126,7 @@ export function CommunityView({
       }
     );
     if (screen === "profile" && isMe)
-      void getUserCollection(false).then(
+      void getProfileEditorCollection().then(
         data => {
           if (active) setCollection(data);
         },
@@ -3157,7 +3193,7 @@ export function CommunityView({
           () => undefined
         );
       if (scopes.includes("collection") && screen === "profile" && isMe)
-        void getUserCollection(false).then(
+        void getProfileEditorCollection().then(
           cards => {
             if (active) setCollection(cards);
           },
@@ -3247,8 +3283,18 @@ export function CommunityView({
         id="main-content"
         className={`${isSocialPage ? "yk-social-page" : ""} mx-auto w-full ${pageWidth} px-6 py-10`}
       >
+        {(screen === "search" || screen === "wishlist") && (
+          <header className="yk-explore-heading">
+            <div>
+              <p className="eyebrow">{overline}</p>
+              <h1 className="yk-title mt-3">{title}</h1>
+            </div>
+            <ExploreNavigation view={screen} />
+          </header>
+        )}
         {screen !== "market" &&
           screen !== "search" &&
+          screen !== "wishlist" &&
           screen !== "events" &&
           !(screen === "auction" && auction?.isMystery) && (
             <div>
@@ -3346,16 +3392,7 @@ export function CommunityView({
               onToggleWatch={auction ? watchAuction : undefined}
             />
           )}{" "}
-          {screen === "search" && (
-            <SearchView
-              pageHeading={
-                <>
-                  <p className="eyebrow">{overline}</p>
-                  <h1 className="yk-title mt-3">{title}</h1>
-                </>
-              }
-            />
-          )}
+          {screen === "search" && <SearchView />}
           {screen === "trades" && <TradesView />}
           {screen === "wishlist" && <WishlistView />}
         </div>

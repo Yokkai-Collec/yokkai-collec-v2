@@ -198,6 +198,8 @@ export function tradeErrorMessage(code: string) {
     DUPLICATE_TRADE_CARD: "Each card copy can only appear once.",
     TRADE_CARD_UNAVAILABLE: "A selected card is no longer available.",
     TRADE_CARD_FROZEN: "A selected card is now listed for sale.",
+    TRADE_COSMETICS_CHANGED:
+      "A card effect changed after this offer was sent. Send a new offer to continue.",
     CARD_LOCKED: "A selected card is now locked.",
     TRADE_NOT_COUNTERABLE: "This offer can no longer receive a counteroffer.",
     TRADE_NOT_PENDING: "This offer is no longer pending.",

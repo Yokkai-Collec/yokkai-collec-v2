@@ -463,6 +463,13 @@
   font-size: 10px;
   line-height: 1.5;
 }
+.yk-trade-card-effect {
+  display: block;
+  color: var(--color-ink-2);
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
 .yk-trade-card-row > .yk-trade-card-art > span {
   right: -5px;
   top: -5px;
