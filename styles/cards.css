@@ -1188,6 +1188,7 @@
 }
 
 .yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"],
+.yk-glass-cracks,
 .yk-customize-option[data-cosmetic="cracked_glass"]
   .yk-customize-sample::before {
   background: var(--glass-impact) center / 100% 100% no-repeat;
@@ -1195,6 +1196,36 @@
 
 .yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"] {
   z-index: 3;
+}
+
+.yk-glass-burst,
+.yk-glass-pane,
+.yk-glass-cracks {
+  position: absolute;
+  inset: 0;
+}
+
+.yk-glass-shard,
+.yk-glass-spark {
+  position: absolute;
+  opacity: 0;
+}
+
+.yk-glass-shard {
+  aspect-ratio: 1.65;
+  clip-path: polygon(0 26%, 100% 0, 62% 100%, 20% 77%);
+  background: linear-gradient(153deg, #f8fcff 21%, #87bce689 39%, #edf8ff 68%);
+}
+
+.yk-glass-spark {
+  width: 23%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    circle,
+    #f6fbffd9,
+    #b8dcff46 31%,
+    transparent 68%
+  );
 }
 
 .yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"]::after {
@@ -1227,8 +1258,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .yk-glass-burst,
   .yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"]::after {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yk-card-cosmetic-motion[data-glass-breaking] {
+    background-image: none;
+  }
+
+  .yk-card-cosmetic-motion[data-glass-breaking]::after {
+    visibility: hidden;
   }
 }
 

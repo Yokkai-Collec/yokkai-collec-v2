@@ -165,6 +165,171 @@ function ConsumedCardEffect() {
   );
 }
 
+const glassImpacts = [
+  {
+    x: 85,
+    y: 22.86,
+    region: "polygon(0 0, 100% 0, 100% 76%, 0 50%)",
+    delay: 100,
+    scale: 1,
+    directions: [145, 172, 201, 230, 268, 305, 24, 58, 91, 123]
+  },
+  {
+    x: 13.33,
+    y: 78.81,
+    region: "polygon(0 50%, 100% 76%, 100% 100%, 0 100%)",
+    delay: 250,
+    scale: 0.72,
+    directions: [6, 48, 96, 142, 224, 276, 322]
+  }
+];
+
+function playGlassBreak(layer: HTMLDivElement) {
+  const burst = document.createElement("span");
+  burst.className = "yk-glass-burst";
+  layer.append(burst);
+  const animations: Animation[] = [];
+
+  for (const { x, y, region, delay, scale, directions } of glassImpacts) {
+    const pane = document.createElement("span");
+    pane.className = "yk-glass-pane";
+    pane.style.clipPath = region;
+    const cracks = document.createElement("span");
+    cracks.className = "yk-glass-cracks";
+    pane.append(cracks);
+    burst.append(pane);
+    animations.push(
+      cracks.animate(
+        [
+          { clipPath: `circle(0% at ${x}% ${y}%)` },
+          { clipPath: `circle(120% at ${x}% ${y}%)` }
+        ],
+        {
+          delay,
+          duration: 230,
+          easing: "cubic-bezier(.15,.7,.25,1)",
+          fill: "both"
+        }
+      )
+    );
+
+    const spark = document.createElement("span");
+    spark.className = "yk-glass-spark";
+    spark.style.left = `${x}%`;
+    spark.style.top = `${y}%`;
+    burst.append(spark);
+    animations.push(
+      spark.animate(
+        [
+          {
+            opacity: 0,
+            transform: `translate(-50%, -50%) scale(${scale * 0.5})`
+          },
+          { opacity: 0.82, offset: 0.17 },
+          {
+            opacity: 0,
+            transform: `translate(-50%, -50%) scale(${scale * 1.45})`
+          }
+        ],
+        { delay, duration: 260, fill: "both" }
+      )
+    );
+
+    for (const [index, angle] of directions.entries()) {
+      const shard = document.createElement("span");
+      shard.className = "yk-glass-shard";
+      shard.style.left = `${x}%`;
+      shard.style.top = `${y}%`;
+      shard.style.width = `${(2.4 + (index % 4) * 0.9) * scale}cqw`;
+      burst.append(shard);
+
+      const radians = (angle * Math.PI) / 180;
+      const distance = (12 + (index % 5) * 4.7) * scale;
+      const dx = Math.cos(radians) * distance;
+      const dy = Math.sin(radians) * distance;
+      const turn = (index % 2 === 0 ? 1 : -1) * (80 + index * 17);
+      animations.push(
+        shard.animate(
+          [
+            {
+              opacity: 0,
+              transform: `translate(-50%, -50%) rotate(${angle}deg) scale(.3)`
+            },
+            { opacity: 0.96, offset: 0.15 },
+            {
+              opacity: 0,
+              transform: `translate(${dx.toFixed(2)}cqw, ${dy.toFixed(2)}cqw) rotate(${angle + turn}deg) scale(.5)`
+            }
+          ],
+          {
+            delay: delay + (index % 3) * 16,
+            duration: 350 + (index % 4) * 70,
+            easing: "cubic-bezier(.12,.58,.32,1)",
+            fill: "both"
+          }
+        )
+      );
+    }
+  }
+
+  void Promise.allSettled(animations.map(animation => animation.finished)).then(
+    () => {
+      burst.remove();
+      delete layer.dataset.glassBreaking;
+    }
+  );
+}
+
+let glassBreakObserver: IntersectionObserver | undefined;
+
+function observeGlassBreak(layer: HTMLDivElement | null) {
+  if (
+    !layer ||
+    typeof IntersectionObserver === "undefined" ||
+    typeof layer.animate !== "function" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return;
+  }
+  const observer = (glassBreakObserver ??= new IntersectionObserver(
+    entries => {
+      for (const { target, intersectionRatio } of entries) {
+        if (intersectionRatio < 0.2) continue;
+        observer.unobserve(target);
+        const pane = target as HTMLDivElement;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          delete pane.dataset.glassBreaking;
+        } else {
+          playGlassBreak(pane);
+        }
+      }
+    },
+    { threshold: 0.2 }
+  ));
+  layer.dataset.glassBreaking = "";
+  observer.observe(layer);
+
+  return () => {
+    observer.unobserve(layer);
+    layer
+      .querySelector(".yk-glass-burst")
+      ?.getAnimations({ subtree: true })
+      .forEach(animation => animation.cancel());
+    delete layer.dataset.glassBreaking;
+  };
+}
+
+function CrackedGlassEffect() {
+  return (
+    <div
+      className="yk-card-cosmetic-motion"
+      data-cosmetic-animation="cracked_glass"
+      ref={observeGlassBreak}
+      aria-hidden="true"
+    />
+  );
+}
+
 function FirstLrCopyBadge({
   instanceId,
   copyInstanceIds,
@@ -301,6 +466,9 @@ export function YokaiCard({
   const special = holo || evolvedStyle;
   const animationStyle = cosmetics?.animation
     ? CARD_COSMETIC_DISPLAY[cosmetics.animation]
+    : undefined;
+  const animationName = cosmetics?.animation
+    ? cosmeticNameId(cosmetics.animation)
     : undefined;
   const finish = cosmetics?.finish
     ? CARD_COSMETIC_DISPLAY[cosmetics.finish]
@@ -450,12 +618,14 @@ export function YokaiCard({
           {showcaseScene && <CardShowcaseEffect scene={showcaseScene} />}
           {cosmetics?.animation &&
             !showcaseScene &&
-            (cosmeticNameId(cosmetics.animation) === "burned_card" ? (
+            (animationName === "burned_card" ? (
               <ConsumedCardEffect />
+            ) : animationName === "cracked_glass" ? (
+              <CrackedGlassEffect />
             ) : (
               <div
                 className="yk-card-cosmetic-motion"
-                data-cosmetic-animation={cosmeticNameId(cosmetics.animation)}
+                data-cosmetic-animation={animationName}
                 aria-hidden="true"
               />
             ))}
