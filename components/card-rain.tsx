@@ -7,85 +7,80 @@ const random = (seed: number) => {
   return value - Math.floor(value);
 };
 
-const glassDropCount = 68;
-const passingDropCount = 20;
-const drops = Array.from(
-  { length: glassDropCount + passingDropCount },
-  (_, index) => {
-    const seed = index * 9;
-    const depth = random(seed + 1);
-    const sticks = index < glassDropCount;
-    const landing = sticks ? 0.09 + 0.88 * random(seed + 2) : 1.07;
-    const flight = (765 + (1 - depth) * 510) * (0.55 + 0.45 * landing);
-    const hold = sticks ? 2600 + 3000 * random(seed + 3) : 0;
-    return {
-      x: 0.04 + random(seed + 4) * 0.92,
-      landing,
-      flight,
-      hold,
-      period: flight + hold + 150 + random(seed + 5) * 620,
-      phase: random(seed + 6),
-      size: 1.05 + 4.0 * depth ** 2.4,
-      drift: 0.019 + random(seed + 7) * 0.04,
-      width: 0.86 + random(seed + 8) * 0.27
-    };
-  }
-);
+const columns = 9;
+const rows = 9;
+const drops = Array.from({ length: columns * rows }, (_, index) => {
+  const seed = index * 9;
+  const depth = random(seed + 1);
+  return {
+    x: ((index % columns) + 0.12 + random(seed + 2) * 0.76) / columns,
+    y: (Math.floor(index / columns) + 0.14 + random(seed + 3) * 0.72) / rows,
+    size: 1.35 + 5.65 * depth ** 2.8,
+    aspect: 0.69 + random(seed + 4) * 0.55,
+    tilt: (random(seed + 5) - 0.5) * 1.8,
+    opacity: 0.59 + random(seed + 6) * 0.37,
+    shape: Math.floor(random(seed + 7) * 5)
+  };
+});
 
-function createFallingDrop() {
+function createGlassDrop(variant: number) {
   const sprite = document.createElement("canvas");
-  sprite.width = 24;
-  sprite.height = 60;
+  sprite.width = sprite.height = 72;
   const ctx = sprite.getContext("2d");
   if (!ctx) return sprite;
 
-  const light = ctx.createLinearGradient(0, 0, 14, 58);
-  light.addColorStop(0, "#b7cbd800");
-  light.addColorStop(0.47, "#a0b8c545");
-  light.addColorStop(0.79, "#d1e5f3be");
-  light.addColorStop(1, "#e3f0f8ee");
-  ctx.fillStyle = light;
-  ctx.beginPath();
-  ctx.moveTo(11, 0);
-  ctx.bezierCurveTo(13, 22, 20, 45, 16, 54);
-  ctx.bezierCurveTo(13, 64, 6, 55, 7, 47);
-  ctx.bezierCurveTo(8, 34, 10, 17, 11, 0);
-  ctx.fill();
-  return sprite;
-}
+  const lean = (random(variant * 7 + 1) - 0.5) * 13;
+  const shoulder = (random(variant * 7 + 2) - 0.5) * 12;
+  const bottom = 60 + (random(variant * 7 + 3) - 0.5) * 10;
+  const outline = new Path2D();
+  outline.moveTo(33 + lean, 9);
+  outline.bezierCurveTo(45 + lean, 7, 53, 19 + shoulder, 59, 32);
+  outline.bezierCurveTo(64, 46, 56, bottom + 1, 42, bottom + 3);
+  outline.bezierCurveTo(30, bottom + 7, 14, 55, 11, 45);
+  outline.bezierCurveTo(8, 34, 13, 24 - shoulder, 19, 18);
+  outline.bezierCurveTo(24, 13, 27 + lean, 9, 33 + lean, 9);
 
-function createGlassDrop() {
-  const sprite = document.createElement("canvas");
-  sprite.width = 48;
-  sprite.height = 48;
-  const ctx = sprite.getContext("2d");
-  if (!ctx) return sprite;
+  // A dark meniscus and a soft bright caustic frame the transparent center.
+  const volume = ctx.createRadialGradient(34 + lean, 30, 8, 35, 33, 35);
+  volume.addColorStop(0, "#bdd5de06");
+  volume.addColorStop(0.52, "#7f9da813");
+  volume.addColorStop(0.78, "#172e3861");
+  volume.addColorStop(1, "#050e13d6");
+  ctx.shadowColor = "#07131984";
+  ctx.shadowOffsetX = 1.5;
+  ctx.shadowOffsetY = 2.8;
+  ctx.shadowBlur = 3;
+  ctx.fillStyle = volume;
+  ctx.fill(outline);
+  ctx.shadowColor = "transparent";
 
-  const lens = ctx.createLinearGradient(16, 4, 31, 42);
-  lens.addColorStop(0, "#1d292f9c");
-  lens.addColorStop(0.42, "#829da820");
-  lens.addColorStop(0.69, "#9caeb10c");
-  lens.addColorStop(1, "#142429af");
-  ctx.fillStyle = lens;
-  ctx.beginPath();
-  ctx.moveTo(21, 9);
-  ctx.bezierCurveTo(30, 7, 40, 16, 39, 26);
-  ctx.bezierCurveTo(38, 37, 29, 43, 17, 39);
-  ctx.bezierCurveTo(5, 35, 7, 24, 11, 18);
-  ctx.bezierCurveTo(14, 13, 16, 10, 21, 9);
-  ctx.fill();
+  ctx.save();
+  ctx.clip(outline);
+  const caustic = ctx.createRadialGradient(47, 58, 0, 47, 57, 26);
+  caustic.addColorStop(0, "#eaf8ff96");
+  caustic.addColorStop(0.35, "#a9c7d34d");
+  caustic.addColorStop(1, "#a9c7d300");
+  ctx.fillStyle = caustic;
+  ctx.fillRect(0, 0, 72, 72);
 
-  ctx.lineCap = "round";
-  ctx.strokeStyle = "#e4f1fae0";
+  const sheen = ctx.createLinearGradient(48, 38, 51, bottom + 8);
+  sheen.addColorStop(0, "#ecf9ff00");
+  sheen.addColorStop(0.48, "#ebf8ffe8");
+  sheen.addColorStop(1, "#b3dbee8c");
+  ctx.strokeStyle = sheen;
   ctx.lineWidth = 3;
+  ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.moveTo(29, 37);
-  ctx.quadraticCurveTo(35, 34, 36, 28);
+  ctx.moveTo(56, 39);
+  ctx.quadraticCurveTo(55, bottom - 4, 39 + lean * 0.3, bottom);
   ctx.stroke();
+  ctx.restore();
   return sprite;
 }
 
-export function CardRain({ visible }: { visible: boolean }) {
+let sprites: HTMLCanvasElement[] | undefined;
+
+export function CardRain() {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -93,99 +88,44 @@ export function CardRain({ visible }: { visible: boolean }) {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const falling = createFallingDrop();
-    const glass = createGlassDrop();
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let width = 0;
-    let height = 0;
-    let scale = 1;
-    let frame = 0;
-    let last = 0;
-
-    function paint(now: number) {
-      if (!ctx || !width) return;
-      ctx.clearRect(0, 0, width, height);
-      for (const drop of drops) {
-        const elapsed = motion.matches
-          ? drop.flight + drop.hold * 0.3
-          : (now + drop.period * drop.phase) % drop.period;
-        const size = drop.size * scale;
-
-        if (elapsed < drop.flight) {
-          const age = elapsed / drop.flight;
-          const y = height * (-0.075 + (drop.landing + 0.075) * age ** 1.25);
-          const x = width * (drop.x - drop.drift * (1 - age));
-          const length = size * (2.1 + age * 2.4);
-          ctx.globalAlpha = 0.82;
-          ctx.drawImage(
-            falling,
-            x - size * 0.57,
-            y - length,
-            size * 1.14,
-            length
-          );
-          continue;
-        }
-
-        const onGlass = elapsed - drop.flight;
-        if (onGlass >= drop.hold) continue;
-        const x = width * drop.x;
-        const y = height * drop.landing;
-        const flatten = 0.28 * Math.exp(-onGlass / 105);
-        const radiusX = size * (drop.width + flatten);
-        const radiusY = size * (1 - flatten);
-        ctx.globalAlpha = Math.min(0.93, (drop.hold - onGlass) / 440);
-        ctx.drawImage(
-          glass,
-          x - radiusX,
-          y - radiusY,
-          radiusX * 2,
-          radiusY * 2
-        );
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    function tick(now: number) {
-      if (now - last >= 30) {
-        paint(now);
-        last = now;
-      }
-      frame = requestAnimationFrame(tick);
-    }
-
-    function sync() {
-      cancelAnimationFrame(frame);
-      paint(performance.now());
-      if (visible && !document.hidden && !motion.matches)
-        frame = requestAnimationFrame(tick);
-    }
+    const glass = (sprites ??= Array.from({ length: 5 }, (_, index) =>
+      createGlassDrop(index)
+    ));
 
     function resize() {
       if (!canvas || !ctx) return;
-      const box = canvas.getBoundingClientRect();
-      width = Math.max(1, box.width);
-      height = Math.max(1, box.height);
-      scale = Math.max(0.72, Math.min(1.7, width / 155));
+      const { width, height } = canvas.getBoundingClientRect();
+      if (width <= 0 || height <= 0) return;
+
       const ratio = Math.min(devicePixelRatio || 1, 1.5, 420 / width);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      sync();
+      const scale = Math.max(0.72, Math.min(1.8, width / 165));
+
+      for (const drop of drops) {
+        const radiusX = drop.size * scale;
+        const radiusY = radiusX * drop.aspect;
+        ctx.save();
+        ctx.translate(width * drop.x, height * drop.y);
+        ctx.rotate(drop.tilt);
+        ctx.globalAlpha = drop.opacity;
+        ctx.drawImage(
+          glass[drop.shape],
+          -radiusX,
+          -radiusY,
+          radiusX * 2,
+          radiusY * 2
+        );
+        ctx.restore();
+      }
     }
 
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
-    motion.addEventListener("change", sync);
-    document.addEventListener("visibilitychange", sync);
     resize();
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      motion.removeEventListener("change", sync);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, [visible]);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <canvas ref={ref} className="yk-card-rain-canvas" aria-hidden="true" />

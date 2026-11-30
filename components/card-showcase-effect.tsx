@@ -82,7 +82,7 @@ export function CardShowcaseEffect({ scene }: { scene: CardShowcaseScene }) {
       aria-hidden="true"
     >
       {scene === "rain" ? (
-        <CardRain visible={visible} />
+        <CardRain />
       ) : scene === "love" ? (
         loveHearts.map(({ x, rest, size, delay }) => (
           <span
