@@ -109,11 +109,11 @@ const COSMETIC_PREVIEW_CARDS: Partial<
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/e0679ec74939064e800eaa602c693aba2c4118472fa060b3ea7ed5bdff6bd622-181449b7-7d5c-4c92-8097-1bffb29a97a9"
   },
   showcase_sakura_lr: {
-    name: "Aerith Gainsborough",
-    category: "VIDEO GAMES",
-    anime: "Final Fantasy VII",
+    name: "Violet Evergarden",
+    category: "ANIME/MANGA",
+    anime: "Violet Evergarden",
     image:
-      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/952052b2a7dabbddea342b75e48ab9e1a6b6e95205974a48a45ce3c5238fc082"
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f7124cf981204554e2f033982c9039ec9639b29435d9e81472c4b6fa5c8e7f72-d21c7a684ec20c1b"
   },
   showcase_frost_ssr: {
     name: "Aokiji Kuzan",
@@ -150,11 +150,10 @@ const COSMETIC_PREVIEW_CARDS: Partial<
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/519a13eb58d1014739dea2d4d4d9b01698c365f3c2348362107cea6797e23782-6ddff2da-42d4-4e1a-bc05-cf1f7519cce2"
   },
   showcase_sparkles_lr: {
-    name: "Frieren",
-    category: "ANIME/MANGA",
-    anime: "Frieren: Beyond Journey’s End",
+    name: "Hatsune Miku",
+    category: "VOCALOID",
     image:
-      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/8cc93f7aa8d37924ccc03e8629f34685b009177df264e2ed6cdecee8bcb32d75-92a22f34b85ad028"
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/dd26b2006e236b4a28e891fc09756fb39315654f6f0ccf108decc0d0269fb0be"
   },
   showcase_rain_ssr: {
     name: "Jayce",
@@ -192,11 +191,11 @@ const COSMETIC_PREVIEW_CARDS: Partial<
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/6e7c0ffcd510c793913edf2bbcbdc59a284bc6f9b98ac2969a3d331de82e1467-2796fc99-83b4-4b17-bff7-9131d45d691b"
   },
   cracked_glass_lr: {
-    name: "Invincible",
+    name: "Omni-Man",
     category: "COMICS",
     anime: "Invincible",
     image:
-      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/731e4bb0cac020f3448cd2e15b8c3a2d6e8fa9286659d73c5087cd22726b1025"
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9d9e5a38f9abc7ef3df4d26f48fd7a328eea8f4a78b14bd087518700a029ef72"
   }
 };
 
