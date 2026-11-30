@@ -53,12 +53,26 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/af015720bcef64537375a5e4d0bfcd888c077850cfdb1b3733534ede1648e81f-7a703ade-016c-457a-8533-c4cfc370487c"
   },
+  showcase_love_lr: {
+    name: "Usagi Tsukino",
+    category: "ANIME/MANGA",
+    anime: "Sailor Moon",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/25ad1918b82201eceb2cb2cad36eeeae00e31cc396aae9cf328a76cdcb2031fd-27e493973f208a46"
+  },
   frame_halo_ssr: {
     name: "Alien X",
     category: "SERIE",
     anime: "Ben 10",
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c00d2aff19b660c8dc6cfc7d204812849e7d922bedb1dc1fe969d60bc9204a87"
+  },
+  frame_halo_lr: {
+    name: "Zelda",
+    category: "VIDEO GAMES",
+    anime: "The Legend of Zelda",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/ab7d88d5e4850041c6672217ca73ba1ae778840dc07a7081e2d8fe2ae0d374b2"
   },
   showcase_vhs_ssr: {
     name: "Nightmare",
@@ -80,12 +94,26 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/4723a30f988da246da0548acf53296c7eb6a48077679099f930038f17013bf30"
   },
+  showcase_cyber_lr: {
+    name: "Mitsuha Miyamizu",
+    category: "ANIME/MANGA",
+    anime: "Your Name.",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/eff2161dfbe349bab4c21210294a9cfb00686ac92ee3fe64d84e91f929beb806-c4a63624a7d947f5"
+  },
   showcase_sakura_ssr: {
     name: "Byakuya Kuchiki",
     category: "ANIME/MANGA",
     anime: "Bleach",
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/e0679ec74939064e800eaa602c693aba2c4118472fa060b3ea7ed5bdff6bd622-181449b7-7d5c-4c92-8097-1bffb29a97a9"
+  },
+  showcase_sakura_lr: {
+    name: "Aerith Gainsborough",
+    category: "VIDEO GAMES",
+    anime: "Final Fantasy VII",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/952052b2a7dabbddea342b75e48ab9e1a6b6e95205974a48a45ce3c5238fc082"
   },
   showcase_frost_ssr: {
     name: "Aokiji Kuzan",
@@ -94,6 +122,13 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f54c330d1ae60f71162c9abd2ccac4a6a4da63999accdd0534fe1e50ed3c2b79-46aae05fa390de13"
   },
+  showcase_frost_lr: {
+    name: "Toshiro Hitsugaya",
+    category: "ANIME/MANGA",
+    anime: "Bleach",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/ff91ce70bca3636ba8e7b382b3728b63d8ac28da41d945a6d10a20726f7b4c1e-638cd7a0-ff71-4e76-8709-f6ff3f587a7c"
+  },
   showcase_embers_ssr: {
     name: "Heatblast",
     category: "SERIE",
@@ -101,11 +136,25 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/1c2013473fbecc67e7518fd302ba167d917233c5b0d23c7a674fd939e994b497"
   },
+  showcase_embers_lr: {
+    name: "Endeavor",
+    category: "ANIME/MANGA",
+    anime: "My Hero Academia",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/14b9a1d94fa14f5b4f1e472ec7ce2e4d66de70ff4d2cf9b3db8249bbae222db6-5e716beb-2eb1-40fe-9756-1ba0fd1ba43f"
+  },
   showcase_sparkles_ssr: {
     name: "Jeff Buckley",
     category: "ARTIST",
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/519a13eb58d1014739dea2d4d4d9b01698c365f3c2348362107cea6797e23782-6ddff2da-42d4-4e1a-bc05-cf1f7519cce2"
+  },
+  showcase_sparkles_lr: {
+    name: "Frieren",
+    category: "ANIME/MANGA",
+    anime: "Frieren: Beyond Journey’s End",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/8cc93f7aa8d37924ccc03e8629f34685b009177df264e2ed6cdecee8bcb32d75-92a22f34b85ad028"
   },
   showcase_rain_ssr: {
     name: "Jayce",
@@ -114,6 +163,13 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c1edf93b6e8fa0e5b3912c53ba541a286d98c22f63a7d5fc50adc0f63fdcf787-650df176-93ff-424b-af68-a5b8e9df8ea6"
   },
+  showcase_rain_lr: {
+    name: "Batman",
+    category: "COMICS",
+    anime: "DC Comics",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/6fbb06831e22dac6a00f5fcd1ba7e7360c9b6b4e391d95721204b388d0c21573"
+  },
   burned_card_ssr: {
     name: "Ace Portgas",
     category: "ANIME/MANGA",
@@ -121,18 +177,26 @@ const COSMETIC_PREVIEW_CARDS: Partial<
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/b00314a71fc796bc930e55169261d8dd5f13276a89913cf8f66491f209e6170a-7b85adf2468d2b26"
   },
-  cracked_glass: {
+  burned_card_lr: {
+    name: "Monkey D. Luffy",
+    category: "ANIME/MANGA",
+    anime: "One Piece",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/179acf9606ae902fe7d9779d2f004084d756516cf43e11deb881ad43145d4a89-1462c1e799f9fc87"
+  },
+  cracked_glass_ssr: {
     name: "Conquest",
     category: "COMICS",
     anime: "Invincible",
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/6e7c0ffcd510c793913edf2bbcbdc59a284bc6f9b98ac2969a3d331de82e1467-2796fc99-83b4-4b17-bff7-9131d45d691b"
   },
-  burned_card: {
-    name: "Monkey D. Luffy",
-    category: "ANIME/MANGA",
-    anime: "One Piece",
-    image: "/assets/landing/luffy.webp"
+  cracked_glass_lr: {
+    name: "Invincible",
+    category: "COMICS",
+    anime: "Invincible",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/731e4bb0cac020f3448cd2e15b8c3a2d6e8fa9286659d73c5087cd22726b1025"
   }
 };
 
@@ -152,10 +216,8 @@ const CosmeticCardPreview = memo(function CosmeticCardPreview({
   tier: ShopView;
 }) {
   const infinityRarity = CARD_COSMETIC_DISPLAY[item.id]?.infinityRarity;
-  const effect = cosmeticNameId(item.id);
   const preview =
-    COSMETIC_PREVIEW_CARDS[`${effect}_${tier}`] ??
-    COSMETIC_PREVIEW_CARDS[effect] ??
+    COSMETIC_PREVIEW_CARDS[`${cosmeticNameId(item.id)}_${tier}`] ??
     DEFAULT_PREVIEW_CARD;
   return (
     <div className="yk-cosmetic-preview-card" aria-hidden="true">
