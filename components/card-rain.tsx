@@ -7,26 +7,84 @@ const random = (seed: number) => {
   return value - Math.floor(value);
 };
 
-const beads = Array.from({ length: 32 }, (_, index) => {
+const beads = Array.from({ length: 55 }, (_, index) => {
   const seed = index * 5;
   return {
     x: 0.035 + 0.93 * random(seed + 1),
     y: 0.055 + 0.89 * random(seed + 2),
-    size: 0.85 + 2.75 * random(seed + 3) ** 2,
+    size: 0.7 + 3.35 * random(seed + 3) ** 2.6,
     tilt: (random(seed + 4) - 0.5) * 1.7
   };
 });
 
 const streams = [
-  { x: 0.08, phase: 0.04, period: 4.8, length: 0.13, width: 2.3 },
-  { x: 0.18, phase: 0.34, period: 5.6, length: 0.22, width: 3.0 },
-  { x: 0.32, phase: 0.77, period: 6.4, length: 0.1, width: 1.7 },
-  { x: 0.46, phase: 0.18, period: 5.1, length: 0.17, width: 2.9 },
-  { x: 0.61, phase: 0.58, period: 6.7, length: 0.24, width: 3.2 },
-  { x: 0.74, phase: 0.87, period: 4.4, length: 0.09, width: 1.7 },
-  { x: 0.86, phase: 0.44, period: 5.9, length: 0.25, width: 3.55 },
-  { x: 0.95, phase: 0.24, period: 6.8, length: 0.14, width: 2.2 }
-];
+  { x: 0.065, phase: 0.04, period: 6.4, length: 0.66, width: 1.8 },
+  {
+    x: 0.19,
+    phase: 0.34,
+    period: 7.1,
+    length: 0.83,
+    width: 2.75,
+    fork: [0.24, 0.57, 0.042]
+  },
+  { x: 0.32, phase: 0.77, period: 8.2, length: 0.45, width: 1.35 },
+  {
+    x: 0.44,
+    phase: 0.18,
+    period: 6.5,
+    length: 0.77,
+    width: 2.45,
+    fork: [0.31, 0.72, -0.049]
+  },
+  { x: 0.6, phase: 0.58, period: 8.6, length: 0.88, width: 2.8 },
+  { x: 0.73, phase: 0.87, period: 5.6, length: 0.43, width: 1.6 },
+  {
+    x: 0.84,
+    phase: 0.44,
+    period: 7.5,
+    length: 0.76,
+    width: 3.1,
+    fork: [0.17, 0.52, 0.033]
+  },
+  { x: 0.94, phase: 0.24, period: 8.0, length: 0.59, width: 1.65 }
+].map((stream, index) => {
+  const widthSamples = Array.from({ length: 128 }, (_, point) =>
+    random(index * 157 + point * 3 + 5)
+  );
+  const bendSamples = Array.from({ length: 128 }, (_, point) =>
+    random(index * 137 + point * 3 + 9)
+  );
+  return { ...stream, widthSamples, bendSamples };
+});
+
+function sampleTrack(samples: number[], position: number, frequency: number) {
+  const offset = (position + 0.2) * frequency;
+  const index = Math.floor(offset);
+  const t = offset - index;
+  const blend = t * t * (3 - 2 * t);
+  return samples[index] + (samples[index + 1] - samples[index]) * blend;
+}
+
+type RivuletPoint = { x: number; y: number; radius: number };
+
+function drawRivulet(ctx: CanvasRenderingContext2D, points: RivuletPoint[]) {
+  function ribbon(offset: number, width: number, color: string) {
+    ctx.beginPath();
+    for (const { x, y, radius } of points)
+      ctx.lineTo(x + radius * (offset - width), y);
+    for (let index = points.length - 1; index >= 0; index--) {
+      const { x, y, radius } = points[index];
+      ctx.lineTo(x + radius * (offset + width), y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  ribbon(0, 1.15, "#50686e30");
+  ribbon(0.76, 0.57, "#071518c4");
+  ribbon(-0.8, 0.33, "#ebf3f2b0");
+}
 
 function createDroplet() {
   const sprite = document.createElement("canvas");
@@ -88,56 +146,70 @@ export function CardRain({ visible }: { visible: boolean }) {
       if (!ctx || !width) return;
       ctx.clearRect(0, 0, width, height);
       ctx.drawImage(still, 0, 0, width, height);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
 
       for (const stream of streams) {
         const age = (now / (stream.period * 1000) + stream.phase) % 1;
         const progress =
-          age * 1.29 -
-          0.13 +
-          Math.sin(age * Math.PI * 6) * 0.038 +
-          Math.sin(age * Math.PI * 2) * 0.04;
-        const end = progress * height;
+          age * 1.52 -
+          0.045 +
+          0.044 * Math.sin(age * Math.PI * 6) +
+          0.038 * Math.sin(age * Math.PI * 2);
+        const start = Math.max(-0.035, progress - stream.length);
+        const end = Math.min(progress, 1.015);
+        if (end <= start) continue;
+        const size = stream.width * scale;
         const xAt = (position: number) =>
           width *
           (stream.x +
-            Math.sin(position * 11 + stream.phase * 8) * 0.015 +
-            Math.sin(position * 31 + stream.phase * 3) * 0.004);
-        const start = Math.max(-0.13, progress - stream.length);
-        const size = stream.width * scale;
-        const opacity = Math.min(1, age * 18, (1 - age) * 15);
-        ctx.globalAlpha = opacity;
+            (sampleTrack(stream.bendSamples, position, 8) - 0.5) * 0.086 +
+            (sampleTrack(stream.bendSamples, position, 29) - 0.5) * 0.022);
+        const opacity = Math.min(1, age * 22, (1 - age) * 7);
 
-        for (let segment = 0; segment < 8; segment++) {
-          const from = start + (progress - start) * (segment / 8);
-          const to = start + (progress - start) * ((segment + 1) / 8);
-          const thickness = size * (0.12 + (segment / 8) ** 1.7 * 0.5);
-          const fromX = xAt(from);
-          const toX = xAt(to);
-          ctx.lineWidth = thickness * 1.65;
-          ctx.strokeStyle = "#06151bb5";
-          ctx.beginPath();
-          ctx.moveTo(fromX, from * height);
-          ctx.lineTo(toX, to * height);
-          ctx.stroke();
-
-          ctx.lineWidth = Math.max(0.32, thickness * 0.66);
-          ctx.strokeStyle = "#dae9efa4";
-          ctx.beginPath();
-          ctx.moveTo(fromX - thickness * 0.38, from * height);
-          ctx.lineTo(toX - thickness * 0.38, to * height);
-          ctx.stroke();
+        const count = Math.max(2, Math.ceil((end - start) * 78));
+        const points = Array.from({ length: count + 1 }, (_, index) => {
+          const offset = index / count;
+          const position = start + (end - start) * offset;
+          const taper = Math.min(1, offset * 8) * 0.76 + 0.24;
+          const ripple = sampleTrack(stream.widthSamples, position, 36);
+          return {
+            x: xAt(position),
+            y: position * height,
+            radius: size * taper * (0.3 + ripple * 0.57)
+          };
+        });
+        if (stream.fork) {
+          const [split, join, drift] = stream.fork;
+          const fork = points.filter(
+            point => point.y > split * height && point.y < join * height
+          );
+          if (fork.length >= 2) {
+            ctx.globalAlpha = opacity * 0.72;
+            drawRivulet(
+              ctx,
+              fork.map(point => {
+                const bend = Math.sin(
+                  (Math.PI * (point.y / height - split)) / (join - split)
+                );
+                return {
+                  ...point,
+                  x: point.x + width * drift * bend,
+                  radius: point.radius * 0.49
+                };
+              })
+            );
+          }
         }
-
-        const x = xAt(progress);
-        ctx.drawImage(
-          drop,
-          x - size * 0.88,
-          end - size * 1.1,
-          size * 1.76,
-          size * 2.2
-        );
+        ctx.globalAlpha = opacity;
+        drawRivulet(ctx, points);
+        if (progress <= 1.015) {
+          ctx.drawImage(
+            drop,
+            xAt(progress) - size,
+            progress * height - size,
+            size * 2,
+            size * 2.55
+          );
+        }
       }
       ctx.globalAlpha = 1;
     }
