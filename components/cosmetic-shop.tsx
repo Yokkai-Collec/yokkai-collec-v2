@@ -188,11 +188,11 @@ const COSMETIC_PREVIEW_CARDS: Partial<
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/179acf9606ae902fe7d9779d2f004084d756516cf43e11deb881ad43145d4a89-1462c1e799f9fc87"
   },
   cracked_glass_ssr: {
-    name: "Conquest",
+    name: "Magneto",
     category: "COMICS",
-    anime: "Invincible",
+    anime: "Marvel",
     image:
-      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/6e7c0ffcd510c793913edf2bbcbdc59a284bc6f9b98ac2969a3d331de82e1467-2796fc99-83b4-4b17-bff7-9131d45d691b"
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/af4520b58fd80edba71e1520f41d7ef5fefe14151a95cf6264159f89fe651106"
   },
   cracked_glass_lr: {
     name: "Omni-Man",

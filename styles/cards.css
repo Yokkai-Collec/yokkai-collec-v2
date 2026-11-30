@@ -1185,31 +1185,12 @@
   .yk-customize-option[data-cosmetic="cracked_glass"]
 ) {
   --glass-impact: url("/assets/card-effects/cracked-glass-impact.svg");
-  --glass-cracks: url("/assets/card-effects/cracked-glass.webp");
-  --glass-detail: url("/assets/card-effects/cracked-glass-detail.webp");
 }
 
 .yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"],
 .yk-customize-option[data-cosmetic="cracked_glass"]
   .yk-customize-sample::before {
   background: var(--glass-impact) center / 100% 100% no-repeat;
-}
-
-.yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"]::before,
-.yk-customize-option[data-cosmetic="cracked_glass"]
-  .yk-customize-sample::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background:
-    var(--glass-detail) center / 100% 100% no-repeat,
-    var(--glass-cracks) center / 100% 100% no-repeat;
-  filter: brightness(1.25) drop-shadow(0.45px 0.65px 0.3px #08101eb3);
-  /* Keep the original small impact and fade its cracks towards the card centre. */
-  mask:
-    radial-gradient(ellipse 63% 55% at 13.2% 78.8%, #000 50%, transparent 100%),
-    radial-gradient(ellipse 6% 4.5% at 13.2% 78.8%, #0006, #000a 40%, #000 94%);
-  mask-composite: intersect;
 }
 
 .yk-card-cosmetic-motion[data-cosmetic-animation="cracked_glass"] {
