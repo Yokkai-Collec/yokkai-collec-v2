@@ -8,7 +8,7 @@ import { CardShell } from "@/components/card-shell";
 import { ChristmasCommunityTree } from "@/components/christmas-community-tree";
 import { EventBannerCountdown } from "@/components/event-banner";
 import { YokaiCard } from "@/components/yokai-card";
-import { Karas, Modal } from "@/components/ui";
+import { Button, Karas, Modal } from "@/components/ui";
 import {
   cardCosmeticPreviewLoadout,
   cosmeticLabelRarity,
@@ -126,6 +126,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   const showTree = tab === "tree" || (tab === undefined && legacyTreeLink);
   const t = useTranslations("christmas");
   const shop = useTranslations("cosmeticShop");
+  const blackout = useTranslations("blackout");
   const format = useFormatter();
   const { event, setEvent, failed, reload } = useChristmasEvent(
     christmasPreview,
@@ -137,6 +138,17 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   const [confirmingReward, setConfirmingReward] = useState(false);
   const [rewardNoticeError, setRewardNoticeError] = useState(false);
   const [pending, setPending] = useState("");
+  const [packSelection, setPackSelection] = useState(1);
+  const maxPackQuantity = event?.active
+    ? Math.max(
+        0,
+        Math.min(
+          event.packPurchaseLimit ?? 1,
+          Math.floor(event.balance / event.packPrice)
+        )
+      )
+    : 0;
+  const packQuantity = Math.min(packSelection, maxPackQuantity);
   const [notice, setNotice] = useState<{
     key: string;
     error: boolean;
@@ -147,6 +159,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
     reward: ChristmasReward;
   }>();
   const request = useRef<{ key: string; id: string } | null>(null);
+  const requestInProgress = useRef(false);
   const number = (value: number) => format.number(value);
 
   function rewardLabel(reward: ChristmasReward) {
@@ -166,11 +179,12 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   }
 
   async function act(action: Parameters<typeof christmasAction>[0], value = 0) {
-    if (pending) return false;
+    if (requestInProgress.current) return false;
     const key = `${action}:${value}`;
     const tree = action === "donate";
     if (request.current?.key !== key)
       request.current = { key, id: crypto.randomUUID() };
+    requestInProgress.current = true;
     setPending(key);
     setNotice(undefined);
     try {
@@ -187,6 +201,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
           tree
         });
       }
+      if (action === "buy") setPackSelection(1);
       if (action === "donate") void reload();
       return true;
     } catch (error) {
@@ -197,6 +212,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
       void reload();
       return false;
     } finally {
+      requestInProgress.current = false;
       setPending("");
     }
   }
@@ -309,7 +325,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                       <Karas amount={event.packPrice} />{" "}
                       <span>{t("perPack")}</span>
                     </div>
-                    <dl className="yk-blackout-shop-status">
+                    <dl className="yk-blackout-shop-status" aria-live="polite">
                       <div>
                         <dt>{t("packsAvailable")}</dt>
                         <dd>{number(event.packs.length)}</dd>
@@ -326,26 +342,58 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                       endsAt={event.endsAt}
                     />
                     <div className="yk-blackout-purchase-row">
-                      <button
-                        type="button"
-                        className="yk-christmas-button"
-                        disabled={
-                          !event.active ||
-                          !!pending ||
-                          event.balance < event.packPrice
-                        }
-                        onClick={() => void act("buy")}
+                      <div
+                        className="yk-blackout-quantity"
+                        role="group"
+                        aria-label={blackout("quantity")}
                       >
-                        {t("buyPack", { price: number(event.packPrice) })}
-                      </button>
-                      <Link
-                        href={christmasPacksUrl}
-                        className="yk-christmas-button"
-                        data-variant="secondary"
+                        <button
+                          type="button"
+                          aria-label={blackout("decreaseQuantity")}
+                          disabled={packQuantity <= 1 || !!pending || failed}
+                          onClick={() => setPackSelection(packQuantity - 1)}
+                        >
+                          −
+                        </button>
+                        <output aria-label={blackout("quantity")}>
+                          {number(packQuantity)}
+                        </output>
+                        <button
+                          type="button"
+                          aria-label={blackout("increaseQuantity")}
+                          disabled={
+                            packQuantity >= maxPackQuantity ||
+                            !!pending ||
+                            failed
+                          }
+                          onClick={() => setPackSelection(packQuantity + 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                      <Button
+                        className="yk-blackout-buy"
+                        disabled={packQuantity === 0 || !!pending || failed}
+                        onClick={() => void act("buy", packQuantity)}
                       >
-                        {t("openPack")}
-                      </Link>
+                        {pending.startsWith("buy:")
+                          ? blackout("purchasing")
+                          : !event.active
+                            ? blackout("shopClosed")
+                            : packQuantity === 0
+                              ? blackout("notEnoughKaras")
+                              : t("buyPacks", {
+                                  quantity: packQuantity,
+                                  total: packQuantity * event.packPrice
+                                })}
+                      </Button>
                     </div>
+                    <Link
+                      href={christmasPacksUrl}
+                      className="yk-blackout-open-link"
+                    >
+                      {t("openMyPacks")} <span aria-hidden="true">↗</span>
+                    </Link>
                   </div>
                 ) : (
                   <p className="yk-christmas-message" role="status">

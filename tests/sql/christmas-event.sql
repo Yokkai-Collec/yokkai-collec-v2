@@ -5,6 +5,8 @@ declare
   bob uuid := gen_random_uuid();
   viewer uuid := gen_random_uuid();
   late_viewer uuid := gen_random_uuid();
+  buyer uuid := gen_random_uuid();
+  bulk_purchase uuid := gen_random_uuid();
   sync_state jsonb;
   req uuid := gen_random_uuid();
   gift uuid;
@@ -20,7 +22,8 @@ declare
 begin
   insert into auth.users(id,raw_user_meta_data)
   values(alice,'{"pseudo":"NoelTestAvent"}'),(bob,'{"pseudo":"NoelTestSapin"}'),
-    (viewer,'{"pseudo":"NoelTestAuto"}'),(late_viewer,'{"pseudo":"NoelTestLate"}');
+    (viewer,'{"pseudo":"NoelTestAuto"}'),(late_viewer,'{"pseudo":"NoelTestLate"}'),
+    (buyer,'{"pseudo":"NoelTestAcheteur"}');
   update public.user_profiles set karas_balance=20000 where user_id in (alice,bob);
   update public.christmas_event set tree_total=0, tree_donated_total=0 where singleton;
   assert (select count(*)=10 and count(*) filter(where rarete_base='LR')=5 and count(*) filter(where rarete_base='SSR')=5
@@ -82,6 +85,24 @@ begin
     from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
     where c.event_only and c.source_id like 'christmas-%'
   );
+  -- A batch is charged once, even if a retry reuses the request with a different quantity.
+  perform set_config('request.jwt.claim.sub',buyer::text,true);
+  update public.user_profiles set karas_balance=2250 where user_id=buyer;
+  assert (public.get_christmas_event()->>'packPurchaseLimit')::integer=10;
+  perform public.christmas_event_action('buy',3,bulk_purchase);
+  perform public.christmas_event_action('buy',4,bulk_purchase);
+  assert (select karas_balance=0 from public.user_profiles where user_id=buyer);
+  assert (select count(*)=3 from public.christmas_packs where user_id=buyer and request_id=bulk_purchase);
+  begin
+    perform public.christmas_event_action('buy',2,gen_random_uuid());
+    raise exception 'Accepted a purchase without enough Karas';
+  exception when raise_exception then assert sqlerrm='INSUFFICIENT_KARAS',sqlerrm; end;
+  begin
+    perform public.christmas_event_action('buy',11,gen_random_uuid());
+    raise exception 'Accepted a purchase above the order limit';
+  exception when raise_exception then assert sqlerrm='CHRISTMAS_INVALID_AMOUNT',sqlerrm; end;
+  assert (select count(*)=3 from public.christmas_packs where user_id=buyer);
+  perform set_config('request.jwt.claim.sub',alice::text,true);
   perform public.christmas_event_action('donate',4250,req);
   perform public.christmas_event_action('donate',4250,req);
   assert (select tree_total=4250 from public.christmas_event where singleton);

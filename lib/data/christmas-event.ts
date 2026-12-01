@@ -22,6 +22,7 @@ export type ChristmasState = {
   endsAt: string;
   balance: number;
   packPrice: number;
+  packPurchaseLimit?: number;
   goal: number;
   total: number;
   contributed: number;
