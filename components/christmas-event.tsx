@@ -440,8 +440,8 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                 const day = index + 1;
                 const gift = event?.gifts.find(item => item.day === day);
                 const unlocked = day <= (event?.day ?? 0);
-                const reward = gift?.reward;
                 const claimed = !!gift?.claimed;
+                const reward = claimed ? gift?.reward : undefined;
                 const canClaim = !!event?.active && unlocked && !claimed;
                 return (
                   <li
@@ -460,12 +460,12 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                       }}
                     >
                       <span className="sr-only">{t("day", { day })}</span>
-                      <strong
-                        className="yk-advent-door-number"
-                        aria-hidden="true"
-                      >
-                        {String(day).padStart(2, "0")}
-                      </strong>
+                      <span className="yk-advent-door-top" aria-hidden="true">
+                        <strong className="yk-advent-door-number">
+                          {String(day).padStart(2, "0")}
+                        </strong>
+                        <span className="yk-advent-door-seal" />
+                      </span>
                       {reward && (
                         <span className="yk-advent-door-reward">
                           {rewardLabel(reward)}
