@@ -16,8 +16,8 @@ export type FavoriteConflict = {
 export const BINDER_METADATA_TTL_MS = 5 * 60_000;
 const binderMetadata = new Map<string, { binders: CardBinder[]; expires: number }>();
 
-export async function withBinderMetadata<T extends { id: string }>(cards: T[]): Promise<(T & { binders?: CardBinder[] })[]> {
-  if (!stableBindersEnabled() || !cards.length) return cards;
+export async function withBinderMetadata<T extends { id: string }>(cards: T[], includeLegacy = false): Promise<(T & { binders?: CardBinder[] })[]> {
+  if ((!stableBindersEnabled() && !includeLegacy) || !cards.length) return cards;
   const now = Date.now();
   if (binderMetadata.size > 5000)
     for (const [id, entry] of binderMetadata) if (entry.expires <= now) binderMetadata.delete(id);

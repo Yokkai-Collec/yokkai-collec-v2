@@ -108,9 +108,17 @@ test("optimized binder queries retain exact source/proof semantics and complete 
     await db.query("update public.anime_series_settings set enabled=$1", [
       enabled
     ]);
-    const oldLinks = (
+    const expectedLinks = (
       await db.query(
-        "select * from public.reference_binder_links order by card_id,source_license"
+        `select r.*, not c.event_only as counts_for_completion
+         from public.reference_binder_links r join public.cards c on c.id=r.card_id
+         union all
+         select id, categorie, 'Blackout',
+           'series:0dd0e236-2f4d-4410-9e4b-c2f814910724', 'Blackout', 'series',
+           '0dd0e236-2f4d-4410-9e4b-c2f814910724'::uuid, true
+         from public.cards where source='manual' and source_id like 'blackout-%'
+           and event_only and rarete_base='LR'
+         order by card_id,source_license`
       )
     ).rows;
     assert.deepEqual(
@@ -119,7 +127,7 @@ test("optimized binder queries retain exact source/proof semantics and complete 
           "select * from public.catalogue_binder_links order by card_id,source_license"
         )
       ).rows,
-      oldLinks
+      expectedLinks
     );
     for (const query of queries)
       for (const [category, rarity] of [

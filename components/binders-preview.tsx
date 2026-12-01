@@ -80,6 +80,47 @@ const cards: CollectedCard[] = Array.from({ length: 5 }, (_, i) => ({
     }
   ]
 }));
+const eventPreviewAlbums: PaniniAlbumProgress[] = [
+  { ...albums[0], owned: 1, total: 1, percent: 100 },
+  {
+    binderKey: "series:0dd0e236-2f4d-4410-9e4b-c2f814910724",
+    license: "Blackout",
+    owned: 1,
+    total: 2,
+    percent: 50,
+    favorite: false,
+    image: "/assets/events/blackout/cards/satoru-gojo.gif"
+  }
+];
+const eventPreviewCards = [
+  { ...cards[0], owned: true },
+  ...[
+    ["Satoru Gojo (Blackout)", "/assets/events/blackout/cards/satoru-gojo.gif"],
+    ["Sukuna (Blackout)", "/assets/events/blackout/cards/ryomen-sukuna.webp"]
+  ].map(([name, image], index) => ({
+    ...cards[0],
+    id: `event-card-${index}`,
+    instanceId: `event-copy-${index}`,
+    name,
+    image,
+    catalogueImage: image,
+    owned: index === 0,
+    binders: [
+      {
+        key: eventPreviewAlbums[0].binderKey!,
+        name: eventPreviewAlbums[0].license,
+        origin: "series" as const,
+        countsForCompletion: false
+      },
+      {
+        key: eventPreviewAlbums[1].binderKey!,
+        name: eventPreviewAlbums[1].license,
+        origin: "series" as const,
+        countsForCompletion: true
+      }
+    ]
+  }))
+];
 const loadHome = async (): Promise<BinderHighlight[]> =>
   albums.slice(0, 3).map((a, i) => ({ ...a, image: images[i] }));
 const loadGains = async (input: { id: string }[]): Promise<PackBinderGain[]> =>
@@ -89,9 +130,14 @@ const loadGains = async (input: { id: string }[]): Promise<PackBinderGain[]> =>
     .map((a, i) => ({ ...a, cardIds: [cards[i].id], added: 1 }));
 export function BindersPreview({ mode }: { mode: string }) {
   const tg = useTranslations("gameUi");
+  const isEventPreview = mode === "events";
+  const previewAlbums = isEventPreview ? eventPreviewAlbums : albums;
   const [favorites, setFavorites] = useState(
     new Map(
-      albums.map(a => [a.binderKey, mode === "discovery" ? false : a.favorite])
+      previewAlbums.map(a => [
+        a.binderKey,
+        mode === "discovery" ? false : a.favorite
+      ])
     )
   );
   const [empty, setEmpty] = useState(false),
@@ -108,7 +154,7 @@ export function BindersPreview({ mode }: { mode: string }) {
         aria-label="Preview controls"
         style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}
       >
-        {["home", "collection", "packs"].map(item => (
+        {["home", "collection", "packs", "events"].map(item => (
           <a
             className="yk-button yk-button-secondary"
             key={item}
@@ -199,12 +245,16 @@ export function BindersPreview({ mode }: { mode: string }) {
               <h1 className="yk-title mt-3">{tg("collection")}</h1>
             </div>
           }
-          cards={cards}
+          cards={
+            isEventPreview
+              ? eventPreviewCards.filter(card => card.owned)
+              : cards
+          }
           categories={["ANIME/MANGA"]}
           previewOnly
           folders={[]}
           loadPaniniAlbums={async options => {
-            const items = albums
+            const items = previewAlbums
               .map(a => ({
                 ...a,
                 favorite: favorites.get(a.binderKey) ?? false
@@ -228,16 +278,30 @@ export function BindersPreview({ mode }: { mode: string }) {
             return { items, total: items.length };
           }}
           loadPaniniAlbumCards={async options => {
-            const index = albums.findIndex(
-              a => a.binderKey === options.license
-            );
-            const a = albums[index];
+            const a = previewAlbums.find(a => a.binderKey === options.license);
             if (!a) return { items: [], total: 0 };
+            const items = isEventPreview
+              ? eventPreviewCards
+                  .filter(card => !options.ownedOnly || card.owned)
+                  .flatMap(card => {
+                    const membership = card.binders?.find(
+                      b => b.key === a.binderKey
+                    );
+                    return membership
+                      ? [
+                          {
+                            ...card,
+                            countsForCompletion: membership.countsForCompletion
+                          }
+                        ]
+                      : [];
+                  })
+              : cards
+                  .filter(c => c.binders?.some(b => b.key === a.binderKey))
+                  .map(c => ({ ...c, owned: true }));
             return {
-              items: cards
-                .filter(c => c.binders?.some(b => b.key === a.binderKey))
-                .map(c => ({ ...c, owned: true })),
-              total: a.total,
+              items,
+              total: isEventPreview ? items.length : a.total,
               binderTotal: a.total,
               binderOwned: a.owned
             };

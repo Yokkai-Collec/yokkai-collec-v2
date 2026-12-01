@@ -46,6 +46,7 @@ export async function withAlbumCovers(page: PaniniAlbumPage | null, owner?: stri
 // the public binder reflects that owner's collection rather than the catalogue.
 export type PaniniAlbumCard = Card & {
   owned: boolean;
+  countsForCompletion?: boolean;
   catalogueImage?: string;
   customImageUrl?: string | null;
 };
@@ -347,7 +348,7 @@ export async function getPaniniAlbumCardsPage({
   if (error) throw failure(error);
   const result = data as PaniniAlbumCardPage | null;
   return { items: result?.items ?? [], total: result?.total ?? 0,
-    ...(stable ? { binderTotal: result?.binderTotal, binderOwned: result?.binderOwned } : {}) };
+    binderTotal: result?.binderTotal, binderOwned: result?.binderOwned };
 }
 
 export async function setPaniniAlbumFavorite(

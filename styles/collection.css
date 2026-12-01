@@ -624,6 +624,18 @@
 .yk-panini-slots > li {
   min-width: 0;
 }
+.yk-panini-event-divider {
+  grid-column: 1 / -1;
+  padding-block-start: 0.75rem;
+  border-top: 1px solid var(--color-veil);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+.yk-panini-event-divider h3 {
+  margin-bottom: 0.25rem;
+  color: var(--color-ink);
+  font-weight: 700;
+}
 .yk-panini-owned {
   display: block;
   width: 100%;

@@ -383,7 +383,7 @@ export async function getFriendPaniniAlbumCardsPage(
   if (error) throw fail(error);
   const result = data as PaniniAlbumCardPage | null;
   return { items: result?.items ?? [], total: result?.total ?? 0,
-    ...(stable ? {binderTotal: result?.binderTotal, binderOwned: result?.binderOwned} : {}) };
+    binderTotal: result?.binderTotal, binderOwned: result?.binderOwned };
 }
 export async function saveProfile(
   bio: string,

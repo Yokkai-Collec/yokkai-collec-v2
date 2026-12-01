@@ -589,6 +589,8 @@
     "tryAnotherCharacterName": "Essaie un autre nom de personnage.",
     "cardsPerPage": "Cartes par page",
     "myLicenseBinders": "Mes classeurs par licence",
+    "binderEventCards": "Cartes événementielles",
+    "binderEventCardsHelp": "Ces éditions sont facultatives pour compléter la licence.",
     "countPluralOneLicenseOtherLicenses": "{count, plural, one {licence} other {licences}}",
     "shown": "affichées",
     "searchLicenses": "Rechercher des licences",
