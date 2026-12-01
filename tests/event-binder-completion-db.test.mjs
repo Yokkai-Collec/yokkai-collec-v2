@@ -90,7 +90,7 @@ test("Blackout has its own binder and event editions stay visible without blocki
         countsForCompletion
       ]),
       [
-        ["ORDINARY CARD", true],
+        ["ORDINARY CARD", undefined],
         ["A BLACKOUT EDITION", false],
         ["FUTURE EVENT EDITION", false]
       ]
@@ -129,7 +129,9 @@ test("Blackout has its own binder and event editions stay visible without blocki
       [eventPage.binderOwned, eventPage.binderTotal, eventPage.total],
       [1, 2, 2]
     );
-    assert.ok(eventPage.items.every(item => item.countsForCompletion));
+    assert.ok(
+      eventPage.items.every(item => item.countsForCompletion === undefined)
+    );
     assert.deepEqual(
       (await legacyCards("Blackout")).items.map(item => item.id),
       eventPage.items.map(item => item.id)

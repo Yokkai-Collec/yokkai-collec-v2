@@ -131,8 +131,9 @@ begin
       'row_number() over(order by',
       'row_number() over(order by counts_for_completion desc,'),
     ('public.get_binder_cards_page(uuid,text,text,text,text,boolean,integer,integer,text)',
-      '''customImageUrl'',custom_image_url,''owned'',owned',
-      '''customImageUrl'',custom_image_url,''owned'',owned,''countsForCompletion'',counts_for_completion'),
+      '''customImageUrl'',custom_image_url,''owned'',owned) order by position',
+      '''customImageUrl'',custom_image_url,''owned'',owned) ||
+        case when counts_for_completion then ''{}''::jsonb else jsonb_build_object(''countsForCompletion'',false) end order by position'),
     ('public.get_binder_cards_page(uuid,text,text,text,text,boolean,integer,integer,text)',
       '''binderTotal'',(select count(*) from catalogue),''binderOwned'',(select count(*) from catalogue where owned)',
       '''binderTotal'',(select count(*) from catalogue where counts_for_completion),''binderOwned'',(select count(*) from catalogue where owned and counts_for_completion)'),
@@ -248,12 +249,27 @@ begin
     'order by counts_for_completion desc, case rarete_base');
   definition := replace(definition, 'order by case selected.rarete_base',
     'order by selected.counts_for_completion desc, case selected.rarete_base');
-  definition := replace(definition, '''image'', selected.image_url, ''owned'', selected.owned',
-    '''image'', selected.image_url, ''owned'', selected.owned, ''countsForCompletion'', selected.counts_for_completion');
-  definition := replace(definition, '''total'', (select count(*)::integer from eligible)',
-    '''total'', (select count(*)::integer from eligible),
-      ''binderTotal'', (select count(*) from catalogue where counts_for_completion),
-      ''binderOwned'', (select count(*) from catalogue where owned and counts_for_completion)');
+  definition := replace(definition,
+    '''image'', selected.image_url, ''owned'', selected.owned
+      ) order by selected.counts_for_completion',
+    '''image'', selected.image_url, ''owned'', selected.owned
+      ) || case when selected.counts_for_completion then ''{}''::jsonb
+        else jsonb_build_object(''countsForCompletion'',false) end
+        order by selected.counts_for_completion');
+  definition := replace(definition, '''total'', (select count(*)::integer from eligible)
+    ) from selected',
+    '''total'', (select count(*)::integer from eligible)
+    ) || case when exists(select 1 from catalogue where not counts_for_completion)
+      or exists(select 1 from public.catalogue_event_binder_links e where e.display_name=safe_license)
+      then jsonb_build_object(
+        ''binderTotal'', (select count(*) from catalogue where counts_for_completion),
+        ''binderOwned'', (select count(*) from catalogue where owned and counts_for_completion)
+      ) else ''{}''::jsonb end
+    from selected');
+  if strpos(definition, 'jsonb_build_object(''countsForCompletion'',false)') = 0
+    or strpos(definition, 'e.display_name=safe_license') = 0 then
+    raise exception 'EVENT_PANINI_OUTPUT_PATCH_MISSING';
+  end if;
   execute definition;
 end
 $legacy$;

@@ -14,7 +14,7 @@ import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useProAccess, ProFeatureNotice } from "@/components/pro-access";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   Card,
   CardFilter,
@@ -2056,62 +2056,65 @@ export function CollectionView({
                           license: formatLicenseName(selectedAlbumName)
                         })}
                       >
-                        {paniniCards.items.map((card, index) => {
+                        {paniniCards.items.flatMap((card, index) => {
                           const owned = ownedByCardId.get(card.id);
+                          const slot = (
+                            <li key={card.id}>
+                              {owned ? (
+                                <button
+                                  type="button"
+                                  className="yk-panini-owned"
+                                  onClick={() => viewCopy(owned)}
+                                  aria-label={tc("viewCard", {
+                                    name: owned.name
+                                  })}
+                                >
+                                  <CardShell>
+                                    <YokaiCard
+                                      {...owned}
+                                      image={owned.image}
+                                      {...presentation[owned.instanceId]}
+                                      imageSizes={COLLECTION_CARD_IMAGE_SIZES}
+                                    />
+                                  </CardShell>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="yk-panini-missing"
+                                  onClick={() => setSelectedMissingCard(card)}
+                                  aria-label={tc("cardNotOwned", {
+                                    name: card.name
+                                  })}
+                                  aria-haspopup="dialog"
+                                >
+                                  <CardShell interactive={false}>
+                                    <YokaiCard
+                                      {...card}
+                                      animated={false}
+                                      className="yk-panini-missing-card"
+                                      imageSizes={COLLECTION_CARD_IMAGE_SIZES}
+                                    />
+                                  </CardShell>
+                                </button>
+                              )}
+                            </li>
+                          );
                           const startsEventCards =
                             card.countsForCompletion === false &&
                             paniniCards.items[index - 1]
                               ?.countsForCompletion !== false;
-                          return (
-                            <Fragment key={card.id}>
-                              {startsEventCards && (
-                                <li className="yk-panini-event-divider">
-                                  <h3>{tc("binderEventCards")}</h3>
-                                  <p>{tc("binderEventCardsHelp")}</p>
-                                </li>
-                              )}
-                              <li>
-                                {owned ? (
-                                  <button
-                                    type="button"
-                                    className="yk-panini-owned"
-                                    onClick={() => viewCopy(owned)}
-                                    aria-label={tc("viewCard", {
-                                      name: owned.name
-                                    })}
-                                  >
-                                    <CardShell>
-                                      <YokaiCard
-                                        {...owned}
-                                        image={owned.image}
-                                        {...presentation[owned.instanceId]}
-                                        imageSizes={COLLECTION_CARD_IMAGE_SIZES}
-                                      />
-                                    </CardShell>
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    className="yk-panini-missing"
-                                    onClick={() => setSelectedMissingCard(card)}
-                                    aria-label={tc("cardNotOwned", {
-                                      name: card.name
-                                    })}
-                                    aria-haspopup="dialog"
-                                  >
-                                    <CardShell interactive={false}>
-                                      <YokaiCard
-                                        {...card}
-                                        animated={false}
-                                        className="yk-panini-missing-card"
-                                        imageSizes={COLLECTION_CARD_IMAGE_SIZES}
-                                      />
-                                    </CardShell>
-                                  </button>
-                                )}
-                              </li>
-                            </Fragment>
-                          );
+                          if (!startsEventCards) return slot;
+                          return [
+                            <li
+                              key={`event-divider-${card.id}`}
+                              className="yk-panini-event-divider"
+                            >
+                              <h3>{tc("binderEventCards")}</h3>
+                              <p>{tc("binderEventCardsHelp")}</p>
+                            </li>,
+                            slot
+                          ];
                         })}
                       </ul>
                       {paniniCards.total > 0 && (
