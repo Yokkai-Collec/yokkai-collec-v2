@@ -307,78 +307,130 @@ export function ChristmasCommunityTree({
           {event && (
             <>
               <div className="yk-tree-progress" data-full={full || undefined}>
-                <div className="yk-tree-progress-summary">
-                  <div className="yk-tree-progress-percent">
-                    <span>{t("progressShort")}</span>
-                    <strong>{percentage(displayProgress)}</strong>
+                <div
+                  className="yk-tree-illustration"
+                  aria-hidden="true"
+                  data-complete={full || undefined}
+                  style={
+                    {
+                      "--tree-brightness": 0.75 + 0.4 * progress,
+                      "--tree-glow": 0.22 + 0.63 * progress
+                    } as CSSProperties
+                  }
+                >
+                  <Image
+                    src="/assets/events/christmas/community-tree.webp"
+                    alt=""
+                    width={700}
+                    height={850}
+                    unoptimized
+                  />
+                  {lights.map(([left, top], index) => (
+                    <span
+                      className="yk-tree-bulb"
+                      key={index}
+                      data-lit={index < litCount || undefined}
+                      style={
+                        {
+                          left: `${left}%`,
+                          top: `${top}%`,
+                          "--light-delay": `${(index % 6) * 55}ms`
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                  {sparkles.map(([left, top, threshold], index) => (
+                    <span
+                      key={index}
+                      className="yk-tree-sparkle"
+                      data-lit={progress >= threshold || undefined}
+                      style={
+                        {
+                          left: `${left}%`,
+                          top: `${top}%`,
+                          "--light-delay": `${index * 230}ms`
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                  <span className="yk-tree-star" />
+                </div>
+                <div className="yk-tree-progress-details">
+                  <div className="yk-tree-progress-summary">
+                    <div className="yk-tree-progress-percent">
+                      <span>{t("progressShort")}</span>
+                      <strong>{percentage(displayProgress)}</strong>
+                    </div>
+                    <dl className="yk-tree-progress-totals">
+                      <div>
+                        <dt>{t("totalDonated")}</dt>
+                        <dd>{karas(totalDonated)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t("goal")}</dt>
+                        <dd>
+                          {christmas("walletAmount", {
+                            amount: karas(event.goal)
+                          })}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                  <dl className="yk-tree-progress-totals">
+                  <progress
+                    id="christmas-progress"
+                    className="sr-only"
+                    aria-label={t("progressLabel")}
+                    max={event.goal}
+                    value={event.total}
+                  />
+                  <div className="yk-tree-meter" aria-hidden="true">
+                    <div className="yk-tree-meter-track">
+                      <span style={{ width: `${progress * 100}%` }} />
+                    </div>
+                    <ol className="yk-tree-milestones">
+                      {milestones.map(milestone => (
+                        <li
+                          key={milestone}
+                          data-reached={
+                            progress * 100 >= milestone || undefined
+                          }
+                        >
+                          {percentage(milestone / 100)}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                  <div className="yk-tree-progress-status">
+                    <p>
+                      {full
+                        ? t("treeFull")
+                        : t("remaining", {
+                            amount: karas(event.goal - event.total)
+                          })}
+                    </p>
+                    {nextMilestone !== undefined && (
+                      <small>
+                        {t("nextMilestone", {
+                          progress: percentage(nextMilestone / 100)
+                        })}
+                      </small>
+                    )}
+                  </div>
+                  <dl className="yk-tree-stats">
                     <div>
-                      <dt>{t("totalDonated")}</dt>
-                      <dd>{karas(totalDonated)}</dd>
+                      <dt>{t("contributors")}</dt>
+                      <dd>{board ? karas(board.contributorCount) : "—"}</dd>
                     </div>
                     <div>
-                      <dt>{t("goal")}</dt>
+                      <dt>{t("myDonation")}</dt>
                       <dd>
                         {christmas("walletAmount", {
-                          amount: karas(event.goal)
+                          amount: karas(contributed)
                         })}
                       </dd>
                     </div>
                   </dl>
                 </div>
-                <progress
-                  id="christmas-progress"
-                  className="sr-only"
-                  aria-label={t("progressLabel")}
-                  max={event.goal}
-                  value={event.total}
-                />
-                <div className="yk-tree-meter" aria-hidden="true">
-                  <div className="yk-tree-meter-track">
-                    <span style={{ width: `${progress * 100}%` }} />
-                  </div>
-                  <ol className="yk-tree-milestones">
-                    {milestones.map(milestone => (
-                      <li
-                        key={milestone}
-                        data-reached={progress * 100 >= milestone || undefined}
-                      >
-                        {percentage(milestone / 100)}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-                <div className="yk-tree-progress-status">
-                  <p>
-                    {full
-                      ? t("treeFull")
-                      : t("remaining", {
-                          amount: karas(event.goal - event.total)
-                        })}
-                  </p>
-                  {nextMilestone !== undefined && (
-                    <small>
-                      {t("nextMilestone", {
-                        progress: percentage(nextMilestone / 100)
-                      })}
-                    </small>
-                  )}
-                </div>
-                <dl className="yk-tree-stats">
-                  <div>
-                    <dt>{t("contributors")}</dt>
-                    <dd>{board ? karas(board.contributorCount) : "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("myDonation")}</dt>
-                    <dd>
-                      {christmas("walletAmount", {
-                        amount: karas(contributed)
-                      })}
-                    </dd>
-                  </div>
-                </dl>
               </div>
               <div className="yk-tree-controls">
                 <section
@@ -423,8 +475,8 @@ export function ChristmasCommunityTree({
                     })}
                   </ol>
                 </section>
-                <div id="christmas-donation">
-                  {active && (
+                {active && (
+                  <div id="christmas-donation">
                     <form
                       className="yk-tree-donate"
                       onSubmit={async submit => {
@@ -485,8 +537,8 @@ export function ChristmasCommunityTree({
                         </p>
                       )}
                     </form>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -500,54 +552,6 @@ export function ChristmasCommunityTree({
               {christmas(notice.key)}
             </p>
           )}
-        </div>
-        <div
-          className="yk-tree-illustration"
-          aria-hidden="true"
-          data-complete={full || undefined}
-          style={
-            {
-              "--tree-brightness": 0.75 + 0.4 * progress,
-              "--tree-glow": 0.22 + 0.63 * progress
-            } as CSSProperties
-          }
-        >
-          <Image
-            src="/assets/events/christmas/community-tree.webp"
-            alt=""
-            width={700}
-            height={850}
-            unoptimized
-          />
-          {lights.map(([left, top], index) => (
-            <span
-              className="yk-tree-bulb"
-              key={index}
-              data-lit={index < litCount || undefined}
-              style={
-                {
-                  left: `${left}%`,
-                  top: `${top}%`,
-                  "--light-delay": `${(index % 6) * 55}ms`
-                } as CSSProperties
-              }
-            />
-          ))}
-          {sparkles.map(([left, top, threshold], index) => (
-            <span
-              key={index}
-              className="yk-tree-sparkle"
-              data-lit={progress >= threshold || undefined}
-              style={
-                {
-                  left: `${left}%`,
-                  top: `${top}%`,
-                  "--light-delay": `${index * 230}ms`
-                } as CSSProperties
-              }
-            />
-          ))}
-          <span className="yk-tree-star" />
         </div>
       </div>
 

@@ -9,10 +9,7 @@
 .yk-tree-hero {
   position: relative;
   isolation: isolate;
-  display: grid;
-  align-items: center;
   min-width: 0;
-  gap: 16px;
   padding: var(--tree-panel-padding);
   border: 1px solid #9d5267;
   border-radius: var(--tree-panel-radius);
@@ -41,8 +38,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  order: -1;
-  width: min(100%, 168px);
+  width: min(100%, 138px);
   aspect-ratio: 700 / 850;
   margin-inline: auto;
   isolation: isolate;
@@ -188,12 +184,18 @@
 }
 .yk-tree-progress {
   display: grid;
-  gap: 9px;
+  align-items: center;
+  gap: 12px;
   margin-top: 12px;
-  padding: clamp(10px, 1.15vw, 14px);
+  padding: clamp(12px, 1.25vw, 18px);
   border: 1px solid #a3697b;
   border-radius: 12px;
-  background: #1d0c15f5;
+  background: linear-gradient(120deg, #441b2bc9, #1d0c15f5 60%);
+}
+.yk-tree-progress-details {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
 }
 .yk-tree-progress-summary {
   display: flex;
@@ -334,13 +336,18 @@
   font-weight: 750;
   overflow-wrap: anywhere;
 }
+.yk-tree-controls {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
 #christmas-donation {
+  min-width: 0;
   scroll-margin-top: 6rem;
 }
 .yk-tree-donate {
   display: grid;
   gap: 8px;
-  margin-top: 10px;
   padding: 10px;
   border: 1px solid #9c6276;
   border-radius: 12px;
@@ -429,7 +436,6 @@
   display: grid;
   justify-items: start;
   gap: 5px;
-  margin-top: 10px;
   padding: 9px 10px;
   border: 1px solid #8a5768;
   border-radius: 12px;
@@ -804,11 +810,22 @@
 }
 
 @media (min-width: 700px) {
-  .yk-tree-hero {
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+  .yk-tree-progress {
+    grid-template-columns: minmax(0, 0.28fr) minmax(0, 1fr);
+    gap: clamp(16px, 2.5vw, 36px);
   }
   .yk-tree-illustration {
-    width: min(100%, 272px);
+    width: min(100%, clamp(140px, 15vw, 200px));
+  }
+  .yk-tree-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .yk-tree-reward:only-child {
+    grid-column: 1 / -1;
+  }
+  .yk-tree-donate {
+    align-content: center;
+    height: 100%;
   }
 }
 
@@ -842,31 +859,12 @@
   }
 }
 @media (min-width: 70rem) {
-  .yk-tree-hero {
-    grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
-    gap: clamp(16px, 2vw, 32px);
-  }
-  .yk-tree-illustration {
-    width: min(100%, 336px);
-  }
-  .yk-tree-copy {
-    display: grid;
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-    gap: 16px;
-  }
-  .yk-tree-copy > h2,
-  .yk-tree-copy > p {
-    grid-column: 1 / -1;
-  }
-  .yk-tree-progress,
   .yk-tree-reward,
   .yk-tree-donate {
     padding: clamp(12px, 1.25vw, 18px);
   }
-  .yk-tree-progress {
-    align-content: space-between;
+  .yk-tree-progress-details {
     gap: 13px;
-    margin-top: 0;
   }
   .yk-tree-meter-track {
     height: 12px;
@@ -875,7 +873,6 @@
     top: -13px;
   }
   .yk-tree-progress-status {
-    display: grid;
     font-size: 0.88rem;
   }
   .yk-tree-stats {
@@ -887,9 +884,6 @@
     border: 1px solid #774454;
     border-radius: 8px;
     background: #351624;
-  }
-  .yk-tree-reward {
-    margin-top: 0;
   }
   .yk-tree-reward-list li {
     min-height: 34px;
