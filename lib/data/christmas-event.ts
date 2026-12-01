@@ -11,7 +11,10 @@ export type ChristmasReward =
   | { kind: "regular" | "decision" | "advent" | "karas"; quantity: number; cosmeticId: null }
   | { kind: "cosmetic"; quantity: number; cosmeticId: string };
 
-export type ChristmasPackKind = "christmas" | "advent" | "tree";
+export type ChristmasPackKind =
+  | "christmas"
+  | "advent"
+  | "tree";
 export type ChristmasState = {
   active: boolean;
   day: number;
@@ -23,11 +26,13 @@ export type ChristmasState = {
   total: number;
   contributed: number;
   treeRewardClaimed: boolean;
+  treeMilestonesClaimed: number[];
+  treeMilestonesToReveal: number[];
   gifts: { day: number; claimed: boolean; reward?: ChristmasReward }[];
   packs: { id: string; kind: ChristmasPackKind }[];
 };
 
-export async function christmasAction(action: "buy" | "donate" | "gift" | "tree", value: number, request: string) {
+export async function christmasAction(action: "buy" | "donate" | "gift", value: number, request: string) {
   const { data, error } = await createClient().rpc("christmas_event_action", {
     p_action: action, p_value: value, p_request: request
   });
@@ -36,41 +41,59 @@ export async function christmasAction(action: "buy" | "donate" | "gift" | "tree"
   return data as ChristmasState;
 }
 
-export function useChristmasEvent(enabled = christmasPreview) {
+export function useChristmasEvent(enabled = christmasPreview, deliverTreeRewards = false) {
   const [event, updateEvent] = useState<ChristmasState | null>(null);
   const revision = useRef(0);
+  const acknowledging = useRef(false);
   const [failed, setFailed] = useState(false);
   const setEvent = useCallback((data: ChristmasState) => {
     revision.current++;
     updateEvent(data);
     setFailed(false);
   }, []);
-  const reload = useCallback(async (signal?: AbortSignal) => {
-    if (!enabled) return;
+  const reload = useCallback(async (signal?: AbortSignal, seen?: number) => {
+    if (!enabled || acknowledging.current) return false;
+    if (seen !== undefined) acknowledging.current = true;
     const requestRevision = ++revision.current;
     try {
-      const request = createClient().rpc("get_christmas_event");
+      const db = createClient();
+      const request = deliverTreeRewards
+        ? db.rpc("sync_christmas_tree_rewards", { p_seen: seen ?? null })
+        : db.rpc("get_christmas_event");
       const { data, error } = await (signal ? request.abortSignal(signal) : request);
-      if (signal?.aborted || requestRevision !== revision.current) return;
       if (error) throw new Error(error.message);
-      updateEvent(data as ChristmasState | null);
-      setFailed(!data);
+      const synced = deliverTreeRewards
+        ? (data as { event: ChristmasState; delivered: boolean } | null)
+        : null;
+      if (synced?.delivered) publishPlayerSnapshotInvalidation(["profile"]);
+      if (signal?.aborted || requestRevision !== revision.current) return !signal?.aborted;
+      const next = deliverTreeRewards ? synced?.event ?? null : data as ChristmasState | null;
+      updateEvent(next);
+      setFailed(!next);
+      return !!next;
     } catch {
       if (!signal?.aborted && requestRevision === revision.current) setFailed(true);
+      return false;
+    } finally {
+      if (seen !== undefined) acknowledging.current = false;
     }
-  }, [enabled]);
+  }, [enabled, deliverTreeRewards]);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    const refresh = () => { void reload(controller.signal); };
+    const refresh = () => {
+      if (!deliverTreeRewards || !document.hidden) void reload(controller.signal);
+    };
     refresh();
     const timer = window.setInterval(refresh, 15000);
     window.addEventListener("focus", refresh);
+    if (deliverTreeRewards) document.addEventListener("visibilitychange", refresh);
     return () => {
       controller.abort();
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, [enabled, reload]);
+  }, [enabled, deliverTreeRewards, reload]);
   return { event, setEvent, failed, reload };
 }

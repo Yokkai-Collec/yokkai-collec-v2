@@ -3,10 +3,14 @@ do $test$
 declare
   alice uuid := gen_random_uuid();
   bob uuid := gen_random_uuid();
+  viewer uuid := gen_random_uuid();
+  late_viewer uuid := gen_random_uuid();
+  sync_state jsonb;
   req uuid := gen_random_uuid();
   gift uuid;
   purchased_pack uuid;
   tree_pack uuid;
+  milestone_percent integer;
   result jsonb;
   before_balance integer;
   regular_bonus integer;
@@ -15,7 +19,8 @@ declare
   gift_day integer;
 begin
   insert into auth.users(id,raw_user_meta_data)
-  values(alice,'{"pseudo":"NoelTestAvent"}'),(bob,'{"pseudo":"NoelTestSapin"}');
+  values(alice,'{"pseudo":"NoelTestAvent"}'),(bob,'{"pseudo":"NoelTestSapin"}'),
+    (viewer,'{"pseudo":"NoelTestAuto"}'),(late_viewer,'{"pseudo":"NoelTestLate"}');
   update public.user_profiles set karas_balance=20000 where user_id in (alice,bob);
   update public.christmas_event set tree_total=0, tree_donated_total=0 where singleton;
   assert (select count(*)=10 and count(*) filter(where rarete_base='LR')=5 and count(*) filter(where rarete_base='SSR')=5
@@ -109,7 +114,47 @@ begin
     raise exception 'Cross-account grant';
   exception when raise_exception then assert sqlerrm='CHRISTMAS_PACK_NOT_FOUND',sqlerrm; end;
   update public.user_profiles set karas_balance=karas_balance+239750 where user_id=bob;
-  perform public.christmas_event_action('donate',239749,gen_random_uuid());
+  perform set_config('request.jwt.claim.sub',viewer::text,true);
+  sync_state := public.sync_christmas_tree_rewards(25);
+  assert sync_state->>'delivered'='false';
+  assert sync_state->'event'->'treeMilestonesToReveal'='[]'::jsonb;
+  assert not exists(select from public.christmas_tree_reward_receipts where user_id=viewer);
+  perform set_config('request.jwt.claim.sub',bob::text,true);
+  -- Each community reward unlocks at its exact threshold.
+  for milestone_percent in 25..75 by 25 loop
+    perform public.christmas_event_action('donate',
+      case when milestone_percent = 25 then 52249 else 62499 end, gen_random_uuid());
+    begin
+      perform public.christmas_event_action('tree_milestone',milestone_percent,gen_random_uuid());
+      raise exception 'Tree milestone unlocked early';
+    exception when raise_exception then assert sqlerrm='CHRISTMAS_TREE_LOCKED',sqlerrm; end;
+    perform public.christmas_event_action('donate',1,gen_random_uuid());
+    assert (public.christmas_event_action('tree_milestone',milestone_percent,gen_random_uuid())->'treeMilestonesClaimed')
+      @> jsonb_build_array(milestone_percent);
+    perform public.christmas_event_action('tree_milestone',milestone_percent,gen_random_uuid());
+  end loop;
+  assert (select bonus_regular_packs=4 from public.user_profiles where user_id=bob);
+  assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
+    where user_id=bob and cosmetic_id='showcase_frost_ssr');
+  assert public.get_christmas_event()->'packs' = '[]'::jsonb;
+  assert (public.get_regular_pack_status()->>'bonus')::integer = 4;
+  for milestone_percent in 50..75 by 25 loop
+    result := public.open_regular_pack();
+    assert jsonb_array_length(result) = 5;
+    assert (select count(*) = 5 from jsonb_array_elements(result) r
+      join public.cards c on c.id = (r->>'id')::uuid where not c.event_only);
+    assert result->0->>'rarity' = 'SSR';
+    if milestone_percent = 75 then
+      assert result->1->>'rarity' = 'SSR';
+      assert result->0->>'id' <> result->1->>'id';
+    end if;
+    assert (select not regular_pack_pending from public.christmas_tree_milestone_claims c
+      where c.user_id = bob and c.milestone = milestone_percent);
+  end loop;
+  assert (public.get_regular_pack_status()->>'bonus')::integer = 2;
+  assert (select count(*) = 2 from public.regular_pack_openings where opened_by = bob and source = 'christmas_tree');
+  assert (select packs_remaining = 2 from public.christmas_advent_claims where user_id = bob and day = 11);
+  perform public.christmas_event_action('donate',62499,gen_random_uuid());
   assert (select tree_total=249999 from public.christmas_event where singleton);
   begin
     perform public.christmas_event_action('tree',0,gen_random_uuid());
@@ -129,5 +174,33 @@ begin
   assert (select karas_balance=before_balance-2500 from public.user_profiles where user_id=bob);
   perform public.set_my_invocation_card_back('christmas_star');
   assert (select cosmetic_id='christmas_star' from public.invocation_card_backs where user_id=bob);
+
+  -- A visitor receives everything before acknowledging the first pop-up.
+  perform set_config('request.jwt.claim.sub',viewer::text,true);
+  sync_state := public.sync_christmas_tree_rewards();
+  assert sync_state->>'delivered'='true';
+  assert sync_state->'event'->'treeMilestonesToReveal'='[25,50,75,100]'::jsonb;
+  assert (select count(*)=1 from public.christmas_packs where user_id=viewer and kind='tree');
+  assert (select count(*)=2 from public.christmas_tree_milestone_claims
+    where user_id=viewer and regular_pack_pending);
+  assert (public.get_regular_pack_status()->>'bonus')::integer=2;
+  assert (select quantity=1 from public.card_cosmetic_purchases where user_id=viewer and cosmetic_id='showcase_frost_ssr');
+  sync_state := public.sync_christmas_tree_rewards(25);
+  assert sync_state->>'delivered'='false';
+  assert sync_state->'event'->'treeMilestonesToReveal'='[50,75,100]'::jsonb;
+  assert public.sync_christmas_tree_rewards(25)->'event'->'treeMilestonesToReveal'='[50,75,100]'::jsonb;
+  assert public.get_christmas_event()->'treeMilestonesToReveal'='[50,75,100]'::jsonb;
+  assert (select count(*)=1 from public.christmas_packs where user_id=viewer and kind='tree');
+  assert (select count(*)=2 from public.christmas_tree_milestone_claims
+    where user_id=viewer and regular_pack_pending);
+  assert (public.get_regular_pack_status()->>'bonus')::integer=2;
+  assert (select quantity=1 from public.card_cosmetic_purchases where user_id=viewer and cosmetic_id='showcase_frost_ssr');
+
+  update public.christmas_event set starts_on=(now() at time zone 'Europe/Paris')::date-20,
+    ends_on=(now() at time zone 'Europe/Paris')::date where singleton;
+  assert public.sync_christmas_tree_rewards(50)->'event'->'treeMilestonesToReveal'='[75,100]'::jsonb;
+  perform set_config('request.jwt.claim.sub',late_viewer::text,true);
+  assert public.sync_christmas_tree_rewards()->'event'->'treeMilestonesToReveal'='[]'::jsonb;
+  assert not exists(select from public.christmas_packs where user_id=late_viewer);
 end $test$;
 rollback;

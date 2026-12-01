@@ -20,6 +20,7 @@ import {
   christmasAction,
   christmasBackUrl,
   christmasPacksUrl,
+  christmasPreview,
   useChristmasEvent,
   type ChristmasReward
 } from "@/lib/data/christmas-event";
@@ -79,7 +80,6 @@ const errors: Record<string, string> = {
   INSUFFICIENT_KARAS: "insufficient",
   CHRISTMAS_GIFT_LOCKED: "locked",
   CHRISTMAS_GIFT_UNAVAILABLE: "actionFailed",
-  CHRISTMAS_TREE_LOCKED: "treeWaiting",
   CHRISTMAS_CLOSED: "closed",
   CHRISTMAS_INVALID_AMOUNT: "invalidAmount"
 };
@@ -127,7 +127,15 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   const t = useTranslations("christmas");
   const shop = useTranslations("cosmeticShop");
   const format = useFormatter();
-  const { event, setEvent, failed, reload } = useChristmasEvent();
+  const { event, setEvent, failed, reload } = useChristmasEvent(
+    christmasPreview,
+    showTree
+  );
+  const treeMilestone = showTree
+    ? event?.treeMilestonesToReveal?.[0]
+    : undefined;
+  const [confirmingReward, setConfirmingReward] = useState(false);
+  const [rewardNoticeError, setRewardNoticeError] = useState(false);
   const [pending, setPending] = useState("");
   const [notice, setNotice] = useState<{
     key: string;
@@ -160,7 +168,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   async function act(action: Parameters<typeof christmasAction>[0], value = 0) {
     if (pending) return false;
     const key = `${action}:${value}`;
-    const tree = action === "donate" || action === "tree";
+    const tree = action === "donate";
     if (request.current?.key !== key)
       request.current = { key, id: crypto.randomUUID() };
     setPending(key);
@@ -174,11 +182,12 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
         if (reward) setReveal({ day: value, reward });
       } else {
         setNotice({
-          key: action === "donate" ? "donationDone" : "packReady",
+          key: tree ? "donationDone" : "packReady",
           error: false,
           tree
         });
       }
+      if (action === "donate") void reload();
       return true;
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
@@ -191,6 +200,41 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
       setPending("");
     }
   }
+
+  async function dismissTreeReward() {
+    if (treeMilestone === undefined || confirmingReward) return;
+    setConfirmingReward(true);
+    setRewardNoticeError(false);
+    setRewardNoticeError(!(await reload(undefined, treeMilestone)));
+    setConfirmingReward(false);
+  }
+
+  const treeReward: ChristmasReward | undefined =
+    treeMilestone === undefined
+      ? undefined
+      : treeMilestone === 25
+        ? { kind: "cosmetic", quantity: 1, cosmeticId: "showcase_frost_ssr" }
+        : {
+            kind: treeMilestone === 100 ? "advent" : "regular",
+            quantity: 1,
+            cosmeticId: null
+          };
+  const displayReward = reveal?.reward ?? treeReward;
+  const treeRewardLabel =
+    treeMilestone === 100
+      ? t("tree.milestoneLR")
+      : treeMilestone === 75
+        ? t("tree.milestoneDoubleSSR")
+        : treeMilestone === 50
+          ? t("tree.milestoneSSR")
+          : undefined;
+  const revealedTitle = reveal
+    ? t("giftTitle", { day: reveal.day })
+    : treeMilestone !== undefined
+      ? t("tree.milestoneReached", {
+          progress: format.number(treeMilestone / 100, { style: "percent" })
+        })
+      : t("adventTitle");
 
   return (
     <main id="main-content" className="yk-christmas">
@@ -422,36 +466,54 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
         </>
       )}
       <Modal
-        open={!!reveal}
-        onClose={() => setReveal(undefined)}
-        title={reveal ? t("giftTitle", { day: reveal.day }) : t("adventTitle")}
-        className="yk-advent-reveal"
+        open={!!displayReward}
+        onClose={() => {
+          if (reveal) setReveal(undefined);
+          else void dismissTreeReward();
+        }}
+        title={revealedTitle}
+        className={
+          treeReward && !reveal
+            ? "yk-advent-reveal yk-tree-reward-reveal"
+            : "yk-advent-reveal"
+        }
       >
-        {reveal && (
-          <div className="yk-advent-reveal-content" key={reveal.day}>
+        {displayReward && (
+          <div className="yk-advent-reveal-content" key={revealedTitle}>
             <div className="yk-advent-reveal-art" aria-hidden="true">
               <span className="yk-advent-reveal-glow" />
               <div className="yk-advent-reveal-visual">
-                <AdventRewardArt reward={reveal.reward} />
+                <AdventRewardArt reward={displayReward} />
               </div>
               <span className="yk-advent-reveal-flap" data-side="left" />
               <span className="yk-advent-reveal-flap" data-side="right" />
             </div>
             <div className="yk-advent-reveal-result">
-              <p>{rewardLabel(reveal.reward)}</p>
+              <p>
+                {treeRewardLabel && !reveal
+                  ? treeRewardLabel
+                  : rewardLabel(displayReward)}
+              </p>
               <small>
                 {t(
-                  reveal.reward.kind === "cosmetic"
+                  displayReward.kind === "cosmetic"
                     ? "effectAdded"
-                    : reveal.reward.kind === "karas"
+                    : displayReward.kind === "karas"
                       ? "karasAdded"
                       : "packAdded"
                 )}
               </small>
+              {rewardNoticeError && !reveal && (
+                <small role="alert">{t("tree.rewardConfirmFailed")}</small>
+              )}
               <button
                 type="button"
                 className="yk-christmas-button"
-                onClick={() => setReveal(undefined)}
+                disabled={!reveal && confirmingReward}
+                onClick={() => {
+                  if (reveal) setReveal(undefined);
+                  else void dismissTreeReward();
+                }}
               >
                 {t("continue")}
               </button>

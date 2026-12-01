@@ -38,7 +38,9 @@ test("Christmas hides Advent gifts, grants each reward once and reserves guarant
       ('manual', 'gta-sunset-test-reward', 'Sunset Test Reward', 'VIDEO GAMES', 'Test', 'LR', '/sunset.webp', true),
       ('manual', 'advent-test-common', 'Advent Test Common', 'Anime', 'Test', 'C', '/common.webp', false),
       ('manual', 'advent-test-rare', 'Advent Test Rare', 'Anime', 'Test', 'R', '/rare.webp', false),
-      ('manual', 'advent-test-super-rare', 'Advent Test Super Rare', 'Anime', 'Test', 'SR', '/sr.webp', false)
+      ('manual', 'advent-test-super-rare', 'Advent Test Super Rare', 'Anime', 'Test', 'SR', '/sr.webp', false),
+      ('manual', 'tree-test-ssr-1', 'Tree Test SSR 1', 'Anime', 'Test', 'SSR', '/ssr-1.webp', false),
+      ('manual', 'tree-test-ssr-2', 'Tree Test SSR 2', 'Anime', 'Test', 'SSR', '/ssr-2.webp', false)
     on conflict (source, source_id) do nothing;
   `);
   await db.exec(

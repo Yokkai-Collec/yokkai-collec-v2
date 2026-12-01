@@ -382,6 +382,18 @@
 .yk-advent-reveal-result .yk-christmas-button {
   margin-top: 9px;
 }
+.yk-tree-reward-reveal .yk-advent-reveal-result .yk-christmas-button {
+  min-width: min(100%, 12rem);
+  min-height: 48px;
+  background: #fff1d2;
+  border-color: #ffe3a7;
+  color: #381623;
+}
+.yk-tree-reward-reveal
+  .yk-advent-reveal-result
+  .yk-christmas-button:hover:enabled {
+  background: #fff7e7;
+}
 @keyframes yk-advent-unseal {
   0%,
   19% {
