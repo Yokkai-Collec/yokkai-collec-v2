@@ -1299,14 +1299,14 @@
 }
 
 @property --yk-consumed-column {
-  syntax: "<percentage>";
-  initial-value: 0%;
+  syntax: "<number>";
+  initial-value: 0;
   inherits: true;
 }
 
 @property --yk-consumed-row {
-  syntax: "<percentage>";
-  initial-value: 0%;
+  syntax: "<number>";
+  initial-value: 0;
   inherits: true;
 }
 
@@ -1339,6 +1339,9 @@
     animation:
       yk-consumed-column 640ms steps(16, jump-none) infinite,
       yk-consumed-row 9.6s steps(15, jump-none) infinite;
+    /* A unitless zero survives minification in the registered coordinates. */
+    --yk-consumed-atlas-position: calc(100% * var(--yk-consumed-column))
+      calc(100% * var(--yk-consumed-row));
     --yk-consumed-atlas-size: 1600% 1500%;
   }
 
@@ -1346,8 +1349,8 @@
   [data-consumed-visible] > .yk-consumed-paper,
   [data-consumed-visible]::after {
     mask: url("/assets/card-effects/consumed-paper-front-cutout.webp?v=3")
-      var(--yk-consumed-column) var(--yk-consumed-row) /
-      var(--yk-consumed-atlas-size) no-repeat;
+      var(--yk-consumed-atlas-position) / var(--yk-consumed-atlas-size)
+      no-repeat;
   }
 
   [data-consumed-visible]::after {
@@ -1355,20 +1358,20 @@
     inset: 0;
     content: "";
     background: url("/assets/card-effects/consumed-paper-front-heat.webp?v=3")
-      var(--yk-consumed-column) var(--yk-consumed-row) /
-      var(--yk-consumed-atlas-size) no-repeat;
+      var(--yk-consumed-atlas-position) / var(--yk-consumed-atlas-size)
+      no-repeat;
   }
 }
 
 @keyframes yk-consumed-column {
   to {
-    --yk-consumed-column: 100%;
+    --yk-consumed-column: 1;
   }
 }
 
 @keyframes yk-consumed-row {
   to {
-    --yk-consumed-row: 100%;
+    --yk-consumed-row: 1;
   }
 }
 
