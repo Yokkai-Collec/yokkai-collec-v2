@@ -508,7 +508,9 @@
   color: #ffe3a7;
   font-weight: 750;
 }
-.yk-tree-surface {
+.yk-tree-surface,
+.yk-tree-chat .yk-auction-chat,
+.yk-auction-history.yk-tree-activity {
   min-width: 0;
   padding: var(--tree-panel-padding);
   border: 1px solid #6f414e;
@@ -526,12 +528,16 @@
   flex-wrap: wrap;
   gap: 7px;
 }
-.yk-tree-surface h3 {
+.yk-tree-surface h3,
+.yk-tree-chat .yk-auction-chat-head h2,
+.yk-tree-activity-heading h3 {
   font-family: var(--font-display), sans-serif;
   color: #fff3f7;
   font-size: clamp(1.1rem, 2.3vw, 1.52rem);
   font-weight: 750;
   letter-spacing: -0.025em;
+  line-height: 1.25;
+  text-transform: none;
 }
 .yk-tree-status {
   padding: 4px 8px;
@@ -700,13 +706,14 @@
   align-items: stretch;
   gap: 8px;
   flex: 1;
-  padding: var(--tree-panel-padding);
-  border-radius: var(--tree-panel-radius);
 }
-.yk-tree-chat .yk-auction-chat-head h2,
-.yk-tree-activity-heading h3 {
-  font-size: clamp(1.05rem, 1.8vw, 1.35rem);
-  line-height: 1.25;
+.yk-tree-chat,
+.yk-tree-activity {
+  --color-veil: #633b4b;
+  --color-veil-strong: #ad6f86;
+  --color-elevated: #391e2a;
+  --color-night: #211017;
+  --color-ink-3: #d7b6c3;
 }
 .yk-tree-chat .yk-auction-chat-list {
   align-content: start;
@@ -726,6 +733,11 @@
   column-gap: 8px;
   max-width: 88%;
   padding: 4px 8px 6px;
+  background: #351924;
+}
+.yk-tree-chat .yk-auction-chat-list li.is-mine > div {
+  border-color: #b77890;
+  background: #502233;
 }
 .yk-tree-chat .yk-auction-chat-list li > div > p {
   grid-area: 1 / 1;
@@ -805,9 +817,6 @@
   flex-direction: column;
   gap: 8px;
   grid-area: auto;
-  min-width: 0;
-  padding: var(--tree-panel-padding);
-  border-radius: var(--tree-panel-radius);
 }
 .yk-tree-activity-heading {
   display: flex;
@@ -815,10 +824,6 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 10px;
-}
-.yk-tree-activity-heading h3 {
-  font-family: var(--font-display), sans-serif;
-  letter-spacing: -0.035em;
 }
 .yk-tree-activity-heading > span {
   color: var(--color-ink-3);
