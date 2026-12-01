@@ -1292,7 +1292,7 @@ export function Boosters({
   onOpenMany?: (count: 1 | 5 | 10) => Promise<RevealCard[] | undefined>;
   onOpenSunset?: (packDay: string) => Promise<CollectedCard[] | undefined>;
   onOpenBlackout?: () => Promise<CollectedCard[] | undefined>;
-  onOpenChristmas?: (id: string) => Promise<CollectedCard[] | undefined>;
+  onOpenChristmas?: (ids: string[]) => Promise<CollectedCard[] | undefined>;
   onKeepDecision: (instanceId: string) => Promise<number>;
   onSellDecisionAll?: () => Promise<number>;
   onDiscard: (instanceId: string) => Promise<void>;
@@ -1434,7 +1434,9 @@ export function Boosters({
   }
   function start(kind: BoosterKind, trigger?: HTMLElement) {
     if (openingLock.current) return;
-    const count = kind === "regular" ? selectedCount : 1;
+    const count = kind === "regular"
+      ? selectedCount
+      : kind === "christmas" ? christmasOpeningCount : 1;
     const packDay = sunset.event?.availableDays[0];
     const openCards: (() => Promise<RevealCard[] | undefined>) | undefined =
       kind === "sunset"
@@ -1464,7 +1466,7 @@ export function Boosters({
             ? onOpenChristmas && christmasPack
               ? async () => {
                   try {
-                    return await onOpenChristmas(christmasPack.id);
+                    return await onOpenChristmas(christmasPacksOfKind.slice(0, count).map(pack => pack.id));
                   } finally {
                     await christmas.reload();
                   }
@@ -1612,6 +1614,9 @@ export function Boosters({
   const christmasPack =
     christmasPacks.find(pack => pack.kind === chosenChristmasKind) ??
     christmasPacks[0];
+  const [christmasCount, setChristmasCount] = useState<1 | 5 | 10>(1);
+  const christmasPacksOfKind = christmasPacks.filter(pack => pack.kind === christmasPack?.kind);
+  const christmasOpeningCount = christmasPacksOfKind.length >= christmasCount ? christmasCount : 1;
   const tSunset = useTranslations("gtaSunset");
   const sunset = useGtaSunsetEvent(!previewOnly && !!onOpenSunset);
   const tBlackout = useTranslations("blackout");
@@ -1633,7 +1638,8 @@ export function Boosters({
   const carouselPacks: CarouselPack[] = ["regular"];
   if (hasSunset) carouselPacks.push("sunset");
   if (hasBlackout) carouselPacks.push("blackout");
-  if (christmasPreview && onOpenChristmas) carouselPacks.push("christmas");
+  const hasChristmas = christmasPreview && !!onOpenChristmas;
+  if (hasChristmas) carouselPacks.push("christmas");
   const selectedPack = carouselPacks.includes(linkedPack) ? linkedPack : "regular";
   const nextPack = carouselPacks[(carouselPacks.indexOf(selectedPack) + 1) % carouselPacks.length];
   const arrowLabel = nextPack === "christmas" ? tChristmas("switchPack") : nextPack === "blackout"
@@ -1768,14 +1774,18 @@ export function Boosters({
                 onComplete={() => finishOpening.current?.()}
                 onTear={() => setOpeningPhase("seal")}
               />
-              {activePackCount > 1 && <p className="yk-opening-batch-count">{activePackCount} Regular Packs · {activePackCount * 5} {tp("cardsSuffix")}</p>}
+              {activePackCount > 1 && <p className="yk-opening-batch-count">
+                {openingKind === "christmas"
+                  ? tChristmas("openingBatchSummary", { count: activePackCount, cards: activePackCount * 3 })
+                  : <>{activePackCount} Regular Packs · {activePackCount * 5} {tp("cardsSuffix")}</>}
+              </p>}
               {waiting && (!clickToOpen || tearRequested) && <p className="yk-opening-server-status" role="status">{tp("yourPackIsStillBeingPrepared")}</p>}
         </div>
       ) : revealing ? (
         <BoosterReveal
-          packCount={drawKind === "regular" ? activePackCount : 1}
+          packCount={drawKind === "regular" || christmasDraw ? activePackCount : 1}
           packKind={drawKind}
-          packLabel={christmasDraw ? tChristmas("packTitle") : blackoutDraw ? tBlackout("boosterTitle") : sunsetDraw ? tSunset("boosterTitle") : undefined}
+          packLabel={christmasDraw ? (activePackCount > 1 ? tChristmas("openingBatchTitle", { count: activePackCount }) : tChristmas("packTitle")) : blackoutDraw ? tBlackout("boosterTitle") : sunsetDraw ? tSunset("boosterTitle") : undefined}
           previewOnly={localPreview || previewBlackoutDraw}
           onComplete={localPreview || previewBlackoutDraw ? () => setShowDraw(false) : undefined}
           key={draw[0].instanceId}
@@ -1790,7 +1800,9 @@ export function Boosters({
           nextDisabled={busy || (christmasDraw ? !christmasPack : blackoutDraw ? !previewBlackoutDraw && !(blackout.event?.availableDays.length) : (sunsetDraw ? sunsetRemaining === 0 : !status || status.available < selectedCount))}
           nextRemaining={christmasDraw ? christmasPacks.length : blackoutDraw ? (previewBlackoutDraw ? undefined : blackout.event?.availableDays.length ?? 0) : sunsetDraw ? (sunset.event?.unlimited ? undefined : sunsetRemaining) : status?.available}
           nextLabel={
-            christmasDraw || blackoutDraw || sunsetDraw ? tp("nextPack") : status?.available === 0 ? tp("nextIn", { time: countdown }) : selectedCount > 1 ? tp("nextPacks", { count: selectedCount }) : tp("nextPack")
+            christmasDraw
+              ? christmasOpeningCount > 1 ? tp("nextPacks", { count: christmasOpeningCount }) : tp("nextPack")
+              : blackoutDraw || sunsetDraw ? tp("nextPack") : status?.available === 0 ? tp("nextIn", { time: countdown }) : selectedCount > 1 ? tp("nextPacks", { count: selectedCount }) : tp("nextPack")
           }
           onDiscard={!previewBlackoutDraw && (!localPreview || simulateActions) && collectionDraw ? onDiscard : undefined}
           onDiscardMany={
@@ -1831,7 +1843,7 @@ export function Boosters({
           onStopSound={onStopSound}
         />
       ) : (
-        <div ref={packGrid} className="yk-pack-grid" data-blackout-carousel={hasBlackout || showChristmas || undefined}>
+        <div ref={packGrid} className="yk-pack-grid" data-blackout-carousel={hasBlackout || undefined} data-christmas-carousel={hasChristmas || undefined}>
           <AmbientGlow />
           <div className="yk-pack-carousel-slot" id={showChristmas ? "christmas" : showBlackout ? BLACKOUT_SLUG : hasSunset ? "gta-sunset" : undefined}>
           {showChristmas ? (
@@ -1886,6 +1898,26 @@ export function Boosters({
                     </p>
                   )}
                 </div>
+                {christmasPack && (
+                  <div className="yk-pack-batch-picker">
+                    <div className="yk-pack-quantity" role="group" aria-label={tChristmas("openingQuantity")}>
+                      {([1, 5, 10] as const).map(count => (
+                        <button
+                          key={count}
+                          type="button"
+                          aria-pressed={christmasOpeningCount === count}
+                          disabled={busy || buyingChristmas || christmasPacksOfKind.length < count}
+                          onClick={() => setChristmasCount(count)}
+                        >
+                          ×{count}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="yk-pack-batch-details" aria-live="polite">
+                      {tp("batchDetails", { cards: christmasOpeningCount * 3, packs: christmasOpeningCount })}
+                    </p>
+                  </div>
+                )}
                 {christmas.event && !christmasPack ? (
                   <>
                     <ChristmasPackPurchase
@@ -1906,7 +1938,7 @@ export function Boosters({
                     disabled={busy || !christmasPack || buyingChristmas}
                     onClick={event => start("christmas", event.currentTarget)}
                   >
-                    {busy ? tBlackout("opening") : tChristmas("openPack")}
+                    {busy ? tBlackout("opening") : christmasOpeningCount > 1 ? tChristmas("openBoosterCount", { count: christmasOpeningCount }) : tChristmas("openPack")}
                   </Button>
                 )}
                 <Link href={christmasEventUrl} className="yk-christmas-text-link">
@@ -2011,7 +2043,9 @@ export function Boosters({
                     onClick={() => setRegularCount(count)}
                   >×{count}</button>)}
                 </div>
-                <p className="yk-pack-batch-details" aria-live="polite">{selectedCount * 5} {tp("batchCardsFragment", { count: selectedCount * 5 })}{selectedCount} {selectedCount === 1 ? tp("packUnit", { count: selectedCount }) : tp("packUnit", { count: selectedCount })}</p>
+                <p className="yk-pack-batch-details" aria-live="polite">
+                  {tp("batchDetails", { cards: selectedCount * 5, packs: selectedCount })}
+                </p>
               </div>}
               <Button
                 className="w-full"

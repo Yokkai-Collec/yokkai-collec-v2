@@ -599,9 +599,25 @@
   justify-content: center;
   max-width: 600px;
 }
-.yk-pack-grid .yk-christmas-pack-panel .yk-pack-status {
-  min-height: 0;
-  margin-bottom: 12px;
+.yk-pack-grid[data-christmas-carousel]
+  .yk-pack-carousel-slot
+  .yk-pack-panel:not(.yk-sunset-pack-panel)
+  .yk-pack-status {
+  min-block-size: 6.5rem;
+  margin-bottom: 10px;
+}
+.yk-pack-grid[data-christmas-carousel] .yk-christmas-pack-panel .yk-pack-body {
+  position: relative;
+}
+@media (min-width: 701px) {
+  .yk-pack-grid[data-christmas-carousel] {
+    padding-block-end: 1.75rem;
+  }
+}
+@media (max-width: 700px) {
+  .yk-pack-grid[data-christmas-carousel] .yk-pack-carousel-slot {
+    padding-block-end: 1.75rem;
+  }
 }
 .yk-pack-grid .yk-christmas-pack-panel .yk-pack-reserve {
   color: #f5ccd6;
@@ -626,6 +642,8 @@
   color: var(--color-pack-ink);
 }
 .yk-christmas-pack-panel .yk-christmas-text-link {
+  position: absolute;
+  inset-block-start: 100%;
   margin-top: 8px;
   font-size: 0.875rem;
 }

@@ -25,6 +25,10 @@
     "buyPacks": "{quantity, plural, one {Buy # booster} other {Buy # boosters}} · {total, number} Karas",
     "openMyPacks": "Open my Christmas boosters",
     "openPack": "Open a booster",
+    "openBoosterCount": "{count, plural, one {Open # booster} other {Open # boosters}}",
+    "openingQuantity": "Number of boosters to open",
+    "openingBatchTitle": "{count, number} Christmas Boosters",
+    "openingBatchSummary": "{count, number} Christmas Boosters · {cards, number} cards",
     "wallet": "Christmas booster reserve",
     "walletAmount": "{amount} Karas",
     "adventTitle": "Advent calendar",
@@ -636,8 +640,7 @@
     "ofFragment": " of ",
     "keepLossPrefix": "Keep this card and lose the other ",
     "cardsSuffix": " cards",
-    "batchCardsFragment": "{count, plural, one {card · } other {cards · }}",
-    "packUnit": "{count, plural, one {pack} other {packs}}",
+    "batchDetails": "{cards, plural, one {# card} other {# cards}} · {packs, plural, one {# pack} other {# packs}}",
     "favoriteCollection": "Favorite collection"
   },
   "collectionUi": {

@@ -403,7 +403,7 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 1023px) {
-  .yk-pack-grid[data-blackout-carousel] {
+  .yk-pack-grid:is([data-blackout-carousel], [data-christmas-carousel]) {
     position: relative;
     inset-block-start: 10px;
   }
@@ -415,7 +415,9 @@
     );
   }
   /* Keep the stacked Decision Pack below the Regular Pack's batch controls. */
-  .yk-pack-grid[data-blackout-carousel] .yk-pack-carousel-slot .yk-pack-body {
+  .yk-pack-grid:is([data-blackout-carousel], [data-christmas-carousel])
+    .yk-pack-carousel-slot
+    .yk-pack-body {
     min-block-size: 17rem;
   }
 }

@@ -11,6 +11,8 @@ declare
   req uuid := gen_random_uuid();
   gift uuid;
   purchased_pack uuid;
+  pack_ids uuid[];
+  batch_result jsonb;
   tree_pack uuid;
   milestone_percent integer;
   result jsonb;
@@ -102,6 +104,25 @@ begin
     raise exception 'Accepted a purchase above the order limit';
   exception when raise_exception then assert sqlerrm='CHRISTMAS_INVALID_AMOUNT',sqlerrm; end;
   assert (select count(*)=3 from public.christmas_packs where user_id=buyer);
+  update public.user_profiles set karas_balance=9000 where user_id=buyer;
+  perform public.christmas_event_action('buy',10,gen_random_uuid());
+  perform public.christmas_event_action('buy',2,gen_random_uuid());
+  select array_agg(id order by id) into pack_ids from public.christmas_packs where user_id=buyer;
+  begin
+    perform public.open_christmas_boosters(pack_ids[1:4] || gift);
+    raise exception 'Accepted a pack from another player';
+  exception when raise_exception then assert sqlerrm='CHRISTMAS_PACK_NOT_FOUND',sqlerrm; end;
+  assert not exists(select from public.christmas_packs where user_id=buyer and opened_cards is not null);
+  assert not exists(select from public.user_cards where user_id=buyer);
+  begin
+    perform public.open_christmas_boosters(pack_ids[1:4] || pack_ids[1]);
+    raise exception 'Opened the same pack twice in one batch';
+  exception when raise_exception then assert sqlerrm='INVALID_PACK_COUNT',sqlerrm; end;
+  batch_result := public.open_christmas_boosters(pack_ids[1:5]);
+  assert jsonb_array_length(batch_result)=15 and batch_result=public.open_christmas_boosters(pack_ids[1:5]);
+  assert jsonb_array_length(public.open_christmas_boosters(pack_ids[6:15]))=30;
+  assert (select count(*)=45 from public.user_cards where user_id=buyer);
+  assert jsonb_array_length(public.get_christmas_event()->'packs')=0;
   perform set_config('request.jwt.claim.sub',alice::text,true);
   perform public.christmas_event_action('donate',4250,req);
   perform public.christmas_event_action('donate',4250,req);
