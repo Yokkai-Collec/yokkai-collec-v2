@@ -184,6 +184,7 @@ export default async function RootLayout({
       "blackMarket",
       "gtaSunset",
       "blackout",
+      "christmas",
       "siteFooter",
       "error",
       "adminReportedCard",

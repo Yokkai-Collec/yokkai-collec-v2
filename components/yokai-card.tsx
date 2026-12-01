@@ -457,6 +457,9 @@ export function YokaiCard({
   const sunset = /^\/assets\/events\/gta-sunset\/(?:jason|lucia)\.png$/.test(
     catalogueImage ?? image ?? ""
   );
+  const christmas = (catalogueImage ?? image ?? "").startsWith(
+    "/assets/events/christmas/cards/"
+  );
   const holo = shiny && (rarity === "SSR" || rarity === "LR");
   const evolved =
     (isEvolved || (shiny && rarity === "SSR")) &&
@@ -538,6 +541,7 @@ export function YokaiCard({
       data-cosmetic-filter={cosmetics?.filter}
       data-sunset={sunset || undefined}
       data-blackout={blackout || undefined}
+      data-christmas={christmas || undefined}
       className={`yk-card yk-rarity-${rarity} ${evolvedStyle ? "yk-evolved" : holo ? "yk-shiny" : ""} ${animated ? "yk-animated" : ""} ${className}`}
     >
       <div

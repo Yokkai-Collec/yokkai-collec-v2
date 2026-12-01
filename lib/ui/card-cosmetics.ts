@@ -111,7 +111,8 @@ const BASE_CARD_COSMETICS: Readonly<Record<string, CardCosmeticDisplay>> = {
   obsidian_seal: { kind: "back" },
   astral_atlas: { kind: "back" },
   violet_mist: { kind: "back" },
-  midnight_sakura: { kind: "back" }
+  midnight_sakura: { kind: "back" },
+  christmas_star: { kind: "back" }
 };
 
 const RARITY_PRICED_ANIMATIONS = [

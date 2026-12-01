@@ -26,6 +26,7 @@ export function PlayerModeration({
   contextType,
   onBlocked,
   onReported,
+  className = "",
   adapter = liveModeration
 }: {
   userId: string;
@@ -35,6 +36,7 @@ export function PlayerModeration({
   contextType?: ReportInput["contextType"];
   onBlocked?: () => void;
   onReported?: () => void;
+  className?: string;
   adapter?: ModerationAdapter;
 }) {
   const t = useTranslations();
@@ -86,7 +88,7 @@ export function PlayerModeration({
     }
   }
   return (
-    <div className="relative">
+    <div className={`relative ${className}`}>
       {contextId ? (
         <button
           type="button"

@@ -24,7 +24,12 @@ export type AdminReport = {
   reportedIsBanned: boolean;
   reason: "harassment" | "inappropriate" | "spam" | "cheating" | "other";
   contextType:
-    "profile" | "auction_chat" | "wall_post" | "wall_reply" | "private_message";
+    | "profile"
+    | "auction_chat"
+    | "christmas_chat"
+    | "wall_post"
+    | "wall_reply"
+    | "private_message";
   contextId: string | null;
   snapshot: {
     message?: string;
@@ -361,11 +366,13 @@ export function ReportList({
                   ? t("contextPrivateMessage")
                   : report.contextType === "auction_chat"
                     ? "Auction chat message"
-                    : report.contextType === "wall_post"
-                      ? "Wall post"
-                      : report.contextType === "wall_reply"
-                        ? "Wall reply"
-                        : "Player profile"}
+                    : report.contextType === "christmas_chat"
+                      ? t("contextChristmasChat")
+                      : report.contextType === "wall_post"
+                        ? "Wall post"
+                        : report.contextType === "wall_reply"
+                          ? "Wall reply"
+                          : "Player profile"}
               </p>
               {(report.contextType === "wall_post" ||
                 report.contextType === "wall_reply") && (

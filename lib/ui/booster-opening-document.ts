@@ -1,15 +1,22 @@
-export type BoosterKind = "regular" | "decision" | "sunset" | "blackout";
+export type BoosterKind =
+  "regular" | "decision" | "sunset" | "blackout" | "christmas";
 
 export const BLACKOUT_BOOSTER_IMAGE = "/assets/chrome-regular-booster-v1.png";
 
 export const SUNSET_BOOSTER_IMAGE = "/assets/events/gta-sunset/booster.png";
+
+export const CHRISTMAS_BOOSTER_IMAGE = "/assets/chrome-regular-booster-v1.png";
+export const CHRISTMAS_BOOSTER_FILTER = "hue-rotate(140deg) saturate(1.48)";
+export const CHRISTMAS_SUMMON_BACKGROUND =
+  "/assets/events/christmas/summoning.webp";
 
 export const DEFAULT_INVOCATION_BACK = "/assets/bubble-card-back-v1.png";
 const INVOCATION_BACKS: Readonly<Record<string, string>> = {
   obsidian_seal: "/assets/card-backs/obsidian-seal.webp",
   astral_atlas: "/assets/card-backs/astral-atlas.webp",
   violet_mist: "/assets/card-backs/violet-mist.webp",
-  midnight_sakura: "/assets/card-backs/midnight-sakura.webp"
+  midnight_sakura: "/assets/card-backs/midnight-sakura.webp",
+  christmas_star: "/assets/events/christmas/card-back.webp"
 };
 
 const INVOCATION_BACK_FRAMES = {
@@ -59,7 +66,8 @@ export function boosterOpeningDocument(
     kind !== "regular" &&
     kind !== "decision" &&
     kind !== "sunset" &&
-    kind !== "blackout"
+    kind !== "blackout" &&
+    kind !== "christmas"
   )
     throw new Error("Invalid pack kind");
   const origin = new URL(parentOrigin);
@@ -79,13 +87,16 @@ export function boosterOpeningDocument(
     );
   const sunset = kind === "sunset";
   const blackout = kind === "blackout";
+  const christmas = kind === "christmas";
   const booster = {
     boosterImage: new URL(
       sunset
         ? SUNSET_BOOSTER_IMAGE
         : blackout
           ? BLACKOUT_BOOSTER_IMAGE
-          : `/assets/chrome-${kind}-booster-v1.png`,
+          : christmas
+            ? CHRISTMAS_BOOSTER_IMAGE
+            : `/assets/chrome-${kind}-booster-v1.png`,
       origin
     ).href,
     tearAt: 17.3,
@@ -93,15 +104,19 @@ export function boosterOpeningDocument(
       ? "#ffa5d2"
       : blackout
         ? "#b5a7f2"
-        : kind === "decision"
-          ? "#ff69be"
-          : "#8dbdff"
+        : christmas
+          ? "#ffafbf"
+          : kind === "decision"
+            ? "#ff69be"
+            : "#8dbdff"
   };
   const nebula = sunset
     ? "/assets/events/gta-sunset/opening-nebula.webp"
     : blackout
       ? "/assets/events/blackout/opening-nebula.webp"
-      : `/assets/${kind}-opening-nebula.webp`;
+      : christmas
+        ? CHRISTMAS_SUMMON_BACKGROUND
+        : `/assets/${kind}-opening-nebula.webp`;
   if (
     !source.includes('data-yokkai-opening="tear-and-fan"') ||
     !source.includes("window.setYokkaiBooster = setYokkaiBooster;")
@@ -110,7 +125,7 @@ export function boosterOpeningDocument(
   const backImage = new URL(invocationBackImage(invocationBack), origin).href;
   const backFrame = invocationBackFrame(invocationBack, backImage);
   let document = source.replaceAll("__CARD_BACK__", backImage);
-  if (sunset || blackout) {
+  if (sunset || blackout || christmas) {
     const fan =
       /<div class="opening-cards">(?:\s*<div class="opening-card"[^>]*><\/div>){5}<\/div>/;
     if (!fan.test(document)) throw new Error("Invalid booster fan");
@@ -292,6 +307,7 @@ export function boosterOpeningDocument(
       body{background:#070b13 url(${json(new URL(nebula, origin).href)}) center / cover no-repeat}
       ${backFrame ? `.opening-card{background:${backFrame.background};border:${backFrame.border};box-shadow:${backFrame.boxShadow}}` : ""}
       ${blackout ? ".pack-position{filter:hue-rotate(34deg) saturate(.82) brightness(1.06)}" : ""}
+      ${christmas ? `.pack-position{filter:${CHRISTMAS_BOOSTER_FILTER}}` : ""}
       html,body,.scene{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
       .pack-position,.opening-cards{transform-style:preserve-3d}
       .yokkai-wait-booster .scene{visibility:hidden}

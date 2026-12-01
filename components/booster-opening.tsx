@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useInvocationCardBack } from "@/components/invocation-card-back";
 import {
   BLACKOUT_BOOSTER_IMAGE,
+  CHRISTMAS_BOOSTER_IMAGE,
+  CHRISTMAS_BOOSTER_FILTER,
   SUNSET_BOOSTER_IMAGE,
   type BoosterKind
 } from "@/lib/ui/booster-opening-document";
@@ -36,6 +38,7 @@ export function BoosterOpening({
   const invocationBack = useInvocationCardBack();
   const tSunset = useTranslations("gtaSunset");
   const tBlackout = useTranslations("blackout");
+  const tChristmas = useTranslations("christmas");
   const [html, setHtml] = useState("");
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -196,9 +199,11 @@ export function BoosterOpening({
                 ? tSunset("boosterTitle")
                 : kind === "blackout"
                   ? tBlackout("boosterTitle")
-                  : kind === "decision"
-                    ? "Decision Pack"
-                    : "Regular Pack"
+                  : kind === "christmas"
+                    ? tChristmas("packTitle")
+                    : kind === "decision"
+                      ? "Decision Pack"
+                      : "Regular Pack"
           })}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
@@ -220,12 +225,19 @@ export function BoosterOpening({
           draggable={false}
           className="yk-booster-opening-fallback"
           data-pack-theme={kind}
+          style={
+            kind === "christmas"
+              ? { filter: CHRISTMAS_BOOSTER_FILTER }
+              : undefined
+          }
           src={
             kind === "sunset"
               ? SUNSET_BOOSTER_IMAGE
               : kind === "blackout"
                 ? BLACKOUT_BOOSTER_IMAGE
-                : `/assets/chrome-${kind}-booster-v1.png`
+                : kind === "christmas"
+                  ? CHRISTMAS_BOOSTER_IMAGE
+                  : `/assets/chrome-${kind}-booster-v1.png`
           }
           alt=""
         />

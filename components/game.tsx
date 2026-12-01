@@ -37,6 +37,7 @@ import {
   openDecisionPack,
   openSunsetBooster,
   openBlackoutBooster,
+  openChristmasBooster,
   setPaniniAlbumFavorite,
   setCardCustomImage,
   setCollectionCardLocked,
@@ -732,6 +733,9 @@ export function Game({
                 ? undefined
                 : packDay =>
                     openPack("sunset", () => openSunsetBooster(packDay))
+            }
+            onOpenChristmas={pack =>
+              openPack("christmas", () => openChristmasBooster(pack))
             }
             onOpenBlackout={
               blackoutPreviewEnabled

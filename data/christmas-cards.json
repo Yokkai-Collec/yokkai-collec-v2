@@ -1,0 +1,101 @@
+[
+  {
+    "id": "christmas-toshiro-hitsugaya",
+    "name": "Toshiro Hitsugaya (Christmas)",
+    "anime": "Bleach",
+    "image": "/assets/events/christmas/cards/toshiro-hitsugaya.webp",
+    "baseId": "245",
+    "rarity": "LR",
+    "category": "ANIME/MANGA",
+    "baseSource": "anilist"
+  },
+  {
+    "id": "christmas-ariana-grande",
+    "name": "Ariana Grande (Christmas)",
+    "image": "/assets/events/christmas/cards/ariana-grande.webp",
+    "baseId": "manual-1019e12b6e59b341c6cf82c8",
+    "rarity": "LR",
+    "category": "ARTIST",
+    "baseSource": "manual"
+  },
+  {
+    "id": "christmas-jon-snow",
+    "name": "Jon Snow (Christmas)",
+    "anime": "GAME OF THRONES",
+    "image": "/assets/events/christmas/cards/jon-snow.webp",
+    "baseId": "manual-0d402a86a7a8037f976eabc5",
+    "rarity": "LR",
+    "category": "SERIE",
+    "baseSource": "manual"
+  },
+  {
+    "id": "christmas-emilia",
+    "name": "Emilia (Christmas)",
+    "anime": "Re:ZERO -Starting Life in Another World-",
+    "image": "/assets/events/christmas/cards/emilia.webp",
+    "baseId": "88572",
+    "rarity": "LR",
+    "category": "ANIME/MANGA",
+    "baseSource": "anilist"
+  },
+  {
+    "id": "christmas-shawn-frost",
+    "name": "Shawn Frost (Christmas)",
+    "anime": "INAZUMA ELEVEN",
+    "image": "/assets/events/christmas/cards/shawn-frost.webp",
+    "baseId": "manual-3a50c0f75d0f4f0b79bf5d11",
+    "rarity": "LR",
+    "category": "VIDEO GAMES",
+    "baseSource": "manual"
+  },
+  {
+    "id": "christmas-tony-tony-chopper",
+    "name": "Chopper Tony Tony (Christmas)",
+    "anime": "One Piece",
+    "image": "/assets/events/christmas/cards/tony-tony-chopper.webp",
+    "baseId": "309",
+    "rarity": "SSR",
+    "category": "ANIME/MANGA",
+    "baseSource": "anilist"
+  },
+  {
+    "id": "christmas-stray-kids",
+    "name": "Stray Kids (Christmas)",
+    "anime": "KPOP",
+    "image": "/assets/events/christmas/cards/stray-kids.webp",
+    "baseId": "manual-90fc28c61b151f88503438a1",
+    "rarity": "SSR",
+    "category": "ARTIST",
+    "baseSource": "manual"
+  },
+  {
+    "id": "christmas-ice-king",
+    "name": "Ice King (Christmas)",
+    "anime": "ADVENTURE TIME",
+    "image": "/assets/events/christmas/cards/ice-king.webp",
+    "baseId": "manual-3d396dc63f5b4be52d5ee750",
+    "rarity": "SSR",
+    "category": "SERIE",
+    "baseSource": "manual"
+  },
+  {
+    "id": "christmas-rudolph-holiday",
+    "name": "Rudolph Holiday (Christmas)",
+    "anime": "DELTARUNE",
+    "image": "/assets/events/christmas/cards/rudolph-holiday.webp",
+    "baseId": "manual-662a125920436f08406d3b2c",
+    "rarity": "SSR",
+    "category": "VIDEO GAMES",
+    "baseSource": "manual"
+  },
+  {
+    "id": "christmas-winter",
+    "name": "Winter (Christmas)",
+    "anime": "KPOP",
+    "image": "/assets/events/christmas/cards/winter.webp",
+    "baseId": "manual-d08c6baf6cc9e69e3eed7e4d",
+    "rarity": "SSR",
+    "category": "ARTIST",
+    "baseSource": "manual"
+  }
+]

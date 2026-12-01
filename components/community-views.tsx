@@ -83,7 +83,7 @@ import {
 } from "@/lib/data/market";
 import { subscribePlayerSnapshotInvalidation } from "@/lib/data/player-state";
 import { TradesPanel } from "@/components/trades";
-import { type ModerationAdapter } from "@/lib/data/moderation";
+import type { ModerationAdapter, ReportInput } from "@/lib/data/moderation";
 import { PlayerModeration } from "@/components/player-moderation";
 import { FriendsPanel } from "@/components/friends";
 import dynamic from "next/dynamic";
@@ -1289,16 +1289,26 @@ function auctionChatCooldownUntil(
 ) {
   return Math.max(currentUntil, currentTime + delaySeconds * 1000);
 }
+/* eslint-disable @next/next/no-img-element -- The auction chat plays the original Giphy GIFs. */
 export function AuctionChatPanel({
   auctionId,
   refreshKey,
   finished,
-  adapter = liveAuctionChat
+  adapter = liveAuctionChat,
+  presentation
 }: {
   auctionId: string;
   refreshKey: number;
   finished: boolean;
   adapter?: AuctionChatAdapter;
+  presentation?: {
+    id: string;
+    title: string;
+    hint: string;
+    locked: string;
+    closed: string;
+    reportContext: ReportInput["contextType"];
+  };
 }) {
   const t = useTranslations();
   const format = useFormatter();
@@ -1482,7 +1492,12 @@ export function AuctionChatPanel({
       const sent = await adapter.send(auctionId, message, gif?.url);
       setChat(current =>
         current
-          ? { ...current, messages: [...current.messages, sent] }
+          ? {
+              ...current,
+              messages: current.messages.some(item => item.id === sent.id)
+                ? current.messages
+                : [...current.messages, sent]
+            }
           : current
       );
       if (!gif) setDraft("");
@@ -1509,14 +1524,18 @@ export function AuctionChatPanel({
   }
   return (
     <section
-      id="chat-enchere"
+      id={presentation?.id ?? "chat-enchere"}
       className="yk-auction-chat"
-      aria-label={t("profileUi.auctionChat")}
+      aria-label={presentation?.title ?? t("profileUi.auctionChat")}
     >
       <div className="yk-auction-chat-head">
         <div>
-          <h2 className="yk-section-title">{t("profileUi.auctionChat")}</h2>
-          <p>{t("profileUi.auctionChatParticipantsHint")}</p>
+          <h2 className="yk-section-title">
+            {presentation?.title ?? t("profileUi.auctionChat")}
+          </h2>
+          <p>
+            {presentation?.hint ?? t("profileUi.auctionChatParticipantsHint")}
+          </p>
         </div>
         <span>
           {t("profileUi.chatMessageCount", {
@@ -1543,9 +1562,19 @@ export function AuctionChatPanel({
                       name={item.pseudo}
                       playerId={item.userId}
                       cosmetics={item.profileStyle}
-                      fallbackLabel={item.mine ? t("profileUi.you") : undefined}
+                      fallbackLabel={
+                        item.mine && !presentation
+                          ? t("profileUi.you")
+                          : undefined
+                      }
                     />
-                    <small className="yk-auction-player-title">
+                    <small
+                      className="yk-auction-player-title"
+                      data-default-title={
+                        !item.profileStyle?.titleId ||
+                        item.profileStyle.titleId === "collector"
+                      }
+                    >
                       <PlayerTitle titleId={item.profileStyle?.titleId} />
                     </small>
                   </Link>
@@ -1577,6 +1606,8 @@ export function AuctionChatPanel({
                     userId={item.userId}
                     pseudo={item.pseudo}
                     contextId={item.id}
+                    contextType={presentation?.reportContext}
+                    className="yk-auction-chat-moderation"
                     adapter={adapter.moderation}
                     onReported={() =>
                       setReportMessage(
@@ -1715,13 +1746,14 @@ export function AuctionChatPanel({
       ) : (
         <p className="yk-auction-chat-locked">
           {finished
-            ? t("profileUi.auctionChatClosed")
-            : t("profileUi.placeABidToJoinTheChat")}
+            ? (presentation?.closed ?? t("profileUi.auctionChatClosed"))
+            : (presentation?.locked ?? t("profileUi.placeABidToJoinTheChat"))}
         </p>
       )}
     </section>
   );
 }
+/* eslint-enable @next/next/no-img-element */
 export function AuctionView({
   auction,
   onBid,

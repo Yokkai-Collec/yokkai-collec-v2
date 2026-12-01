@@ -27,12 +27,15 @@ import {
   GtaSunsetHubCard,
   useGtaSunsetEvent
 } from "@/components/gta-sunset-event";
+import { ChristmasPromo } from "@/components/christmas-promo";
 import "@/styles/events.css";
 
 export function EventsHub({ home = false }: { home?: boolean }) {
   const t = useTranslations("events"),
     tm = useTranslations("mysteryAuction"),
     tr = useTranslations("referralEvent");
+  const christmas =
+    !home && process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW === "true";
   const { event, now, failed } = useMysteryAuctionEvent();
   const [filter, setFilter] = useState<"all" | "live" | "upcoming">("all");
   const auction = event?.auction,
@@ -77,13 +80,15 @@ export function EventsHub({ home = false }: { home?: boolean }) {
       Number(!!referral.event) +
       Number(!!blackMarketTiming) +
       Number(sunsetListed) +
-      Number(!!blackout.event),
+      Number(!!blackout.event) +
+      Number(christmas),
     live:
       Number(!!live) +
       Number(referralStatus === "live") +
       Number(blackMarketLive) +
       Number(sunsetListed && sunset.status === "live") +
-      Number(blackout.status === "live"),
+      Number(blackout.status === "live") +
+      Number(christmas),
     upcoming:
       Number(status === "upcoming") +
       Number(referralStatus === "upcoming") +
@@ -156,7 +161,8 @@ export function EventsHub({ home = false }: { home?: boolean }) {
     referralVisible ||
     blackMarketVisible ||
     sunsetVisible ||
-    blackoutVisible;
+    blackoutVisible ||
+    (christmas && filter !== "upcoming");
   return (
     <div className={`yk-events-hub${home ? " yk-home-events" : ""}`}>
       {!home && (
@@ -191,6 +197,11 @@ export function EventsHub({ home = false }: { home?: boolean }) {
         </h2>
         {hasEvents ? (
           <ul className="yk-events-grid">
+            {christmas && filter !== "upcoming" && (
+              <li className="yk-event-card" data-event="christmas">
+                <ChristmasPromo />
+              </li>
+            )}
             {blackoutVisible && blackout.event && blackout.status && (
               <GtaSunsetHubCard
                 edition="blackout"

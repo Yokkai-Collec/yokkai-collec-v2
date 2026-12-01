@@ -553,6 +553,18 @@ export async function openBlackoutBooster(): Promise<CollectedCard[]> {
   }
 }
 
+export async function openChristmasBooster(pack: string): Promise<CollectedCard[]> {
+  const id = await playerId();
+  try {
+    const { data, error } = await db().rpc("open_christmas_booster", { p_pack: pack });
+    if (error) throw failure(error);
+    await assertPlayer(id);
+    return await prepareOwnedPack(data as CollectedCard[]);
+  } finally {
+    invalidatePlayerSnapshots(["collection", "profile"]);
+  }
+}
+
 export async function openBooster(): Promise<CollectedCard[]> {
   const id = await playerId();
   try {

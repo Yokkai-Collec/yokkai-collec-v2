@@ -7,6 +7,56 @@
   box-shadow: var(--card-glow);
   isolation: isolate;
 }
+.yk-card[data-christmas="true"]:not(.yk-evolved):not(.yk-shiny) {
+  --card-inset: 3px;
+  --card-frame: conic-gradient(
+    from 28deg,
+    #fff4f8,
+    #e6a5ba 13%,
+    #962840 28%,
+    #fee9f2 43%,
+    #d64d69 58%,
+    #803548 74%,
+    #fff4f8
+  );
+  --card-glow: 0 0 0 1px #ffedf4aa, 0 7px 22px #bd315846;
+  --card-badge-border: #ffdaeb;
+}
+.yk-card[data-christmas="true"].yk-rarity-LR:not(.yk-evolved):not(.yk-shiny) {
+  --card-inset: 4px;
+  --card-frame: conic-gradient(
+    from 55deg,
+    #fff,
+    #ff809c 12%,
+    #991e3d 30%,
+    #fff6f9 46%,
+    #ea6c88 66%,
+    #bd2f49 79%,
+    #fff
+  );
+  --card-glow: 0 0 0 1px #fff4f9b0, 0 7px 26px #e8487660;
+}
+.yk-card[data-christmas="true"] .yk-card-interior::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 2% 2%, #fff8fc54, transparent 23%),
+    radial-gradient(ellipse at 98% 0, #fff9fd4f, transparent 19%),
+    radial-gradient(circle at 8% 26%, #fff8, transparent 2%),
+    radial-gradient(circle at 92% 21%, #fff8, transparent 2%),
+    linear-gradient(
+      to bottom,
+      #18020bbf,
+      transparent 26%,
+      transparent 58%,
+      #14000bae 82%,
+      #060107ee
+    );
+}
+
 .yk-card.yk-rarity-LR[data-sunset] {
   --card-inset: 3px;
   --card-frame: conic-gradient(
@@ -270,6 +320,15 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.yk-card[data-christmas="true"] .yk-card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(9px, 7.2cqw, 18px);
+  line-height: 1.08;
+  text-align: center;
+  white-space: normal;
 }
 .yk-card[data-blackout] .yk-card-name {
   text-transform: uppercase;

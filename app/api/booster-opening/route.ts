@@ -29,11 +29,14 @@ export async function GET(request: Request) {
     blackoutPreviewEnabled ||
     (now >= Date.parse(blackFridayTerms.startsAt) &&
       now < Date.parse(blackFridayTerms.endsAt));
+  const christmasAvailable =
+    process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW === "true";
   if (
     kind !== "regular" &&
     kind !== "decision" &&
     kind !== "sunset" &&
-    (kind !== "blackout" || !blackoutAvailable)
+    (kind !== "blackout" || !blackoutAvailable) &&
+    (kind !== "christmas" || !christmasAvailable)
   )
     return new Response(
       (await getTranslations("openingErrors"))("invalidKind"),

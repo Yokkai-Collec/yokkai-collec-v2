@@ -13,6 +13,7 @@ import {
 } from "@/components/gta-sunset-event";
 import { packCopySnapshot, packCopyLabels, packRevealWindow, packRareRevealQueue } from "@/lib/ui/pack-opening";
 
+import NextImage from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
@@ -37,7 +38,9 @@ import { CardBack, YokaiCard } from "@/components/yokai-card";
 import type { SfxName } from "@/hooks/use-sfx";
 import { animation } from "@/lib/ui/animations";
 import { runFinalBoosterOpening } from "@/lib/ui/pack-opening";
-import type { BoosterKind } from "@/lib/ui/booster-opening-document";
+import { CHRISTMAS_BOOSTER_FILTER, CHRISTMAS_BOOSTER_IMAGE, type BoosterKind } from "@/lib/ui/booster-opening-document";
+import { christmasEventUrl, christmasPreview, useChristmasEvent } from "@/lib/data/christmas-event";
+import "@/styles/christmas.css";
 
 const PackBinderProgress = dynamic(
   () => import("@/components/pack-binder-progress").then(module => module.PackBinderProgress),
@@ -1204,11 +1207,13 @@ type CarouselPack = Exclude<BoosterKind, "decision">;
 const packHashes: Record<CarouselPack, string> = {
   regular: "",
   sunset: "gta-sunset",
-  blackout: BLACKOUT_SLUG
+  blackout: BLACKOUT_SLUG,
+  christmas: "christmas"
 };
 function getPackFromHash(): CarouselPack {
   const hash = window.location?.hash.slice(1);
   if (hash === packHashes.sunset) return "sunset";
+  if (hash === packHashes.christmas) return "christmas";
   return hash === packHashes.blackout ? "blackout" : "regular";
 }
 const getServerPack = () => "regular" as const;
@@ -1240,6 +1245,7 @@ export function Boosters({
   onOpenMany,
   onOpenSunset,
   onOpenBlackout,
+  onOpenChristmas,
   onKeepDecision,
   onSellDecisionAll,
   onDiscard,
@@ -1279,6 +1285,7 @@ export function Boosters({
   onOpenMany?: (count: 1 | 5 | 10) => Promise<RevealCard[] | undefined>;
   onOpenSunset?: (packDay: string) => Promise<CollectedCard[] | undefined>;
   onOpenBlackout?: () => Promise<CollectedCard[] | undefined>;
+  onOpenChristmas?: (id: string) => Promise<CollectedCard[] | undefined>;
   onKeepDecision: (instanceId: string) => Promise<number>;
   onSellDecisionAll?: () => Promise<number>;
   onDiscard: (instanceId: string) => Promise<void>;
@@ -1446,7 +1453,17 @@ export function Boosters({
                 }
               }
             : undefined
-          : () => count > 1 && onOpenMany ? onOpenMany(count) : onOpen(kind);
+          : kind === "christmas"
+            ? onOpenChristmas && christmasPack
+              ? async () => {
+                  try {
+                    return await onOpenChristmas(christmasPack.id);
+                  } finally {
+                    await christmas.reload();
+                  }
+                }
+              : undefined
+            : () => count > 1 && onOpenMany ? onOpenMany(count) : onOpen(kind);
     if (!openCards) return;
     openingTrigger.current = trigger ?? (document.activeElement instanceof HTMLElement && document.activeElement.tabIndex >= 0 ? document.activeElement : null);
     openingLock.current = true;
@@ -1544,6 +1561,11 @@ export function Boosters({
     finishPreload.current?.();
     finishOpening.current?.();
   }, []);
+  const tChristmas = useTranslations("christmas");
+  const christmas = useChristmasEvent(christmasPreview && !!onOpenChristmas);
+  const [chosenChristmasPack, setChosenChristmasPack] = useState("");
+  const christmasPacks = christmas.event?.packs ?? [];
+  const christmasPack = christmasPacks.find(pack => pack.id === chosenChristmasPack) ?? christmasPacks[0];
   const tSunset = useTranslations("gtaSunset");
   const sunset = useGtaSunsetEvent(!previewOnly && !!onOpenSunset);
   const tBlackout = useTranslations("blackout");
@@ -1565,11 +1587,14 @@ export function Boosters({
   const carouselPacks: CarouselPack[] = ["regular"];
   if (hasSunset) carouselPacks.push("sunset");
   if (hasBlackout) carouselPacks.push("blackout");
+  if (christmasPreview && onOpenChristmas) carouselPacks.push("christmas");
   const selectedPack = carouselPacks.includes(linkedPack) ? linkedPack : "regular";
   const nextPack = carouselPacks[(carouselPacks.indexOf(selectedPack) + 1) % carouselPacks.length];
-  const arrowLabel = nextPack === "blackout"
+  const arrowLabel = nextPack === "christmas" ? tChristmas("switchPack") : nextPack === "blackout"
     ? tBlackout("switchToBlackout")
     : tSunset(nextPack === "regular" ? "switchToRegular" : "switchToSunset");
+  const showChristmas = selectedPack === "christmas";
+  const christmasDraw = drawKind === "christmas";
   const showBlackout = selectedPack === "blackout";
   const showSunset = selectedPack === "sunset";
   const blackoutDraw = drawKind === "blackout";
@@ -1704,7 +1729,7 @@ export function Boosters({
         <BoosterReveal
           packCount={drawKind === "regular" ? activePackCount : 1}
           packKind={drawKind}
-          packLabel={blackoutDraw ? tBlackout("boosterTitle") : sunsetDraw ? tSunset("boosterTitle") : undefined}
+          packLabel={christmasDraw ? tChristmas("packTitle") : blackoutDraw ? tBlackout("boosterTitle") : sunsetDraw ? tSunset("boosterTitle") : undefined}
           previewOnly={localPreview || previewBlackoutDraw}
           onComplete={localPreview || previewBlackoutDraw ? () => setShowDraw(false) : undefined}
           key={draw[0].instanceId}
@@ -1716,10 +1741,10 @@ export function Boosters({
           onReveal={onReveal}
           onReturn={() => setShowDraw(false)}
           onNext={collectionDraw ? () => start(drawKind) : undefined}
-          nextDisabled={busy || (blackoutDraw ? !previewBlackoutDraw && !(blackout.event?.availableDays.length) : (sunsetDraw ? sunsetRemaining === 0 : !status || status.available < selectedCount))}
-          nextRemaining={blackoutDraw ? (previewBlackoutDraw ? undefined : blackout.event?.availableDays.length ?? 0) : sunsetDraw ? (sunset.event?.unlimited ? undefined : sunsetRemaining) : status?.available}
+          nextDisabled={busy || (christmasDraw ? !christmasPack : blackoutDraw ? !previewBlackoutDraw && !(blackout.event?.availableDays.length) : (sunsetDraw ? sunsetRemaining === 0 : !status || status.available < selectedCount))}
+          nextRemaining={christmasDraw ? christmasPacks.length : blackoutDraw ? (previewBlackoutDraw ? undefined : blackout.event?.availableDays.length ?? 0) : sunsetDraw ? (sunset.event?.unlimited ? undefined : sunsetRemaining) : status?.available}
           nextLabel={
-            blackoutDraw || sunsetDraw ? tp("nextPack") : status?.available === 0 ? tp("nextIn", { time: countdown }) : selectedCount > 1 ? tp("nextPacks", { count: selectedCount }) : tp("nextPack")
+            christmasDraw || blackoutDraw || sunsetDraw ? tp("nextPack") : status?.available === 0 ? tp("nextIn", { time: countdown }) : selectedCount > 1 ? tp("nextPacks", { count: selectedCount }) : tp("nextPack")
           }
           onDiscard={!previewBlackoutDraw && (!localPreview || simulateActions) && collectionDraw ? onDiscard : undefined}
           onDiscardMany={
@@ -1760,10 +1785,32 @@ export function Boosters({
           onStopSound={onStopSound}
         />
       ) : (
-        <div ref={packGrid} className="yk-pack-grid" data-blackout-carousel={hasBlackout || undefined}>
+        <div ref={packGrid} className="yk-pack-grid" data-blackout-carousel={hasBlackout || showChristmas || undefined}>
           <AmbientGlow />
-          <div className="yk-pack-carousel-slot" id={showBlackout ? BLACKOUT_SLUG : hasSunset ? "gta-sunset" : undefined}>
-          {showBlackout ? (
+          <div className="yk-pack-carousel-slot" id={showChristmas ? "christmas" : showBlackout ? BLACKOUT_SLUG : hasSunset ? "gta-sunset" : undefined}>
+          {showChristmas ? (
+            <article className="yk-pack-panel yk-christmas-pack-panel">
+              <div className="yk-pack-art-stage">
+                <NextImage src={CHRISTMAS_BOOSTER_IMAGE} style={{ filter: CHRISTMAS_BOOSTER_FILTER }} alt="" width={400} height={650} className="yk-pack-image" unoptimized />
+              </div>
+              <div className="yk-pack-body">
+                <h2 className="font-display text-[26px] font-semibold">{tChristmas("packTitle")}</h2>
+                <p>{tChristmas("reserve", { count: christmasPacks.length })}</p>
+                {christmasPack && (
+                  <label className="yk-christmas-pack-selection">
+                    {tChristmas("selectPack")}
+                    <select value={christmasPack.id} onChange={event => setChosenChristmasPack(event.target.value)}>
+                      {christmasPacks.map(pack => <option value={pack.id} key={pack.id}>{tChristmas(`packKinds.${pack.kind}`)}</option>)}
+                    </select>
+                  </label>
+                )}
+                <button className="yk-christmas-button" type="button" disabled={busy || !christmasPack} onClick={event => start("christmas", event.currentTarget)}>
+                  {tChristmas("openPack")}
+                </button>
+                <Link href={christmasEventUrl} className="yk-christmas-text-link">{tChristmas("visit")}</Link>
+              </div>
+            </article>
+          ) : showBlackout ? (
             <GtaSunsetBooster
               edition="blackout"
               snapshot={blackout}

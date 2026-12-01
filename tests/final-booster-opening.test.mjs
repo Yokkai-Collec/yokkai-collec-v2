@@ -598,6 +598,11 @@ test("live Boosters locks double clicks, permits keyboard skip and cannot reveal
       react: state.react,
       "next/dynamic": { default: () => "Dynamic" },
       "next/link": { default: "Link" },
+      "next/image": { default: "Image" },
+      "@/lib/ui/booster-opening-document": {},
+      "@/lib/data/christmas-event": {
+        useChristmasEvent: () => ({ event: null })
+      },
       "@/components/ambient-glow": { AmbientGlow: "AmbientGlow" },
       "@/components/gta-sunset-event": {
         useGtaSunsetEvent: () => ({ event: null })
@@ -764,7 +769,8 @@ test("opening keeps the matching background behind each pack animation", () => {
     regular: "/assets/regular-opening-nebula.webp",
     decision: "/assets/decision-opening-nebula.webp",
     sunset: "/assets/events/gta-sunset/opening-nebula.webp",
-    blackout: "/assets/events/blackout/opening-nebula.webp"
+    blackout: "/assets/events/blackout/opening-nebula.webp",
+    christmas: "/assets/events/christmas/summoning.webp"
   })) {
     assert.ok(
       documentFor(kind).includes(
