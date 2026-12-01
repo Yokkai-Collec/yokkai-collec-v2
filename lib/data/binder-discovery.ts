@@ -22,7 +22,7 @@ export type BinderDiscoveryAdapter = {
 export const liveBinderDiscovery: BinderDiscoveryAdapter = {
   albums: getPaniniAlbumsPage,
   cards: getPaniniAlbumCardsPage,
-  enrich: withBinderMetadata,
+  enrich: cards => withBinderMetadata(cards, true),
   stable: stableBindersEnabled
 };
 export async function getHomeBinders(
@@ -54,7 +54,8 @@ export async function getPackBinderGains(
   if (!unique.length) return [];
   // Opening already enriched these exact card identities. Keep fallback enrichment
   // for old responses without metadata, without caching memberships across openings.
-  const enriched = adapter === liveBinderDiscovery && adapter.stable() &&
+  const stable = adapter.stable();
+  const enriched = adapter === liveBinderDiscovery && stable &&
     unique.every(card => card.binders !== undefined)
     ? unique : await adapter.enrich(unique);
   const groups = new Map<
@@ -62,9 +63,14 @@ export async function getPackBinderGains(
     { license: string; binderKey?: string; cardIds: string[] }
   >();
   for (const card of enriched) {
-    const binders = adapter.stable()
-      ? (card.binders ?? []).map(b => ({ key: b.key, name: b.name }))
-      : [
+    const memberships = card.binders ?? [];
+    const counted = memberships.filter(b => b.countsForCompletion !== false);
+    const eventEdition = memberships.some(b => b.countsForCompletion === false);
+    const binders = stable
+      ? counted
+      : eventEdition
+        ? counted.map(b => ({ key: b.name, name: b.name }))
+        : [
           {
             key: card.anime?.trim() || card.category.trim(),
             name: card.anime?.trim() || card.category.trim()
@@ -74,7 +80,7 @@ export async function getPackBinderGains(
       if (!b.key) continue;
       const group = groups.get(b.key) ?? {
         license: b.name,
-        binderKey: adapter.stable() ? b.key : undefined,
+        binderKey: stable ? b.key : undefined,
         cardIds: []
       };
       if (!group.cardIds.includes(card.id)) group.cardIds.push(card.id);

@@ -2056,9 +2056,9 @@ export function CollectionView({
                           license: formatLicenseName(selectedAlbumName)
                         })}
                       >
-                        {paniniCards.items.map(card => {
+                        {paniniCards.items.flatMap((card, index) => {
                           const owned = ownedByCardId.get(card.id);
-                          return (
+                          const slot = (
                             <li key={card.id}>
                               {owned ? (
                                 <button
@@ -2100,6 +2100,21 @@ export function CollectionView({
                               )}
                             </li>
                           );
+                          const startsEventCards =
+                            card.countsForCompletion === false &&
+                            paniniCards.items[index - 1]
+                              ?.countsForCompletion !== false;
+                          if (!startsEventCards) return slot;
+                          return [
+                            <li
+                              key={`event-divider-${card.id}`}
+                              className="yk-panini-event-divider"
+                            >
+                              <h3>{tc("binderEventCards")}</h3>
+                              <p>{tc("binderEventCardsHelp")}</p>
+                            </li>,
+                            slot
+                          ];
                         })}
                       </ul>
                       {paniniCards.total > 0 && (

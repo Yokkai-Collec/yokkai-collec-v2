@@ -17,6 +17,8 @@ Pour un événement à packs gratuits, reprendre le crédit automatique et la r�
 
 Une édition exclusive d’une carte existante a son propre nom, son propre identifiant de catalogue et son propre visuel. Le tirage de l’événement utilise ces identifiants.
 
+Marquer les éditions exclusives avec `cards.event_only = true`. Elles apparaissent dans la section Cartes événementielles de leur licence et ne comptent pas dans sa progression. Les cartes Blackout ont aussi leur propre classeur. Pour créer un classeur lors d’un prochain événement, ajouter son roster à la vue `catalogue_event_binder_links` avec une clé stable distincte.
+
 ## Import Blackout
 
 Les noms et identifiants source des cartes sont dans [le fichier des éditions Blackout](../data/blackout-cards.json). Déposer les illustrations finales dans `public/assets/events/blackout/cards/`, au format WebP, avec le nom de l’identifiant sans le préfixe `blackout-`. Par exemple, l’illustration de Sung Jin-Woo s’appelle `sung-jinwoo.webp`.

@@ -378,6 +378,12 @@
   "public.catalogue_binder_totals_cache": {
     "excluded": "Private catalogue-only cache of card totals per binder, rebuilt with the catalogue-links cache; contains no player records or preferences."
   },
+  "public.catalogue_event_binder_links": {
+    "excluded": "Catalogue-only membership for event binders. It contains no player identities, holdings, or preferences."
+  },
+  "public.catalogue_legacy_binder_links": {
+    "excluded": "Catalogue-only license membership and completion eligibility for legacy readers. It contains no player records."
+  },
   "public.catalogue_links_cache_state": {
     "excluded": "Private technical version counters of the catalogue-links cache; contains no player or catalogue content."
   },

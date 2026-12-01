@@ -9,6 +9,7 @@ export type CardBinder = {
   name: string;
   origin: "series" | "source";
   searchNames?: string[];
+  countsForCompletion?: boolean;
 };
 
 // Legacy previews remain readable; live stable-binder RPCs always return a key.
