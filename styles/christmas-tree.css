@@ -843,24 +843,59 @@
 }
 @media (min-width: 70rem) {
   .yk-tree-hero {
-    grid-template-columns: minmax(0, 0.36fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
     gap: clamp(16px, 2vw, 32px);
   }
   .yk-tree-illustration {
-    width: min(100%, 304px);
+    width: min(100%, 336px);
   }
   .yk-tree-copy {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 12px;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 16px;
   }
   .yk-tree-copy > h2,
   .yk-tree-copy > p {
     grid-column: 1 / -1;
   }
-  .yk-tree-copy .yk-tree-progress,
-  .yk-tree-controls .yk-tree-reward {
+  .yk-tree-progress,
+  .yk-tree-reward,
+  .yk-tree-donate {
+    padding: clamp(12px, 1.25vw, 18px);
+  }
+  .yk-tree-progress {
+    align-content: space-between;
+    gap: 13px;
     margin-top: 0;
+  }
+  .yk-tree-meter-track {
+    height: 12px;
+  }
+  .yk-tree-milestones li::before {
+    top: -13px;
+  }
+  .yk-tree-progress-status {
+    display: grid;
+    font-size: 0.88rem;
+  }
+  .yk-tree-stats {
+    border: 0;
+    padding: 0;
+  }
+  .yk-tree-stats > div {
+    padding: 9px 10px;
+    border: 1px solid #774454;
+    border-radius: 8px;
+    background: #351624;
+  }
+  .yk-tree-reward {
+    margin-top: 0;
+  }
+  .yk-tree-reward-list li {
+    min-height: 34px;
+  }
+  .yk-tree-presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
