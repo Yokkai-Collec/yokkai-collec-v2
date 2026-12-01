@@ -1,10 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { replayMigrations } from "../scripts/replay-migrations.mjs";
+import { readdirSync, readFileSync } from "node:fs";
+import {
+  pgliteMigrationSource,
+  replayMigrations
+} from "../scripts/replay-migrations.mjs";
 
 test("Blackout has its own binder and event editions stay visible without blocking an ordinary completion", async t => {
-  const { db } = await replayMigrations();
+  const directory = new URL("../supabase/migrations/", import.meta.url);
+  const migration = "20261201010000_event_binder_completion.sql";
+  const { db } = await replayMigrations({
+    migrations: readdirSync(directory)
+      .filter(name => name.endsWith(".sql") && name < migration)
+      .sort()
+  });
   t.after(() => db.close());
+  // Reproduce the historical line endings still stored on the production VPS.
+  for (const signature of [
+    "public.get_friend_panini_albums_page(uuid,text,text,integer,integer)",
+    "public.get_friend_panini_album_cards_page(uuid,text,text,text,boolean,integer,integer,text)",
+    "public.get_license_leaderboard(text,integer,integer,text,boolean)"
+  ]) {
+    const { definition } = (
+      await db.query("select pg_get_functiondef($1::regprocedure) definition", [
+        signature
+      ])
+    ).rows[0];
+    await db.exec(definition.replaceAll("\n", "\r\n"));
+    const { hasCrLf } = (
+      await db.query(
+        'select strpos(prosrc, chr(13) || chr(10)) > 0 as "hasCrLf" from pg_proc where oid=$1::regprocedure',
+        [signature]
+      )
+    ).rows[0];
+    assert.equal(hasCrLf, true, signature);
+  }
+  await db.exec(
+    pgliteMigrationSource(readFileSync(new URL(migration, directory), "utf8"))
+  );
   const player = "a9410000-0000-4000-8000-000000000001";
   const license = "Fixture License";
   await db.query(

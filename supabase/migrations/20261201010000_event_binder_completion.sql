@@ -79,6 +79,7 @@ create trigger catalogue_links_changed
 
 -- Keep the existing RPC definitions, overloads, ACLs and privacy predicates.
 -- Assert every replacement so a change to an earlier definition fails the replay.
+-- Normalize line endings retained in function bodies from historical deployments.
 do $patch$
 declare
   patch record;
@@ -148,7 +149,7 @@ begin
       'count(distinct l.binder_key) from public.catalogue_binder_links l where l.counts_for_completion')
   ) as patches(routine, before_sql, after_sql)
   loop
-    definition := pg_get_functiondef(patch.routine::regprocedure);
+    definition := replace(pg_get_functiondef(patch.routine::regprocedure), chr(13), '');
     if strpos(definition, patch.before_sql) = 0 then
       raise exception 'EVENT_BINDER_PATCH_MISSING: %: %', patch.routine, patch.before_sql;
     end if;
@@ -159,7 +160,7 @@ begin
     'public.get_binder_albums_page(uuid,text,text,boolean,integer,integer)'::regprocedure,
     'public.get_binder_albums_page(uuid,text,text,boolean,integer,integer,boolean)'::regprocedure
   ] loop
-    definition := pg_get_functiondef(target);
+    definition := replace(pg_get_functiondef(target), chr(13), '');
     if strpos(definition, 'from owned o join public.catalogue_binder_links l on l.card_id=o.card_id group by') = 0
       or strpos(definition, 'count(distinct l.card_id)::integer as total,count(distinct o.card_id)::integer as owned') = 0 then
       raise exception 'EVENT_BINDER_STATS_PATCH_MISSING: %', target;
@@ -190,7 +191,7 @@ begin
     'public.get_panini_albums_page(text,text,integer,integer,boolean,boolean)'::regprocedure,
     'public.get_friend_panini_albums_page(uuid,text,text,integer,integer)'::regprocedure
   ] loop
-    definition := pg_get_functiondef(target);
+    definition := replace(pg_get_functiondef(target), chr(13), '');
     if strpos(definition, 'select c.id, links.franchise as license') = 0
       or strpos(definition, 'count(owned.card_id)::integer as owned') = 0 then
       raise exception 'EVENT_PANINI_STATS_PATCH_MISSING: %', target;
@@ -221,7 +222,7 @@ begin
     execute definition;
   end loop;
 
-  definition := pg_get_functiondef('public.get_friend_panini_album_cards_page(uuid,text,text,text,boolean,integer,integer,text)'::regprocedure);
+  definition := replace(pg_get_functiondef('public.get_friend_panini_album_cards_page(uuid,text,text,text,boolean,integer,integer,text)'::regprocedure), chr(13), '');
   if strpos(definition, 'with matching as materialized (') = 0
     or strpos(definition, 'from public.card_franchises links') = 0 then
     raise exception 'EVENT_PANINI_CARDS_PATCH_MISSING';
@@ -296,7 +297,7 @@ declare
   definition text;
   original text;
 begin
-  original := pg_get_functiondef('public.get_license_leaderboard(text,integer,integer,text,boolean)'::regprocedure);
+  original := replace(pg_get_functiondef('public.get_license_leaderboard(text,integer,integer,text,boolean)'::regprocedure), chr(13), '');
   definition := replace(original, 'where chosen not like ''%:legacy''',
     'where chosen not like ''%:legacy'' and l.counts_for_completion');
   definition := replace(definition, 'l.franchise from public.card_franchises l',
@@ -321,7 +322,7 @@ begin
   end if;
   execute definition;
 
-  original := pg_get_functiondef('public.get_ranking_license_choices(text,text,text,boolean,integer,integer)'::regprocedure);
+  original := replace(pg_get_functiondef('public.get_ranking_license_choices(text,text,text,boolean,integer,integer)'::regprocedure), chr(13), '');
   definition := replace(original, 'select binder_key,display_name as license,card_id,category,source_license',
     'select binder_key,display_name as license,card_id,category,source_license,counts_for_completion');
   definition := replace(definition, 'select f.franchise,f.franchise,f.card_id,c.categorie,f.franchise
