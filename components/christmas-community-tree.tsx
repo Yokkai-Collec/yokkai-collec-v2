@@ -366,19 +366,21 @@ export function ChristmasCommunityTree({
                     </small>
                   )}
                 </div>
+                <dl className="yk-tree-stats">
+                  <div>
+                    <dt>{t("contributors")}</dt>
+                    <dd>{board ? karas(board.contributorCount) : "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("myDonation")}</dt>
+                    <dd>
+                      {christmas("walletAmount", {
+                        amount: karas(contributed)
+                      })}
+                    </dd>
+                  </div>
+                </dl>
               </div>
-              <dl className="yk-tree-stats">
-                <div>
-                  <dt>{t("contributors")}</dt>
-                  <dd>{board ? karas(board.contributorCount) : "—"}</dd>
-                </div>
-                <div>
-                  <dt>{t("myDonation")}</dt>
-                  <dd>
-                    {christmas("walletAmount", { amount: karas(contributed) })}
-                  </dd>
-                </div>
-              </dl>
               <section
                 className="yk-tree-reward"
                 aria-labelledby="tree-rewards-title"
@@ -394,7 +396,11 @@ export function ChristmasCommunityTree({
                     const label = percentage(milestone / 100);
                     const reward = milestoneRewards[index];
                     return (
-                      <li key={milestone} data-reached={reached || undefined}>
+                      <li
+                        key={milestone}
+                        data-reached={reached || undefined}
+                        data-next={milestone === nextMilestone || undefined}
+                      >
                         <span className="yk-tree-reward-percent">{label}</span>
                         <span className="yk-tree-reward-name">{reward}</span>
                         <span
@@ -458,7 +464,7 @@ export function ChristmasCommunityTree({
                       </label>
                       <button
                         type="submit"
-                        className="yk-christmas-button"
+                        className="yk-tree-donate-button"
                         disabled={!canDonate}
                       >
                         {christmas("donate")}
@@ -495,8 +501,8 @@ export function ChristmasCommunityTree({
           data-complete={full || undefined}
           style={
             {
-              "--tree-brightness": 0.53 + 0.62 * progress,
-              "--tree-glow": 0.12 + 0.73 * progress
+              "--tree-brightness": 0.75 + 0.4 * progress,
+              "--tree-glow": 0.22 + 0.63 * progress
             } as CSSProperties
           }
         >
