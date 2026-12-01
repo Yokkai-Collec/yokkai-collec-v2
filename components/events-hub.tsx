@@ -27,7 +27,10 @@ import {
   GtaSunsetHubCard,
   useGtaSunsetEvent
 } from "@/components/gta-sunset-event";
-import { ChristmasEventHubCard } from "@/components/christmas-promo";
+import {
+  ChristmasEventArtwork,
+  ChristmasEventHubCard
+} from "@/components/christmas-promo";
 import {
   christmasPreview,
   useChristmasEvent
@@ -37,8 +40,9 @@ import "@/styles/events.css";
 export function EventsHub({ home = false }: { home?: boolean }) {
   const t = useTranslations("events"),
     tm = useTranslations("mysteryAuction"),
-    tr = useTranslations("referralEvent");
-  const christmas = !home && christmasPreview;
+    tr = useTranslations("referralEvent"),
+    tc = useTranslations("christmas");
+  const christmas = christmasPreview;
   const { event: christmasEvent } = useChristmasEvent(christmas);
   const { event, now, failed } = useMysteryAuctionEvent();
   const christmasStatus =
@@ -49,6 +53,12 @@ export function EventsHub({ home = false }: { home?: boolean }) {
           ? "live"
           : "ended"
       : undefined;
+  const christmasDeadline =
+    christmasStatus === "upcoming"
+      ? christmasEvent?.startsAt
+      : christmasStatus === "live"
+        ? christmasEvent?.endsAt
+        : undefined;
   const [filter, setFilter] = useState<"all" | "live" | "upcoming">("all");
   const auction = event?.auction,
     live = auction?.status === "active";
@@ -111,11 +121,25 @@ export function EventsHub({ home = false }: { home?: boolean }) {
       Number(blackout.status === "upcoming") +
       Number(christmasStatus === "upcoming")
   };
-  if (home && !visible && !referralVisible && !blackMarketVisible) return null;
+  if (home && !christmas && !visible && !referralVisible && !blackMarketVisible)
+    return null;
   if (home)
     return (
       <section className="yk-home-events-strip" aria-label={t("title")}>
         {[
+          ...(christmas
+            ? [
+                {
+                  kind: "christmas",
+                  href: "/boosters#christmas",
+                  title: tc("title"),
+                  end: christmasDeadline,
+                  clock: now,
+                  image: null,
+                  status: christmasStatus
+                }
+              ]
+            : []),
           ...(blackMarketLive
             ? [
                 {
@@ -124,6 +148,7 @@ export function EventsHub({ home = false }: { home?: boolean }) {
                   title: t("blackMarket"),
                   end: blackMarketTiming.deadline,
                   clock: blackMarket.now,
+                  status: "live" as const,
                   image: "/assets/events/mystery-card.png"
                 }
               ]
@@ -136,6 +161,7 @@ export function EventsHub({ home = false }: { home?: boolean }) {
                   title: tm("title"),
                   end: auction.endsAt,
                   clock: now,
+                  status: "live" as const,
                   image: "/assets/events/mystery-card.png"
                 }
               ]
@@ -148,24 +174,35 @@ export function EventsHub({ home = false }: { home?: boolean }) {
                   title: tr("title"),
                   end: referral.event.endsAt,
                   clock: referral.now,
+                  status: "live" as const,
                   image: "/assets/events/referral-event.png"
                 }
               ]
             : [])
         ].map(item => (
           <Link key={item.kind} href={item.href} data-event={item.kind}>
-            <span className="yk-home-events-thumb">
-              <Image src={item.image} alt="" fill sizes="72px" />
+            <span className="yk-home-events-thumb" aria-hidden="true">
+              {item.image ? (
+                <Image src={item.image} alt="" fill sizes="72px" />
+              ) : (
+                <ChristmasEventArtwork compact />
+              )}
             </span>
             <span className="yk-home-events-copy">
               <strong>{item.title}</strong>
-              <span className="yk-home-events-time">
-                <span className="sr-only">{t("endsIn")}</span>
-                <EventBannerClockIcon />
-                <EventBannerCountdown end={item.end} now={item.clock} />
-              </span>
+              {item.end && (
+                <span className="yk-home-events-time">
+                  <span className="sr-only">
+                    {item.status === "upcoming" ? tc("startsIn") : t("endsIn")}
+                  </span>
+                  <EventBannerClockIcon />
+                  <EventBannerCountdown end={item.end} now={item.clock} />
+                </span>
+              )}
             </span>
-            <span className="yk-home-events-live">{t("live")}</span>
+            <span className="yk-home-events-status" data-status={item.status}>
+              {t(item.status ?? "loadingShort")}
+            </span>
             <EventBannerArrow />
           </Link>
         ))}
@@ -215,11 +252,7 @@ export function EventsHub({ home = false }: { home?: boolean }) {
             {christmasVisible && (
               <ChristmasEventHubCard
                 status={christmasStatus}
-                deadline={
-                  christmasStatus === "upcoming"
-                    ? christmasEvent?.startsAt
-                    : christmasEvent?.endsAt
-                }
+                deadline={christmasDeadline}
                 now={now}
               />
             )}

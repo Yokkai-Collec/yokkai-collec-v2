@@ -311,7 +311,10 @@ test("the events hub lists the real event, filters its status, and keeps results
         'data-status="upcoming">' + messages.events.upcoming + "</span>"
       )
     );
+    assert.match(home(), /href="\/boosters#christmas" data-event="christmas"/);
+    assert.match(home(), /yk-home-events-status" data-status="upcoming"/);
     state.now = Date.parse("2099-12-03T00:00:00Z");
+    assert.match(home(), /yk-home-events-status" data-status="live"/);
     assert.doesNotMatch(render(), /data-event="christmas"/);
     filter = "live";
     const liveChristmas = render();

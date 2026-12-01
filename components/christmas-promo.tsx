@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   EventBannerArt,
@@ -12,29 +11,36 @@ import {
   CHRISTMAS_BOOSTER_FILTER,
   CHRISTMAS_BOOSTER_IMAGE
 } from "@/lib/ui/booster-opening-document";
-import "@/styles/christmas.css";
 
-export function ChristmasPromo() {
-  const t = useTranslations("christmas");
-  if (process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW !== "true") return null;
+export function ChristmasEventArtwork({
+  compact = false
+}: {
+  compact?: boolean;
+}) {
   return (
-    <Link href="/boosters#christmas" className="yk-christmas-promo">
-      <div>
-        <strong>{t("title")}</strong>
-        <p>{t("description")}</p>
-        <span className="yk-christmas-text-link">
-          {t("packTitle")} <span aria-hidden="true">↗</span>
-        </span>
-      </div>
+    <>
       <Image
+        className="yk-christmas-banner-tree"
+        src="/assets/events/christmas/community-tree.webp"
+        alt=""
+        width={700}
+        height={850}
+        sizes={
+          compact
+            ? "(min-width: 640px) 48px, 28px"
+            : "(min-width: 1000px) 240px, 32vw"
+        }
+      />
+      <Image
+        className="yk-christmas-banner-booster"
         src={CHRISTMAS_BOOSTER_IMAGE}
         style={{ filter: CHRISTMAS_BOOSTER_FILTER }}
         alt=""
-        width={45}
-        height={88}
-        unoptimized
+        width={941}
+        height={1672}
+        sizes={compact ? "32px" : "(min-width: 1000px) 92px, 15vw"}
       />
-    </Link>
+    </>
   );
 }
 
@@ -59,23 +65,7 @@ export function ChristmasEventHubCard({
           <p className="yk-event-description">{t("hubDescription")}</p>
         </div>
         <EventBannerArt kind="christmas">
-          <Image
-            className="yk-christmas-banner-tree"
-            src="/assets/events/christmas/community-tree.webp"
-            alt=""
-            width={700}
-            height={850}
-            sizes="(min-width: 1000px) 240px, 32vw"
-          />
-          <Image
-            className="yk-christmas-banner-booster"
-            src={CHRISTMAS_BOOSTER_IMAGE}
-            style={{ filter: CHRISTMAS_BOOSTER_FILTER }}
-            alt=""
-            width={941}
-            height={1672}
-            sizes="(min-width: 1000px) 92px, 15vw"
-          />
+          <ChristmasEventArtwork />
         </EventBannerArt>
         <div className="yk-event-banner-footer">
           <span className="yk-event-status" data-status={status}>

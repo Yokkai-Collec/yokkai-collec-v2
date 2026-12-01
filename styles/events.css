@@ -741,12 +741,38 @@
   height: 14px;
   flex: none;
 }
-.yk-home-events-live {
+.yk-home-events-status {
   margin-left: auto;
-  color: #91eaa8;
+  color: var(--color-ink-3);
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
+}
+.yk-home-events-status[data-status="live"] {
+  color: #91eaa8;
+}
+.yk-home-events-strip > a[data-event="christmas"] {
+  background: linear-gradient(110deg, #4a17245e, #25101b2e 75%);
+}
+.yk-home-events-strip > a[data-event="christmas"]:hover {
+  background: linear-gradient(110deg, #60233780, #32152260 75%);
+}
+.yk-home-events-strip > a[data-event="christmas"] .yk-home-events-thumb {
+  mix-blend-mode: normal;
+  mask-image: none;
+}
+.yk-home-events-thumb .yk-christmas-banner-tree {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 76%;
+  height: 100%;
+  filter: drop-shadow(0 0 6px #f0788f66);
+}
+.yk-home-events-thumb .yk-christmas-banner-booster {
+  inset-block-end: 4%;
+  inset-inline-end: 0;
+  width: 36%;
+  height: 65%;
 }
 .yk-home-events-strip .yk-event-banner-arrow {
   flex: 0 0 24px;
@@ -765,6 +791,12 @@
   .yk-home-events-thumb {
     height: 40px;
   }
+  .yk-home-events-thumb .yk-christmas-banner-tree {
+    width: 100%;
+  }
+  .yk-home-events-thumb .yk-christmas-banner-booster {
+    display: none;
+  }
   .yk-home-events-copy strong {
     font-size: 12px;
   }
@@ -776,7 +808,7 @@
     width: 10px;
     height: 10px;
   }
-  .yk-home-events-live,
+  .yk-home-events-status,
   .yk-home-events-strip .yk-event-banner-arrow {
     display: none;
   }

@@ -1,5 +1,4 @@
 import { EventsHub } from "@/components/events-hub";
-import { ChristmasPromo } from "@/components/christmas-promo";
 import { GtaSunsetHomeBanner } from "@/components/gta-sunset-event";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
@@ -254,7 +253,6 @@ export function HomeDashboard({ userId }: { userId: string }) {
       <HomeRefresh />
       <main id="main-content" className="yk-home-main">
         <HomeHero />
-        <ChristmasPromo />
         <GtaSunsetHomeBanner edition="blackout" />
         <GtaSunsetHomeBanner />
         <EventsHub home />

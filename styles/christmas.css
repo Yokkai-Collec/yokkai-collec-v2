@@ -652,39 +652,9 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.yk-christmas-promo {
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 4vw, 34px);
-  padding: 15px 20px;
-  border: 1px solid #ba6b7b;
-  border-radius: 18px;
-  color: #fff2f7;
-  background:
-    linear-gradient(88deg, #280913f5, #521c2bce),
-    url("/assets/events/christmas/summoning.webp") center / cover;
-}
-.yk-christmas-promo strong {
-  display: block;
-  font-size: clamp(1.12rem, 2vw, 1.6rem);
-}
-.yk-christmas-promo p {
-  margin: 4px 0 8px;
-  color: #e8d2da;
-}
-.yk-christmas-promo img {
-  width: 41px;
-  height: auto;
-  margin-left: auto;
-}
 @media (min-width: 530px) {
   .yk-christmas-advent {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-@media (max-width: 480px) {
-  .yk-christmas-promo {
-    padding: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
