@@ -39,7 +39,12 @@ import type { SfxName } from "@/hooks/use-sfx";
 import { animation } from "@/lib/ui/animations";
 import { runFinalBoosterOpening } from "@/lib/ui/pack-opening";
 import { CHRISTMAS_BOOSTER_FILTER, CHRISTMAS_BOOSTER_IMAGE, type BoosterKind } from "@/lib/ui/booster-opening-document";
-import { christmasEventUrl, christmasPreview, useChristmasEvent } from "@/lib/data/christmas-event";
+import {
+  christmasEventUrl,
+  christmasPreview,
+  useChristmasEvent,
+  type ChristmasPackKind
+} from "@/lib/data/christmas-event";
 import "@/styles/christmas.css";
 
 const PackBinderProgress = dynamic(
@@ -1563,9 +1568,15 @@ export function Boosters({
   }, []);
   const tChristmas = useTranslations("christmas");
   const christmas = useChristmasEvent(christmasPreview && !!onOpenChristmas);
-  const [chosenChristmasPack, setChosenChristmasPack] = useState("");
+  const [chosenChristmasKind, setChosenChristmasKind] = useState<string>();
   const christmasPacks = christmas.event?.packs ?? [];
-  const christmasPack = christmasPacks.find(pack => pack.id === chosenChristmasPack) ?? christmasPacks[0];
+  const christmasPackCounts = new Map<ChristmasPackKind, number>();
+  for (const { kind } of christmasPacks) {
+    christmasPackCounts.set(kind, (christmasPackCounts.get(kind) ?? 0) + 1);
+  }
+  const christmasPack =
+    christmasPacks.find(pack => pack.kind === chosenChristmasKind) ??
+    christmasPacks[0];
   const tSunset = useTranslations("gtaSunset");
   const sunset = useGtaSunsetEvent(!previewOnly && !!onOpenSunset);
   const tBlackout = useTranslations("blackout");
@@ -1789,25 +1800,67 @@ export function Boosters({
           <AmbientGlow />
           <div className="yk-pack-carousel-slot" id={showChristmas ? "christmas" : showBlackout ? BLACKOUT_SLUG : hasSunset ? "gta-sunset" : undefined}>
           {showChristmas ? (
-            <article className="yk-pack-panel yk-christmas-pack-panel">
+            <article
+              className="yk-pack-panel yk-christmas-pack-panel"
+              aria-labelledby="christmas-pack-title"
+              data-unavailable={!!christmas.event && !christmasPack}
+            >
               <div className="yk-pack-art-stage">
-                <NextImage src={CHRISTMAS_BOOSTER_IMAGE} style={{ filter: CHRISTMAS_BOOSTER_FILTER }} alt="" width={400} height={650} className="yk-pack-image" unoptimized />
+                <span className="yk-pack-aura" aria-hidden="true" />
+                <span className="yk-pack-floor" aria-hidden="true" />
+                <NextImage
+                  src={CHRISTMAS_BOOSTER_IMAGE}
+                  style={{ filter: CHRISTMAS_BOOSTER_FILTER }}
+                  alt=""
+                  width={941}
+                  height={1672}
+                  className="yk-pack-image"
+                  unoptimized
+                />
               </div>
               <div className="yk-pack-body">
-                <h2 className="font-display text-[26px] font-semibold">{tChristmas("packTitle")}</h2>
-                <p>{tChristmas("reserve", { count: christmasPacks.length })}</p>
-                {christmasPack && (
-                  <label className="yk-christmas-pack-selection">
-                    {tChristmas("selectPack")}
-                    <select value={christmasPack.id} onChange={event => setChosenChristmasPack(event.target.value)}>
-                      {christmasPacks.map(pack => <option value={pack.id} key={pack.id}>{tChristmas(`packKinds.${pack.kind}`)}</option>)}
-                    </select>
-                  </label>
-                )}
-                <button className="yk-christmas-button" type="button" disabled={busy || !christmasPack} onClick={event => start("christmas", event.currentTarget)}>
-                  {tChristmas("openPack")}
-                </button>
-                <Link href={christmasEventUrl} className="yk-christmas-text-link">{tChristmas("visit")}</Link>
+                <h2 id="christmas-pack-title">{tChristmas("packTitle")}</h2>
+                <div className="yk-pack-status">
+                  <p className="yk-pack-reserve" role="status">
+                    {christmas.event
+                      ? tChristmas("reserve", { count: christmasPacks.length })
+                      : tp(christmas.failed ? "unavailable" : "loadingReserve")}
+                  </p>
+                  {christmasPack && christmasPackCounts.size > 1 && (
+                    <label className="yk-christmas-pack-selection">
+                      <span className="sr-only">{tChristmas("selectPack")}</span>
+                      <select
+                        value={christmasPack.kind}
+                        disabled={busy}
+                        onChange={event => setChosenChristmasKind(event.target.value)}
+                      >
+                        {[...christmasPackCounts].map(([kind, count]) => (
+                          <option value={kind} key={kind}>
+                            {tChristmas("packChoice", {
+                              name: tChristmas(`packKinds.${kind}`),
+                              count
+                            })}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {christmasPack && christmasPack.kind !== "christmas" && (
+                    <p className="yk-pack-timing">
+                      {tChristmas(`packGuarantees.${christmasPack.kind}`)}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  className="w-full"
+                  disabled={busy || !christmasPack}
+                  onClick={event => start("christmas", event.currentTarget)}
+                >
+                  {busy ? tBlackout("opening") : tChristmas("openPack")}
+                </Button>
+                <Link href={christmasEventUrl} className="yk-christmas-text-link">
+                  {tChristmas("visit")}
+                </Link>
               </div>
             </article>
           ) : showBlackout ? (

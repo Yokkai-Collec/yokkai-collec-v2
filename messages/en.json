@@ -13,8 +13,13 @@
     "selectPack": "Choose a booster",
     "packKinds": {
       "christmas": "Christmas Booster",
-      "advent": "Advent Booster · guaranteed Christmas LR",
-      "tree": "Community Booster · guaranteed event LR"
+      "advent": "Advent Booster",
+      "tree": "Tree Booster"
+    },
+    "packChoice": "{name} · ×{count, number}",
+    "packGuarantees": {
+      "advent": "Guaranteed Christmas LR",
+      "tree": "Guaranteed event LR"
     },
     "reserve": "{count, plural, =0 {No boosters in reserve} one {# booster in reserve} other {# boosters in reserve}}",
     "buyPacks": "{quantity, plural, one {Buy # booster} other {Buy # boosters}} · {total, number} Karas",

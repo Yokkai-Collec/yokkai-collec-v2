@@ -572,17 +572,6 @@
     animation-delay: 0ms !important;
   }
 }
-.yk-christmas-pack-selection select {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 7px 10px;
-  border: 1px solid #99616c;
-  border-radius: 9px;
-  background: #1c0c13;
-  color: #fff5f9;
-}
 .yk-christmas-back {
   margin-top: 28px;
   justify-content: flex-start;
@@ -611,16 +600,31 @@
   justify-content: center;
   max-width: 600px;
 }
-.yk-christmas-pack-panel {
-  --pack-accent: #d02d47;
+.yk-pack-grid .yk-christmas-pack-panel .yk-pack-status {
+  min-height: 0;
+  margin-bottom: 12px;
 }
-.yk-christmas-pack-panel .yk-pack-image {
-  object-fit: contain;
+.yk-pack-grid .yk-christmas-pack-panel .yk-pack-reserve {
+  color: #f5ccd6;
+  font-weight: 700;
 }
 .yk-christmas-pack-selection {
-  display: block;
   width: min(280px, 100%);
-  text-align: left;
+  min-width: 0;
+}
+.yk-christmas-pack-selection select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-veil-strong);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-pack-ink);
+}
+.yk-christmas-pack-panel .yk-christmas-text-link {
+  margin-top: 8px;
+  font-size: 0.875rem;
 }
 .yk-christmas-text-link {
   color: #f9dbe5;
