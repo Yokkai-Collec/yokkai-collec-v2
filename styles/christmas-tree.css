@@ -757,6 +757,7 @@
 
 .yk-tree-activity {
   grid-area: auto;
+  min-width: 0;
   padding: var(--tree-panel-padding);
   border-radius: var(--tree-panel-radius);
 }
@@ -804,35 +805,26 @@
 
 @media (min-width: 700px) {
   .yk-tree-hero {
-    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
   }
   .yk-tree-illustration {
     width: min(100%, 272px);
   }
 }
 
-@media (min-width: 75rem) and (min-height: 56rem) {
+@media (min-width: 60rem) {
   .yk-community-tree {
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     grid-template-areas:
-      "hero chat"
-      "ranking activity";
+      "hero hero"
+      "chat ranking"
+      "chat activity";
   }
   .yk-tree-hero {
     grid-area: hero;
-    grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr);
-  }
-  .yk-tree-copy {
-    align-self: start;
-  }
-  .yk-tree-copy h2,
-  .yk-tree-surface h3 {
-    font-size: clamp(1.3rem, 2.1vw, 1.65rem);
-    line-height: 1.25;
   }
   .yk-tree-chat {
     grid-area: chat;
-    align-self: stretch;
   }
   .yk-tree-chat .yk-auction-chat-list {
     flex: 1 1 0;
@@ -844,12 +836,31 @@
   }
   .yk-tree-activity {
     grid-area: activity;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
   }
   .yk-tree-activity .yk-auction-history-list {
-    /* The podium sets the row height. The history scrolls inside it. */
-    contain: size;
-    max-height: none;
+    max-height: 12rem;
+  }
+}
+@media (min-width: 70rem) {
+  .yk-tree-hero {
+    grid-template-columns: minmax(0, 0.36fr) minmax(0, 1fr);
+    gap: clamp(16px, 2vw, 32px);
+  }
+  .yk-tree-illustration {
+    width: min(100%, 304px);
+  }
+  .yk-tree-copy {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+  }
+  .yk-tree-copy > h2,
+  .yk-tree-copy > p {
+    grid-column: 1 / -1;
+  }
+  .yk-tree-copy .yk-tree-progress,
+  .yk-tree-controls .yk-tree-reward {
+    margin-top: 0;
   }
 }

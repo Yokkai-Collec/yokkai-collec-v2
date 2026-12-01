@@ -298,7 +298,6 @@ export function ChristmasCommunityTree({
       className="yk-community-tree"
       aria-labelledby="tree-title"
     >
-      <TreeChatPanel contributed={contributed} active={active} />
       <div className="yk-tree-hero">
         <div className="yk-tree-copy">
           <h2 id="tree-title">{christmas("treeTitle")}</h2>
@@ -381,106 +380,113 @@ export function ChristmasCommunityTree({
                   </div>
                 </dl>
               </div>
-              <section
-                className="yk-tree-reward"
-                aria-labelledby="tree-rewards-title"
-              >
-                <h3 id="tree-rewards-title">{t("milestoneRewards")}</h3>
-                <ol className="yk-tree-reward-list">
-                  {milestones.map((milestone, index) => {
-                    const reached = event.total * 100 >= event.goal * milestone;
-                    const claimed =
-                      milestone === 100
-                        ? event.treeRewardClaimed
-                        : event.treeMilestonesClaimed?.includes(milestone);
-                    const label = percentage(milestone / 100);
-                    const reward = milestoneRewards[index];
-                    return (
-                      <li
-                        key={milestone}
-                        data-reached={reached || undefined}
-                        data-next={milestone === nextMilestone || undefined}
-                      >
-                        <span className="yk-tree-reward-percent">{label}</span>
-                        <span className="yk-tree-reward-name">{reward}</span>
-                        <span
-                          className="yk-tree-reward-status"
-                          data-delivered={claimed || undefined}
+              <div className="yk-tree-controls">
+                <section
+                  className="yk-tree-reward"
+                  aria-labelledby="tree-rewards-title"
+                >
+                  <h3 id="tree-rewards-title">{t("milestoneRewards")}</h3>
+                  <ol className="yk-tree-reward-list">
+                    {milestones.map((milestone, index) => {
+                      const reached =
+                        event.total * 100 >= event.goal * milestone;
+                      const claimed =
+                        milestone === 100
+                          ? event.treeRewardClaimed
+                          : event.treeMilestonesClaimed?.includes(milestone);
+                      const label = percentage(milestone / 100);
+                      const reward = milestoneRewards[index];
+                      return (
+                        <li
+                          key={milestone}
+                          data-reached={reached || undefined}
+                          data-next={milestone === nextMilestone || undefined}
                         >
-                          {claimed
-                            ? t("rewardDelivered")
-                            : reached && !active
-                              ? t("milestoneClosed")
-                              : reached
-                                ? t("rewardDelivering")
-                                : christmas("locked")}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
-              <div id="christmas-donation">
-                {active && (
-                  <form
-                    className="yk-tree-donate"
-                    onSubmit={async submit => {
-                      submit.preventDefault();
-                      if (canDonate && (await onAction("donate", donation))) {
-                        setAmount("");
-                      }
-                    }}
-                  >
-                    <div className="yk-tree-presets">
-                      {presetAmounts.map(preset => (
+                          <span className="yk-tree-reward-percent">
+                            {label}
+                          </span>
+                          <span className="yk-tree-reward-name">{reward}</span>
+                          <span
+                            className="yk-tree-reward-status"
+                            data-delivered={claimed || undefined}
+                          >
+                            {claimed
+                              ? t("rewardDelivered")
+                              : reached && !active
+                                ? t("milestoneClosed")
+                                : reached
+                                  ? t("rewardDelivering")
+                                  : christmas("locked")}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+                <div id="christmas-donation">
+                  {active && (
+                    <form
+                      className="yk-tree-donate"
+                      onSubmit={async submit => {
+                        submit.preventDefault();
+                        if (canDonate && (await onAction("donate", donation))) {
+                          setAmount("");
+                        }
+                      }}
+                    >
+                      <div className="yk-tree-presets">
+                        {presetAmounts.map(preset => (
+                          <button
+                            key={preset}
+                            type="button"
+                            aria-pressed={donation === preset}
+                            disabled={pending || preset > event.balance}
+                            onClick={() => setAmount(String(preset))}
+                          >
+                            {christmas("walletAmount", {
+                              amount: karas(preset)
+                            })}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="yk-tree-donate-row">
+                        <label>
+                          {christmas("donationAmount")}
+                          <input
+                            type="number"
+                            min={1}
+                            max={2147483647}
+                            step={1}
+                            inputMode="numeric"
+                            value={amount}
+                            disabled={pending}
+                            aria-invalid={insufficient || undefined}
+                            aria-describedby={
+                              insufficient ? "tree-donation-error" : undefined
+                            }
+                            onChange={change => setAmount(change.target.value)}
+                          />
+                        </label>
                         <button
-                          key={preset}
-                          type="button"
-                          aria-pressed={donation === preset}
-                          disabled={pending || preset > event.balance}
-                          onClick={() => setAmount(String(preset))}
+                          type="submit"
+                          className="yk-tree-donate-button"
+                          disabled={!canDonate}
                         >
-                          {christmas("walletAmount", { amount: karas(preset) })}
+                          {christmas("donate")}
                         </button>
-                      ))}
-                    </div>
-                    <div className="yk-tree-donate-row">
-                      <label>
-                        {christmas("donationAmount")}
-                        <input
-                          type="number"
-                          min={1}
-                          max={2147483647}
-                          step={1}
-                          inputMode="numeric"
-                          value={amount}
-                          disabled={pending}
-                          aria-invalid={insufficient || undefined}
-                          aria-describedby={
-                            insufficient ? "tree-donation-error" : undefined
-                          }
-                          onChange={change => setAmount(change.target.value)}
-                        />
-                      </label>
-                      <button
-                        type="submit"
-                        className="yk-tree-donate-button"
-                        disabled={!canDonate}
-                      >
-                        {christmas("donate")}
-                      </button>
-                    </div>
-                    {insufficient && (
-                      <p
-                        id="tree-donation-error"
-                        className="yk-tree-error"
-                        role="status"
-                      >
-                        {christmas("insufficient")}
-                      </p>
-                    )}
-                  </form>
-                )}
+                      </div>
+                      {insufficient && (
+                        <p
+                          id="tree-donation-error"
+                          className="yk-tree-error"
+                          role="status"
+                        >
+                          {christmas("insufficient")}
+                        </p>
+                      )}
+                    </form>
+                  )}
+                </div>
               </div>
             </>
           )}
@@ -545,6 +551,7 @@ export function ChristmasCommunityTree({
         </div>
       </div>
 
+      <TreeChatPanel contributed={contributed} active={active} />
       <section
         className="yk-tree-surface yk-tree-ranking"
         aria-labelledby="tree-ranking-title"
