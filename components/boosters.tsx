@@ -5,6 +5,7 @@ import { useTranslations, useFormatter } from "next-intl";
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import { ReferralReminder } from "@/components/referral-reminder";
 import { AmbientGlow } from "@/components/ambient-glow";
+import { ChristmasPackPurchase } from "@/components/christmas-pack-purchase";
 import {
   BLACKOUT_SLUG,
   blackoutPreviewEnabled,
@@ -40,6 +41,7 @@ import { animation } from "@/lib/ui/animations";
 import { runFinalBoosterOpening } from "@/lib/ui/pack-opening";
 import { CHRISTMAS_BOOSTER_FILTER, CHRISTMAS_BOOSTER_IMAGE, type BoosterKind } from "@/lib/ui/booster-opening-document";
 import {
+  christmasAction,
   christmasEventUrl,
   christmasPreview,
   useChristmasEvent,
@@ -1568,6 +1570,39 @@ export function Boosters({
   }, []);
   const tChristmas = useTranslations("christmas");
   const christmas = useChristmasEvent(christmasPreview && !!onOpenChristmas);
+  const [buyingChristmas, setBuyingChristmas] = useState(false);
+  const [christmasPurchaseError, setChristmasPurchaseError] = useState<string>();
+  const christmasPurchaseInProgress = useRef(false);
+  const christmasPurchaseRequest = useRef<{ quantity: number; id: string } | null>(null);
+
+  async function buyChristmas(quantity: number) {
+    if (christmasPurchaseInProgress.current) return false;
+    if (christmasPurchaseRequest.current?.quantity !== quantity) {
+      christmasPurchaseRequest.current = { quantity, id: crypto.randomUUID() };
+    }
+    christmasPurchaseInProgress.current = true;
+    setBuyingChristmas(true);
+    setChristmasPurchaseError(undefined);
+    try {
+      const updated = await christmasAction("buy", quantity, christmasPurchaseRequest.current.id);
+      christmasPurchaseRequest.current = null;
+      christmas.setEvent(updated);
+      return true;
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      const key = code === "INSUFFICIENT_KARAS" ? "insufficient"
+        : code === "CHRISTMAS_CLOSED" ? "closed"
+        : code === "CHRISTMAS_INVALID_AMOUNT" ? "invalidAmount"
+        : undefined;
+      if (key) christmasPurchaseRequest.current = null;
+      setChristmasPurchaseError(key ?? "actionFailed");
+      void christmas.reload();
+      return false;
+    } finally {
+      christmasPurchaseInProgress.current = false;
+      setBuyingChristmas(false);
+    }
+  }
   const [chosenChristmasKind, setChosenChristmasKind] = useState<string>();
   const christmasPacks = christmas.event?.packs ?? [];
   const christmasPackCounts = new Map<ChristmasPackKind, number>();
@@ -1803,7 +1838,7 @@ export function Boosters({
             <article
               className="yk-pack-panel yk-christmas-pack-panel"
               aria-labelledby="christmas-pack-title"
-              data-unavailable={!!christmas.event && !christmasPack}
+              data-unavailable={!!christmas.event && !christmasPack && !christmas.event.active}
             >
               <div className="yk-pack-art-stage">
                 <span className="yk-pack-aura" aria-hidden="true" />
@@ -1851,13 +1886,29 @@ export function Boosters({
                     </p>
                   )}
                 </div>
-                <Button
-                  className="w-full"
-                  disabled={busy || !christmasPack}
-                  onClick={event => start("christmas", event.currentTarget)}
-                >
-                  {busy ? tBlackout("opening") : tChristmas("openPack")}
-                </Button>
+                {christmas.event && !christmasPack ? (
+                  <>
+                    <ChristmasPackPurchase
+                      event={christmas.event}
+                      disabled={busy || christmas.failed}
+                      purchasing={buyingChristmas}
+                      onBuy={buyChristmas}
+                    />
+                    {christmasPurchaseError && (
+                      <p className="yk-christmas-message" role="status" data-error>
+                        {tChristmas(christmasPurchaseError)}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <Button
+                    className="w-full"
+                    disabled={busy || !christmasPack || buyingChristmas}
+                    onClick={event => start("christmas", event.currentTarget)}
+                  >
+                    {busy ? tBlackout("opening") : tChristmas("openPack")}
+                  </Button>
+                )}
                 <Link href={christmasEventUrl} className="yk-christmas-text-link">
                   {tChristmas("visit")}
                 </Link>

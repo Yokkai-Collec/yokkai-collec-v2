@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { CardShell } from "@/components/card-shell";
 import { ChristmasCommunityTree } from "@/components/christmas-community-tree";
+import { ChristmasPackPurchase } from "@/components/christmas-pack-purchase";
 import { EventBannerCountdown } from "@/components/event-banner";
 import { YokaiCard } from "@/components/yokai-card";
 import { Button, Karas, Modal } from "@/components/ui";
@@ -126,7 +127,6 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   const showTree = tab === "tree" || (tab === undefined && legacyTreeLink);
   const t = useTranslations("christmas");
   const shop = useTranslations("cosmeticShop");
-  const blackout = useTranslations("blackout");
   const format = useFormatter();
   const { event, setEvent, failed, reload } = useChristmasEvent(
     christmasPreview,
@@ -138,17 +138,6 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   const [confirmingReward, setConfirmingReward] = useState(false);
   const [rewardNoticeError, setRewardNoticeError] = useState(false);
   const [pending, setPending] = useState("");
-  const [packSelection, setPackSelection] = useState(1);
-  const maxPackQuantity = event?.active
-    ? Math.max(
-        0,
-        Math.min(
-          event.packPurchaseLimit ?? 1,
-          Math.floor(event.balance / event.packPrice)
-        )
-      )
-    : 0;
-  const packQuantity = Math.min(packSelection, maxPackQuantity);
   const [notice, setNotice] = useState<{
     key: string;
     error: boolean;
@@ -201,7 +190,6 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
           tree
         });
       }
-      if (action === "buy") setPackSelection(1);
       if (action === "donate") void reload();
       return true;
     } catch (error) {
@@ -341,53 +329,12 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                       startsAt={event.startsAt}
                       endsAt={event.endsAt}
                     />
-                    <div className="yk-blackout-purchase-row">
-                      <div
-                        className="yk-blackout-quantity"
-                        role="group"
-                        aria-label={blackout("quantity")}
-                      >
-                        <button
-                          type="button"
-                          aria-label={blackout("decreaseQuantity")}
-                          disabled={packQuantity <= 1 || !!pending || failed}
-                          onClick={() => setPackSelection(packQuantity - 1)}
-                        >
-                          −
-                        </button>
-                        <output aria-label={blackout("quantity")}>
-                          {number(packQuantity)}
-                        </output>
-                        <button
-                          type="button"
-                          aria-label={blackout("increaseQuantity")}
-                          disabled={
-                            packQuantity >= maxPackQuantity ||
-                            !!pending ||
-                            failed
-                          }
-                          onClick={() => setPackSelection(packQuantity + 1)}
-                        >
-                          +
-                        </button>
-                      </div>
-                      <Button
-                        className="yk-blackout-buy"
-                        disabled={packQuantity === 0 || !!pending || failed}
-                        onClick={() => void act("buy", packQuantity)}
-                      >
-                        {pending.startsWith("buy:")
-                          ? blackout("purchasing")
-                          : !event.active
-                            ? blackout("shopClosed")
-                            : packQuantity === 0
-                              ? blackout("notEnoughKaras")
-                              : t("buyPacks", {
-                                  quantity: packQuantity,
-                                  total: packQuantity * event.packPrice
-                                })}
-                      </Button>
-                    </div>
+                    <ChristmasPackPurchase
+                      event={event}
+                      disabled={!!pending || failed}
+                      purchasing={pending.startsWith("buy:")}
+                      onBuy={quantity => act("buy", quantity)}
+                    />
                     <Link
                       href={christmasPacksUrl}
                       className="yk-blackout-open-link"

@@ -109,7 +109,8 @@
     "invalidAmount": "Saisis un montant valide en Karas.",
     "actionFailed": "Impossible de confirmer l’action. Réessaie.",
     "donationDone": "Ton don a été ajouté.",
-    "packReady": "Achat ajouté à ta réserve."
+    "packReady": "Achat ajouté à ta réserve.",
+    "purchaseLimitReached": "Limite d’achat atteinte"
   },
   "blackout": {
     "adminPreview": "Aperçu administrateur",

@@ -92,25 +92,24 @@
 .yk-christmas-market .yk-blackout-shop-status {
   border-color: #de9bb13d;
 }
-.yk-christmas-market .yk-blackout-quantity {
+.yk-christmas-purchase .yk-blackout-quantity {
   border-color: #9c6276;
   background: #29131c;
 }
-.yk-christmas-market .yk-blackout-quantity button:not(:disabled):hover {
+.yk-christmas-purchase .yk-blackout-quantity button:not(:disabled):hover {
   background: #99506838;
 }
-.yk-christmas-market .yk-blackout-purchase-row .yk-blackout-buy {
+.yk-christmas-purchase.yk-blackout-purchase-row .yk-blackout-buy {
   border-color: #f0a3b4;
   background: linear-gradient(135deg, #f8e1e9, #eab3c3);
   color: #38101e;
 }
-.yk-christmas-market
-  .yk-blackout-purchase-row
+.yk-christmas-purchase.yk-blackout-purchase-row
   .yk-blackout-buy:not(:disabled):hover {
   background: #fff0f5;
   box-shadow: 0 0 20px #ecb4c64d;
 }
-.yk-christmas-market .yk-blackout-purchase-row .yk-blackout-buy:disabled {
+.yk-christmas-purchase.yk-blackout-purchase-row .yk-blackout-buy:disabled {
   border-color: #835467;
   background: #391c28;
   color: #e8c1cf;
@@ -607,6 +606,10 @@
 .yk-pack-grid .yk-christmas-pack-panel .yk-pack-reserve {
   color: #f5ccd6;
   font-weight: 700;
+}
+.yk-christmas-pack-panel .yk-christmas-purchase {
+  width: min(100%, 23rem);
+  justify-content: center;
 }
 .yk-christmas-pack-selection {
   width: min(280px, 100%);

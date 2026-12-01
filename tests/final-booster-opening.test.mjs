@@ -604,6 +604,9 @@ test("live Boosters locks double clicks, permits keyboard skip and cannot reveal
         useChristmasEvent: () => ({ event: null })
       },
       "@/components/ambient-glow": { AmbientGlow: "AmbientGlow" },
+      "@/components/christmas-pack-purchase": {
+        ChristmasPackPurchase: "ChristmasPackPurchase"
+      },
       "@/components/gta-sunset-event": {
         useGtaSunsetEvent: () => ({ event: null })
       },

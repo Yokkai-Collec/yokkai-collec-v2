@@ -109,7 +109,8 @@
     "invalidAmount": "Enter a valid Karas amount.",
     "actionFailed": "The action couldn’t be confirmed. Try again.",
     "donationDone": "Your contribution has been added.",
-    "packReady": "Purchase added to your reserve."
+    "packReady": "Purchase added to your reserve.",
+    "purchaseLimitReached": "Purchase limit reached"
   },
   "blackout": {
     "adminPreview": "Admin preview",
