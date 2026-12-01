@@ -658,7 +658,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   margin: 10px 0 0;
-  padding: 0;
+  padding: 4px 6px;
+  scroll-padding: 4px 6px;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--color-veil-strong) transparent;
   list-style: none;
 }
 .yk-tree-ranking-list li {
@@ -674,6 +677,16 @@
   font-size: 0.8rem;
 }
 .yk-tree-ranking-list li strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.yk-community-tree .yk-styled-player-name {
+  max-width: 100%;
+  flex-wrap: wrap;
+  white-space: normal;
+}
+.yk-community-tree .yk-style-name {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 .yk-tree-chat {
@@ -697,8 +710,10 @@
 }
 .yk-tree-chat .yk-auction-chat-list {
   align-content: start;
-  gap: 6px;
-  padding: 5px 6px;
+  gap: 8px;
+  padding: 8px 12px;
+  scroll-padding: 8px 12px;
+  scrollbar-gutter: stable;
   max-height: min(16rem, 35svh);
 }
 .yk-tree-chat .yk-auction-chat-list li {
@@ -738,6 +753,7 @@
 .yk-tree-chat .yk-auction-chat-list .yk-auction-chat-message {
   margin-top: 2px;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .yk-tree-chat .yk-auction-chat-form textarea {
   min-height: 48px;
@@ -808,6 +824,10 @@
   color: var(--color-ink-3);
   font-size: var(--text-xs);
 }
+.yk-tree-activity .yk-auction-history-list {
+  padding: 6px 12px;
+  scroll-padding: 6px 12px;
+}
 .yk-tree-activity .yk-auction-history-list li > p {
   overflow-wrap: anywhere;
 }
@@ -830,8 +850,7 @@
     padding-block: 12px;
   }
   .yk-tree-chat .yk-auction-chat-list {
-    gap: 4px;
-    padding-block: 3px;
+    gap: 6px;
     max-height: min(10rem, 26svh);
   }
   .yk-tree-chat .yk-auction-chat-list li > div {
