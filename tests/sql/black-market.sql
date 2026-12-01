@@ -16,6 +16,7 @@ declare
  protected_copy uuid; hold_case uuid; pending_trade uuid;
  stale_trade uuid; unrelated_trade uuid; stale_sale uuid;
  recovery_command text; slot record; runs_at_slot boolean;
+ filler_card uuid; stock_items jsonb;
  winner_avatar text:='https://api.yokkai-collec.com/storage/v1/object/public/avatars/'||player||'/avatar.png';
 begin
  assert not (select enabled from public.black_market_config), 'Must install disabled';
@@ -384,5 +385,14 @@ begin
      'statement_timestamp()',quote_literal(slot.utc_time)||'::timestamptz') into runs_at_slot;
    assert coalesce(runs_at_slot,false)=slot.should_run,'Recovery did not run only at 20:00 Paris time';
  end loop;
+ insert into public.cards(source_id,nom,categorie,franchise,rarete_base,image_url,source)
+ values('bm-stock-filler','AAA Recovered SSR','Anime','Test','SSR','https://example.test/card.png','test')
+ returning id into filler_card;
+ insert into public.black_market_stock(card_instance_id,source_user_id,card_id,rarity,is_shiny,is_evolved)
+ select gen_random_uuid(),banned,filler_card,'SSR',false,false from generate_series(1,200);
+ stock_items := public.admin_get_black_market_stock()->'items';
+ assert jsonb_array_length(stock_items)=202, 'Admin stock must include every available copy';
+ assert stock_items @> jsonb_build_array(jsonb_build_object('instanceId',protected_copy)),
+   'An available card beyond the first 200 results is missing from admin stock';
 end $$;
 rollback;
