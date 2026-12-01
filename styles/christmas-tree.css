@@ -229,6 +229,9 @@
 .yk-tree-progress-totals > div {
   min-width: 0;
 }
+.yk-tree-progress-totals > div:last-child {
+  text-align: end;
+}
 .yk-tree-progress-totals dd {
   color: #fff3f7;
   font-size: clamp(0.8rem, 1.35vw, 1.04rem);
@@ -318,21 +321,29 @@
   }
 }
 .yk-tree-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin: 0;
-  padding-block-start: 8px;
-  border-block-start: 1px solid #cc859744;
+}
+.yk-tree-stats > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid #774454;
+  border-radius: 8px;
+  background: #351624;
+  font-size: 0.78rem;
 }
 .yk-tree-stats dt {
   color: #ead2dd;
-  font-size: 0.75rem;
 }
 .yk-tree-stats dd {
-  margin-top: 2px;
+  margin: 0;
   color: #fff0f5;
-  font-size: 0.9rem;
   font-weight: 750;
   overflow-wrap: anywhere;
 }
@@ -679,7 +690,8 @@
   padding: var(--tree-panel-padding);
   border-radius: var(--tree-panel-radius);
 }
-.yk-tree-chat .yk-auction-chat-head h2 {
+.yk-tree-chat .yk-auction-chat-head h2,
+.yk-tree-activity-heading h3 {
   font-size: clamp(1.05rem, 1.8vw, 1.35rem);
   line-height: 1.25;
 }
@@ -773,10 +785,31 @@
 }
 
 .yk-tree-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   grid-area: auto;
   min-width: 0;
   padding: var(--tree-panel-padding);
   border-radius: var(--tree-panel-radius);
+}
+.yk-tree-activity-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.yk-tree-activity-heading h3 {
+  font-family: var(--font-display), sans-serif;
+  letter-spacing: -0.035em;
+}
+.yk-tree-activity-heading > span {
+  color: var(--color-ink-3);
+  font-size: var(--text-xs);
+}
+.yk-tree-activity .yk-auction-history-list li > p {
+  overflow-wrap: anywhere;
 }
 .yk-tree-activity .yk-styled-player-avatar img {
   object-fit: contain;
@@ -858,8 +891,11 @@
   .yk-tree-activity {
     grid-area: activity;
   }
-  .yk-tree-activity .yk-auction-history-list {
-    max-height: min(22rem, 45svh);
+  .yk-tree-activity .yk-auction-history-list:has(> li:nth-child(5)) {
+    flex: 1 1 0;
+    min-height: min(17rem, 48svh);
+    max-height: none;
+    contain: size;
   }
 }
 @media (min-width: 70rem) {
@@ -878,16 +914,6 @@
   }
   .yk-tree-progress-status {
     font-size: 0.88rem;
-  }
-  .yk-tree-stats {
-    border: 0;
-    padding: 0;
-  }
-  .yk-tree-stats > div {
-    padding: 9px 10px;
-    border: 1px solid #774454;
-    border-radius: 8px;
-    background: #351624;
   }
   .yk-tree-reward-list li {
     min-height: 34px;

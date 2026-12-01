@@ -54,6 +54,7 @@
       "rewardConfirmFailed": "La confirmation a échoué. Réessaie.",
       "milestoneClosed": "Fermé",
       "recentTitle": "Historique des dons",
+      "recentCount": "{count, plural, one {# don} other {# dons}}",
       "recentEmpty": "Aucun don pour le moment.",
       "recentLoading": "Chargement des dons…",
       "recentUnavailable": "Les derniers dons sont temporairement indisponibles.",

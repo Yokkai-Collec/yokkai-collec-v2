@@ -652,13 +652,17 @@ export function ChristmasCommunityTree({
         className="yk-auction-history yk-tree-activity"
         aria-labelledby="tree-recent-title"
       >
-        <h3 id="tree-recent-title" className="yk-section-title">
-          {t("recentTitle")}
-          {donations.length > 0 && ` (${format.number(donations.length)})`}
-        </h3>
+        <div className="yk-tree-activity-heading">
+          <h3 id="tree-recent-title" className="yk-section-title">
+            {t("recentTitle")}
+          </h3>
+          {donations.length > 0 && (
+            <span>{t("recentCount", { count: donations.length })}</span>
+          )}
+        </div>
         {donations.length ? (
           <ol
-            className="yk-auction-history-list mt-4"
+            className="yk-auction-history-list"
             tabIndex={0}
             aria-labelledby="tree-recent-title"
           >

@@ -54,6 +54,7 @@
       "rewardConfirmFailed": "Couldn’t confirm. Try again.",
       "milestoneClosed": "Closed",
       "recentTitle": "Donation history",
+      "recentCount": "{count, plural, one {# donation} other {# donations}}",
       "recentEmpty": "No donations yet.",
       "recentLoading": "Loading donations…",
       "recentUnavailable": "Recent donations are temporarily unavailable.",
