@@ -27,16 +27,28 @@ import {
   GtaSunsetHubCard,
   useGtaSunsetEvent
 } from "@/components/gta-sunset-event";
-import { ChristmasPromo } from "@/components/christmas-promo";
+import { ChristmasEventHubCard } from "@/components/christmas-promo";
+import {
+  christmasPreview,
+  useChristmasEvent
+} from "@/lib/data/christmas-event";
 import "@/styles/events.css";
 
 export function EventsHub({ home = false }: { home?: boolean }) {
   const t = useTranslations("events"),
     tm = useTranslations("mysteryAuction"),
     tr = useTranslations("referralEvent");
-  const christmas =
-    !home && process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW === "true";
+  const christmas = !home && christmasPreview;
+  const { event: christmasEvent } = useChristmasEvent(christmas);
   const { event, now, failed } = useMysteryAuctionEvent();
+  const christmasStatus =
+    christmas && christmasEvent && now !== undefined
+      ? now < Date.parse(christmasEvent.startsAt)
+        ? "upcoming"
+        : now < Date.parse(christmasEvent.endsAt)
+          ? "live"
+          : "ended"
+      : undefined;
   const [filter, setFilter] = useState<"all" | "live" | "upcoming">("all");
   const auction = event?.auction,
     live = auction?.status === "active";
@@ -73,6 +85,8 @@ export function EventsHub({ home = false }: { home?: boolean }) {
     (home
       ? referralStatus === "live"
       : filter === "all" || filter === referralStatus);
+  const christmasVisible =
+    christmas && (filter === "all" || filter === christmasStatus);
   const deadline = live ? auction.endsAt : event?.nextStartsAt;
   const counts = {
     all:
@@ -88,13 +102,14 @@ export function EventsHub({ home = false }: { home?: boolean }) {
       Number(blackMarketLive) +
       Number(sunsetListed && sunset.status === "live") +
       Number(blackout.status === "live") +
-      Number(christmas),
+      Number(christmasStatus === "live"),
     upcoming:
       Number(status === "upcoming") +
       Number(referralStatus === "upcoming") +
       Number(blackMarketTiming?.status === "upcoming") +
       Number(sunsetListed && sunset.status === "upcoming") +
-      Number(blackout.status === "upcoming")
+      Number(blackout.status === "upcoming") +
+      Number(christmasStatus === "upcoming")
   };
   if (home && !visible && !referralVisible && !blackMarketVisible) return null;
   if (home)
@@ -162,7 +177,7 @@ export function EventsHub({ home = false }: { home?: boolean }) {
     blackMarketVisible ||
     sunsetVisible ||
     blackoutVisible ||
-    (christmas && filter !== "upcoming");
+    christmasVisible;
   return (
     <div className={`yk-events-hub${home ? " yk-home-events" : ""}`}>
       {!home && (
@@ -197,10 +212,16 @@ export function EventsHub({ home = false }: { home?: boolean }) {
         </h2>
         {hasEvents ? (
           <ul className="yk-events-grid">
-            {christmas && filter !== "upcoming" && (
-              <li className="yk-event-card" data-event="christmas">
-                <ChristmasPromo />
-              </li>
+            {christmasVisible && (
+              <ChristmasEventHubCard
+                status={christmasStatus}
+                deadline={
+                  christmasStatus === "upcoming"
+                    ? christmasEvent?.startsAt
+                    : christmasEvent?.endsAt
+                }
+                now={now}
+              />
             )}
             {blackoutVisible && blackout.event && blackout.status && (
               <GtaSunsetHubCard

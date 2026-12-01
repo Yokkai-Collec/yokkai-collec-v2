@@ -149,6 +149,27 @@
   border-color: #b9abedb0;
   background: linear-gradient(115deg, #070a15, #150d25 72%, #1e0d28);
 }
+.yk-event-card[data-event="christmas"] {
+  --banner-accent: #ffa9b3;
+  --banner-light: #ffe3e8;
+  --banner-glow: #f45571;
+  --event-banner-title-fill: linear-gradient(
+    180deg,
+    #fff 0%,
+    #fff1f4 26%,
+    #e8bec8 45%,
+    #fff 49%,
+    #b9788b 57%,
+    #ffe6eb 82%,
+    #fff7f9
+  );
+  border-color: #e49aacb0;
+  background: linear-gradient(115deg, #0d0a12, #24121c 68%, #3b1422);
+}
+.yk-event-card[data-event="christmas"]
+  .yk-event-status[data-status="upcoming"] {
+  max-width: none;
+}
 .yk-event-card::before {
   content: "";
   position: absolute;
@@ -354,6 +375,25 @@
   color: var(--banner-accent);
   pointer-events: none;
   container-type: size;
+}
+.yk-christmas-banner-tree,
+.yk-christmas-banner-booster {
+  position: absolute;
+  object-fit: contain;
+}
+.yk-christmas-banner-tree {
+  inset-block-start: -4%;
+  inset-inline-start: -2%;
+  width: 82%;
+  height: 100%;
+  filter: drop-shadow(0 0 12px #f0788f66);
+}
+.yk-christmas-banner-booster {
+  inset-block-end: 10%;
+  inset-inline-end: 4%;
+  width: 37%;
+  height: 53%;
+  rotate: 13deg;
 }
 .yk-event-banner-portrait {
   position: absolute;

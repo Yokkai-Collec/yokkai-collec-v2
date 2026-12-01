@@ -254,7 +254,7 @@ export function HomeDashboard({ userId }: { userId: string }) {
       <HomeRefresh />
       <main id="main-content" className="yk-home-main">
         <HomeHero />
-        <ChristmasPromo home />
+        <ChristmasPromo />
         <GtaSunsetHomeBanner edition="blackout" />
         <GtaSunsetHomeBanner />
         <EventsHub home />

@@ -19,6 +19,7 @@ function transpileComponent(path) {
 test("the events hub lists the real event, filters its status, and keeps results separate from the next edition", () => {
   const source = transpileComponent("components/events-hub.tsx");
   const blackMarketSource = transpileComponent("components/black-market.tsx");
+  const christmasSource = transpileComponent("components/christmas-promo.tsx");
   for (const locale of ["en", "fr"]) {
     const messages = JSON.parse(
       readFileSync(`messages/${locale}.json`, "utf8")
@@ -31,6 +32,9 @@ test("the events hub lists the real event, filters its status, and keeps results
     let blackout = { event: null, now: 1 };
     const exports = {};
     const blackMarketExports = {};
+    const christmasExports = {};
+    let christmasEnabled = false;
+    let christmasEvent;
     const dependencies = {
       require: name => {
         if (name === "react/jsx-runtime") return jsx;
@@ -66,6 +70,17 @@ test("the events hub lists the real event, filters its status, and keeps results
           return {
             ...blackMarketExports,
             useBlackMarketEvent: () => blackMarket
+          };
+        if (name.endsWith("/christmas-promo")) return christmasExports;
+        if (name.endsWith("/booster-opening-document")) return {};
+        if (name.endsWith("/christmas-event"))
+          return {
+            get christmasPreview() {
+              return christmasEnabled;
+            },
+            useChristmasEvent: enabled => ({
+              event: enabled ? christmasEvent : null
+            })
           };
         if (name.endsWith("/referral-event"))
           return {
@@ -123,6 +138,10 @@ test("the events hub lists the real event, filters its status, and keeps results
     vm.runInNewContext(blackMarketSource, {
       ...dependencies,
       exports: blackMarketExports
+    });
+    vm.runInNewContext(christmasSource, {
+      ...dependencies,
+      exports: christmasExports
     });
     vm.runInNewContext(source, { ...dependencies, exports });
     const render = () => renderToStaticMarkup(jsx.jsx(exports.EventsHub, {}));
@@ -275,5 +294,39 @@ test("the events hub lists the real event, filters its status, and keeps results
     assert.match(after, /aria-pressed="true"[^>]*>[^<]+<span>4<\/span>/);
     filter = "live";
     assert.match(render(), /href="\/events\/black-friday"/);
+
+    christmasEnabled = true;
+    christmasEvent = {
+      startsAt: "2099-12-01T00:00:00Z",
+      endsAt: "2099-12-07T00:00:00Z"
+    };
+    assert.doesNotMatch(render(), /data-event="christmas"/);
+    filter = "upcoming";
+    assert.match(
+      render(),
+      /data-event="christmas"><a href="\/events\/christmas"/
+    );
+    assert.ok(
+      render().includes(
+        'data-status="upcoming">' + messages.events.upcoming + "</span>"
+      )
+    );
+    state.now = Date.parse("2099-12-03T00:00:00Z");
+    assert.doesNotMatch(render(), /data-event="christmas"/);
+    filter = "live";
+    const liveChristmas = render();
+    assert.match(
+      liveChristmas,
+      /data-event="christmas"><a href="\/events\/christmas"/
+    );
+    assert.match(liveChristmas, /yk-event-banner-footer.*?01:00:00/);
+    state.now = Date.parse("2099-12-08T00:00:00Z");
+    assert.doesNotMatch(render(), /data-event="christmas"/);
+    filter = "all";
+    assert.ok(
+      render().includes(
+        'data-status="ended">' + messages.events.ended + "</span>"
+      )
+    );
   }
 });

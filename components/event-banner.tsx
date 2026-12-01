@@ -30,7 +30,7 @@ export function EventBannerArt({
   kind,
   children
 }: {
-  kind: "mystery" | "referral";
+  kind: "mystery" | "referral" | "christmas";
   children?: ReactNode;
 }) {
   return (
@@ -47,16 +47,20 @@ export function EventBannerArt({
           strokeOpacity=".5"
         />
       </svg>
-      <div className="yk-event-banner-portrait">
-        <CardShell>
-          {children ??
-            (kind === "mystery" ? (
-              <MysteryCardBack />
-            ) : (
-              <ReferralEventArtwork />
-            ))}
-        </CardShell>
-      </div>
+      {kind === "christmas" ? (
+        children
+      ) : (
+        <div className="yk-event-banner-portrait">
+          <CardShell>
+            {children ??
+              (kind === "mystery" ? (
+                <MysteryCardBack />
+              ) : (
+                <ReferralEventArtwork />
+              ))}
+          </CardShell>
+        </div>
+      )}
       <i className="yk-event-banner-spark yk-event-banner-spark-one" />
       <i className="yk-event-banner-spark yk-event-banner-spark-two" />
     </div>

@@ -677,9 +677,6 @@
   height: auto;
   margin-left: auto;
 }
-.yk-event-card[data-event="christmas"] .yk-christmas-promo {
-  height: 100%;
-}
 @media (min-width: 530px) {
   .yk-christmas-advent {
     grid-template-columns: repeat(5, minmax(0, 1fr));
