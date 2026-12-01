@@ -341,7 +341,14 @@
   gap: 10px;
   margin-top: 10px;
 }
+.yk-tree-contribution {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
 #christmas-donation {
+  flex: 1;
   min-width: 0;
   scroll-margin-top: 6rem;
 }
@@ -496,6 +503,10 @@
   border: 1px solid #6f414e;
   border-radius: var(--tree-panel-radius);
   background: linear-gradient(150deg, #351720, #1d1118 75%);
+}
+.yk-tree-ranking {
+  padding: clamp(12px, 1.25vw, 18px);
+  border-radius: 12px;
 }
 .yk-tree-surface-heading {
   display: flex;
@@ -820,9 +831,6 @@
   .yk-tree-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .yk-tree-reward:only-child {
-    grid-column: 1 / -1;
-  }
   .yk-tree-donate {
     align-content: center;
     height: 100%;
@@ -834,7 +842,6 @@
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     grid-template-areas:
       "hero hero"
-      "chat ranking"
       "chat activity";
   }
   .yk-tree-hero {
@@ -848,14 +855,11 @@
     min-height: 17rem;
     max-height: none;
   }
-  .yk-tree-ranking {
-    grid-area: ranking;
-  }
   .yk-tree-activity {
     grid-area: activity;
   }
   .yk-tree-activity .yk-auction-history-list {
-    max-height: 12rem;
+    max-height: min(22rem, 45svh);
   }
 }
 @media (min-width: 70rem) {
