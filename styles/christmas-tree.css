@@ -695,6 +695,16 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.yk-community-tree .yk-style-name[data-name-effect] {
+  /* A dark stroke covers the thin strokes of gradient-filled glyphs. */
+  -webkit-text-stroke: 0;
+  filter: brightness(1.12);
+}
+.yk-community-tree .yk-style-name[data-name-effect="outline"] {
+  color: var(--name-readable-color, #eeebff);
+  -webkit-text-stroke: 0.6px var(--name-readable-secondary, #b69aff);
+  paint-order: stroke fill;
+}
 .yk-tree-chat {
   display: flex;
   min-width: 0;
