@@ -263,6 +263,11 @@
   -webkit-text-stroke: 0.35px #dce8ff9c;
   filter: drop-shadow(1px 2px 0 #14233c) drop-shadow(0 0 5px #87aaff1a);
 }
+.yk-event-card[data-event="christmas"] .yk-event-banner-content h3 {
+  /* Extend the gradient over the diaeresis above the first line. */
+  margin-block-start: calc(18px - 0.3em);
+  padding-block-start: 0.3em;
+}
 .yk-event-description {
   max-width: 25ch;
   margin-top: 14px;
