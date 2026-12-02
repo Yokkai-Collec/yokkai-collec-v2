@@ -64,12 +64,12 @@
 }
 
 .yk-card-christmas-garland {
-  --garland-size: clamp(14px, 16cqw, 34px);
+  --garland-size: clamp(10px, 10cqw, 24px);
   --garland-light: #fff8df 7%, #ffdc80 23%, #ffb13c70 44%, #ffb13c00 78%;
-  --garland-light-radius: clamp(1.8px, 1.8cqw, 3.8px);
+  --garland-light-radius: clamp(1.4px, 1.3cqw, 2.8px);
   position: absolute;
   z-index: 4;
-  inset: -1px;
+  inset: -2px;
   pointer-events: none;
   filter: drop-shadow(0 1px 1px #0009);
 }
@@ -115,14 +115,14 @@
 
 .yk-card-garland-corner::before {
   background: radial-gradient(
-    circle var(--garland-light-radius) at 49% 21%,
+    circle var(--garland-light-radius) at 32% 40%,
     var(--garland-light)
   );
 }
 
 .yk-card-garland-corner::after {
   background: radial-gradient(
-    circle var(--garland-light-radius) at 17% 67%,
+    circle var(--garland-light-radius) at 73% 69%,
     var(--garland-light)
   );
   animation-delay: -1.8s;

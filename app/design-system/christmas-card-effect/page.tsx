@@ -69,6 +69,7 @@ export default async function ChristmasCardEffectPreview() {
                 <YokaiCard
                   {...card}
                   animated={false}
+                  christmasEffectDisabled={!withEffect}
                   cosmetics={
                     withEffect
                       ? {
