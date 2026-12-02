@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import { memo, useRef, useState, type ReactNode } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode
+} from "react";
 import { setInvocationCardBack } from "@/app/shop/actions";
 import {
   CardBack,
@@ -11,6 +18,10 @@ import {
 } from "@/components/yokai-card";
 import { CardBackInvocationPreview } from "@/components/card-back-invocation-preview";
 import { CompatibleCardList } from "@/components/compatible-card-list";
+import {
+  EventBannerClockIcon,
+  EventBannerCountdown
+} from "@/components/event-banner";
 import { Topbar } from "@/components/topbar";
 import { Button, Karas, Modal } from "@/components/ui";
 import { AUTH_EVOLUTION_CARDS } from "@/lib/auth/showcase-cards";
@@ -49,6 +60,20 @@ const [gogetaPreview, hawksPreview] = AUTH_EVOLUTION_CARDS;
 const COSMETIC_PREVIEW_CARDS: Partial<
   Record<string, Pick<YokaiCardProps, "name" | "category" | "anime" | "image">>
 > = {
+  christmas_frame_ssr: {
+    name: "Zuko",
+    category: "SERIE",
+    anime: "Avatar: The Last Airbender",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c538ee85a1cff2e14b4d2e3c7f7c992d7a73d5055f8838a72960685ff874bb80"
+  },
+  christmas_frame_lr: {
+    name: "Sasuke Uchiha",
+    category: "ANIME/MANGA",
+    anime: "Naruto",
+    image:
+      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/d176b66e5ff7f769ba1d62314f74a6497e0f0f33e1ad8c3b5492fb6dff7bcff0-c6f1e7f3-c0f0-46f4-b9da-9410dd1f699b"
+  },
   showcase_love_ssr: {
     name: "Ahri",
     category: "VIDEO GAMES",
@@ -264,6 +289,7 @@ const CosmeticCardPreview = memo(function CosmeticCardPreview({
           rarity={rarity}
           isEvolved={Boolean(infinityRarity)}
           animated={false}
+          christmasMotion="full"
           cosmetics={cardCosmeticPreviewLoadout(item.id)}
         />
       )}
@@ -271,6 +297,46 @@ const CosmeticCardPreview = memo(function CosmeticCardPreview({
   );
 });
 type Notice = "insufficient" | "priceChanged" | "purchaseFailed";
+
+function CosmeticSaleCountdown({
+  endsAt,
+  onExpire
+}: {
+  endsAt: string;
+  onExpire: (endsAt: string) => void;
+}) {
+  const t = useTranslations("cosmeticShop");
+  const [now, setNow] = useState<number>();
+
+  useEffect(() => {
+    const deadline = Date.parse(endsAt);
+    if (!Number.isFinite(deadline)) return;
+    const tick = () => {
+      const current = Date.now();
+      if (current >= deadline) {
+        window.clearInterval(timer);
+        onExpire(endsAt);
+      } else {
+        setNow(current);
+      }
+    };
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    tick();
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [endsAt, onExpire]);
+
+  return (
+    <p className="yk-cosmetic-sale-countdown">
+      <EventBannerClockIcon />
+      <span>{t("saleEndsIn")}</span>
+      <EventBannerCountdown end={endsAt} now={now} />
+    </p>
+  );
+}
 
 function CosmeticPrice({
   price,
@@ -322,6 +388,16 @@ export function CosmeticShop({
   const format = useFormatter();
   const [shop, setShop] = useState(initial);
   const [selected, setSelected] = useState<CosmeticShopItem | null>(null);
+  const expireSales = useCallback((endsAt: string) => {
+    setShop(
+      current =>
+        current && {
+          ...current,
+          items: current.items.filter(item => item.saleEndsAt !== endsAt)
+        }
+    );
+    setSelected(current => (current?.saleEndsAt === endsAt ? null : current));
+  }, []);
   const [compatibility, setCompatibility] = useState<{
     id: string;
     name: string;
@@ -390,7 +466,13 @@ export function CosmeticShop({
       sortedVariants[0];
     return { key, family, sortedVariants, item };
   });
-  if (view !== "backs") offers.sort((a, b) => a.item.price - b.item.price);
+  if (view !== "backs") {
+    offers.sort(
+      (a, b) =>
+        Number(Boolean(b.item.saleEndsAt)) -
+          Number(Boolean(a.item.saleEndsAt)) || a.item.price - b.item.price
+    );
+  }
 
   function offerName(id: string, family?: CardCosmeticColorFamily) {
     const effectName = family
@@ -429,7 +511,10 @@ export function CosmeticShop({
           message === "TRADE_INSUFFICIENT_KARAS"
         ) {
           setFailure("insufficient");
-        } else if (message === "COSMETIC_PRICE_CHANGED") {
+        } else if (
+          message === "COSMETIC_PRICE_CHANGED" ||
+          message === "COSMETIC_UNAVAILABLE"
+        ) {
           const fresh = await db.rpc("get_card_cosmetic_shop");
           if (fresh.data) {
             const next = fresh.data as CosmeticShopState;
@@ -439,7 +524,11 @@ export function CosmeticShop({
             );
             requestId.current = null;
           }
-          setFailure("priceChanged");
+          setFailure(
+            message === "COSMETIC_PRICE_CHANGED"
+              ? "priceChanged"
+              : "purchaseFailed"
+          );
         } else {
           setFailure("purchaseFailed");
         }
@@ -668,6 +757,12 @@ export function CosmeticShop({
                       </div>
                       <div className="yk-cosmetic-offer-body">
                         <h3>{title}</h3>
+                        {item.saleEndsAt && (
+                          <CosmeticSaleCountdown
+                            endsAt={item.saleEndsAt}
+                            onExpire={expireSales}
+                          />
+                        )}
                         {eligibility && (
                           <p
                             className={

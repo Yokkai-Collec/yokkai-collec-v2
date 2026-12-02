@@ -237,6 +237,13 @@
     "reopen": "Show the announcement"
   },
   "cosmeticShop": {
+    "christmasPreview": {
+      "title": "Christmas effect · SSR & LR",
+      "description": "See the animated snowfall and Christmas garland on SSR and LR cards.",
+      "before": "Original card",
+      "after": "Christmas effect",
+      "openShop": "Open the shop"
+    },
     "wavePreview": {
       "shop": "Shop",
       "title": "Infinity shimmer",
@@ -257,6 +264,7 @@
     "description": "Shop animations and card backs with your Karas.",
     "copiesOwned": "{quantity, plural, one {# copy} other {# copies}} · {available, number} available",
     "buy": "Buy",
+    "saleEndsIn": "Sale ends in",
     "insufficientShort": "Too few Karas",
     "insufficient": "You don’t have enough available Karas for this purchase.",
     "priceChanged": "This item has a new price. Check the total before confirming.",
@@ -356,6 +364,7 @@
     "saved": "Customization saved.",
     "inventoryUnavailable": "Your cosmetics could not be loaded. Refresh the page to try again.",
     "defaultLook": "Default",
+    "builtInChristmasEffect": "Built-in Christmas effect",
     "combineEffectsHint": "You can combine one lighting effect with one card effect.",
     "finishSection": "Lighting effect",
     "effectSection": "Card effect",
@@ -381,6 +390,7 @@
       "showcase_rain": "Rain",
       "showcase_embers": "Embers",
       "showcase_frost": "Frost",
+      "christmas_frame": "Christmas effect",
       "showcase_feathers": "Celestial feathers",
       "showcase_vhs": "Glitch Effect",
       "ember_aura": "Ember Aura",

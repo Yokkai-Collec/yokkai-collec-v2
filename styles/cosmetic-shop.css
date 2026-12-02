@@ -288,6 +288,10 @@
   --offer-accent: #ee9d64;
 }
 
+.yk-cosmetic-offer[data-tone="christmas"] {
+  --offer-accent: #efa1ac;
+}
+
 .yk-cosmetic-offer:focus-within {
   border-color: color-mix(in srgb, var(--offer-accent) 52%, #161a29);
 }
@@ -406,6 +410,27 @@
   gap: 0.15rem;
   margin-block: 0.18rem 0.2rem;
   min-width: 0;
+}
+
+.yk-cosmetic-sale-countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.3rem;
+  color: #ffd1d8;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.yk-cosmetic-sale-countdown svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.yk-cosmetic-sale-countdown [role="timer"] {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .yk-cosmetic-swatch-row {

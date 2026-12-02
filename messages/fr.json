@@ -237,6 +237,13 @@
     "reopen": "Revoir l’annonce"
   },
   "cosmeticShop": {
+    "christmasPreview": {
+      "title": "Effet de Noël · SSR et LR",
+      "description": "Découvre la neige animée et la guirlande de Noël sur des cartes SSR et LR.",
+      "before": "Carte d’origine",
+      "after": "Effet de Noël",
+      "openShop": "Ouvrir la boutique"
+    },
     "wavePreview": {
       "shop": "Boutique",
       "title": "Reflet Infinity",
@@ -257,6 +264,7 @@
     "description": "Animations et dos de cartes à acheter avec tes Karas.",
     "copiesOwned": "{quantity, plural, one {# exemplaire} other {# exemplaires}} · {available, number} dispo.",
     "buy": "Acheter",
+    "saleEndsIn": "Fin de la vente dans",
     "insufficientShort": "Karas insuffisants",
     "insufficient": "Tu n’as pas assez de Karas disponibles pour cet achat.",
     "priceChanged": "Le prix de cet article a changé. Vérifie le montant avant de confirmer.",
@@ -356,6 +364,7 @@
     "saved": "Personnalisation enregistrée.",
     "inventoryUnavailable": "Impossible de charger tes cosmétiques. Actualise la page pour réessayer.",
     "defaultLook": "Par défaut",
+    "builtInChristmasEffect": "Effet de Noël intégré",
     "combineEffectsHint": "Tu peux combiner un effet lumineux avec un effet de carte.",
     "finishSection": "Effet lumineux",
     "effectSection": "Effet de carte",
@@ -381,6 +390,7 @@
       "showcase_rain": "Pluie",
       "showcase_embers": "Braises",
       "showcase_frost": "Glace et givre",
+      "christmas_frame": "Effet de Noël",
       "showcase_feathers": "Plumes célestes",
       "showcase_vhs": "Glitch Effect",
       "ember_aura": "Aura de braise",

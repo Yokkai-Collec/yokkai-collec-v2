@@ -61,7 +61,7 @@ type CardCosmeticDisplay = {
   infinityRarity?: InfinityRarity;
   lightningColor?: CardLightningColor;
   reflectionColor?: CardReflectionColor;
-  showcaseScene?: CardShowcaseScene;
+  showcaseScene?: CardShowcaseScene | "christmas";
   frameHalo?: true;
   haloColor?: CardHaloColor;
   crackedGlass?: true;
@@ -73,6 +73,7 @@ const BASE_CARD_COSMETICS: Readonly<Record<string, CardCosmeticDisplay>> = {
   frame_halo: { kind: "animation", frameHalo: true, haloColor: "spectral" },
   cracked_glass: { kind: "animation", crackedGlass: true },
   burned_card: { kind: "animation" },
+  christmas_frame: { kind: "animation", showcaseScene: "christmas" },
   ...Object.fromEntries(
     INFINITY_RARITIES.flatMap(infinityRarity => {
       const suffix = infinityRarity === "SSR" ? "_ssr" : "";
@@ -126,6 +127,7 @@ const RARITY_PRICED_ANIMATIONS = [
   "cracked_glass",
   "showcase_embers",
   "showcase_cyber",
+  "christmas_frame",
   "frame_halo"
 ] as const;
 
@@ -206,7 +208,7 @@ export type CardCosmeticSlot = PerCardCosmeticKind | "finish";
 export type CardCosmeticLoadout = Partial<Record<CardCosmeticSlot, string>>;
 export type CardCosmeticChanges = Partial<
   Record<CardCosmeticSlot, string | null>
->;
+> & { christmas?: "enabled" | "disabled" };
 
 export function cardCosmeticPreviewLoadout(id: string): CardCosmeticLoadout {
   return CARD_COSMETIC_DISPLAY[id]?.kind === "filter"
@@ -301,6 +303,7 @@ export type CardCosmeticInventory = {
   copies: Record<string, CardCosmeticCopies>;
   equipped: Record<string, CardCosmeticLoadout>;
   specialEditions?: string[];
+  christmasDisabled?: string[];
 };
 
 export type CardCosmeticShop = {
@@ -311,5 +314,6 @@ export type CardCosmeticShop = {
     kind: CardCosmeticKind;
     price: number;
     regularPrice?: number;
+    saleEndsAt?: string;
   } & CardCosmeticCopies)[];
 };

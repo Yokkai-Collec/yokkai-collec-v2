@@ -47,6 +47,8 @@ export function CardCustomizer({
   offers,
   rarity,
   isEvolved,
+  christmasEdition,
+  christmasEffectDisabled,
   busy,
   onBusyChange,
   onViewEquipped,
@@ -58,6 +60,8 @@ export function CardCustomizer({
   offers: CardCosmeticShop["items"];
   rarity: Rarity;
   isEvolved: boolean;
+  christmasEdition?: boolean;
+  christmasEffectDisabled?: boolean;
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   onViewEquipped: (id: string) => void;
@@ -81,11 +85,18 @@ export function CardCustomizer({
   }, []);
   const selectedFor = (slot: CardCosmeticSlot) =>
     draft?.[slot] === undefined ? equipped?.[slot] : draft[slot];
-  const changed = slots.some(
-    slot =>
-      draft?.[slot] !== undefined && draft[slot] !== (equipped?.[slot] ?? null)
-  );
-  const hasEquipped = slots.some(slot => equipped?.[slot]);
+  const currentChristmas = christmasEffectDisabled ? "disabled" : "enabled";
+  const selectedChristmas = draft?.christmas ?? currentChristmas;
+  const changed =
+    (christmasEdition && selectedChristmas !== currentChristmas) ||
+    slots.some(
+      slot =>
+        draft?.[slot] !== undefined &&
+        draft[slot] !== (equipped?.[slot] ?? null)
+    );
+  const hasEquipped =
+    (christmasEdition && christmasEffectDisabled) ||
+    slots.some(slot => equipped?.[slot]);
   const blocked = slots
     .map(slot =>
       draft?.[slot] !== equipped?.[slot] ? draft?.[slot] : undefined
@@ -359,7 +370,12 @@ export function CardCustomizer({
             disabled={busy || (!hasEquipped && !changed)}
             onClick={() => {
               if (hasEquipped) {
-                void save({ finish: null, animation: null, filter: null });
+                void save({
+                  finish: null,
+                  animation: null,
+                  filter: null,
+                  ...(christmasEdition ? { christmas: "enabled" } : {})
+                });
               } else {
                 setDraft(undefined);
                 onPreview(undefined);
@@ -369,6 +385,31 @@ export function CardCustomizer({
           >
             {t("defaultLook")}
           </Button>
+          {christmasEdition && (
+            <Button
+              variant="secondary"
+              role="switch"
+              aria-checked={selectedChristmas === "enabled"}
+              className="yk-customize-christmas-toggle"
+              disabled={busy}
+              onClick={() => {
+                const changes: CardCosmeticChanges = {
+                  ...draft,
+                  christmas:
+                    selectedChristmas === "enabled" ? "disabled" : "enabled"
+                };
+                setDraft(changes);
+                onPreview(changes);
+                setFeedback(undefined);
+              }}
+            >
+              <span>{t("builtInChristmasEffect")}</span>
+              <span
+                className="yk-customize-christmas-switch"
+                aria-hidden="true"
+              />
+            </Button>
+          )}
           {sections.map(section => (
             <section
               key={section.title}

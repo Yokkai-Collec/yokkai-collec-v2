@@ -8,7 +8,8 @@
 
 .yk-card-showcase-effect:not(
   [data-card-scene="vhs"],
-  [data-card-scene="lightning"]
+  [data-card-scene="lightning"],
+  [data-card-scene="christmas"]
 ) {
   /* Above the card's shading, below its labels in document order. */
   z-index: 3;
@@ -37,6 +38,120 @@
 .yk-card-showcase-effect[data-card-scene="frost"] {
   --frost-atlas: url("/assets/card-effects/frost-growth-atlas.webp");
   border-radius: inherit;
+}
+
+.yk-card-showcase-effect[data-card-scene="christmas"] {
+  border-radius: inherit;
+  z-index: auto;
+}
+
+.yk-card-christmas-snow-video {
+  position: absolute;
+  z-index: 3;
+  inset: 2.5%;
+  width: 95%;
+  height: 95%;
+  border-radius: inherit;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  opacity: 0.45;
+}
+
+.yk-card-christmas-motion {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.yk-card-christmas-garland {
+  --garland-size: clamp(14px, 16cqw, 34px);
+  --garland-light: #fff8df 7%, #ffdc80 23%, #ffb13c70 44%, #ffb13c00 78%;
+  --garland-light-radius: clamp(1.8px, 1.8cqw, 3.8px);
+  position: absolute;
+  z-index: 4;
+  inset: -1px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #0009);
+}
+
+.yk-card-garland-corner {
+  position: absolute;
+  width: var(--garland-size);
+  aspect-ratio: 1;
+  background: url("/assets/card-effects/christmas-garland.webp") center /
+    contain no-repeat;
+}
+
+.yk-card-garland-corner[data-corner="top-left"] {
+  top: 0;
+  left: 0;
+}
+
+.yk-card-garland-corner[data-corner="top-right"] {
+  top: 0;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.yk-card-garland-corner[data-corner="bottom-right"] {
+  right: 0;
+  bottom: 0;
+  transform: rotate(180deg);
+}
+
+.yk-card-garland-corner[data-corner="bottom-left"] {
+  bottom: 0;
+  left: 0;
+  transform: scaleY(-1);
+}
+
+.yk-card-garland-corner::before,
+.yk-card-garland-corner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.yk-card-garland-corner::before {
+  background: radial-gradient(
+    circle var(--garland-light-radius) at 49% 21%,
+    var(--garland-light)
+  );
+}
+
+.yk-card-garland-corner::after {
+  background: radial-gradient(
+    circle var(--garland-light-radius) at 17% 67%,
+    var(--garland-light)
+  );
+  animation-delay: -1.8s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yk-card-clip:has([data-christmas-moving])
+    + .yk-card-christmas-garland
+    .yk-card-garland-corner::before,
+  .yk-card-clip:has([data-christmas-moving])
+    + .yk-card-christmas-garland
+    .yk-card-garland-corner::after {
+    animation-name: yk-christmas-garland-lights;
+    animation-duration: 3.6s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+}
+
+@keyframes yk-christmas-garland-lights {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+  }
+  22%,
+  32% {
+    opacity: 1;
+  }
 }
 
 .yk-card-frost-snow {

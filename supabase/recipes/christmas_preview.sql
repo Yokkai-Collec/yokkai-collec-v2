@@ -6,17 +6,29 @@ values ((now() at time zone 'Europe/Paris')::date - 14,
   (now() at time zone 'Europe/Paris')::date + 7)
 on conflict (singleton) do nothing;
 
+-- Retire replaced editions from the booster pool while keeping their card IDs
+-- for copies from previous previews.
+update public.cards set source_id = 'retired-' || source_id
+where source = 'manual' and event_only
+  and source_id in (
+    'christmas-ariana-grande', 'christmas-emilia', 'christmas-stray-kids',
+    'christmas-ice-king', 'christmas-rudolph-holiday', 'christmas-winter',
+    'christmas-katara', 'christmas-ciri', 'christmas-goofy', 'christmas-ice-spice',
+    'christmas-shinobu-kochou', 'christmas-bulma', 'christmas-iu',
+    'christmas-tony-tony-chopper', 'christmas-hyouma-chigiri', 'christmas-toshiro-hitsugaya'
+  );
+
 with roster(edition_id, base_source, base_id, rarity) as (values
-  ('christmas-toshiro-hitsugaya', 'anilist', '245', 'LR'),
-  ('christmas-ariana-grande', 'manual', 'manual-1019e12b6e59b341c6cf82c8', 'LR'),
+  ('christmas-asta', 'anilist', '123285', 'LR'),
+  ('christmas-karina', 'manual', 'manual-e31e3a1afec83b220c464964', 'LR'),
   ('christmas-jon-snow', 'manual', 'manual-0d402a86a7a8037f976eabc5', 'LR'),
-  ('christmas-emilia', 'anilist', '88572', 'LR'),
+  ('christmas-shoto-todoroki', 'anilist', '89220', 'LR'),
   ('christmas-shawn-frost', 'manual', 'manual-3a50c0f75d0f4f0b79bf5d11', 'LR'),
-  ('christmas-tony-tony-chopper', 'anilist', '309', 'SSR'),
-  ('christmas-stray-kids', 'manual', 'manual-90fc28c61b151f88503438a1', 'SSR'),
-  ('christmas-ice-king', 'manual', 'manual-3d396dc63f5b4be52d5ee750', 'SSR'),
-  ('christmas-rudolph-holiday', 'manual', 'manual-662a125920436f08406d3b2c', 'SSR'),
-  ('christmas-winter', 'manual', 'manual-d08c6baf6cc9e69e3eed7e4d', 'SSR')
+  ('christmas-nezuko', 'anilist', '127518', 'LR'),
+  ('christmas-erza-scarlet', 'anilist', '5189', 'LR'),
+  ('christmas-batman', 'manual', 'manual-e9973f59413f0ca1afb07ebf', 'LR'),
+  ('christmas-makima', 'manual', 'manual-09c5e948958f2bc74fb98f95', 'LR'),
+  ('christmas-shanks', 'anilist', '727', 'LR')
 )
 insert into public.cards(source, source_id, nom, categorie, franchise, rarete_base, image_url, event_only)
 select 'manual', r.edition_id, initcap(base.nom) || ' (Christmas)', base.categorie, base.franchise, r.rarity::public.card_rarity,
@@ -29,8 +41,7 @@ on conflict (source, source_id) do update set
 
 do $seed$
 begin
-  if not (select count(*) = 10 and count(*) filter(where rarete_base = 'LR') = 5
-    and count(*) filter(where rarete_base = 'SSR') = 5
+  if not (select count(*) = 10 and bool_and(rarete_base = 'LR')
     from public.cards where source = 'manual' and starts_with(source_id, 'christmas-') and event_only) then
     raise exception 'CHRISTMAS_ROSTER_INCOMPLETE';
   end if;

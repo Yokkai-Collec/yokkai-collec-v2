@@ -2,7 +2,10 @@
 
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { useTranslations } from "next-intl";
-import { CardShowcaseEffect } from "@/components/card-showcase-effect";
+import {
+  CardShowcaseEffect,
+  type ChristmasEffectMotion
+} from "@/components/card-showcase-effect";
 import { useInvocationCardBack } from "@/components/invocation-card-back";
 
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
@@ -37,6 +40,8 @@ export type YokaiCardProps = {
   anime?: string;
   number?: string | number;
   animated?: boolean;
+  christmasMotion?: ChristmasEffectMotion;
+  christmasEffectDisabled?: boolean;
   className?: string;
   fallbackImage?: string;
   catalogueImage?: string;
@@ -427,6 +432,29 @@ export function isBlackoutCard({
   );
 }
 
+export function isChristmasEditionCard({
+  image,
+  catalogueImage
+}: Pick<YokaiCardProps, "image" | "catalogueImage">) {
+  return (catalogueImage ?? image ?? "").startsWith(
+    "/assets/events/christmas/cards/"
+  );
+}
+
+function ChristmasGarland() {
+  return (
+    <span className="yk-card-christmas-garland" aria-hidden="true">
+      {["top-left", "top-right", "bottom-right", "bottom-left"].map(corner => (
+        <span
+          className="yk-card-garland-corner"
+          data-corner={corner}
+          key={corner}
+        />
+      ))}
+    </span>
+  );
+}
+
 export function YokaiCard({
   id,
   rarity,
@@ -441,6 +469,8 @@ export function YokaiCard({
   category,
   anime,
   animated = true,
+  christmasMotion,
+  christmasEffectDisabled,
   imageLoading = "lazy",
   className = "",
   fallbackImage,
@@ -457,9 +487,7 @@ export function YokaiCard({
   const sunset = /^\/assets\/events\/gta-sunset\/(?:jason|lucia)\.png$/.test(
     catalogueImage ?? image ?? ""
   );
-  const christmas = (catalogueImage ?? image ?? "").startsWith(
-    "/assets/events/christmas/cards/"
-  );
+  const christmas = isChristmasEditionCard({ catalogueImage, image });
   const holo = shiny && (rarity === "SSR" || rarity === "LR");
   const evolved =
     (isEvolved || (shiny && rarity === "SSR")) &&
@@ -479,6 +507,8 @@ export function YokaiCard({
   const lightning = finish?.lightningColor;
   const reflection = finish?.reflectionColor;
   const showcaseScene = animationStyle?.showcaseScene;
+  const hasChristmasEffect =
+    showcaseScene === "christmas" || (christmas && !christmasEffectDisabled);
   const haloColor = finish?.frameHalo
     ? (finish.haloColor ?? "spectral")
     : undefined;
@@ -619,7 +649,15 @@ export function YokaiCard({
             </div>
           )}
           <div className="yk-card-foil" />
-          {showcaseScene && <CardShowcaseEffect scene={showcaseScene} />}
+          {showcaseScene && showcaseScene !== "christmas" && (
+            <CardShowcaseEffect scene={showcaseScene} />
+          )}
+          {hasChristmasEffect && (
+            <CardShowcaseEffect
+              scene="christmas"
+              christmasMotion={christmasMotion}
+            />
+          )}
           {cosmetics?.animation &&
             !showcaseScene &&
             (animationName === "burned_card" ? (
@@ -766,6 +804,7 @@ export function YokaiCard({
           </div>
         </div>
       </div>
+      {hasChristmasEffect && <ChristmasGarland />}
       {rarity === "LR" &&
         !blackoutPreview &&
         Boolean(firstLrCopy || instanceId || copyInstanceIds?.length) && (

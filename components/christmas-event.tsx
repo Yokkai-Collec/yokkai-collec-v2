@@ -9,7 +9,7 @@ import { ChristmasCommunityTree } from "@/components/christmas-community-tree";
 import { ChristmasPackPurchase } from "@/components/christmas-pack-purchase";
 import { EventBannerCountdown } from "@/components/event-banner";
 import { YokaiCard } from "@/components/yokai-card";
-import { Button, Karas, Modal } from "@/components/ui";
+import { Karas, Modal } from "@/components/ui";
 import {
   cardCosmeticPreviewLoadout,
   cosmeticLabelRarity,
@@ -364,7 +364,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
               <ul>
                 {cards.map(card => (
                   <li key={card.id}>
-                    <CardShell>
+                    <CardShell interactive={false}>
                       <YokaiCard
                         {...card}
                         name={card.name.replace(/ \(Christmas\)$/, "")}

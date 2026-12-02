@@ -28,7 +28,7 @@ begin
     (buyer,'{"pseudo":"NoelTestAcheteur"}');
   update public.user_profiles set karas_balance=20000 where user_id in (alice,bob);
   update public.christmas_event set tree_total=0, tree_donated_total=0 where singleton;
-  assert (select count(*)=10 and count(*) filter(where rarete_base='LR')=5 and count(*) filter(where rarete_base='SSR')=5
+  assert (select count(*)=10 and bool_and(rarete_base='LR')
     from public.cards where source='manual' and source_id like 'christmas-%' and event_only);
   assert (select price=2500 and for_sale and kind='back'
     from public.card_cosmetic_offers where id='christmas_star');
@@ -83,7 +83,7 @@ begin
   select id into strict purchased_pack from public.christmas_packs where user_id=alice and kind='christmas';
   result:=public.open_christmas_booster(purchased_pack);
   assert jsonb_array_length(result)=3 and (
-    select count(distinct c.id)=3
+    select count(distinct c.id)=3 and bool_and(c.rarete_base='LR')
     from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
     where c.event_only and c.source_id like 'christmas-%'
   );

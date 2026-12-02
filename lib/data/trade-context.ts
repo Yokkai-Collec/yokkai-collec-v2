@@ -67,7 +67,8 @@ export async function readCompactTradeContext(
     cosmetics: compact.cosmetics?.[instanceId],
     shiny: (flags & 1) !== 0,
     isEvolved: (flags & 2) !== 0,
-    isFirstOwner: (flags & 4) !== 0
+    isFirstOwner: (flags & 4) !== 0,
+    ...((flags & 8) !== 0 ? { christmasEffectDisabled: true } : {})
   });
   return {
     context: {
