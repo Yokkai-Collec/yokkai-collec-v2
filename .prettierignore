@@ -1,6 +1,8 @@
 supabase/migrations/
 data/
 graphify-out/
+# Keep the vendored Microsoft skill identical to the upstream revision.
+/.agents/skills/playwright-cli/
 node_modules/
 .next/
 out/

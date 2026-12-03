@@ -18,7 +18,7 @@ les dépendances étaient déjà installées. Vérifier :
 > vers `master` déclenche les contrôles complets ; un push sur `master` les rejoue après le merge.
 > La protection de branche doit être configurée côté GitHub pour rendre ces contrôles obligatoires.
 
-Ne jamais utiliser `--no-verify`, pour les humains comme pour les agents. Lancer `npm run format` avant tout commit. Le hook utilise Prettier déjà installé, respecte `.prettierignore`, réindexe uniquement le contenu staged et préserve les modifications non indexées et les fichiers non suivis.
+Ne jamais utiliser `--no-verify`, pour les humains comme pour les agents. Le hook pre-commit utilise Prettier déjà installé, respecte `.prettierignore`, réindexe uniquement le contenu staged et préserve les modifications non indexées et les fichiers non suivis.
 
 > La protection de branche (« Require a pull request before merging » et contrôles requis) est
 > disponible pour ce dépôt public et doit rester activée dans les paramètres GitHub.
@@ -67,12 +67,7 @@ recoupement : se coordonner sur Discord avant de commencer.
 
 ## CI — GitHub Actions uniquement
 
-- La CI complète est exécutée par GitHub Actions. Les agents ne lancent jamais `npm run verify`, `npm run ci` ni `npm run ci:db` en local, y compris dans les plans des PR de traduction.
-- En local : lancer `npm run format` avant chaque commit et laisser le hook pre-push bloquer uniquement les pushes directs sur `master`. Ne jamais contourner les hooks.
-- Les triggers `push` et `pull_request` vers `master` de `.github/workflows/ci.yml` restent actifs. Ne jamais les désactiver sans accord explicite de PhyesGG.
-- Après le push, ouvrir la PR et transmettre son lien. Ne pas surveiller la CI GitHub, lancer `gh pr checks` ni consulter les runs ou leurs logs, sauf demande explicite de PhyesGG. PhyesGG surveille lui-même la CI et signale les problèmes à corriger. Ne jamais merger sans CI verte sur la branche à jour avec `origin/master`.
-- Dans la partie validation de la PR, indiquer seulement les checks passés ou la cause de l'échec ; ne jamais coller de sortie de vérification locale.
-- Pushes groupés : regrouper les commits puis pousser une version relisible ; repousser uniquement les corrections nécessaires, notamment celles de CI.
+[AGENTS.md](../AGENTS.md) définit les contrôles à lancer et qui surveille la CI.
 
 ## 5. Pushes groupés
 
@@ -96,19 +91,15 @@ Regrouper les commits puis pousser une version relisible et ouvrir la PR en brou
 - Chaque PR indique les migrations qu'elle contient et si elles sont **déjà appliquées** sur le
   VPS ou non.
 
-## 7. Pas d'environnement de test séparé (pour l'instant)
+## 7. Vérification locale
 
-Tout le monde teste contre la **même instance Supabase de prod**. Donc :
+Utiliser Supabase local ou une base de test jetable pour les vérifications. Vérifier la cible avant toute commande qui écrit des données. Consulter le processus VPS ci-dessus pour une intervention sur la production. Pour les vérifications de données sans modification en production, utiliser une transaction en lecture seule.
 
-- Prudence maximale avec toute action qui crée de vraies données.
-- Comptes de test : les nettoyer après usage.
-- Vérifications pures en SQL : dans une transaction terminée par `ROLLBACK`.
+## Graphify
 
-```sql
-begin;
--- vérifications…
-rollback;
-```
+Le graphe est généré localement dans `graphify-out/graph.json`. Si le graphe ou le CLI manque, utiliser la recherche dans les sources. Pour une question d’architecture, utiliser `graphify query`, `graphify path` ou `graphify explain` avec une demande ciblée. Le wiki et `GRAPH_REPORT.md` servent aux revues d’ensemble.
+
+Suivre le skill si le développeur demande explicitement `/graphify`. Quand le CLI et le graphe sont disponibles, actualiser le graphe après une modification de code si nécessaire. Les fichiers générés restent locaux.
 
 ## Langue du produit : anglais source + français
 
