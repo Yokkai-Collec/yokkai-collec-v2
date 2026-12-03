@@ -188,9 +188,6 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.yk-home-ranking-player .yk-style-name[data-name-effect] {
-  font-size: max(0.9375rem, 1em);
-}
 .yk-home-ranking-player small {
   display: block;
   margin-top: 3px;

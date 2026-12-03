@@ -218,8 +218,10 @@
   border: 1px solid #ffffff0a;
 }
 .yk-home-pull-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 .yk-home-card-grid,
 .yk-home-big-window {
@@ -519,7 +521,6 @@
 }
 
 .yk-home-main .yk-style-name[data-name-effect] {
-  font-size: max(0.875rem, 1em);
   -webkit-text-stroke-width: 0;
 }
 
@@ -533,6 +534,16 @@
   display: flex;
   flex-wrap: nowrap;
   min-width: 0;
+}
+.yk-home-pull-name .yk-style-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.yk-home-pull-name[data-name-font="comic"] .yk-style-name {
+  font-size: 14px;
+  line-height: 1.18;
 }
 .yk-home-pull-name .yk-style-cosmetic-badge {
   display: none;

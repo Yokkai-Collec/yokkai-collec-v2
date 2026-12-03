@@ -321,7 +321,14 @@ export function BigPulls({ pulls }: { pulls: BigPull[] }) {
                           image={pull.avatarUrl ?? undefined}
                           size={22}
                         />
-                        <span className="yk-home-pull-name">
+                        <span
+                          className="yk-home-pull-name"
+                          data-name-font={
+                            pull.profileStyle?.active
+                              ? pull.profileStyle.style.font
+                              : undefined
+                          }
+                        >
                           <StyledPlayerName
                             name={pull.playerName}
                             playerId={pull.playerId}
