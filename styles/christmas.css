@@ -118,7 +118,8 @@
 }
 .yk-christmas-purchase-total {
   display: grid;
-  justify-items: end;
+  justify-self: end;
+  justify-items: center;
   gap: 2px;
   color: #f3dbe4;
   font-size: 0.8rem;
