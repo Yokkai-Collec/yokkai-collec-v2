@@ -15,6 +15,7 @@
 /coverage
 /logs/
 /.playwright-cli/
+/graphify-out/
 /data/anime_clean.csv
 /data/anilist_cache.json
 /.claude/worktrees/

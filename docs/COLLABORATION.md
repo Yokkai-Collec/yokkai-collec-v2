@@ -97,9 +97,15 @@ Utiliser Supabase local ou une base de test jetable pour les vérifications. Vé
 
 ## Graphify
 
-Le graphe est généré localement dans `graphify-out/graph.json`. Si le graphe ou le CLI manque, utiliser la recherche dans les sources. Pour une question d’architecture, utiliser `graphify query`, `graphify path` ou `graphify explain` avec une demande ciblée. Le wiki et `GRAPH_REPORT.md` servent aux revues d’ensemble.
+Chaque worktree utilise son propre graphe local dans `graphify-out/graph.json`. Pour initialiser ou actualiser le graphe du code sans appel LLM, lancer `graphify update .` depuis la racine du worktree. Si le graphe ou le CLI manque, utiliser la recherche dans les sources. Pour une question d’architecture, utiliser `graphify query`, `graphify path` ou `graphify explain` avec une demande ciblée. Le wiki et `GRAPH_REPORT.md` servent aux revues d’ensemble.
+
+Installer Graphify avec l’option SQL (`graphifyy[sql]`) pour inclure les migrations Supabase et les fonctions d’événement.
 
 Suivre le skill si le développeur demande explicitement `/graphify`. Quand le CLI et le graphe sont disponibles, actualiser le graphe après une modification de code si nécessaire. Les fichiers générés restent locaux.
+
+## Ponytail
+
+Utiliser `$ponytail lite` pour demander explicitement un correctif ciblé ou un petit refactor. Codex ne l’active pas automatiquement. Le dépôt inclut le [skill upstream](https://github.com/DietrichGebert/ponytail/blob/ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10/skills/ponytail/SKILL.md) et sa licence MIT.
 
 ## Langue du produit : anglais source + français
 

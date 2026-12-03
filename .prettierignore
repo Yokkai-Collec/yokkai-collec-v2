@@ -1,8 +1,9 @@
 supabase/migrations/
 data/
 graphify-out/
-# Keep the vendored Microsoft skill identical to the upstream revision.
+# Preserve the upstream formatting of vendored skills.
 /.agents/skills/playwright-cli/
+/.agents/skills/ponytail/SKILL.md
 node_modules/
 .next/
 out/
