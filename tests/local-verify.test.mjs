@@ -47,11 +47,11 @@ test("verify is unique, preserves all gates and builds only with dummy public co
   assert.match(workflow, /on:\s*\n\s+push:/);
   assert.match(workflow, /pull_request:/);
   assert.match(workflow, /workflow_dispatch:/);
-  for (const file of ["AGENTS.md", "CLAUDE.md"])
-    assert.match(
-      read(file),
-      /Aucune PR mergée sans CI GitHub Actions verte sur la branche à jour avec origin\/master\./
-    );
+  assert.match(
+    read("AGENTS.md"),
+    /Aucune PR mergée sans CI GitHub Actions verte sur la branche à jour avec origin\/master\./
+  );
+  assert.equal(read("CLAUDE.md").trim(), "@AGENTS.md");
 });
 
 test("Docker absent or unreachable is an explicit warning, never a silent SQL success", () => {
