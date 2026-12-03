@@ -1327,6 +1327,9 @@ export function Boosters({
   const localPreview = process.env.NODE_ENV === "development" && previewOnly;
   const lrPity = status?.lrPity;
   const pityRemaining = lrPity ? lrPity.target - lrPity.opened : 0;
+  const regularBonus = status?.bonus ?? 0;
+  const regularReserve =
+    status?.reserve ?? Math.max(0, (status?.available ?? 0) - regularBonus);
   const [openingPhase, setOpeningPhase] = useState<"idle" | "tension" | "seal" | "fan">(
     "idle"
   );
@@ -2017,15 +2020,31 @@ export function Boosters({
               <div className="yk-pack-status">
                 {status ? (
                   <>
-                    <p className="yk-pack-reserve yk-regular-pack-total">
-                      {tp("regularPacksReady", { count: status.available })}
+                    <p className="yk-pack-reserve yk-pack-reserve-visual">
+                      <span className="yk-pack-reserve-gauge">
+                        <meter
+                          className="yk-pack-reserve-meter"
+                          min={0}
+                          max={status.maximum}
+                          value={regularReserve}
+                          aria-label={tp("regularReserveLabel")}
+                          aria-valuetext={tp("reserveDescription", {
+                            count: regularReserve,
+                            maximum: status.maximum
+                          })}
+                        />
+                        <strong aria-hidden="true">
+                          {format.number(regularReserve)}/{format.number(status.maximum)}
+                        </strong>
+                      </span>
+                      {regularBonus > 0 && (
+                        <span className="yk-pack-reserve-bonus">
+                          {tp("regularReserveBonus", { count: regularBonus })}
+                        </span>
+                      )}
                     </p>
                     <p className="yk-pack-timing">
-                      {tp("reserveDescription", {
-                        count: status.reserve ?? status.available,
-                        maximum: status.maximum,
-                        bonus: status.bonus ?? 0
-                      })}
+                      {tp("regularPacksReady", { count: status.available })}
                       {status.available > 0 && status.nextPackAt !== null && (
                         <>
                           <span aria-hidden="true"> · </span>
