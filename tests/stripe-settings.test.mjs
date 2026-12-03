@@ -161,6 +161,21 @@ test("subscription settings render verified, canceled, unavailable and disabled 
   );
   const live = html({ ...billing, sandbox: false });
   assert.doesNotMatch(live, /Test mode|No free trial/);
+  for (const provider of [undefined, "whop"]) {
+    const renewing = html({
+      ...billing,
+      status: { ...state, provider, renewalGraceUntil: 2000000000 }
+    });
+    assert.match(renewing, /Renewal in progress/);
+    assert.match(renewing, /Your Pro benefits stay available/);
+    assert.doesNotMatch(renewing, /Next renewal|Get Yokkai Pro/);
+  }
+  const paymentRequired = html({
+    ...billing,
+    status: { ...state, active: false, renewalPaymentRequired: true }
+  });
+  assert.match(paymentRequired, /Check your payment/);
+  assert.doesNotMatch(paymentRequired, /Renewal in progress/);
   const canceled = html({
     ...billing,
     status: { ...state, cancelAtPeriodEnd: true }

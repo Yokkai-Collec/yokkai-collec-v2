@@ -249,6 +249,8 @@ function fixture(config = billingConfig(env)) {
         row.checkout_started_at = null;
       }
       if (change.hold) row.risk_hold = true;
+      if (change.failedRenewalInvoice)
+        row.renewal_blocked_invoice_id = change.failedRenewalInvoice;
       if (change.event) events.add(change.event);
       return row.checkout_nonce;
     },
@@ -445,6 +447,108 @@ test("entitlements require an active, unpaused, unexpired, paid, single-item sub
   ])
     assert.equal(get({ ...s, latest_invoice }).active, false);
 });
+test("Stripe keeps access only during the first two hours of a verified renewal", async () => {
+  const f = fixture();
+  f.row.stripe_customer_id = "cus_example";
+  const now = Math.floor(Date.now() / 1000);
+  const start = now - 60;
+  const end = start + 30 * 86400;
+  const sub = subscription();
+  const line = sub.latest_invoice.lines.data[0];
+  const invoice = (changes, from, until) => ({
+    ...sub.latest_invoice,
+    customer: f.row.stripe_customer_id,
+    ...changes,
+    lines: {
+      has_more: false,
+      data: [{ ...line, period: { start: from, end: until } }]
+    }
+  });
+  const pending = {
+    id: "in_renewal",
+    status: "draft",
+    billing_reason: "subscription_cycle",
+    collection_method: "charge_automatically",
+    auto_advance: true,
+    attempted: false,
+    attempt_count: 0,
+    amount_due: 499,
+    amount_paid: 0
+  };
+  const current = (
+    periodStart = start,
+    changes = {},
+    subscriptionChanges = {}
+  ) => ({
+    ...sub,
+    ...subscriptionChanges,
+    items: {
+      data: [
+        {
+          ...sub.items.data[0],
+          current_period_start: periodStart,
+          current_period_end: end
+        }
+      ]
+    },
+    latest_invoice: invoice({ ...pending, ...changes }, periodStart, end)
+  });
+  let history = [];
+  let reads = 0;
+  f.stripe.invoices = {
+    list: async query => {
+      assert.equal(query.customer, f.row.stripe_customer_id);
+      assert.equal(query.subscription, sub.id);
+      assert.equal(query.status, "paid");
+      reads++;
+      return { data: history };
+    }
+  };
+  const status = async record => {
+    f.state.subs = [record];
+    return f.service.status(userId);
+  };
+  assert.equal((await status(current())).active, false);
+  history = [invoice({}, start - 30 * 86400, start - 1)];
+  assert.equal((await status(current())).active, false);
+  history = [invoice({}, start - 30 * 86400, start)];
+  for (const changes of [{}, { status: "open" }]) {
+    const result = await status(current(start, changes));
+    assert.equal(result.active, true);
+    assert.equal(result.renewalGraceUntil, start + 7200);
+    assert.equal(result.endsAt, end);
+    assert.equal(f.state.saves.at(-1).state.active, false);
+  }
+  const readsDuringGrace = reads;
+  for (const record of [
+    current(now - 7200),
+    current(start, { attempt_count: 1 }),
+    current(start, { attempted: true }),
+    current(start, { status: "void" }),
+    current(start, { auto_advance: false }),
+    current(start, { billing_reason: "subscription_create" }),
+    current(start, {}, { status: "past_due" }),
+    current(start, {}, { cancel_at_period_end: true })
+  ])
+    assert.equal((await status(record)).active, false);
+  assert.equal(reads, readsDuringGrace);
+
+  await status(current());
+  await f.webhook({
+    id: "evt_renewal_failure",
+    type: "invoice.payment_action_required",
+    data: { object: { id: pending.id, customer: f.row.stripe_customer_id } }
+  });
+  assert.equal(f.state.saves.at(-1).state.renewalPaymentRequired, true);
+  assert.equal((await status(current())).active, false);
+  const paid = await status(
+    current(start, { status: "paid", amount_paid: 499 })
+  );
+  assert.equal(paid.active, true);
+  assert.equal(paid.renewalGraceUntil, undefined);
+  assert.equal(f.state.saves.at(-1).state.active, true);
+});
+
 test("price validation rejects wrong amount, currency, cadence, type and mode", () => {
   const { state } = fixture();
   assert.doesNotThrow(() => validateProPrice(state.price, false));

@@ -64,15 +64,19 @@ export function SubscriptionSettings({
       : t("settingsUi.notAvailableYet")
     : !status
       ? t("profileUi.statusUnavailable")
-      : status.active
-        ? t("settingsUi.proActive")
-        : status.status === "not_subscribed"
-          ? t("settingsUi.basic")
-          : status.status === "canceled"
-            ? t("settingsUi.subscriptionEnded")
-            : status.status === "past_due"
-              ? t("settingsUi.paymentOverdue")
-              : t("settingsUi.subscriptionNeedsAttention");
+      : status.renewalGraceUntil
+        ? t("settingsUi.renewalInProgress")
+        : status.active
+          ? t("settingsUi.proActive")
+          : status.status === "not_subscribed"
+            ? t("settingsUi.basic")
+            : status.status === "canceled"
+              ? t("settingsUi.subscriptionEnded")
+              : status.status === "past_due"
+                ? t("settingsUi.paymentOverdue")
+                : status.renewalPaymentRequired
+                  ? t("settingsUi.renewalPaymentRequired")
+                  : t("settingsUi.subscriptionNeedsAttention");
 
   async function act(action: "checkout" | "portal") {
     if (pending.current || !billing.enabled) return;
@@ -123,7 +127,7 @@ export function SubscriptionSettings({
       className="mb-6 scroll-mt-24 rounded-panel border border-veil bg-surface p-6"
       aria-busy={busy !== null}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="eyebrow">{t("settingsUi.yourMembership")}</p>
           <h2 id="subscription-title" className="mt-2 font-display text-xl">
@@ -140,7 +144,7 @@ export function SubscriptionSettings({
           </p>
         </div>
         <span
-          className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium sm:text-sm ${billing.enabled && status?.active && !syncError ? "border-success/30 bg-success/10 text-success" : "border-veil text-ink-2"}`}
+          className={`inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium sm:text-sm ${billing.enabled && status?.active && !syncError ? "border-success/30 bg-success/10 text-success" : "border-veil text-ink-2"}`}
           role="status"
         >
           {billing.enabled && status?.active && !syncError && (
@@ -155,7 +159,12 @@ export function SubscriptionSettings({
       {billing.sandbox && (
         <p className="mt-3 text-xs text-ink-3">{t("settingsUi.testMode")}</p>
       )}
-      {status?.endsAt && (
+      {status?.renewalGraceUntil && (
+        <p className="mt-4 text-sm text-ink-2">
+          {t("settingsUi.renewalGraceNotice")}
+        </p>
+      )}
+      {status?.endsAt && !status.renewalGraceUntil && (
         <div className="mt-6 rounded-lg border border-veil bg-night p-4">
           <p className="text-xs uppercase tracking-wider text-ink-3">
             {status.cancelAtPeriodEnd
