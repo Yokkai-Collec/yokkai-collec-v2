@@ -2017,10 +2017,13 @@ export function Boosters({
               <h2 className="font-display text-[26px] font-semibold">
                 Regular Pack
               </h2>
-              <div className="yk-pack-status">
+              <div className="yk-pack-status yk-pack-reserve-stack">
                 {status ? (
                   <>
-                    <p className="yk-pack-reserve yk-pack-reserve-visual">
+                    <p
+                      className="yk-pack-reserve-row"
+                      style={{ "--pack-reserve-capacity": status.maximum } as CSSProperties}
+                    >
                       <span className="yk-pack-reserve-gauge">
                         <meter
                           className="yk-pack-reserve-meter"
@@ -2043,15 +2046,14 @@ export function Boosters({
                         </span>
                       )}
                     </p>
-                    <p className="yk-pack-timing">
+                    <p className="yk-pack-reserve-total">
                       {tp("regularPacksReady", { count: status.available })}
-                      {status.available > 0 && status.nextPackAt !== null && (
-                        <>
-                          <span aria-hidden="true"> · </span>
-                          {tp("nextIn", { time: countdown })}
-                        </>
-                      )}
                     </p>
+                    {status.available > 0 && status.nextPackAt !== null && (
+                      <p className="yk-pack-timing">
+                        {tp("nextIn", { time: countdown })}
+                      </p>
+                    )}
                   </>
                 ) : (
                   <>

@@ -232,24 +232,48 @@
   gap: 16px;
   color: var(--color-pack-ink);
 }
-.yk-pack-grid .yk-pack-panel .yk-pack-reserve-visual {
-  width: min(100%, 17.5rem);
-  gap: 8px;
-  line-height: 1.15;
+.yk-pack-grid .yk-pack-panel .yk-pack-reserve-stack {
+  gap: 4px;
+  text-align: center;
+}
+.yk-pack-reserve-row {
+  --pack-reserve-dot-size: 12px;
+  --pack-reserve-track-width: calc(
+    var(--pack-reserve-capacity) * (var(--pack-reserve-dot-size) + 8px) - 8px
+  );
+  --pack-reserve-row-space: calc(100% - 12px);
+  --pack-reserve-gauge-width: min(
+    var(--pack-reserve-row-space),
+    calc(var(--pack-reserve-track-width) + 68px)
+  );
+
+  display: grid;
+  width: min(100%, 27rem);
+  grid-template-columns: minmax(0, 1fr) var(--pack-reserve-gauge-width) minmax(
+      0,
+      1fr
+    );
+  align-items: center;
+  gap: 6px;
+}
+.yk-pack-reserve-row:has(.yk-pack-reserve-bonus) {
+  --pack-reserve-row-space: max(4rem, 100% - 9.5rem);
 }
 .yk-pack-reserve-gauge {
   display: grid;
-  flex: 0 1 11rem;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-column: 2;
+  grid-template-columns: minmax(0, var(--pack-reserve-track-width)) max-content;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   min-width: 0;
-  padding: 5px 9px;
+  padding: 4px 9px;
   border: 1px solid #385379;
   border-radius: 999px;
   background: #101c30;
   color: #e0ecff;
   font-size: 12px;
+  line-height: 1.2;
 }
 .yk-pack-reserve-meter {
   --pack-reserve-fill: linear-gradient(90deg, #5686d5, #b8d7ff);
@@ -277,15 +301,26 @@
   border-radius: inherit;
   background: var(--pack-reserve-fill);
 }
+.yk-pack-reserve-total {
+  color: var(--color-pack-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
 .yk-pack-reserve-bonus {
-  padding: 4px 8px;
+  grid-column: 3;
+  justify-self: start;
+  width: max-content;
+  max-width: calc(100% + 0.75rem);
+  padding: 2px 6px;
   border: 1px solid #b3986259;
   border-radius: 999px;
   background: #deaa4721;
   color: var(--color-accent-gold);
   font-size: 11px;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .yk-pack-timing {
   font-size: 12px;
@@ -415,6 +450,9 @@
 
 /* Give large, tall displays a proportionate selection without changing laptop layouts. */
 @media (min-width: 2000px) and (min-height: 1201px) {
+  .yk-pack-reserve-row {
+    --pack-reserve-dot-size: clamp(12px, 0.4vw, 14px);
+  }
   .yk-game-main:has(.yk-pack-grid) {
     max-width: min(80vw, 2400px);
     padding-top: clamp(32px, 3dvh, 72px);
@@ -619,6 +657,9 @@
 }
 
 @media (min-width: 1024px) {
+  .yk-pack-reserve-row {
+    width: 27rem;
+  }
   .yk-pack-grid {
     --pack-column-gap: clamp(17rem, 20vw, 22rem);
     column-gap: var(--pack-column-gap);
