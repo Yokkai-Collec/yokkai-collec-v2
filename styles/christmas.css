@@ -694,13 +694,19 @@
 }
 .yk-pack-grid[data-christmas-carousel]
   .yk-pack-carousel-slot
-  .yk-pack-panel:not(.yk-sunset-pack-panel)
+  .yk-pack-panel:not(.yk-sunset-pack-panel, .yk-christmas-pack-panel)
   .yk-pack-status {
   min-block-size: 6.5rem;
   margin-bottom: 10px;
 }
 .yk-pack-grid[data-christmas-carousel] .yk-christmas-pack-panel .yk-pack-body {
   position: relative;
+}
+.yk-pack-grid[data-christmas-carousel]
+  .yk-christmas-pack-panel
+  .yk-pack-status {
+  min-block-size: 0;
+  margin-bottom: 0;
 }
 @media (min-width: 701px) {
   .yk-pack-grid[data-christmas-carousel] {

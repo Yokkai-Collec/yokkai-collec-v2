@@ -1615,6 +1615,10 @@ export function Boosters({
   const christmasPack =
     christmasPacks.find(pack => pack.kind === chosenChristmasKind) ??
     christmasPacks[0];
+  const christmasPurchaseUnavailable = !christmas.event?.active ? "closed"
+    : christmas.event.packPurchaseLimit <= 0 ? "purchaseLimitReached"
+    : christmas.event.balance < christmas.event.packPrice ? "insufficient"
+    : undefined;
   const [christmasCount, setChristmasCount] = useState<1 | 5 | 10>(1);
   const christmasPacksOfKind = christmasPacks.filter(pack => pack.kind === christmasPack?.kind);
   const christmasOpeningCount = christmasPacksOfKind.length >= christmasCount ? christmasCount : 1;
@@ -1919,20 +1923,26 @@ export function Boosters({
                     </p>
                   </div>
                 )}
-                {christmas.event && (christmas.event.active || !christmasPack) && (
-                  <>
-                    <ChristmasPackPurchase
-                      event={christmas.event}
-                      disabled={busy || christmas.failed}
-                      purchasing={buyingChristmas}
-                      onBuy={buyChristmas}
-                    />
-                    {christmasPurchaseError && (
-                      <p className="yk-christmas-message" role="status" data-error>
-                        {tChristmas(christmasPurchaseError)}
-                      </p>
-                    )}
-                  </>
+                {christmas.event && !christmasPack && (
+                  christmasPurchaseUnavailable ? (
+                    <p className="yk-pack-timing" role="status">
+                      {tChristmas(christmasPurchaseUnavailable)}
+                    </p>
+                  ) : (
+                    <>
+                      <ChristmasPackPurchase
+                        event={christmas.event}
+                        disabled={busy || christmas.failed}
+                        purchasing={buyingChristmas}
+                        onBuy={buyChristmas}
+                      />
+                      {christmasPurchaseError && (
+                        <p className="yk-christmas-message" role="status" data-error>
+                          {tChristmas(christmasPurchaseError)}
+                        </p>
+                      )}
+                    </>
+                  )
                 )}
                 {christmasPack && (
                   <Button
