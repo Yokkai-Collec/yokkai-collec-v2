@@ -1306,3 +1306,115 @@
   :is(.yk-lr-skip, .yk-lr-end-controls button):focus-visible {
   outline-color: #ffe1a9;
 }
+
+.yk-lr-reveal:has(> .yk-lr-stage .yk-rarity-LR[data-christmas]) {
+  .yk-lr-world {
+    background: #210910 url("/assets/events/christmas/summoning.webp") center /
+      cover no-repeat;
+  }
+
+  .yk-lr-world::before {
+    background:
+      radial-gradient(ellipse at 50% 46%, #74304724, #13070aba 88%),
+      linear-gradient(0deg, #18080cc4, transparent 30%);
+  }
+
+  .yk-lr-world::after {
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0 3px,
+      #ffebee09 4px
+    );
+  }
+
+  .yk-lr-intro {
+    background: radial-gradient(ellipse at center, #3e101c, #100509 74%);
+  }
+
+  .yk-lr-intro::before {
+    background:
+      radial-gradient(ellipse at 28% 24%, #bf354943, transparent 38%),
+      radial-gradient(ellipse at 75% 72%, #f5b69a24, transparent 40%);
+  }
+
+  .yk-lr-stroke {
+    background: linear-gradient(90deg, transparent, #fff4ed, transparent);
+  }
+
+  :is(.yk-lr-phase-1, .yk-lr-phase-3) .yk-lr-stroke {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      #d3354ebf,
+      #fff3ec,
+      #e05448bf,
+      transparent
+    );
+  }
+
+  .yk-lr-streak {
+    background: linear-gradient(
+      90deg,
+      transparent 16%,
+      #d0354a55 35%,
+      #fff5edeb 52%,
+      #df504e99 62%,
+      transparent 90%
+    );
+  }
+
+  :is(.yk-lr-dot, .yk-lr-glitter, .yk-lr-corner) {
+    background: #fff3ea;
+    box-shadow: 0 0 10px #f26a6eaa;
+  }
+
+  :is(.yk-lr-confetti, .yk-lr-floor i) {
+    background: #d65b63;
+  }
+
+  .yk-lr-confetti:nth-child(3n) {
+    background: #fff2eb;
+  }
+
+  .yk-lr-edge {
+    box-shadow:
+      0 0 15px #fff3e799,
+      0 0 37px #ea516a66,
+      0 0 75px #c41d4359;
+  }
+
+  .yk-lr-stage::before {
+    border-color: #fff1e0a6;
+    box-shadow:
+      0 0 18px #f1546280,
+      inset 0 0 20px #de3d5a4d;
+  }
+
+  .yk-lr-stage::after {
+    background: radial-gradient(
+      circle,
+      #fff4e970,
+      #e34f5938 32%,
+      transparent 73%
+    );
+  }
+
+  .yk-lr-glass {
+    --yk-lr-glass-1: 230 113 128;
+    --yk-lr-glass-2: 255 240 225;
+  }
+
+  .yk-lr-end-controls button {
+    border-color: #f0c4c6bf;
+    color: #fff2ed;
+    background: linear-gradient(180deg, #461925fa, #230e17fa);
+    box-shadow:
+      inset 0 0 0 1px #fff2e61c,
+      0 0 18px #ed486235,
+      0 8px 26px #00000057;
+  }
+
+  :is(.yk-lr-skip, .yk-lr-end-controls button):focus-visible {
+    outline-color: #fff0e7;
+  }
+}

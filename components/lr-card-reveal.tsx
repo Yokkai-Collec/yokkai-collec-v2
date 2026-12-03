@@ -175,6 +175,14 @@ const streaks = [
   [83, -41, 4.5, -2]
 ];
 
+export type CinematicCard = Pick<
+  Card,
+  "name" | "category" | "anime" | "image" | "rarity" | "shiny"
+> & {
+  isEvolved?: boolean;
+  christmasEffectDisabled?: boolean;
+};
+
 export function LrCardReveal({
   card,
   onContinue,
@@ -182,10 +190,7 @@ export function LrCardReveal({
   onReplay,
   autoAdvance = false
 }: {
-  card: Pick<Card, "name" | "category" | "anime" | "image" | "rarity"> & {
-    shiny?: boolean;
-    isEvolved?: boolean;
-  };
+  card: CinematicCard;
   onContinue?: () => void;
   onRevealStart?: () => void;
   onReplay?: () => void;
@@ -491,6 +496,8 @@ export function LrCardReveal({
               rarity={ssr ? "SSR" : "LR"}
               animated={false}
               hideFirstLrBadge={!ready}
+              christmasEffectDisabled={!ready || card.christmasEffectDisabled}
+              christmasMotion="full"
               imageLoading={shiny ? "eager" : undefined}
             />
             <div className="yk-lr-glass" aria-hidden="true" />
