@@ -86,6 +86,7 @@ export function StyledPlayerName({
         className="yk-style-name"
         data-name-effect={style.effect}
         style={nameStyleVariables(style) as CSSProperties}
+        data-name-font={style.font}
       >
         {label}
       </span>

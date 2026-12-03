@@ -541,6 +541,10 @@
   white-space: nowrap;
   min-width: 0;
 }
+.yk-home-pull-name .yk-style-name[data-name-font="comic"] {
+  font-size: 14px;
+  line-height: 1.18;
+}
 .yk-home-pull-name .yk-style-cosmetic-badge {
   display: none;
 }
