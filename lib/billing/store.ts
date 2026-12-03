@@ -116,6 +116,7 @@ export function billingStore(config: BillingConfig) {
         .select("user_id")
         .eq("scope", config.scope)
         .not("stripe_customer_id", "is", null)
+        .is("deletion_confirmed_at", null)
         .gt("user_id", after)
         .order("user_id")
         .limit(100);

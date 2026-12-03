@@ -725,6 +725,31 @@ test("refunds and disputes put a sticky hold on access; portal and reconciliatio
   };
   assert.equal((await f.service.reconcile("")).failed, 1);
 });
+test("Stripe reconciliation excludes accounts with a confirmed deletion before pagination", async () => {
+  const { createClient } = require("@supabase/supabase-js");
+  let requestUrl;
+  const local = loader({
+    mocks: {
+      "@supabase/supabase-js": {
+        createClient: (url, key, options) =>
+          createClient(url, key, {
+            ...options,
+            global: {
+              fetch: async input => {
+                requestUrl = new URL(input);
+                return Response.json([]);
+              }
+            }
+          })
+      }
+    }
+  });
+  const { billingStore } = local("lib/billing/store.ts");
+  await billingStore(billingConfig(env)).reconciliationPage(userId);
+  assert.equal(requestUrl.pathname, "/rest/v1/billing_accounts");
+  assert.equal(requestUrl.searchParams.get("deletion_confirmed_at"), "is.null");
+  assert.equal(requestUrl.searchParams.get("user_id"), `gt.${userId}`);
+});
 test("HTTP derives the account from Auth, rejects cross-site posts and forged price/user payloads, bounds bodies and masks secrets", async () => {
   const local = loader({
     mocks: {
