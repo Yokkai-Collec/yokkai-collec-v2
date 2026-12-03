@@ -9,7 +9,7 @@ export const christmasBackUrl = "/shop?cosmetic=christmas_star";
 
 export type ChristmasReward =
   | { kind: "regular" | "decision" | "advent" | "karas" | "regular_lr"; quantity: number; cosmeticId: null }
-  | { kind: "cosmetic"; quantity: number; cosmeticId: string };
+  | { kind: "cosmetic" | "back"; quantity: number; cosmeticId: string };
 
 export type ChristmasPackKind =
   | "christmas"

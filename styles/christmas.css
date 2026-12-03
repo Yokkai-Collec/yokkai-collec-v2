@@ -560,6 +560,17 @@
   object-fit: contain;
   filter: drop-shadow(0 9px 13px #2c080ec4);
 }
+.yk-advent-reward-packs[data-stack] {
+  --advent-pack-width: clamp(44px, 17vw, 68px);
+  gap: 0;
+}
+.yk-advent-reward-packs[data-stack] img {
+  width: var(--advent-pack-width);
+  flex-shrink: 0;
+}
+.yk-advent-reward-packs[data-stack] img + img {
+  margin-inline-start: calc(var(--advent-pack-width) * -0.72);
+}
 .yk-karas-gem.yk-advent-reward-karas {
   width: 62px;
   height: 62px;
@@ -570,6 +581,11 @@
 }
 .yk-advent-reward-card {
   width: 100px;
+}
+.yk-advent-reward-back {
+  width: 100px;
+  height: auto;
+  border-radius: 7px;
 }
 .yk-advent-reveal-flap {
   --advent-flap-direction: -1;

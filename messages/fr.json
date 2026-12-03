@@ -42,6 +42,7 @@
     "rewardEffect": "{name} · {rarity}",
     "rewardColoredEffect": "{name} {color} · {rarity}",
     "effectAdded": "Effet ajouté à ton inventaire.",
+    "cardBackAdded": "Dos de carte ajouté à ton inventaire.",
     "karasAdded": "Karas ajoutés à ton solde.",
     "packAdded": "Récompense ajoutée à tes Packs.",
     "continue": "Continuer",

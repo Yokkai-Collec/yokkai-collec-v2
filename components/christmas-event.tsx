@@ -29,7 +29,8 @@ import {
 } from "@/lib/data/christmas-event";
 import {
   CHRISTMAS_BOOSTER_FILTER,
-  CHRISTMAS_BOOSTER_IMAGE
+  CHRISTMAS_BOOSTER_IMAGE,
+  invocationBackImage
 } from "@/lib/ui/booster-opening-document";
 import "@/styles/blackout-shop.css";
 import "@/styles/christmas.css";
@@ -53,6 +54,18 @@ function AdventRewardArt({ reward }: { reward: ChristmasReward }) {
   if (reward.kind === "karas") {
     return <span className="yk-karas-gem yk-advent-reward-karas" />;
   }
+  if (reward.kind === "back") {
+    return (
+      <Image
+        className="yk-advent-reward-back"
+        src={invocationBackImage(reward.cosmeticId)}
+        alt=""
+        width={100}
+        height={140}
+        unoptimized
+      />
+    );
+  }
   if (reward.kind === "cosmetic") {
     const rarity = cosmeticLabelRarity(reward.cosmeticId);
     const card = cards.find(item => item.rarity === rarity) ?? cards[0];
@@ -72,7 +85,10 @@ function AdventRewardArt({ reward }: { reward: ChristmasReward }) {
       ? "/assets/chrome-decision-booster-v1.png"
       : CHRISTMAS_BOOSTER_IMAGE;
   return (
-    <div className="yk-advent-reward-packs">
+    <div
+      className="yk-advent-reward-packs"
+      data-stack={reward.quantity > 4 || undefined}
+    >
       {Array.from({ length: reward.quantity }, (_, index) => (
         <Image
           key={index}
@@ -170,6 +186,8 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   const number = (value: number) => format.number(value);
 
   function rewardLabel(reward: ChristmasReward) {
+    if (reward.kind === "back")
+      return shop(`items.${cosmeticNameId(reward.cosmeticId)}`);
     if (reward.kind === "cosmetic") {
       const name = shop(`items.${cosmeticNameId(reward.cosmeticId)}`);
       const rarity = cosmeticLabelRarity(reward.cosmeticId) ?? "";
@@ -515,9 +533,11 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                 {t(
                   displayReward.kind === "cosmetic"
                     ? "effectAdded"
-                    : displayReward.kind === "karas"
-                      ? "karasAdded"
-                      : "packAdded"
+                    : displayReward.kind === "back"
+                      ? "cardBackAdded"
+                      : displayReward.kind === "karas"
+                        ? "karasAdded"
+                        : "packAdded"
                 )}
               </small>
               {rewardNoticeError && !reveal && (

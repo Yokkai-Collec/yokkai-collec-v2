@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
 test("Christmas hides Advent gifts, grants each reward once and reserves guaranteed boosters", async t => {
@@ -81,4 +81,54 @@ test("Christmas hides Advent gifts, grants each reward once and reserves guarant
   await db.exec(
     readFileSync(new URL("./sql/christmas-tree.sql", import.meta.url), "utf8")
   );
+});
+
+test("Advent reward changes preserve gifts that were already claimed", async t => {
+  const directory = new URL("../supabase/migrations/", import.meta.url);
+  const change = "20261203224000_christmas_advent_calendar_rewards.sql";
+  const migrations = readdirSync(directory)
+    .filter(name => name.endsWith(".sql") && name < change)
+    .sort();
+  const { db } = await replayMigrations({ migrations });
+  t.after(() => db.close());
+
+  const player = "09110000-0000-4000-8000-000000000001";
+  await db.query(
+    `insert into auth.users(id,raw_user_meta_data)
+    values($1, '{"pseudo":"AventLegacy"}')`,
+    [player]
+  );
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+    player
+  ]);
+  await db.exec(`insert into public.christmas_event(starts_on,ends_on)
+    values(public.christmas_day(now())-14,public.christmas_day(now())+1)`);
+
+  const claim = day =>
+    db.query(
+      "select public.christmas_event_action('gift',$1,gen_random_uuid())",
+      [day]
+    );
+  const readState = async () =>
+    (
+      await db.query(
+        `select
+    (public.get_christmas_event()->'gifts') as gifts,
+    (select karas_balance from public.user_profiles where user_id=$1) as karas,
+    (select bonus_regular_packs from public.user_profiles where user_id=$1) as packs,
+    public.christmas_decision_pack_balance($1) as decisions`,
+        [player]
+      )
+    ).rows[0];
+
+  for (const day of [1, 5, 10, 11]) await claim(day);
+  const before = await readState();
+  assert.deepEqual(
+    [1, 5, 10, 11].map(day => before.gifts[day - 1].reward.kind),
+    ["regular", "cosmetic", "decision", "karas"]
+  );
+
+  await db.exec(readFileSync(new URL(change, directory), "utf8"));
+  for (const day of [1, 5, 10, 11]) await claim(day);
+  assert.deepEqual(await readState(), before);
 });

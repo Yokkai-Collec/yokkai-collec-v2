@@ -9,6 +9,7 @@ declare
   pro_player uuid := gen_random_uuid();
   new_player uuid := gen_random_uuid();
   bulk_purchase uuid := gen_random_uuid();
+  back_collector uuid := gen_random_uuid();
   sync_state jsonb;
   req uuid := gen_random_uuid();
   purchased_pack uuid;
@@ -33,7 +34,8 @@ begin
   insert into auth.users(id,raw_user_meta_data)
   values(alice,'{"pseudo":"NoelTestAvent"}'),(bob,'{"pseudo":"NoelTestSapin"}'),
     (viewer,'{"pseudo":"NoelTestAuto"}'),(late_viewer,'{"pseudo":"NoelTestLate"}'),
-    (buyer,'{"pseudo":"NoelTestAcheteur"}'),(pro_player,'{"pseudo":"NoelTestPro"}');
+    (buyer,'{"pseudo":"NoelTestAcheteur"}'),(pro_player,'{"pseudo":"NoelTestPro"}'),
+    (back_collector,'{"pseudo":"NoelTestCollection"}');
   alter table auth.users add column if not exists created_at timestamptz;
   insert into auth.users(id,raw_user_meta_data,created_at)
   values(new_player,'{"pseudo":"NoelTestNew"}',clock_timestamp());
@@ -69,45 +71,70 @@ begin
   exception when raise_exception then assert sqlerrm='CHRISTMAS_TREE_LOCKED',sqlerrm; end;
   update public.christmas_event set starts_on=today-14, ends_on=today+1 where singleton;
   -- A legacy Kara gift can be replaced once. Requests for the same day don't duplicate credit.
-  insert into public.christmas_advent_claims(user_id,day) values(alice,1),(bob,15);
+  insert into public.christmas_advent_claims(user_id,day) values(alice,1);
+  insert into public.christmas_advent_claims(user_id,day,granted_reward)
+    values(bob,15,'{"kind":"regular_lr","quantity":1,"cosmeticId":null}');
   regular_bonus := (public.get_regular_pack_status()->>'bonus')::integer;
   decision_remaining := (public.get_decision_pack_status()->>'remaining')::integer;
   gift_state := public.christmas_event_action('gift',1,gen_random_uuid())->'gifts';
-  assert gift_state->0->'reward' @> '{"kind":"regular","quantity":2}'::jsonb;
+  assert gift_state->0->'reward' @> '{"kind":"regular","quantity":10}'::jsonb;
   assert not gift_state->1 ? 'reward';
   perform public.christmas_event_action('gift',1,gen_random_uuid());
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+2;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
   perform public.christmas_event_action('gift',2,gen_random_uuid());
   perform public.christmas_event_action('gift',2,gen_random_uuid());
   assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
     where user_id=alice and cosmetic_id='showcase_frost_ssr');
+  -- Leave only one standard back unowned. The Christmas back must never be selected.
+  insert into public.card_cosmetic_purchases(user_id, cosmetic_id, price_paid)
+    select alice, id, 0 from public.card_cosmetic_offers
+    where kind='back' and for_sale and not event_only and id not in ('astral_atlas','christmas_star');
   for gift_day in 3..14 loop
     perform public.christmas_event_action('gift',gift_day,gen_random_uuid());
   end loop;
-  assert (public.get_christmas_event()->'gifts'->10->'reward') @> '{"kind":"karas","quantity":1000}'::jsonb;
+  gift_state := public.get_christmas_event()->'gifts';
+  assert gift_state->4->'reward' @> '{"kind":"karas","quantity":500}'::jsonb;
+  assert gift_state->9->'reward' @> '{"kind":"karas","quantity":1000}'::jsonb;
+  assert gift_state->10->'reward' @> '{"kind":"back","quantity":1,"cosmeticId":"astral_atlas"}'::jsonb;
+  perform public.christmas_event_action('gift',5,gen_random_uuid());
+  perform public.christmas_event_action('gift',10,gen_random_uuid());
   perform public.christmas_event_action('gift',11,gen_random_uuid());
-  assert (select karas_balance=21000 from public.user_profiles where user_id=alice);
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
-  assert (public.get_decision_pack_status()->>'remaining')::integer=decision_remaining+4;
-  assert (select count(*)=5 and sum(price_paid)=0 from public.card_cosmetic_purchases where user_id=alice);
+  assert (select karas_balance=21500 from public.user_profiles where user_id=alice);
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+18;
+  assert (public.get_decision_pack_status()->>'remaining')::integer=decision_remaining+3;
+  assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
+    where user_id=alice and cosmetic_id='astral_atlas');
+  assert not exists(select from public.card_cosmetic_purchases where user_id=alice and cosmetic_id='christmas_star');
+  assert (public.get_christmas_event()->'gifts'->10)=gift_state->10;
+  insert into public.card_cosmetic_purchases(user_id, cosmetic_id, price_paid)
+    select back_collector, id, 0 from public.card_cosmetic_offers
+    where kind='back' and for_sale and not event_only and id<>'christmas_star';
+  perform set_config('request.jwt.claim.sub',back_collector::text,true);
+  select karas_balance into before_balance from public.user_profiles where user_id=back_collector;
+  gift_state := public.christmas_event_action('gift',11,gen_random_uuid())->'gifts';
+  assert gift_state->10->'reward' @> '{"kind":"karas","quantity":1200}'::jsonb;
+  perform public.christmas_event_action('gift',11,gen_random_uuid());
+  assert (select karas_balance=before_balance+1200 from public.user_profiles where user_id=back_collector);
+  assert not exists(select from public.card_cosmetic_purchases where user_id=back_collector and cosmetic_id='christmas_star');
+  perform set_config('request.jwt.claim.sub',alice::text,true);
   gift_state := public.christmas_event_action('gift',15,gen_random_uuid())->'gifts';
   assert gift_state->14 @> '{"claimed":true,"reward":{"kind":"regular_lr","quantity":1}}'::jsonb;
   perform public.christmas_event_action('gift',15,gen_random_uuid());
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+11;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+19;
   assert not exists(select from public.christmas_packs where user_id=alice and kind='advent');
   result := public.open_regular_pack();
   assert jsonb_array_length(result)=5;
   assert (select rarete_base='LR' and not event_only from public.cards where id=(result->0->>'id')::uuid);
   assert not exists(select 1 from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
     where c.event_only);
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+18;
   perform public.christmas_event_action('gift',15,gen_random_uuid());
   assert (select granted_kind='regular_lr' and packs_remaining=0
     from public.christmas_advent_claims where user_id=alice and day=15);
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+18;
   perform public.christmas_event_action('buy',0,req);
   perform public.christmas_event_action('buy',0,req);
-  assert (select karas_balance=20250 from public.user_profiles where user_id=alice);
+  assert (select karas_balance=20750 from public.user_profiles where user_id=alice);
   select id into strict purchased_pack from public.christmas_packs
   where user_id=alice and kind='christmas' and free_day is null;
   -- Set the random seed for the hit path and verify the full persisted opening.
@@ -257,24 +284,24 @@ begin
   perform public.christmas_event_action('donate',6000,gen_random_uuid());
   assert (select tree_goal=250000 and tree_total=10250 and tree_donated_total=10250
     from public.christmas_event where singleton);
-  assert (select karas_balance=10000 from public.user_profiles where user_id=alice);
+  assert (select karas_balance=10500 from public.user_profiles where user_id=alice);
   -- Bonus openings use the regular entry points and consume a credit once.
   assert jsonb_array_length(public.open_regular_pack())=5;
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+9;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+17;
   assert (select count(*)=2 from public.regular_pack_openings where opened_by=alice and source='christmas_advent');
   result := public.open_decision_pack();
   assert jsonb_array_length(result)=5 and result=public.open_decision_pack();
-  assert (public.get_decision_pack_status()->>'remaining')::integer=decision_remaining+3;
+  assert (public.get_decision_pack_status()->>'remaining')::integer=decision_remaining+2;
   -- Players who claimed the old day 11 keep the corresponding pack credits.
-  insert into public.christmas_advent_claims(user_id, day, granted_kind, packs_remaining)
-    values (bob, 11, 'regular', 2);
+  insert into public.christmas_advent_claims(user_id, day, granted_kind, packs_remaining, granted_reward)
+    values (bob, 11, 'regular', 2, '{"kind":"regular","quantity":3,"cosmeticId":null}');
   update public.user_profiles set bonus_regular_packs=bonus_regular_packs+2 where user_id=bob;
   perform set_config('request.jwt.claim.sub',bob::text,true);
-  assert not (public.get_christmas_event()->'gifts'->10 ? 'reward');
+  assert (public.get_christmas_event()->'gifts'->10->'reward') @> '{"kind":"regular","quantity":3}'::jsonb;
   perform public.christmas_event_action('gift',11,gen_random_uuid());
   perform public.christmas_event_action('gift',11,gen_random_uuid());
-  assert (select karas_balance=21000 from public.user_profiles where user_id=bob);
-  assert (select karas_claimed and packs_remaining=2 and granted_kind='regular'
+  assert (select karas_balance=20000 from public.user_profiles where user_id=bob);
+  assert (select not karas_claimed and packs_remaining=2 and granted_kind='regular'
     from public.christmas_advent_claims where user_id=bob and day=11);
   perform public.christmas_event_action('gift',15,gen_random_uuid());
   assert not exists(select from public.christmas_packs where user_id=bob and kind='advent');
