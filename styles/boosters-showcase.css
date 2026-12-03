@@ -232,22 +232,10 @@
   gap: 16px;
   color: var(--color-pack-ink);
 }
-.yk-pack-dots {
-  display: inline-flex;
-  gap: 8px;
-}
-.yk-pack-dots > span {
-  width: 12px;
-  height: 12px;
-  border: 1px solid var(--color-ink-3);
-  border-radius: 50%;
-  background: var(--color-veil);
-}
-.yk-pack-dots > span[data-filled="true"] {
-  border-color: var(--color-pack-accent);
-  background: var(--color-pack-accent);
-  box-shadow: 0 0 12px
-    color-mix(in srgb, var(--color-pack-accent) 24%, transparent);
+.yk-regular-pack-total {
+  font-size: 1.125em;
+  font-weight: 700;
+  line-height: 1.25;
 }
 .yk-pack-timing {
   font-size: 12px;
@@ -420,10 +408,6 @@
   }
   .yk-pack-timing {
     font-size: clamp(12px, 0.4vw, 14px);
-  }
-  .yk-pack-dots > span {
-    width: clamp(12px, 0.4vw, 14px);
-    height: clamp(12px, 0.4vw, 14px);
   }
   .yk-pack-grid .yk-pack-panel .yk-pack-body > .yk-button {
     width: clamp(280px, 11vw, 340px);

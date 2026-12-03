@@ -2016,40 +2016,29 @@ export function Boosters({
               </h2>
               <div className="yk-pack-status">
                 {status ? (
-                  <div className="yk-pack-reserve"
-                    role="img"
-                    aria-label={tp("reserveDescription", { count: status.reserve ?? status.available, maximum: status.maximum, bonus: status.bonus ?? 0 })}
-                  >
-                    <span className="yk-pack-dots" aria-hidden="true">
-                      {Array.from({ length: status.maximum }, (_, index) => (
-                        <span
-                          key={index}
-                          data-filled={index < (status.reserve ?? status.available)}
-                        />
-                      ))}
-                    </span>
-                    <span aria-hidden="true">
-                      {status.reserve ?? status.available}/{status.maximum}
-                      {status.bonus ? tp("bonusSuffix", { count: status.bonus }) : ""}
-                    </span>
-                  </div>
+                  <>
+                    <p className="yk-pack-reserve yk-regular-pack-total">
+                      {tp("regularPacksReady", { count: status.available })}
+                    </p>
+                    <p className="yk-pack-timing">
+                      {tp("reserveDescription", {
+                        count: status.reserve ?? status.available,
+                        maximum: status.maximum,
+                        bonus: status.bonus ?? 0
+                      })}
+                      {status.available > 0 && status.nextPackAt !== null && (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          {tp("nextIn", { time: countdown })}
+                        </>
+                      )}
+                    </p>
+                  </>
                 ) : (
-                  <p>{statusError ? tp("unavailable") : tp("loadingReserve")}</p>
-                )}
-                {status?.available !== 0 && (
-                  <p className="yk-pack-timing">
-                    {status
-                      ? status.nextPackAt === null
-                        ? tp("reserveFull")
-                        : tp("nextIn", { time: countdown })
-                      : tp("text5CardsPerPack")}
-                    {status && status.available > 0 && (
-                      <>
-                        <span aria-hidden="true"> · </span>
-                        <span className="text-success">{tp("availableNow")}</span>
-                      </>
-                    )}
-                  </p>
+                  <>
+                    <p>{statusError ? tp("unavailable") : tp("loadingReserve")}</p>
+                    <p className="yk-pack-timing">{tp("text5CardsPerPack")}</p>
+                  </>
                 )}
               </div>
               {statusError && (

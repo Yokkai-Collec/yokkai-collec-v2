@@ -6,6 +6,19 @@ L’aperçu utilise Supabase local. `NEXT_PUBLIC_CHRISTMAS_PREVIEW=true` affiche
 2. Appliquer `supabase/recipes/christmas_preview.sql` à la même base. La recette publie les dix éditions LR, ouvre les quinze cases dès la première visite et conserve l’avancement des joueurs lors d’une relance.
 3. Démarrer l’application avec `npm run dev -- --hostname 127.0.0.1 --port 3141` et se connecter avec un compte local. Si `node_modules` est une jonction Windows, ajouter `--webpack`.
 
+## Tester la révélation d’une LR de Noël
+
+Avec l’UUID du compte de test dans Supabase Auth et le nom du conteneur de base local affiché par `docker ps`, exécuter cette recette depuis la racine du dépôt.
+
+```powershell
+Get-Content -Raw supabase/recipes/christmas_guaranteed_booster.sql |
+  docker exec -i NOM_DU_CONTENEUR_LOCAL psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -v player_id=UUID_DU_COMPTE_LOCAL
+```
+
+Le premier booster à ouvrir en ×1 sur `/boosters#christmas` contient deux cartes classiques et une LR de Noël. Attendre la fin de la révélation pour voir apparaître la neige, le bonnet et le houx. La recette peut être relancée après l’ouverture pour refaire le test. La garantie s’applique uniquement aux boosters crédités par cette recette locale.
+
+## Contenu de l’événement
+
 Les dix éditions de Noël sont LR et portent le suffixe « (Christmas) ». La sélection comprend Asta, Karina, Jon Snow, Shoto Todoroki, Shawn Frost, Erza Scarlet, Batman, Shanks, Makima et Nezuko Kamado. Les éditions font progresser le classeur Christmas et restent visibles dans les éditions événementielles de leurs licences d’origine, en dehors du calcul de progression de ces licences.
 
 L’événement dure 15 jours. Chaque journée commence à 20 h, heure de Paris. Elle permet d’acheter jusqu’à trois boosters de Noël à 750 Karas et donne un booster gratuit par compte, ou deux avec Pro. Les gratuits des journées écoulées sont crédités automatiquement lors du chargement de l’événement, selon le statut du compte au moment du crédit. Les boosters crédités restent ouvrables après la fin des achats. Le tirage donne trois cartes distinctes. Chaque booster de Noël, gratuit ou acheté, a environ 0,371 % de chance de remplacer une carte du catalogue classique par une LR de Noël. La probabilité d’obtenir au moins une LR de Noël est de 20 % avec les 60 boosters du parcours standard et d’environ 24,34 % avec les 75 du parcours Pro. Le booster du sapin a son propre tirage.
