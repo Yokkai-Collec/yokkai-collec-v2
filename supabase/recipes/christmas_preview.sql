@@ -2,8 +2,7 @@
 begin;
 
 insert into public.christmas_event(starts_on, ends_on)
-values ((now() at time zone 'Europe/Paris')::date - 14,
-  (now() at time zone 'Europe/Paris')::date + 7)
+values (public.christmas_day(now()) - 14, public.christmas_day(now()) + 1)
 on conflict (singleton) do nothing;
 
 -- Retire replaced editions from the booster pool while keeping their card IDs

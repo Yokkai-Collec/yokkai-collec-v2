@@ -6,6 +6,8 @@ declare
   viewer uuid := gen_random_uuid();
   late_viewer uuid := gen_random_uuid();
   buyer uuid := gen_random_uuid();
+  pro_player uuid := gen_random_uuid();
+  new_player uuid := gen_random_uuid();
   bulk_purchase uuid := gen_random_uuid();
   sync_state jsonb;
   req uuid := gen_random_uuid();
@@ -20,6 +22,9 @@ declare
   decision_remaining integer;
   gift_state jsonb;
   gift_day integer;
+  hit_seed integer;
+  free_pack uuid;
+  today date := public.christmas_day(clock_timestamp());
   christmas_binder constant text := 'series:420dab20-530c-40cd-9829-1c3314e87469';
   makima_binder text;
   owned_christmas_editions integer;
@@ -27,7 +32,10 @@ begin
   insert into auth.users(id,raw_user_meta_data)
   values(alice,'{"pseudo":"NoelTestAvent"}'),(bob,'{"pseudo":"NoelTestSapin"}'),
     (viewer,'{"pseudo":"NoelTestAuto"}'),(late_viewer,'{"pseudo":"NoelTestLate"}'),
-    (buyer,'{"pseudo":"NoelTestAcheteur"}');
+    (buyer,'{"pseudo":"NoelTestAcheteur"}'),(pro_player,'{"pseudo":"NoelTestPro"}');
+  alter table auth.users add column if not exists created_at timestamptz;
+  insert into auth.users(id,raw_user_meta_data,created_at)
+  values(new_player,'{"pseudo":"NoelTestNew"}',clock_timestamp());
   update public.user_profiles set karas_balance=20000 where user_id in (alice,bob);
   update public.christmas_event set tree_total=0, tree_donated_total=0 where singleton;
   assert (select count(*)=10 and bool_and(rarete_base='LR')
@@ -39,8 +47,15 @@ begin
   assert jsonb_array_length(gift_state)=15;
   assert not exists(select from jsonb_array_elements(gift_state) g where g ? 'reward' or g ? 'karas');
   assert not has_function_privilege('authenticated','public.christmas_advent_rewards()','execute');
-  update public.christmas_event set starts_on=(now() at time zone 'Europe/Paris')::date,
-    ends_on=(now() at time zone 'Europe/Paris')::date+21 where singleton;
+  assert not has_function_privilege('authenticated','public.credit_christmas_free_packs(uuid,date,date)','execute');
+  assert public.christmas_day('2026-12-10 19:59:59 Europe/Paris') = date '2026-12-09';
+  assert public.christmas_day('2026-12-10 20:00:00 Europe/Paris') = date '2026-12-10';
+  assert public.christmas_reset_at(date '2026-12-10') = timestamptz '2026-12-10 19:00:00 UTC';
+  assert public.christmas_reset_at(date '2026-10-25') = timestamptz '2026-10-25 19:00:00 UTC';
+  assert public.christmas_reset_at(date '2026-10-24') = timestamptz '2026-10-24 18:00:00 UTC';
+  assert abs(1 - power(1 - public.christmas_pack_lr_rate(1), 60) - 0.2) < 1e-12;
+  assert abs(1 - power(1 - public.christmas_pack_lr_rate(2), 75) - 0.2) < 1e-12;
+  update public.christmas_event set starts_on=today, ends_on=today+15 where singleton;
   begin
     perform public.christmas_event_action('gift',15,gen_random_uuid());
     raise exception 'Unlocked early';
@@ -49,7 +64,7 @@ begin
     perform public.christmas_event_action('tree',0,gen_random_uuid());
     raise exception 'Tree unlocked early';
   exception when raise_exception then assert sqlerrm='CHRISTMAS_TREE_LOCKED',sqlerrm; end;
-  update public.christmas_event set starts_on=(now() at time zone 'Europe/Paris')::date-14 where singleton;
+  update public.christmas_event set starts_on=today-14, ends_on=today+1 where singleton;
   -- A legacy Kara gift can be replaced once. Requests for the same day don't duplicate credit.
   insert into public.christmas_advent_claims(user_id,day) values(alice,1),(bob,15);
   regular_bonus := (public.get_regular_pack_status()->>'bonus')::integer;
@@ -90,12 +105,25 @@ begin
   perform public.christmas_event_action('buy',0,req);
   perform public.christmas_event_action('buy',0,req);
   assert (select karas_balance=20250 from public.user_profiles where user_id=alice);
-  select id into strict purchased_pack from public.christmas_packs where user_id=alice and kind='christmas';
-  result:=public.open_christmas_booster(purchased_pack);
+  select id into strict purchased_pack from public.christmas_packs
+  where user_id=alice and kind='christmas' and free_day is null;
+  -- Set the random seed for the hit path and verify the full persisted opening.
+  for seed in 0..10000 loop
+    perform setseed(seed / 10000.0);
+    if random() < public.christmas_pack_lr_rate(1) then
+      hit_seed := seed;
+      exit;
+    end if;
+  end loop;
+  assert hit_seed is not null;
+  perform setseed(hit_seed / 10000.0);
+  result := public.open_christmas_booster(purchased_pack);
+  assert result=public.open_christmas_booster(purchased_pack);
   assert jsonb_array_length(result)=3 and (
-    select count(distinct c.id)=3 and bool_and(c.rarete_base='LR')
+    select count(distinct c.id)=3 and count(*) filter (
+      where c.event_only and c.rarete_base='LR' and c.source_id like 'christmas-%'
+    )=1 and count(*) filter (where not c.event_only and c.rarete_base in ('C','R','SR'))=2
     from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
-    where c.event_only and c.source_id like 'christmas-%'
   );
   assert (
     select count(*)=10 and bool_and(upper(c.nom) like '% (CHRISTMAS)')
@@ -129,27 +157,39 @@ begin
     select 1 from jsonb_array_elements(result->'items') item
     where upper(item->>'name')='MAKIMA (CHRISTMAS)' and item->>'countsForCompletion'='false'
   ), 'Makima Christmas remains visible under Chainsaw Man without counting towards it';
-  -- A batch is charged once, even if a retry reuses the request with a different quantity.
+  -- Daily grants are idempotent and only paid packs count toward purchases.
   perform set_config('request.jwt.claim.sub',buyer::text,true);
-  update public.user_profiles set karas_balance=2250 where user_id=buyer;
-  assert (public.get_christmas_event()->>'packPurchaseLimit')::integer=10;
-  perform public.christmas_event_action('buy',3,bulk_purchase);
-  perform public.christmas_event_action('buy',4,bulk_purchase);
-  assert (select karas_balance=0 from public.user_profiles where user_id=buyer);
-  assert (select count(*)=3 from public.christmas_packs where user_id=buyer and request_id=bulk_purchase);
+  update public.user_profiles set karas_balance=0 where user_id=buyer;
+  assert public.get_christmas_event() @> '{"packPurchaseLimit":3,"freePacksToday":1,"nextResetAt":null}'::jsonb;
+  assert jsonb_array_length(public.get_christmas_event()->'packs')=15;
   begin
     perform public.christmas_event_action('buy',2,gen_random_uuid());
     raise exception 'Accepted a purchase without enough Karas';
   exception when raise_exception then assert sqlerrm='INSUFFICIENT_KARAS',sqlerrm; end;
   begin
-    perform public.christmas_event_action('buy',11,gen_random_uuid());
+    perform public.christmas_event_action('buy',4,gen_random_uuid());
     raise exception 'Accepted a purchase above the order limit';
   exception when raise_exception then assert sqlerrm='CHRISTMAS_INVALID_AMOUNT',sqlerrm; end;
-  assert (select count(*)=3 from public.christmas_packs where user_id=buyer);
-  update public.user_profiles set karas_balance=9000 where user_id=buyer;
-  perform public.christmas_event_action('buy',10,gen_random_uuid());
-  perform public.christmas_event_action('buy',2,gen_random_uuid());
-  select array_agg(id order by id) into pack_ids from public.christmas_packs where user_id=buyer;
+  assert (select count(*)=15 from public.christmas_packs where user_id=buyer);
+  update public.user_profiles set karas_balance=3000 where user_id=buyer;
+  assert public.christmas_event_action('buy',2,bulk_purchase) @> '{"packPurchaseLimit":1}'::jsonb;
+  perform public.christmas_event_action('buy',3,bulk_purchase);
+  assert (select karas_balance=1500 from public.user_profiles where user_id=buyer);
+  assert (select count(*)=2 from public.christmas_packs where user_id=buyer and request_id=bulk_purchase);
+  begin
+    perform public.christmas_event_action('buy',2,gen_random_uuid());
+    raise exception 'Accepted more than three daily purchases across orders';
+  exception when raise_exception then assert sqlerrm='CHRISTMAS_DAILY_LIMIT',sqlerrm; end;
+  assert public.christmas_event_action('buy',1,gen_random_uuid()) @> '{"packPurchaseLimit":0}'::jsonb;
+  assert (select karas_balance=750 from public.user_profiles where user_id=buyer);
+  -- The second before 20:00 belongs to the previous quota.
+  update public.christmas_packs set granted_at=public.christmas_reset_at(today)-interval '1 second'
+  where user_id=buyer and request_id=bulk_purchase;
+  assert public.get_christmas_event() @> '{"packPurchaseLimit":2,"freePacksToday":1}'::jsonb;
+  perform public.christmas_event_action('buy',1,bulk_purchase);
+  assert public.get_christmas_event() @> '{"packPurchaseLimit":2,"freePacksToday":1}'::jsonb;
+  select array_agg(id order by id) into pack_ids from public.christmas_packs
+  where user_id=buyer and free_day is not null;
   begin
     perform public.open_christmas_boosters(pack_ids[1:4] || purchased_pack);
     raise exception 'Accepted a pack from another player';
@@ -164,7 +204,29 @@ begin
   assert jsonb_array_length(batch_result)=15 and batch_result=public.open_christmas_boosters(pack_ids[1:5]);
   assert jsonb_array_length(public.open_christmas_boosters(pack_ids[6:15]))=30;
   assert (select count(*)=45 from public.user_cards where user_id=buyer);
-  assert jsonb_array_length(public.get_christmas_event()->'packs')=0;
+  assert jsonb_array_length(public.get_christmas_event()->'packs')=3;
+
+  insert into public.pro_access_grants(user_id,reason) values(pro_player,'Christmas booster test');
+  perform set_config('request.jwt.claim.sub',pro_player::text,true);
+  assert public.get_christmas_event() @> '{"packPurchaseLimit":3,"freePacksToday":2}'::jsonb;
+  assert jsonb_array_length(public.get_christmas_event()->'packs')=30;
+  assert (public.get_christmas_event()->>'lrRatePerPack')::double precision = public.christmas_pack_lr_rate(2);
+  select id into strict free_pack from public.christmas_packs
+  where user_id=pro_player and free_day=today and free_slot=2;
+  perform setseed(0);
+  assert random() >= public.christmas_pack_lr_rate(2);
+  perform setseed(0);
+  result := public.open_christmas_booster(free_pack);
+  assert jsonb_array_length(result)=3 and (
+    select count(distinct c.id)=3 and bool_and(not c.event_only and r->>'eventOnly'='false')
+    from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
+  );
+  delete from public.pro_access_grants where user_id=pro_player;
+  assert public.get_christmas_event() @> '{"freePacksToday":2}'::jsonb;
+  assert jsonb_array_length(public.get_christmas_event()->'packs')=29;
+  perform set_config('request.jwt.claim.sub',new_player::text,true);
+  assert public.get_christmas_event() @> '{"freePacksToday":1,"packPurchaseLimit":3}'::jsonb;
+  assert jsonb_array_length(public.get_christmas_event()->'packs')=1;
   perform set_config('request.jwt.claim.sub',alice::text,true);
   perform public.christmas_event_action('donate',4250,req);
   perform public.christmas_event_action('donate',4250,req);
@@ -220,7 +282,7 @@ begin
   assert (select bonus_regular_packs=4 from public.user_profiles where user_id=bob);
   assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
     where user_id=bob and cosmetic_id='showcase_frost_ssr');
-  assert public.get_christmas_event()->'packs' = '[]'::jsonb;
+  assert not exists (select from jsonb_array_elements(public.get_christmas_event()->'packs') p where p->>'kind'='tree');
   assert (public.get_regular_pack_status()->>'bonus')::integer = 4;
   for milestone_percent in 50..75 by 25 loop
     result := public.open_regular_pack();
@@ -280,11 +342,17 @@ begin
   assert (public.get_regular_pack_status()->>'bonus')::integer=2;
   assert (select quantity=1 from public.card_cosmetic_purchases where user_id=viewer and cosmetic_id='showcase_frost_ssr');
 
-  update public.christmas_event set starts_on=(now() at time zone 'Europe/Paris')::date-20,
-    ends_on=(now() at time zone 'Europe/Paris')::date where singleton;
+  update public.christmas_event set starts_on=today-15, ends_on=today where singleton;
   assert public.sync_christmas_tree_rewards(50)->'event'->'treeMilestonesToReveal'='[75,100]'::jsonb;
   perform set_config('request.jwt.claim.sub',late_viewer::text,true);
   assert public.sync_christmas_tree_rewards()->'event'->'treeMilestonesToReveal'='[]'::jsonb;
   assert not exists(select from public.christmas_packs where user_id=late_viewer);
+  perform set_config('request.jwt.claim.sub',buyer::text,true);
+  assert public.get_christmas_event() @> '{"active":false,"packPurchaseLimit":0}'::jsonb;
+  assert jsonb_array_length(public.get_christmas_event()->'packs')=3;
+  select id into purchased_pack from public.christmas_packs
+  where user_id=buyer and opened_cards is null limit 1;
+  assert jsonb_array_length(public.open_christmas_booster(purchased_pack))=3;
+  assert jsonb_array_length(public.get_christmas_event()->'packs')=2;
 end $test$;
 rollback;

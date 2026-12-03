@@ -97,7 +97,8 @@ const errors: Record<string, string> = {
   CHRISTMAS_GIFT_LOCKED: "locked",
   CHRISTMAS_GIFT_UNAVAILABLE: "actionFailed",
   CHRISTMAS_CLOSED: "closed",
-  CHRISTMAS_INVALID_AMOUNT: "invalidAmount"
+  CHRISTMAS_INVALID_AMOUNT: "invalidAmount",
+  CHRISTMAS_DAILY_LIMIT: "purchaseLimitReached"
 };
 
 function SeasonTime({
@@ -331,10 +332,12 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                       <p aria-live="polite">
                         {t("reserve", { count: event.packs.length })}
                       </p>
-                      <SeasonTime
-                        startsAt={event.startsAt}
-                        endsAt={event.endsAt}
-                      />
+                      {(!event.active || event.nextResetAt) && (
+                        <SeasonTime
+                          startsAt={event.startsAt}
+                          endsAt={event.endsAt}
+                        />
+                      )}
                     </div>
                     <ChristmasPackPurchase
                       event={event}

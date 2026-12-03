@@ -22,7 +22,10 @@ export type ChristmasState = {
   endsAt: string;
   balance: number;
   packPrice: number;
-  packPurchaseLimit?: number;
+  packPurchaseLimit: number;
+  freePacksToday: number | null;
+  lrRatePerPack: number | null;
+  nextResetAt: string | null;
   goal: number;
   total: number;
   contributed: number;
@@ -96,5 +99,13 @@ export function useChristmasEvent(enabled = christmasPreview, deliverTreeRewards
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [enabled, deliverTreeRewards, reload]);
+  const nextBoundary = event?.nextResetAt ?? (event?.active ? event.endsAt : null);
+  useEffect(() => {
+    if (!enabled || !nextBoundary) return;
+    const wait = Date.parse(nextBoundary) - Date.now();
+    if (wait <= 0) return;
+    const timer = window.setTimeout(() => void reload(), wait + 100);
+    return () => window.clearTimeout(timer);
+  }, [enabled, nextBoundary, reload]);
   return { event, setEvent, failed, reload };
 }

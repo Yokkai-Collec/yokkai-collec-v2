@@ -8,7 +8,7 @@ declare
   viewer uuid := gen_random_uuid();
   req uuid := gen_random_uuid();
   chat_req uuid := gen_random_uuid();
-  today date := (now() at time zone 'Europe/Paris')::date;
+  today date := public.christmas_day(clock_timestamp());
   board jsonb;
   chat jsonb;
   gif_id uuid;
@@ -17,7 +17,7 @@ begin
   delete from public.christmas_tree_messages;
   delete from public.christmas_tree_standings;
   delete from public.christmas_tree_contributions;
-  update public.christmas_event set starts_on=today-14, ends_on=today+7, tree_goal=10000,
+  update public.christmas_event set starts_on=today-14, ends_on=today+1, tree_goal=10000,
     tree_total=0, tree_donated_total=0, tree_ranked_at=null where singleton;
   insert into auth.users(id,raw_user_meta_data)
   values (gold,'{"pseudo":"TreeTestGold"}'),(silver,'{"pseudo":"TreeTestSilver"}'),
@@ -107,7 +107,7 @@ begin
   assert (select tree_total=10000 and tree_donated_total=12400 from public.christmas_event where singleton);
   assert not exists(select from public.player_title_unlocks where user_id in (gold,silver,bronze,fourth) and title_id like 'christmas_tree_%');
 
-  update public.christmas_event set starts_on=today-20, ends_on=today where singleton;
+  update public.christmas_event set starts_on=today-15, ends_on=today where singleton;
   assert public.finalize_christmas_tree();
   assert not public.finalize_christmas_tree();
   board := public.get_christmas_tree();

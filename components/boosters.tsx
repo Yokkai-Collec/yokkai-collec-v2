@@ -1595,6 +1595,7 @@ export function Boosters({
       const key = code === "INSUFFICIENT_KARAS" ? "insufficient"
         : code === "CHRISTMAS_CLOSED" ? "closed"
         : code === "CHRISTMAS_INVALID_AMOUNT" ? "invalidAmount"
+        : code === "CHRISTMAS_DAILY_LIMIT" ? "purchaseLimitReached"
         : undefined;
       if (key) christmasPurchaseRequest.current = null;
       setChristmasPurchaseError(key ?? "actionFailed");
@@ -1918,7 +1919,7 @@ export function Boosters({
                     </p>
                   </div>
                 )}
-                {christmas.event && !christmasPack ? (
+                {christmas.event && (christmas.event.active || !christmasPack) && (
                   <>
                     <ChristmasPackPurchase
                       event={christmas.event}
@@ -1932,10 +1933,11 @@ export function Boosters({
                       </p>
                     )}
                   </>
-                ) : (
+                )}
+                {christmasPack && (
                   <Button
                     className="w-full"
-                    disabled={busy || !christmasPack || buyingChristmas}
+                    disabled={busy || buyingChristmas}
                     onClick={event => start("christmas", event.currentTarget)}
                   >
                     {busy ? tBlackout("opening") : christmasOpeningCount > 1 ? tChristmas("openBoosterCount", { count: christmasOpeningCount }) : tChristmas("openPack")}

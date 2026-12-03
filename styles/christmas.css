@@ -103,6 +103,12 @@
   color: var(--xmas-ink);
   font-weight: 700;
 }
+.yk-christmas-pack-terms {
+  display: grid;
+  gap: 4px;
+  color: #e8c1cf;
+  font-size: 0.8rem;
+}
 .yk-christmas-purchase.yk-blackout-purchase-row {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

@@ -15,7 +15,7 @@ test("Christmas hides Advent gifts, grants each reward once and reserves guarant
   await db.exec(`
     begin;
     insert into public.christmas_event(starts_on, ends_on)
-    values (current_date + 2, current_date + 23);
+    values (current_date + 2, current_date + 17);
     select public.publish_christmas_cards();
   `);
   assert.equal(

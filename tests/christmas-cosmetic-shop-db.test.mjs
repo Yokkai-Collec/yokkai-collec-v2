@@ -48,12 +48,12 @@ test("the Christmas effect is a seasonal LR offer and can still be equipped afte
 
   const today = (
     await db.query(
-      "select (clock_timestamp() at time zone 'Europe/Paris')::date::text as today"
+      "select public.christmas_day(clock_timestamp())::text as today"
     )
   ).rows[0].today;
   await db.query(
     `insert into public.christmas_event(singleton,starts_on,ends_on,tree_goal)
-     values(true,$1::date,$1::date + 16,250000)
+     values(true,$1::date,$1::date + 15,250000)
      on conflict (singleton) do update
        set starts_on=excluded.starts_on, ends_on=excluded.ends_on`,
     [today]
@@ -115,7 +115,7 @@ test("the Christmas effect is a seasonal LR offer and can still be equipped afte
 
   await db.query(
     `update public.christmas_event
-     set starts_on=$1::date - 16, ends_on=$1::date where singleton`,
+     set starts_on=$1::date - 15, ends_on=$1::date where singleton`,
     [today]
   );
   const ended = await shop();

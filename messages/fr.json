@@ -115,7 +115,11 @@
     "actionFailed": "Impossible de confirmer l’action. Réessaie.",
     "donationDone": "Ton don a été ajouté.",
     "packReady": "Achat ajouté à ta réserve.",
-    "purchaseLimitReached": "Limite d’achat atteinte"
+    "purchaseLimitReached": "Limite d’achat quotidienne atteinte",
+    "purchaseRemaining": "{count, plural, =0 {Aucun achat restant aujourd’hui} one {# booster encore achetable aujourd’hui} other {# boosters encore achetables aujourd’hui}}",
+    "dailyFreePacks": "{count, plural, one {# booster gratuit crédité aujourd’hui} other {# boosters gratuits crédités aujourd’hui}}",
+    "christmasChancePerPack": "{rate} de chance d’obtenir une carte Noël par nouveau booster",
+    "nextPackReset": "Prochain renouvellement dans"
   },
   "blackout": {
     "adminPreview": "Aperçu administrateur",
