@@ -218,10 +218,8 @@
   border: 1px solid #ffffff0a;
 }
 .yk-home-pull-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .yk-home-card-grid,
 .yk-home-big-window {
@@ -520,15 +518,20 @@
   line-height: 1.8;
 }
 
+.yk-home-main .yk-style-name[data-name-effect] {
+  font-size: max(0.875rem, 1em);
+  -webkit-text-stroke-width: 0;
+}
+
+.yk-home-main .yk-style-name[data-name-effect="outline"] {
+  color: var(--name-readable-color, var(--name-color));
+  -webkit-text-stroke: 1px color-mix(in srgb, currentColor 50%, #060914);
+  paint-order: stroke fill;
+}
+
 .yk-home-pull-name .yk-styled-player-name {
   display: flex;
   flex-wrap: nowrap;
-  min-width: 0;
-}
-.yk-home-pull-name .yk-style-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   min-width: 0;
 }
 .yk-home-pull-name .yk-style-cosmetic-badge {
