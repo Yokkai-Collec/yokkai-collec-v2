@@ -4010,6 +4010,75 @@ test("Decision Packs show server quota and the existing countdown without a brow
   }
 });
 
+test("Christmas decorations follow the active built-in or purchased effect", () => {
+  const { YokaiCard } = load("components/yokai-card.tsx");
+  const christmasImage = "/assets/events/christmas/cards/batman.webp";
+  const purchased = { animation: "christmas_frame_lr" };
+  for (const [image, christmasEffectDisabled, cosmetics, active] of [
+    [christmasImage, false, undefined, true],
+    [christmasImage, true, undefined, false],
+    [christmasImage, true, purchased, true],
+    [card.image, false, purchased, true],
+    [card.image, false, undefined, false]
+  ]) {
+    const html = render(YokaiCard, {
+      ...card,
+      image,
+      rarity: "LR",
+      christmasEffectDisabled,
+      cosmetics,
+      animated: false
+    });
+    for (const marker of [
+      'data-card-scene="christmas"',
+      'class="yk-card-christmas-corner"',
+      'class="yk-card-santa-hat"'
+    ]) {
+      assert.equal(html.includes(marker), active, marker);
+    }
+  }
+  for (const [image, cosmetics] of [
+    [christmasImage, undefined],
+    [card.image, { animation: "christmas_frame_ssr" }],
+    [card.image, purchased]
+  ]) {
+    const html = render(YokaiCard, {
+      ...card,
+      image,
+      rarity: "SSR",
+      cosmetics,
+      animated: false
+    });
+    assert.doesNotMatch(
+      html,
+      /data-card-scene="christmas"|yk-card-christmas-corner|yk-card-santa-hat/
+    );
+  }
+});
+
+test("the Christmas effect tile in customization requires an owned copy", () => {
+  const { CardCustomizer } = load("components/card-customizer.tsx");
+  const id = "christmas_frame_lr";
+  for (const christmasEdition of [false, true]) {
+    for (const quantity of [0, 1]) {
+      const html = render(CardCustomizer, {
+        instanceId: "copy",
+        inventory: {
+          copies: { [id]: { quantity, available: 0 } },
+          equipped: {}
+        },
+        offers: [{ id, quantity: 0, available: 0 }],
+        rarity: "LR",
+        isEvolved: false,
+        christmasEdition,
+        christmasToggleTarget: null,
+        busy: false
+      });
+      assert.equal(html.includes('data-scene="christmas"'), quantity > 0);
+    }
+  }
+});
+
 test("LR and SSR Evolved use infinity and preserve their rarity and Evolved treatment", () => {
   const { YokaiCard } = load("components/yokai-card.tsx");
   for (const rarity of ["LR", "SSR"]) {

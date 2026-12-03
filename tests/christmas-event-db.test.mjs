@@ -1,4 +1,5 @@
 import test from "node:test";
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
@@ -11,6 +12,21 @@ test("Christmas hides Advent gifts, grants each reward once and reserves guarant
       "utf8"
     )
   );
+  await db.exec(`
+    begin;
+    insert into public.christmas_event(starts_on, ends_on)
+    values (current_date + 2, current_date + 23);
+    select public.publish_christmas_cards();
+  `);
+  assert.equal(
+    (
+      await db.query(
+        "select * from public.catalogue_event_binder_links where display_name='Christmas'"
+      )
+    ).rows.length,
+    0
+  );
+  await db.exec("rollback");
   for (const card of roster) {
     await db.query(
       `insert into public.cards(source, source_id, nom, categorie, franchise, rarete_base, image_url)
@@ -31,6 +47,22 @@ test("Christmas hides Advent gifts, grants each reward once and reserves guarant
       new URL("../supabase/recipes/christmas_preview.sql", import.meta.url),
       "utf8"
     )
+  );
+  const { rows: editions } = await db.query(
+    `select c.source_id as id, c.nom as name, c.image_url as image, c.rarete_base as rarity
+     from public.catalogue_event_binder_links l join public.cards c on c.id=l.card_id
+     where l.display_name='Christmas' order by c.source_id`
+  );
+  assert.deepEqual(
+    editions,
+    roster
+      .map(({ id, name, image, rarity }) => ({
+        id,
+        name: name.toUpperCase(),
+        image,
+        rarity
+      }))
+      .sort((a, b) => a.id.localeCompare(b.id))
   );
   await db.exec(`
     insert into public.cards(source, source_id, nom, categorie, franchise, rarete_base, image_url, event_only)

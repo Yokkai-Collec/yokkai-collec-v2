@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { CardShell } from "@/components/card-shell";
+import { CatalogueCardModal } from "@/components/catalogue-card-modal";
 import { ChristmasCommunityTree } from "@/components/christmas-community-tree";
 import { ChristmasPackPurchase } from "@/components/christmas-pack-purchase";
 import { EventBannerCountdown } from "@/components/event-banner";
@@ -17,6 +18,7 @@ import {
 } from "@/lib/ui/card-cosmetics";
 import data from "@/data/christmas-cards.json";
 import type { Card } from "@/lib/data/cards";
+import { createClient } from "@/utils/supabase/client";
 import {
   christmasAction,
   christmasBackUrl,
@@ -33,6 +35,20 @@ import "@/styles/blackout-shop.css";
 import "@/styles/christmas.css";
 
 const cards = data as Card[];
+
+async function resolveChristmasCardId(card: Card) {
+  const { data: row, error } = await createClient()
+    .from("cards")
+    .select("id")
+    .eq("source", "manual")
+    .eq("source_id", card.id)
+    .eq("event_only", true)
+    .eq("rarete_base", card.rarity)
+    .maybeSingle();
+  if (error) throw new Error("catalogueUi.detailsUnavailable");
+  return row?.id ?? null;
+}
+
 function AdventRewardArt({ reward }: { reward: ChristmasReward }) {
   if (reward.kind === "karas") {
     return <span className="yk-karas-gem yk-advent-reward-karas" />;
@@ -44,7 +60,6 @@ function AdventRewardArt({ reward }: { reward: ChristmasReward }) {
       <div className="yk-advent-reward-card">
         <YokaiCard
           {...card}
-          name={card.name.replace(/ \(Christmas\)$/, "")}
           animated={false}
           cosmetics={cardCosmeticPreviewLoadout(reward.cosmeticId)}
         />
@@ -126,6 +141,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   );
   const showTree = tab === "tree" || (tab === undefined && legacyTreeLink);
   const t = useTranslations("christmas");
+  const catalogue = useTranslations("catalogueUi");
   const shop = useTranslations("cosmeticShop");
   const format = useFormatter();
   const { event, setEvent, failed, reload } = useChristmasEvent(
@@ -138,6 +154,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   const [confirmingReward, setConfirmingReward] = useState(false);
   const [rewardNoticeError, setRewardNoticeError] = useState(false);
   const [pending, setPending] = useState("");
+  const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [notice, setNotice] = useState<{
     key: string;
     error: boolean;
@@ -364,15 +381,29 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
               <ul>
                 {cards.map(card => (
                   <li key={card.id}>
-                    <CardShell interactive={false}>
-                      <YokaiCard
-                        {...card}
-                        name={card.name.replace(/ \(Christmas\)$/, "")}
-                      />
-                    </CardShell>
+                    <button
+                      className="yk-catalogue-card"
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-label={catalogue("viewCard", {
+                        name: card.name,
+                        rarity: card.rarity
+                      })}
+                      onClick={() => setSelectedCard(card)}
+                    >
+                      <CardShell interactive={false}>
+                        <YokaiCard {...card} />
+                      </CardShell>
+                    </button>
                   </li>
                 ))}
               </ul>
+              <CatalogueCardModal
+                selected={selectedCard}
+                onClose={() => setSelectedCard(null)}
+                resolveCardId={resolveChristmasCardId}
+                className="yk-christmas-card-detail"
+              />
             </section>
           </div>
           <section

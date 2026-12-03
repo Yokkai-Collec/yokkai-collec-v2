@@ -14,6 +14,7 @@ export function CardCosmeticEntry({
   busy,
   frozen,
   customizeButtonRef,
+  customizeActionsRef,
   finishPreview,
   children
 }: {
@@ -23,6 +24,7 @@ export function CardCosmeticEntry({
   busy: boolean;
   frozen?: boolean;
   customizeButtonRef: Ref<HTMLButtonElement>;
+  customizeActionsRef?: Ref<HTMLDivElement>;
   finishPreview?: string | null;
   children: ReactNode;
 }) {
@@ -41,7 +43,10 @@ export function CardCosmeticEntry({
       <div ref={art} className="yk-detail-art">
         {children}
       </div>
-      <div className="yk-detail-cosmetic-actions">
+      <div
+        ref={customizing ? customizeActionsRef : undefined}
+        className="yk-detail-cosmetic-actions"
+      >
         <button
           type="button"
           ref={customizeButtonRef}

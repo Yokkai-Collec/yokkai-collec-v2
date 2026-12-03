@@ -60,13 +60,6 @@ const [gogetaPreview, hawksPreview] = AUTH_EVOLUTION_CARDS;
 const COSMETIC_PREVIEW_CARDS: Partial<
   Record<string, Pick<YokaiCardProps, "name" | "category" | "anime" | "image">>
 > = {
-  christmas_frame_ssr: {
-    name: "Zuko",
-    category: "SERIE",
-    anime: "Avatar: The Last Airbender",
-    image:
-      "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c538ee85a1cff2e14b4d2e3c7f7c992d7a73d5055f8838a72960685ff874bb80"
-  },
   christmas_frame_lr: {
     name: "Sasuke Uchiha",
     category: "ANIME/MANGA",

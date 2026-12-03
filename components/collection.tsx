@@ -162,12 +162,12 @@ function AuctionIcon({ size = 14 }: { size?: number }) {
   );
 }
 
-function FirstLrCopyMeta({
+function CollectionCardMeta({
   instanceIds,
-  blackout
+  edition
 }: {
   instanceIds: readonly string[];
-  blackout: boolean;
+  edition?: "blackout" | "christmas";
 }) {
   const t = useTranslations("collectionShared");
   const key = instanceIds.join(",");
@@ -201,11 +201,14 @@ function FirstLrCopyMeta({
       unsubscribe?.();
     };
   }, [key]);
-  if (!source && !blackout) return null;
+  if (!source && !edition) return null;
   return (
     <div className="yk-collection-card-meta text-[11px] font-semibold">
-      {blackout && (
+      {edition === "blackout" && (
         <p className="yk-collection-blackout-label">{t("blackFriday2026")}</p>
+      )}
+      {edition === "christmas" && (
+        <p className="yk-collection-christmas-label">{t("christmas2026")}</p>
       )}
       {source && <p className="text-rarity-lr">{t("firstLrBadge")}</p>}
     </div>
@@ -375,6 +378,8 @@ export function CollectionView({
   const [customizing, setCustomizing] = useState(false);
   const [cosmeticBusy, setCosmeticBusy] = useState(false);
   const [cosmeticPreview, setCosmeticPreview] = useState<CardCosmeticChanges>();
+  const [customizeActions, setCustomizeActions] =
+    useState<HTMLDivElement | null>(null);
   const [cosmeticOffers, setCosmeticOffers] = useState<
     CardCosmeticShop["items"]
   >([]);
@@ -2595,8 +2600,14 @@ export function CollectionView({
                           )}
                         </button>
                         {!renderCardControls && (
-                          <FirstLrCopyMeta
-                            blackout={isBlackoutCard(card)}
+                          <CollectionCardMeta
+                            edition={
+                              isChristmasEditionCard(card)
+                                ? "christmas"
+                                : isBlackoutCard(card)
+                                  ? "blackout"
+                                  : undefined
+                            }
                             instanceIds={group.cards.map(
                               copy => copy.instanceId
                             )}
@@ -2765,6 +2776,7 @@ export function CollectionView({
                   onCustomize={() => setCustomizing(true)}
                   onBack={backToCardDetails}
                   customizeButtonRef={customizeButtonRef}
+                  customizeActionsRef={setCustomizeActions}
                 >
                   <YokaiCard
                     {...selected}
@@ -3141,8 +3153,11 @@ export function CollectionView({
                 offers={cosmeticOffers}
                 rarity={selected.rarity}
                 isEvolved={selected.isEvolved}
-                christmasEdition={isChristmasEditionCard(selected)}
+                christmasEdition={
+                  selected.rarity === "LR" && isChristmasEditionCard(selected)
+                }
                 christmasEffectDisabled={isChristmasEffectDisabled(selected)}
+                christmasToggleTarget={customizeActions}
                 busy={cosmeticBusy}
                 onBusyChange={setCosmeticBusy}
                 onViewEquipped={viewEquippedCosmetic}

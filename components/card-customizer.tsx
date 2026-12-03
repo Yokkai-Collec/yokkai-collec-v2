@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import {
@@ -49,6 +50,7 @@ export function CardCustomizer({
   isEvolved,
   christmasEdition,
   christmasEffectDisabled,
+  christmasToggleTarget,
   busy,
   onBusyChange,
   onViewEquipped,
@@ -62,6 +64,7 @@ export function CardCustomizer({
   isEvolved: boolean;
   christmasEdition?: boolean;
   christmasEffectDisabled?: boolean;
+  christmasToggleTarget: HTMLDivElement | null;
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   onViewEquipped: (id: string) => void;
@@ -119,14 +122,20 @@ export function CardCustomizer({
       ? `/shop?cosmetic=${encodeURIComponent(blocked)}#${cosmeticOfferAnchor(blocked)}`
       : undefined;
   const products = Object.entries(CARD_COSMETIC_DISPLAY)
-    .filter(
-      ([id, cosmetic]) =>
+    .filter(([id, cosmetic]) => {
+      const stock = copies?.[id];
+      const ownsOrCanBrowse =
+        cosmetic.showcaseScene === "christmas"
+          ? Boolean(stock?.quantity)
+          : Boolean(stock || onSale.has(id));
+      return (
         !HIDDEN_CUSTOMIZATION_EFFECTS.has(id) &&
         canEquipCardCosmetic(id, rarity, isEvolved) &&
-        ((cosmetic.kind === "animation" && (copies?.[id] || onSale.has(id))) ||
-          (cosmetic.kind === "filter" && copies?.[id])) &&
+        ((cosmetic.kind === "animation" && ownsOrCanBrowse) ||
+          (cosmetic.kind === "filter" && stock)) &&
         t.has(`items.${cosmeticNameId(id)}`)
-    )
+      );
+    })
     .sort(
       ([a], [b]) => Number(Boolean(copies?.[b])) - Number(Boolean(copies?.[a]))
     );
@@ -361,6 +370,35 @@ export function CardCustomizer({
       aria-label={t("customize")}
       aria-busy={busy}
     >
+      {copies &&
+        christmasEdition &&
+        christmasToggleTarget &&
+        createPortal(
+          <Button
+            variant="secondary"
+            role="switch"
+            aria-checked={selectedChristmas === "enabled"}
+            className="yk-customize-christmas-toggle"
+            disabled={busy}
+            onClick={() => {
+              const changes: CardCosmeticChanges = {
+                ...draft,
+                christmas:
+                  selectedChristmas === "enabled" ? "disabled" : "enabled"
+              };
+              setDraft(changes);
+              onPreview(changes);
+              setFeedback(undefined);
+            }}
+          >
+            <span>{t("builtInChristmasEffect")}</span>
+            <span
+              className="yk-customize-christmas-switch"
+              aria-hidden="true"
+            />
+          </Button>,
+          christmasToggleTarget
+        )}
       {copies ? (
         <div className="yk-customize-content">
           <Button
@@ -385,31 +423,6 @@ export function CardCustomizer({
           >
             {t("defaultLook")}
           </Button>
-          {christmasEdition && (
-            <Button
-              variant="secondary"
-              role="switch"
-              aria-checked={selectedChristmas === "enabled"}
-              className="yk-customize-christmas-toggle"
-              disabled={busy}
-              onClick={() => {
-                const changes: CardCosmeticChanges = {
-                  ...draft,
-                  christmas:
-                    selectedChristmas === "enabled" ? "disabled" : "enabled"
-                };
-                setDraft(changes);
-                onPreview(changes);
-                setFeedback(undefined);
-              }}
-            >
-              <span>{t("builtInChristmasEffect")}</span>
-              <span
-                className="yk-customize-christmas-switch"
-                aria-hidden="true"
-              />
-            </Button>
-          )}
           {sections.map(section => (
             <section
               key={section.title}

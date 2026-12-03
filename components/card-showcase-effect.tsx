@@ -5,7 +5,9 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { CardShowcaseScene } from "@/lib/ui/card-cosmetics";
 import {
   attachChristmasSnow,
+  CHRISTMAS_SNOW_POSTER,
   CHRISTMAS_SNOW_VIDEO,
+  setChristmasSnowSpeed,
   SNOW_CANVAS_HEIGHT,
   SNOW_CANVAS_WIDTH
 } from "@/lib/ui/christmas-snow-video";
@@ -92,30 +94,31 @@ function ChristmasSnowMotion({ mode }: { mode: ChristmasEffectMotion }) {
   }, []);
 
   return (
-    <span
-      ref={marker}
-      className="yk-card-christmas-motion"
-      data-christmas-moving={moving ? mode : undefined}
-    >
-      {moving && mode === "full" && (
-        <video
-          className="yk-card-christmas-snow-video"
-          src={CHRISTMAS_SNOW_VIDEO}
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-        />
-      )}
-      {moving && mode === "grid" && (
-        <canvas
-          ref={attachChristmasSnow}
-          className="yk-card-christmas-snow-video"
-          width={SNOW_CANVAS_WIDTH}
-          height={SNOW_CANVAS_HEIGHT}
-        />
-      )}
+    <span ref={marker} className="yk-card-christmas-motion">
+      <span className="yk-card-christmas-snow">
+        {moving && mode === "full" && (
+          <video
+            ref={setChristmasSnowSpeed}
+            className="yk-card-christmas-snow-video"
+            src={CHRISTMAS_SNOW_VIDEO}
+            poster={CHRISTMAS_SNOW_POSTER}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+          />
+        )}
+        {moving && mode === "grid" && (
+          <canvas
+            ref={attachChristmasSnow}
+            className="yk-card-christmas-snow-video"
+            width={SNOW_CANVAS_WIDTH}
+            height={SNOW_CANVAS_HEIGHT}
+          />
+        )}
+      </span>
+      {moving && mode === "full" && <span className="yk-card-christmas-star" />}
     </span>
   );
 }

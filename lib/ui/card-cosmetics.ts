@@ -73,7 +73,12 @@ const BASE_CARD_COSMETICS: Readonly<Record<string, CardCosmeticDisplay>> = {
   frame_halo: { kind: "animation", frameHalo: true, haloColor: "spectral" },
   cracked_glass: { kind: "animation", crackedGlass: true },
   burned_card: { kind: "animation" },
-  christmas_frame: { kind: "animation", showcaseScene: "christmas" },
+  christmas_frame_lr: {
+    kind: "animation",
+    showcaseScene: "christmas",
+    effectId: "christmas_frame",
+    tier: "lr"
+  },
   ...Object.fromEntries(
     INFINITY_RARITIES.flatMap(infinityRarity => {
       const suffix = infinityRarity === "SSR" ? "_ssr" : "";
@@ -127,7 +132,6 @@ const RARITY_PRICED_ANIMATIONS = [
   "cracked_glass",
   "showcase_embers",
   "showcase_cyber",
-  "christmas_frame",
   "frame_halo"
 ] as const;
 
@@ -197,6 +201,7 @@ export function canEquipCardCosmetic(
   isEvolved: boolean
 ) {
   if (!id) return true;
+  if (id === "christmas_frame_ssr") return false;
   const display = CARD_COSMETIC_DISPLAY[id];
   if (display?.infinityRarity)
     return isEvolved && rarity === display.infinityRarity;
@@ -217,6 +222,8 @@ export function cardCosmeticPreviewLoadout(id: string): CardCosmeticLoadout {
 }
 
 export function normalizeCardCosmetics(loadout?: CardCosmeticLoadout) {
+  if (loadout?.animation === "christmas_frame_ssr")
+    return { finish: loadout.finish, filter: loadout.filter };
   if (!loadout?.animation || !cardCosmeticFinish(loadout.animation))
     return loadout;
   return {

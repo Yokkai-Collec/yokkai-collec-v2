@@ -238,8 +238,8 @@
   },
   "cosmeticShop": {
     "christmasPreview": {
-      "title": "Effet de Noël · SSR et LR",
-      "description": "Découvre la neige animée et la guirlande de Noël sur des cartes SSR et LR.",
+      "title": "Effet de Noël · LR",
+      "description": "Découvre la neige de Noël qui tombe doucement sur les cartes LR.",
       "before": "Carte d’origine",
       "after": "Effet de Noël",
       "openShop": "Ouvrir la boutique"
@@ -965,6 +965,7 @@
   },
   "collectionShared": {
     "blackFriday2026": "Black Friday 2026",
+    "christmas2026": "Christmas 2026",
     "firstLrBadge": "Premier exemplaire",
     "firstLrLegacy": "Premier exemplaire · Plus ancienne LR connue lors de l’attribution",
     "firstLrMint": "Premier exemplaire LR",

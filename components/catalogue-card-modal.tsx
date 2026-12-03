@@ -56,7 +56,8 @@ function CardOwnerList({
 }
 
 type Owners = Pick<CardDiscovery, "owners" | "ownerCount">;
-type Discovery = Owners & Partial<Omit<CardDiscovery, keyof Owners>>;
+type Discovery = Owners &
+  Partial<Omit<CardDiscovery, keyof Owners>> & { cardId?: string };
 type LoadOwners = (card: Card, offset: number) => Promise<Owners>;
 
 export function CatalogueCardModal({
@@ -64,12 +65,16 @@ export function CatalogueCardModal({
   onClose,
   onWishlistChange,
   ownedCopies,
-  loadOwners
+  loadOwners,
+  resolveCardId,
+  className
 }: {
   selected: Card | null;
   onClose: () => void;
   ownedCopies?: number;
   loadOwners?: LoadOwners;
+  resolveCardId?: (card: Card) => Promise<string | null>;
+  className?: string;
   onWishlistChange?: (cardId: string, wishlisted: boolean) => void;
 }) {
   const tError = useTranslations();
@@ -92,15 +97,22 @@ export function CatalogueCardModal({
       ? discovery.error
       : undefined;
 
+  const cardId = resolveCardId ? detail?.cardId : selected?.id;
+
   useEffect(() => {
-    if (!selected) return;
+    if (!selected || !selectionKey) return;
     let active = true;
-    const cardId = selected.id;
-    const key = selectionKey!;
-    const request = loadOwners
-      ? loadOwners(selected, 0)
-      : getCardDiscovery(cardId, 0, 12, !!selected.shiny);
-    void request.then(
+    const readDiscovery = async (): Promise<Discovery> => {
+      if (loadOwners) return loadOwners(selected, 0);
+      const cardId = resolveCardId
+        ? await resolveCardId(selected)
+        : selected.id;
+      if (!cardId) throw new Error("catalogueUi.detailsUnavailable");
+      const loaded = await getCardDiscovery(cardId, 0, 12, !!selected.shiny);
+      return { ...loaded, cardId };
+    };
+    const key = selectionKey;
+    void readDiscovery().then(
       value => {
         if (active) setDiscovery({ key, detail: value });
       },
@@ -118,23 +130,23 @@ export function CatalogueCardModal({
     return () => {
       active = false;
     };
-  }, [selected, selectionKey, loadOwners]);
+  }, [selected, selectionKey, loadOwners, resolveCardId]);
 
   async function toggle() {
-    if (!selected || busy) return;
+    if (!cardId || busy) return;
     const key = selectionKey!;
     setBusy(true);
     setDiscovery(current =>
       current?.key === key ? { ...current, error: undefined } : current
     );
     try {
-      const wishlisted = await toggleWishlist(selected.id);
+      const wishlisted = await toggleWishlist(cardId);
       setDiscovery(current =>
         current?.key === key && current.detail
           ? { ...current, detail: { ...current.detail, wishlisted } }
           : current
       );
-      onWishlistChange?.(selected.id, wishlisted);
+      onWishlistChange?.(cardId, wishlisted);
     } catch (caught) {
       setDiscovery({
         key,
@@ -150,21 +162,29 @@ export function CatalogueCardModal({
   }
 
   async function moreOwners() {
-    if (!selected || !detail) return;
+    if (!selected || !detail || (!loadOwners && !cardId)) return;
     const key = selectionKey!;
     try {
       const next = loadOwners
         ? await loadOwners(selected, detail.owners.length)
         : await getCardDiscovery(
-            selected.id,
+            cardId!,
             detail.owners.length,
             12,
             !!selected.shiny
           );
-      setDiscovery({
-        key,
-        detail: { ...next, owners: [...detail.owners, ...next.owners] }
-      });
+      setDiscovery(current =>
+        current?.key === key
+          ? {
+              key,
+              detail: {
+                ...detail,
+                ...next,
+                owners: [...detail.owners, ...next.owners]
+              }
+            }
+          : current
+      );
     } catch (caught) {
       setDiscovery({
         key,
@@ -185,12 +205,16 @@ export function CatalogueCardModal({
       open={!!selected}
       onClose={onClose}
       title={selected?.name ?? tv("cardDetails")}
-      className="yk-catalogue-detail-modal"
+      className={
+        className
+          ? "yk-catalogue-detail-modal " + className
+          : "yk-catalogue-detail-modal"
+      }
     >
       {selected && (
         <div className="yk-detail-grid">
           <div className="yk-detail-art">
-            <YokaiCard {...selected} />
+            <YokaiCard {...selected} christmasMotion="full" />
           </div>
           <div className="flex min-w-0 flex-col">
             <p className="text-sm text-ink-2">
@@ -231,7 +255,7 @@ export function CatalogueCardModal({
                 ) : null}
                 <Button
                   variant="secondary"
-                  disabled={!detail || busy}
+                  disabled={!detail || !cardId || busy}
                   className="mt-3 w-full"
                   onClick={() => void toggle()}
                 >
@@ -239,11 +263,13 @@ export function CatalogueCardModal({
                     ? tv("removeFromMyWishlist")
                     : tv("addToMyWishlist")}
                 </Button>
-                <CardReportButton
-                  cardId={selected.id}
-                  cardName={selected.name}
-                  className="mt-3 w-full"
-                />
+                {cardId && (
+                  <CardReportButton
+                    cardId={cardId}
+                    cardName={selected.name}
+                    className="mt-3 w-full"
+                  />
+                )}
               </>
             )}
             {error && (

@@ -410,6 +410,48 @@
   border-width: 3px;
 }
 
+.yk-modal.yk-catalogue-detail-modal.yk-christmas-card-detail {
+  --color-surface: #30141e;
+  --color-night: #2a1019;
+  --color-elevated: #49202e;
+  --color-veil: #633847;
+  --color-veil-strong: #ad697c;
+  --color-ink: #fff6f9;
+  --color-ink-2: #f3dbe4;
+  --color-ink-3: #deb5c4;
+  --color-focus-ring: #ffd1de;
+  --color-danger: #9c3653;
+  --color-danger-ink: #ffbace;
+  --xmas-muted: var(--color-ink-2);
+  --collection-detail-art-width: clamp(12rem, 27vw, 16rem);
+  --collection-detail-art-width-mobile: min(13.5rem, 56vw);
+  width: min(64rem, calc(100% - 24px));
+  min-height: 0;
+  padding: clamp(16px, 3vw, 26px);
+  border-color: #b67187;
+  background:
+    radial-gradient(ellipse at top left, #642437a6, transparent 55%),
+    linear-gradient(145deg, #32151f, #200e16 68%);
+  box-shadow: 0 24px 80px #0f040bd9;
+}
+
+@media (min-width: 76rem) {
+  .yk-modal.yk-catalogue-detail-modal.yk-christmas-card-detail {
+    /* Keep the left edge of the former 56rem dialog. */
+    translate: 4rem 0;
+  }
+}
+
+.yk-christmas-card-detail::backdrop {
+  background: #10050bd1;
+}
+
+.yk-christmas-card-detail > div:first-child {
+  margin-bottom: clamp(12px, 2vw, 20px);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-veil);
+}
+
 .yk-modal.yk-advent-reveal {
   width: min(440px, calc(100vw - 28px));
   border-color: #b67187;

@@ -2,21 +2,21 @@
 
 L’aperçu utilise Supabase local. `NEXT_PUBLIC_CHRISTMAS_PREVIEW=true` affiche le bandeau, la page `/events/christmas` et le booster `/boosters#christmas`.
 
-1. Appliquer dans l’ordre les migrations de Noël de `20261201030000_christmas_event.sql` à `20261202101000_christmas_builtin_effect.sql` au Supabase de développement.
-2. Appliquer `supabase/recipes/christmas_preview.sql` à la même base. La recette prend dix cartes du catalogue local et les décline en dix éditions LR. Elle ouvre les quinze cases dès la première visite et conserve l’avancement des joueurs lors d’une relance.
+1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261203100000_christmas_cosmetic_lr_only.sql` au Supabase de développement.
+2. Appliquer `supabase/recipes/christmas_preview.sql` à la même base. La recette publie les dix éditions LR, ouvre les quinze cases dès la première visite et conserve l’avancement des joueurs lors d’une relance.
 3. Démarrer l’application avec `npm run dev -- --hostname 127.0.0.1 --port 3141` et se connecter avec un compte local. Si `node_modules` est une jonction Windows, ajouter `--webpack`.
 
-Les dix éditions de Noël sont LR. La sélection comprend Asta, Karina, Jon Snow, Shoto Todoroki, Shawn Frost, Erza Scarlet, Batman, Shanks, Makima et Nezuko Kamado. Chaque booster de Noël classique contient trois LR distinctes.
+Les dix éditions de Noël sont LR et portent le suffixe « (Christmas) ». La sélection comprend Asta, Karina, Jon Snow, Shoto Todoroki, Shawn Frost, Erza Scarlet, Batman, Shanks, Makima et Nezuko Kamado. Chaque booster de Noël classique contient trois LR distinctes. Les éditions font progresser le classeur Christmas et restent visibles dans les éditions événementielles de leurs licences d’origine, en dehors du calcul de progression de ces licences.
 
 Le booster classique coûte 750 Karas dans la démo et tire trois cartes de Noël. Le sélecteur permet d’acheter jusqu’à dix boosters par commande, dans la limite du solde disponible. Les quatorze premières cases offrent des Regular Packs, des Decision Packs, cinq effets de la Boutique et 1 000 Karas. Leur contenu apparaît seulement après l’ouverture. Les anciens cadeaux en Karas restent acquis et les cases concernées acceptent une seule nouvelle réclamation. La dernière case ajoute à la réserve un booster avec une LR de Noël garantie. L’objectif du sapin est de 250 000 Karas. Pendant l’événement, chaque compte reçoit une fois chaque récompense débloquée en consultant le sapin. Une fenêtre présente chaque cadeau à sa première découverte. À 25 %, l’effet Glace et givre SSR. À 50 %, un Regular Pack avec une SSR garantie. À 75 %, un Regular Pack avec deux SSR distinctes garanties. Ces packs rejoignent la réserve de Regular Packs et sont ouverts en priorité, dans l’ordre des paliers. À 100 %, un booster avec une LR événement garantie. Ses trois éditions LR, Sunset, Blackout et Noël, ont chacune la même chance. Le dos Étoile de Noël coûte 2 500 Karas.
 
-L’onglet Boosters et Avent reprend la collection et la boutique de Blackout. Le sapin a son propre onglet à `/events/christmas?tab=tree`, avec le classement, l’historique défilant des 50 derniers dons et le chat.
+L’onglet Boosters et Avent reprend la collection et la boutique de Blackout. Un clic sur une carte ouvre sa fiche avec les propriétaires et la valeur de marché. Le sapin a son propre onglet à `/events/christmas?tab=tree`, avec le classement, l’historique défilant des 50 derniers dons et le chat.
 
 Le sapin continue à accepter les dons après son objectif, jusqu’à la clôture. Le chat est réservé aux donateurs et passe en lecture seule à la clôture. Le classement départage les dons égaux en favorisant le joueur qui a atteint son total en premier. La tâche planifiée fige les places et déverrouille « Sugar Daddy », « Grosse moula » et « Petite moula » dans les profils des trois premiers.
 
-L’effet de Noël associe une neige animée et des guirlandes lumineuses aux coins. La Boutique propose la version SSR à 2 000 Karas et la version LR à 2 500 Karas jusqu’à la fin de l’événement. Les éditions de Noël l’intègrent par défaut et la personnalisation permet de le désactiver pour chaque exemplaire.
+L’effet de Noël affiche une neige animée à 65 % de la vitesse de la vidéo d’origine. La Boutique le propose à 2 500 Karas pour les LR jusqu’à la fin de l’événement. Les éditions de Noël l’intègrent par défaut et la personnalisation permet de le désactiver pour chaque exemplaire.
 
-Les dates de production pourront être choisies séparément. Pour terminer les quinze cases le 25 décembre, la première case ouvre le 11 décembre.
+Les dates de production pourront être choisies séparément. La tâche planifiée publie les cartes dans le catalogue à partir de la date de début configurée. Pour terminer les quinze cases le 25 décembre, la première case ouvre le 11 décembre.
 
 ## Visuels
 

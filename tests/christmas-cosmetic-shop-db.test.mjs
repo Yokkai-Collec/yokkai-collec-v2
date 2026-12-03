@@ -3,7 +3,7 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
-test("Christmas card effects are seasonal offers and remain usable on SSR and LR cards", async t => {
+test("the Christmas effect is a seasonal LR offer and can still be equipped after the event", async t => {
   const { db } = await replayMigrations();
   t.after(() => db.close());
 
@@ -44,10 +44,7 @@ test("Christmas card effects are seasonal offers and remain usable on SSR and LR
 
   const closed = await shop();
   assert.ok(!closed.items.some(item => item.id.startsWith("christmas_frame_")));
-  await assert.rejects(
-    buy("christmas_frame_ssr", 2000),
-    /COSMETIC_UNAVAILABLE/
-  );
+  await assert.rejects(buy("christmas_frame_lr", 2500), /COSMETIC_UNAVAILABLE/);
 
   const today = (
     await db.query(
@@ -69,13 +66,13 @@ test("Christmas card effects are seasonal offers and remain usable on SSR and LR
       .filter(item => item.id.startsWith("christmas_frame_"))
       .map(item => [item.id, item.price, item.saleEndsAt])
       .sort((a, b) => a[0].localeCompare(b[0])),
-    [
-      ["christmas_frame_lr", 2500, event.endsAt],
-      ["christmas_frame_ssr", 2000, event.endsAt]
-    ]
+    [["christmas_frame_lr", 2500, event.endsAt]]
   );
-  assert.equal((await buy("christmas_frame_ssr", 2000)).balance, 4000);
-  assert.equal((await buy("christmas_frame_lr", 2500)).balance, 1500);
+  await assert.rejects(
+    buy("christmas_frame_ssr", 2000),
+    /COSMETIC_UNAVAILABLE/
+  );
+  assert.equal((await buy("christmas_frame_lr", 2500)).balance, 3500);
 
   const createCard = async rarity => {
     const sourceId = `christmas-effect-test-${rarity.toLowerCase()}-${randomUUID()}`;
@@ -97,7 +94,15 @@ test("Christmas card effects are seasonal offers and remain usable on SSR and LR
   const ssrCard = await createCard("SSR");
   const lrCard = await createCard("LR");
 
-  await equip(ssrCard, "christmas_frame_ssr");
+  await db.query(
+    `insert into public.card_cosmetic_purchases(user_id,cosmetic_id,price_paid,quantity)
+     values($1,'christmas_frame_ssr',2000,1)`,
+    [player]
+  );
+  await assert.rejects(
+    equip(ssrCard, "christmas_frame_ssr"),
+    /COSMETIC_CARD_INELIGIBLE/
+  );
   await equip(lrCard, "christmas_frame_lr");
   await assert.rejects(
     equip(lrCard, "christmas_frame_ssr"),
@@ -115,11 +120,9 @@ test("Christmas card effects are seasonal offers and remain usable on SSR and LR
   );
   const ended = await shop();
   assert.ok(!ended.items.some(item => item.id.startsWith("christmas_frame_")));
-  await assert.rejects(
-    buy("christmas_frame_ssr", 2000),
-    /COSMETIC_UNAVAILABLE/
-  );
+  await assert.rejects(buy("christmas_frame_lr", 2500), /COSMETIC_UNAVAILABLE/);
 
-  await equip(ssrCard, "christmas_frame_ssr");
   await equip(lrCard, "christmas_frame_lr");
+  const inventory = await call("select public.get_my_card_cosmetics() result");
+  assert.equal(inventory.copies.christmas_frame_ssr.quantity, 1);
 });

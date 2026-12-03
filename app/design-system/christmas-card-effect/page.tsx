@@ -11,13 +11,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const cards = [
   {
-    name: "Tony Tony Chopper",
-    rarity: "SSR" as const,
-    category: "ANIME/MANGA",
-    anime: "One Piece",
-    image: "/assets/events/christmas/cards/tony-tony-chopper.webp"
-  },
-  {
     name: "Karina",
     rarity: "LR" as const,
     category: "ARTIST",
@@ -33,18 +26,18 @@ const cards = [
     image: "/assets/events/christmas/cards/asta.webp"
   },
   {
-    name: "Jon Snow",
+    name: "Makima",
     rarity: "LR" as const,
-    category: "SERIE",
-    anime: "Game Of Thrones",
-    image: "/assets/events/christmas/cards/jon-snow.webp"
+    category: "ANIME/MANGA",
+    anime: "Chainsaw Man",
+    image: "/assets/events/christmas/cards/makima.webp"
   }
 ];
 
 export default async function ChristmasCardEffectPreview() {
   if (process.env.NODE_ENV !== "development") notFound();
   const t = await getTranslations("cosmeticShop.christmasPreview");
-  const featured = cards[3];
+  const featured = cards[2];
 
   return (
     <main className="mx-auto w-full max-w-[1120px] space-y-8 p-4 sm:p-8">
@@ -61,7 +54,7 @@ export default async function ChristmasCardEffectPreview() {
         </Link>
       </header>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map(card => (
           <div className="grid grid-cols-2 gap-2" key={card.name}>
             {[false, true].map(withEffect => (
@@ -73,7 +66,7 @@ export default async function ChristmasCardEffectPreview() {
                   cosmetics={
                     withEffect
                       ? {
-                          animation: `christmas_frame_${card.rarity.toLowerCase()}`
+                          animation: "christmas_frame_lr"
                         }
                       : undefined
                   }

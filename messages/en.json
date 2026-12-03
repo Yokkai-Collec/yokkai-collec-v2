@@ -238,8 +238,8 @@
   },
   "cosmeticShop": {
     "christmasPreview": {
-      "title": "Christmas effect · SSR & LR",
-      "description": "See the animated snowfall and Christmas garland on SSR and LR cards.",
+      "title": "Christmas effect · LR",
+      "description": "See Christmas snow fall gently on LR cards.",
       "before": "Original card",
       "after": "Christmas effect",
       "openShop": "Open the shop"
@@ -965,6 +965,7 @@
   },
   "collectionShared": {
     "blackFriday2026": "Black Friday 2026",
+    "christmas2026": "Christmas 2026",
     "firstLrBadge": "First copy",
     "firstLrLegacy": "First copy · Oldest known surviving LR when awarded",
     "firstLrMint": "First LR copy",

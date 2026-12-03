@@ -441,20 +441,6 @@ export function isChristmasEditionCard({
   );
 }
 
-function ChristmasGarland() {
-  return (
-    <span className="yk-card-christmas-garland" aria-hidden="true">
-      {["top-left", "top-right", "bottom-right", "bottom-left"].map(corner => (
-        <span
-          className="yk-card-garland-corner"
-          data-corner={corner}
-          key={corner}
-        />
-      ))}
-    </span>
-  );
-}
-
 export function YokaiCard({
   id,
   rarity,
@@ -508,7 +494,8 @@ export function YokaiCard({
   const reflection = finish?.reflectionColor;
   const showcaseScene = animationStyle?.showcaseScene;
   const hasChristmasEffect =
-    showcaseScene === "christmas" || (christmas && !christmasEffectDisabled);
+    rarity === "LR" &&
+    (showcaseScene === "christmas" || (christmas && !christmasEffectDisabled));
   const haloColor = finish?.frameHalo
     ? (finish.haloColor ?? "spectral")
     : undefined;
@@ -737,7 +724,12 @@ export function YokaiCard({
                 {category}
               </span>
               <span className="yk-card-badges">
-                <span className="yk-card-badge">{rarity}</span>
+                <span className="yk-card-badge">
+                  {rarity}
+                  {rarity === "LR" && hasChristmasEffect && (
+                    <span className="yk-card-santa-hat" aria-hidden="true" />
+                  )}
+                </span>
                 {evolved && shiny && rarity === "LR" && (
                   <span
                     className="yk-shiny-badge"
@@ -804,7 +796,9 @@ export function YokaiCard({
           </div>
         </div>
       </div>
-      {hasChristmasEffect && <ChristmasGarland />}
+      {hasChristmasEffect && (
+        <span className="yk-card-christmas-corner" aria-hidden="true" />
+      )}
       {rarity === "LR" &&
         !blackoutPreview &&
         Boolean(firstLrCopy || instanceId || copyInstanceIds?.length) && (

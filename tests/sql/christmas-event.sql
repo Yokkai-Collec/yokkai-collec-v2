@@ -21,6 +21,9 @@ declare
   decision_remaining integer;
   gift_state jsonb;
   gift_day integer;
+  christmas_binder constant text := 'series:420dab20-530c-40cd-9829-1c3314e87469';
+  makima_binder text;
+  owned_christmas_editions integer;
 begin
   insert into auth.users(id,raw_user_meta_data)
   values(alice,'{"pseudo":"NoelTestAvent"}'),(bob,'{"pseudo":"NoelTestSapin"}'),
@@ -87,6 +90,38 @@ begin
     from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
     where c.event_only and c.source_id like 'christmas-%'
   );
+  assert (
+    select count(*)=10 and bool_and(upper(c.nom) like '% (CHRISTMAS)')
+    from public.catalogue_event_binder_links l join public.cards c on c.id=l.card_id
+    where l.binder_key=christmas_binder and l.counts_for_completion
+  ), 'Christmas editions must have their own names and counting binder';
+  assert not exists(
+    select 1
+    from public.catalogue_event_binder_links e
+    join public.catalogue_binder_links l on l.card_id=e.card_id
+    where e.binder_key=christmas_binder and l.binder_key<>christmas_binder and l.counts_for_completion
+  ), 'Christmas editions cannot advance other binders';
+  select count(distinct u.card_id) into owned_christmas_editions
+  from public.user_cards u join public.catalogue_event_binder_links l on l.card_id=u.card_id
+  where u.user_id=alice and l.binder_key=christmas_binder;
+  assert owned_christmas_editions>0;
+  assert exists(
+    select 1 from jsonb_array_elements(public.get_binder_albums_page(null,'Christmas','',false,0,72)->'items') a
+    where a->>'license'='Christmas' and (a->>'total')::integer=10
+      and (a->>'owned')::integer=owned_christmas_editions
+  ), 'The Christmas album must include all ten editions and count distinct owned cards';
+  result := public.get_binder_cards_page(null,christmas_binder,'','','',false,0,24,'rarity');
+  assert (result->>'binderTotal')::integer=10 and (result->>'binderOwned')::integer=owned_christmas_editions;
+  select l.binder_key into strict makima_binder
+  from public.catalogue_binder_links l join public.cards c on c.id=l.card_id
+  where c.source_id='christmas-makima' and lower(l.source_license)='chainsaw man'
+    and not l.counts_for_completion;
+  result := public.get_binder_cards_page(null,makima_binder,'','','',false,0,24,'rarity');
+  assert (result->>'binderTotal')::integer=1 and (result->>'binderOwned')::integer=0;
+  assert exists(
+    select 1 from jsonb_array_elements(result->'items') item
+    where upper(item->>'name')='MAKIMA (CHRISTMAS)' and item->>'countsForCompletion'='false'
+  ), 'Makima Christmas remains visible under Chainsaw Man without counting towards it';
   -- A batch is charged once, even if a retry reuses the request with a different quantity.
   perform set_config('request.jwt.claim.sub',buyer::text,true);
   update public.user_profiles set karas_balance=2250 where user_id=buyer;
