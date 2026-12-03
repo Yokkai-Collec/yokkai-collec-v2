@@ -58,3 +58,48 @@ test("optional Graphify skips missing prerequisites but preserves real failures"
   assert.equal(r.process.exitCode, 1);
   assert.equal(run(true, { status: 0 }).process.exitCode, 0);
 });
+
+test("post-commit schedules a detached Graphify update only for source changes", () => {
+  const source = ts.transpileModule(
+    readFileSync("scripts/refresh-graphify.mjs", "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS } }
+  ).outputText;
+
+  function run(paths, env = {}) {
+    let update;
+    let detached = false;
+    vm.runInNewContext(source, {
+      exports: {},
+      console,
+      process: { env },
+      require: name =>
+        name === "node:fs"
+          ? { mkdirSync() {}, openSync: () => 10, closeSync() {} }
+          : {
+              execFileSync: () => paths.join("\0"),
+              spawn: (command, args, options) => {
+                update = { command, args: Array.from(args), options };
+                return {
+                  once() {},
+                  unref() {
+                    detached = true;
+                  }
+                };
+              }
+            }
+    });
+    return { update, detached };
+  }
+
+  assert.equal(run(["README.md", "graphify-out/graph.json"]).update, undefined);
+  assert.equal(run(["app/page.tsx"], { CI: "true" }).update, undefined);
+  assert.equal(
+    run(["app/page.tsx"], { GRAPHIFY_SKIP_HOOK: "1" }).update,
+    undefined
+  );
+  const { update, detached } = run(["supabase/migrations/event.sql"]);
+  assert.equal(update.command, "graphify");
+  assert.deepEqual(update.args, ["update", "."]);
+  assert.equal(update.options.detached, true);
+  assert.equal(detached, true);
+});

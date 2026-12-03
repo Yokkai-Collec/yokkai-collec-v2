@@ -101,6 +101,8 @@ Chaque worktree utilise son propre graphe local dans `graphify-out/graph.json`. 
 
 Installer Graphify avec l’option SQL (`graphifyy[sql]`) pour inclure les migrations Supabase et les fonctions d’événement.
 
+Le hook `post-commit` actualise le graphe en arrière-plan après un commit de code ou de SQL. Il crée le graphe au premier passage si Graphify est installé. La sortie du travail est enregistrée dans `graphify-out/refresh.log`. Utiliser `GRAPHIFY_SKIP_HOOK=1` pour ignorer ponctuellement cette mise à jour.
+
 Suivre le skill si le développeur demande explicitement `/graphify`. Quand le CLI et le graphe sont disponibles, actualiser le graphe après une modification de code si nécessaire. Les fichiers générés restent locaux.
 
 ## Ponytail
