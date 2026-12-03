@@ -60,9 +60,6 @@ export function ChristmasPackPurchase({
       {event.active && (
         <div className="yk-christmas-pack-terms">
           <p aria-live="polite">{t("purchaseRemaining", { count: limit })}</p>
-          {event.freePacksToday != null && (
-            <p>{t("dailyFreePacks", { count: event.freePacksToday })}</p>
-          )}
           {boundary && (
             <p>
               {event.nextResetAt ? t("nextPackReset") : events("endsIn")}{" "}

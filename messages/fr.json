@@ -117,7 +117,6 @@
     "packReady": "Achat ajouté à ta réserve.",
     "purchaseLimitReached": "Limite d’achat quotidienne atteinte",
     "purchaseRemaining": "{count, plural, =0 {Aucun achat restant aujourd’hui} one {# booster encore achetable aujourd’hui} other {# boosters encore achetables aujourd’hui}}",
-    "dailyFreePacks": "{count, plural, one {# booster gratuit crédité aujourd’hui} other {# boosters gratuits crédités aujourd’hui}}",
     "nextPackReset": "Prochain renouvellement dans"
   },
   "blackout": {
