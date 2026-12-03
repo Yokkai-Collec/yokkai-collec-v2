@@ -491,7 +491,11 @@
   margin: var(--layout-gutter-compact) auto 0;
 }
 @media (width > 40rem) {
-  .yk-reveal-screen:is([data-pack-kind="sunset"], [data-pack-kind="blackout"])
+  .yk-reveal-screen:is(
+      [data-pack-kind="sunset"],
+      [data-pack-kind="blackout"],
+      [data-pack-kind="christmas"]
+    ):not(.yk-reveal-batch)
     > .yk-reveal-grid {
     grid-template-columns: none;
     grid-auto-flow: column;

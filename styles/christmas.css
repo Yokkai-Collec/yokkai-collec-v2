@@ -682,16 +682,6 @@
 .yk-reveal-screen[data-pack-kind="christmas"] {
   --reveal-background: url("/assets/events/christmas/summoning.webp");
 }
-.yk-reveal-screen[data-pack-kind="christmas"] > .yk-reveal-grid {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(
-    0,
-    calc((100% - 2 * var(--booster-reveal-gap)) / 3)
-  );
-  justify-content: center;
-  max-width: 600px;
-}
 .yk-pack-grid[data-christmas-carousel]
   .yk-pack-carousel-slot
   .yk-pack-panel:not(.yk-sunset-pack-panel)
