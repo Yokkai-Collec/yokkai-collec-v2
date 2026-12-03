@@ -17,7 +17,7 @@ import { packCopySnapshot, packCopyLabels, packRevealWindow, packRareRevealQueue
 import NextImage from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type {
   Card,
   CollectedCard,
@@ -1225,6 +1225,14 @@ function getPackFromHash(): CarouselPack {
 }
 const getServerPack = () => "regular" as const;
 
+function PackCarouselSlide({ active, children }: { active: boolean; children: ReactNode }) {
+  return (
+    <div className="yk-pack-carousel-slide" inert={!active}>
+      {children}
+    </div>
+  );
+}
+
 export function Boosters({
   previewOnly = false,
   simulateActions = false,
@@ -1662,6 +1670,7 @@ export function Boosters({
 
   function switchPack(selected: CarouselPack) {
     closeRates();
+    closeEventRates();
     const url = new URL(window.location.href);
     url.hash = packHashes[selected];
     window.history.replaceState(window.history.state, "", url);
@@ -1848,10 +1857,11 @@ export function Boosters({
           onStopSound={onStopSound}
         />
       ) : (
-        <div ref={packGrid} className="yk-pack-grid" data-blackout-carousel={hasBlackout || undefined} data-christmas-carousel={hasChristmas || undefined}>
+        <div ref={packGrid} className="yk-pack-grid" data-pack-carousel={carouselPacks.length > 1 || undefined} data-blackout-carousel={hasBlackout || undefined} data-christmas-carousel={hasChristmas || undefined}>
           <AmbientGlow />
           <div className="yk-pack-carousel-slot" id={showChristmas ? "christmas" : showBlackout ? BLACKOUT_SLUG : hasSunset ? "gta-sunset" : undefined}>
-          {showChristmas ? (
+          {hasChristmas && (
+            <PackCarouselSlide active={showChristmas}>
             <article
               className="yk-pack-panel yk-christmas-pack-panel"
               aria-labelledby="christmas-pack-title"
@@ -1958,7 +1968,10 @@ export function Boosters({
                 </Link>
               </div>
             </article>
-          ) : showBlackout ? (
+            </PackCarouselSlide>
+          )}
+          {hasBlackout && (
+            <PackCarouselSlide active={showBlackout}>
             <GtaSunsetBooster
               edition="blackout"
               snapshot={blackout}
@@ -1966,14 +1979,19 @@ export function Boosters({
               onRatesOpen={closeRates}
               onOpen={trigger => start("blackout", trigger)}
             />
-          ) : showSunset ? (
+            </PackCarouselSlide>
+          )}
+          {hasSunset && (
+            <PackCarouselSlide active={showSunset}>
             <GtaSunsetBooster
               snapshot={sunset}
               busy={busy}
               onRatesOpen={closeRates}
               onOpen={trigger => start("sunset", trigger)}
             />
-          ) : (
+            </PackCarouselSlide>
+          )}
+          <PackCarouselSlide active={selectedPack === "regular"}>
           <article
             className="yk-pack-panel"
             data-unavailable={!status || status.available === 0}
@@ -2068,7 +2086,7 @@ export function Boosters({
               </Button>
             </div>
           </article>
-          )}
+          </PackCarouselSlide>
           {carouselPacks.length > 1 && (
             <button
               type="button"
@@ -2084,8 +2102,8 @@ export function Boosters({
             </button>
           )}
           </div>
-          {lrPity && selectedPack === "regular" && (
-            <div className="yk-pack-lr-pity" data-next={pityRemaining === 1}>
+          {lrPity && (
+            <div className="yk-pack-lr-pity" data-next={pityRemaining === 1} inert={selectedPack !== "regular"}>
               <div className="yk-pack-lr-pity-header">
                 <strong>{tp("lrPityTitle")}</strong>
                 <span>

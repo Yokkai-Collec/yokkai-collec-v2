@@ -529,6 +529,9 @@
   grid-column: 1;
   justify-self: center;
 }
+.yk-pack-grid > .yk-pack-lr-pity[inert] {
+  visibility: hidden;
+}
 @media (min-width: 701px) {
   .yk-pack-grid > .yk-pack-lr-pity {
     grid-row: 2;
