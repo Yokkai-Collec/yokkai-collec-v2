@@ -177,6 +177,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
         : t("rewardEffect", { name, rarity });
     }
     if (reward.kind === "advent") return t("rewardAdvent");
+    if (reward.kind === "regular_lr") return t("rewardRegularLr");
     if (reward.kind === "karas")
       return t("walletAmount", { amount: number(reward.quantity) });
     return t(reward.kind === "regular" ? "rewardRegular" : "rewardDecision", {

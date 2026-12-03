@@ -8,7 +8,7 @@ export const christmasPacksUrl = "/boosters#christmas";
 export const christmasBackUrl = "/shop?cosmetic=christmas_star";
 
 export type ChristmasReward =
-  | { kind: "regular" | "decision" | "advent" | "karas"; quantity: number; cosmeticId: null }
+  | { kind: "regular" | "decision" | "advent" | "karas" | "regular_lr"; quantity: number; cosmeticId: null }
   | { kind: "cosmetic"; quantity: number; cosmeticId: string };
 
 export type ChristmasPackKind =

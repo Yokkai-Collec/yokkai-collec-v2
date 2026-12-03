@@ -38,6 +38,7 @@
     "rewardRegular": "{count, plural, one {# Regular Pack} other {# Regular Packs}}",
     "rewardDecision": "{count, plural, one {# Decision Pack} other {# Decision Packs}}",
     "rewardAdvent": "Christmas Booster with a guaranteed LR",
+    "rewardRegularLr": "1 Regular Pack with a guaranteed LR from the standard catalogue",
     "rewardEffect": "{name} · {rarity}",
     "rewardColoredEffect": "{name} {color} · {rarity}",
     "effectAdded": "Effect added to your inventory.",

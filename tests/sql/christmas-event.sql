@@ -9,7 +9,6 @@ declare
   bulk_purchase uuid := gen_random_uuid();
   sync_state jsonb;
   req uuid := gen_random_uuid();
-  gift uuid;
   purchased_pack uuid;
   pack_ids uuid[];
   batch_result jsonb;
@@ -73,13 +72,21 @@ begin
   assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
   assert (public.get_decision_pack_status()->>'remaining')::integer=decision_remaining+4;
   assert (select count(*)=5 and sum(price_paid)=0 from public.card_cosmetic_purchases where user_id=alice);
+  gift_state := public.christmas_event_action('gift',15,gen_random_uuid())->'gifts';
+  assert gift_state->14 @> '{"claimed":true,"reward":{"kind":"regular_lr","quantity":1}}'::jsonb;
   perform public.christmas_event_action('gift',15,gen_random_uuid());
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+11;
+  assert not exists(select from public.christmas_packs where user_id=alice and kind='advent');
+  result := public.open_regular_pack();
+  assert jsonb_array_length(result)=5;
+  assert (select rarete_base='LR' and not event_only from public.cards where id=(result->0->>'id')::uuid);
+  assert not exists(select 1 from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
+    where c.event_only);
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
   perform public.christmas_event_action('gift',15,gen_random_uuid());
-  select id into strict gift from public.christmas_packs where user_id=alice and kind='advent';
-  result:=public.open_christmas_booster(gift);
-  assert jsonb_array_length(result)=3 and result=public.open_christmas_booster(gift);
-  assert exists(select 1 from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
-    where c.rarete_base='LR' and c.source_id like 'christmas-%');
+  assert (select granted_kind='regular_lr' and packs_remaining=0
+    from public.christmas_advent_claims where user_id=alice and day=15);
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
   perform public.christmas_event_action('buy',0,req);
   perform public.christmas_event_action('buy',0,req);
   assert (select karas_balance=20250 from public.user_profiles where user_id=alice);
@@ -144,7 +151,7 @@ begin
   perform public.christmas_event_action('buy',2,gen_random_uuid());
   select array_agg(id order by id) into pack_ids from public.christmas_packs where user_id=buyer;
   begin
-    perform public.open_christmas_boosters(pack_ids[1:4] || gift);
+    perform public.open_christmas_boosters(pack_ids[1:4] || purchased_pack);
     raise exception 'Accepted a pack from another player';
   exception when raise_exception then assert sqlerrm='CHRISTMAS_PACK_NOT_FOUND',sqlerrm; end;
   assert not exists(select from public.christmas_packs where user_id=buyer and opened_cards is not null);
@@ -169,7 +176,7 @@ begin
   -- Bonus openings use the regular entry points and consume a credit once.
   assert jsonb_array_length(public.open_regular_pack())=5;
   assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+9;
-  assert exists(select from public.regular_pack_openings where opened_by=alice and source='christmas_advent');
+  assert (select count(*)=2 from public.regular_pack_openings where opened_by=alice and source='christmas_advent');
   result := public.open_decision_pack();
   assert jsonb_array_length(result)=5 and result=public.open_decision_pack();
   assert (public.get_decision_pack_status()->>'remaining')::integer=decision_remaining+3;
@@ -187,7 +194,7 @@ begin
   perform public.christmas_event_action('gift',15,gen_random_uuid());
   assert not exists(select from public.christmas_packs where user_id=bob and kind='advent');
   begin
-    perform public.open_christmas_booster(gift);
+    perform public.open_christmas_booster(purchased_pack);
     raise exception 'Cross-account grant';
   exception when raise_exception then assert sqlerrm='CHRISTMAS_PACK_NOT_FOUND',sqlerrm; end;
   update public.user_profiles set karas_balance=karas_balance+239750 where user_id=bob;

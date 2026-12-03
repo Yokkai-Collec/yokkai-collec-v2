@@ -38,6 +38,7 @@
     "rewardRegular": "{count, plural, one {# Regular Pack} other {# Regular Packs}}",
     "rewardDecision": "{count, plural, one {# Decision Pack} other {# Decision Packs}}",
     "rewardAdvent": "Booster de Noël avec LR garantie",
+    "rewardRegularLr": "1 Regular Pack avec une LR classique garantie",
     "rewardEffect": "{name} · {rarity}",
     "rewardColoredEffect": "{name} {color} · {rarity}",
     "effectAdded": "Effet ajouté à ton inventaire.",
