@@ -1233,6 +1233,49 @@ function PackCarouselSlide({ active, children }: { active: boolean; children: Re
   );
 }
 
+function PackReserveGauge({
+  value,
+  maximum,
+  label,
+  description,
+  showMaximum = true,
+  bonus
+}: {
+  value: number;
+  maximum: number;
+  label: string;
+  description: string;
+  showMaximum?: boolean;
+  bonus?: string;
+}) {
+  const format = useFormatter();
+  return (
+    <p
+      className="yk-pack-reserve-row"
+      style={{ "--pack-reserve-capacity": maximum } as CSSProperties}
+    >
+      <span className="yk-pack-reserve-gauge">
+        <meter
+          className="yk-pack-reserve-meter"
+          min={0}
+          max={maximum}
+          value={Math.min(value, maximum)}
+          aria-label={label}
+          aria-valuetext={description}
+        />
+        <strong aria-hidden="true">
+          {format.number(value)}
+          {showMaximum && <>/{format.number(maximum)}</>}
+        </strong>
+      </span>
+      {bonus && <span className="yk-pack-reserve-bonus">{bonus}</span>}
+    </p>
+  );
+}
+
+const christmasBatchSizes = [1, 5, 10] as const;
+const christmasGaugeMaximum = Math.max(...christmasBatchSizes);
+
 export function Boosters({
   previewOnly = false,
   simulateActions = false,
@@ -1630,9 +1673,15 @@ export function Boosters({
     : christmas.event.packPurchaseLimit <= 0 ? "purchaseLimitReached"
     : christmas.event.balance < christmas.event.packPrice ? "insufficient"
     : undefined;
-  const [christmasCount, setChristmasCount] = useState<1 | 5 | 10>(1);
+  const [christmasCount, setChristmasCount] = useState<(typeof christmasBatchSizes)[number]>(1);
   const christmasPacksOfKind = christmasPacks.filter(pack => pack.kind === christmasPack?.kind);
   const christmasOpeningCount = christmasPacksOfKind.length >= christmasCount ? christmasCount : 1;
+  const decisionMaximum = decisionStatus?.maximum;
+  const decisionRemaining = decisionStatus?.remaining;
+  const decisionReserve =
+    decisionMaximum && decisionMaximum > 0 && decisionRemaining !== undefined
+      ? { maximum: decisionMaximum, value: decisionRemaining }
+      : null;
   const tSunset = useTranslations("gtaSunset");
   const sunset = useGtaSunsetEvent(!previewOnly && !!onOpenSunset);
   const tBlackout = useTranslations("blackout");
@@ -1885,12 +1934,18 @@ export function Boosters({
               </div>
               <div className="yk-pack-body">
                 <h2 id="christmas-pack-title">{tChristmas("packTitle")}</h2>
-                <div className="yk-pack-status">
-                  <p className="yk-pack-reserve" role="status">
-                    {christmas.event
-                      ? tChristmas("reserve", { count: christmasPacks.length })
-                      : tp(christmas.failed ? "unavailable" : "loadingReserve")}
-                  </p>
+                <div className="yk-pack-status yk-pack-reserve-stack">
+                  {christmas.event ? (
+                    <PackReserveGauge
+                      value={christmasPacks.length}
+                      maximum={christmasGaugeMaximum}
+                      label={tChristmas("packTitle")}
+                      description={tChristmas("reserve", { count: christmasPacks.length })}
+                      showMaximum={false}
+                    />
+                  ) : (
+                    <p role="status">{tp(christmas.failed ? "unavailable" : "loadingReserve")}</p>
+                  )}
                   {christmasPack && christmasPackCounts.size > 1 && (
                     <label className="yk-christmas-pack-selection">
                       <span className="sr-only">{tChristmas("selectPack")}</span>
@@ -1919,7 +1974,7 @@ export function Boosters({
                 {christmasPack && (
                   <div className="yk-pack-batch-picker">
                     <div className="yk-pack-quantity" role="group" aria-label={tChristmas("openingQuantity")}>
-                      {([1, 5, 10] as const).map(count => (
+                      {christmasBatchSizes.map(count => (
                         <button
                           key={count}
                           type="button"
@@ -2020,32 +2075,16 @@ export function Boosters({
               <div className="yk-pack-status yk-pack-reserve-stack">
                 {status ? (
                   <>
-                    <p
-                      className="yk-pack-reserve-row"
-                      style={{ "--pack-reserve-capacity": status.maximum } as CSSProperties}
-                    >
-                      <span className="yk-pack-reserve-gauge">
-                        <meter
-                          className="yk-pack-reserve-meter"
-                          min={0}
-                          max={status.maximum}
-                          value={regularReserve}
-                          aria-label={tp("regularReserveLabel")}
-                          aria-valuetext={tp("reserveDescription", {
-                            count: regularReserve,
-                            maximum: status.maximum
-                          })}
-                        />
-                        <strong aria-hidden="true">
-                          {format.number(regularReserve)}/{format.number(status.maximum)}
-                        </strong>
-                      </span>
-                      {regularBonus > 0 && (
-                        <span className="yk-pack-reserve-bonus">
-                          {tp("regularReserveBonus", { count: regularBonus })}
-                        </span>
-                      )}
-                    </p>
+                    <PackReserveGauge
+                      value={regularReserve}
+                      maximum={status.maximum}
+                      label={tp("regularReserveLabel")}
+                      description={tp("reserveDescription", {
+                        count: regularReserve,
+                        maximum: status.maximum
+                      })}
+                      bonus={regularBonus > 0 ? tp("regularReserveBonus", { count: regularBonus }) : undefined}
+                    />
                     <p className="yk-pack-reserve-total">
                       {tp("regularPacksReady", { count: status.available })}
                     </p>
@@ -2164,7 +2203,17 @@ export function Boosters({
               <h2 className="font-display text-[26px] font-semibold">
                 Decision Pack
               </h2>
-              <div className="yk-pack-status">
+              <div className="yk-pack-status yk-pack-reserve-stack">
+                {decisionReserve && (
+                  <PackReserveGauge
+                    {...decisionReserve}
+                    label={tp("decisionReserveLabel")}
+                    description={tp("reserveDescription", {
+                      count: decisionReserve.value,
+                      maximum: decisionReserve.maximum
+                    })}
+                  />
+                )}
                 <p>{tp("dailyKeep1Of5")}</p>
                 <p className="yk-pack-timing" suppressHydrationWarning>
                   {!decisionStatus ? (
@@ -2176,16 +2225,18 @@ export function Boosters({
                   ) : decisionStatus.pending.length ? (
                     tp("choicePending")
                   ) : decisionStatus.available ? (
-                    <span className="text-success">{tp("availableNow")}</span>
-                  ) : decisionStatus.resetTimeZone === "Europe/Paris" ? (
-                    tp("availableIn", { time: decisionCountdown })
+                    decisionReserve ? (
+                      tp("decisionResetIn", { time: decisionCountdown })
+                    ) : (
+                      <span className="text-success">{tp("availableNow")}</span>
+                    )
                   ) : (
                     tp("availableIn", { time: decisionCountdown })
                   )}
                 </p>
-                {decisionStatus?.maximum !== undefined && decisionStatus.remaining !== undefined && (
-                  <p className="yk-pack-timing">
-                    {decisionStatus.remaining}/{decisionStatus.maximum} {tp("packsLeftReset", { time: decisionCountdown })}
+                {decisionReserve && !!decisionStatus?.pending.length && (
+                  <p className="yk-pack-timing" suppressHydrationWarning>
+                    {tp("decisionResetIn", { time: decisionCountdown })}
                   </p>
                 )}
               </div>

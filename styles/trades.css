@@ -843,6 +843,23 @@
     width: 44px;
     height: 44px;
   }
+  .yk-trade-collection-picker .yk-trade-picker-footer {
+    bottom: -12px;
+    margin-inline: -12px;
+    margin-bottom: -12px;
+    padding-inline: 12px;
+  }
+  .yk-trade-collection-picker
+    .yk-collection-grid:not(.yk-collection-grid-list)
+    .yk-trade-quantity {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .yk-trade-collection-picker
+    .yk-collection-grid:not(.yk-collection-grid-list)
+    .yk-trade-quantity
+    button {
+    min-width: 0;
+  }
 }
 .yk-conversation-trade {
   width: min(100%, 600px);

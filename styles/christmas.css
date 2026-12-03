@@ -695,10 +695,6 @@
     padding-block-end: 1.75rem;
   }
 }
-.yk-pack-grid .yk-christmas-pack-panel .yk-pack-reserve {
-  color: #f5ccd6;
-  font-weight: 700;
-}
 .yk-christmas-pack-panel .yk-christmas-purchase {
   width: min(100%, 23rem);
 }

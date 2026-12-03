@@ -128,6 +128,13 @@ const allowlist = {
   "public.get_blackout_event()": ["authenticated"], // Scheduled event and current player wallet only.
   "public.buy_blackout_packs(integer, uuid)": ["authenticated"], // Purchases against the caller’s wallet during the event.
   "public.open_blackout_booster(uuid)": ["authenticated"], // Consumes only the caller’s credit and writes their own collection.
+  "public.get_christmas_event()": ["authenticated"], // Event dates and the caller's reserve and calendar.
+  "public.christmas_event_action(text, integer, uuid)": ["authenticated"], // Applies a validated purchase, donation or claim to the caller.
+  "public.get_christmas_tree()": ["authenticated"], // Community progress and the caller's rewards.
+  "public.get_christmas_tree_chat()": ["authenticated"], // Event chat read with participation and moderation checks.
+  "public.send_christmas_tree_message(text, uuid, text)": ["authenticated"], // Posts only as the caller after participation and moderation checks.
+  "public.open_christmas_booster(uuid)": ["authenticated"], // Consumes a booster belonging to the caller.
+  "public.sync_christmas_tree_rewards(integer)": ["authenticated"], // Credits and acknowledges the caller's earned rewards.
   "public.get_black_market_event()": ["authenticated"], // Authenticated public event DTO; no source identities or recovery records.
   "public.get_black_market_activity()": ["authenticated"], // Public final sale prices and winner profile visuals, plus own wins and pending reminders.
   "public.set_black_market_reminder(uuid, boolean)": ["authenticated"], // Changes only the current user's reminders for scheduled cards.

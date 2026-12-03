@@ -228,6 +228,18 @@
 .yk-friend-card-grid-modal .yk-collection-grid > li {
   contain: layout style;
 }
+@media (max-width: 760px) {
+  .yk-modal.yk-friend-card-grid-modal:not(.yk-trade-collection-picker):has(
+      > .yk-collection
+    ) {
+    padding-inline: 16px;
+  }
+  .yk-friend-card-grid-modal
+    > .yk-collection
+    .yk-collection-grid:not(.yk-collection-grid-list) {
+    --card-grid-columns-sm: 3;
+  }
+}
 .yk-friend-wishlist-layout {
   display: grid;
   grid-template-columns: var(--collection-sidebar-width) minmax(0, 1fr);

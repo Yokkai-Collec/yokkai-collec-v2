@@ -66,6 +66,96 @@ function provider(current, payments) {
   return { fetch, paths };
 }
 
+test("Whop carries a verified paid period into at most two hours of renewal grace", async () => {
+  const start = time(-1 / 24);
+  const end = time(29);
+  const linked = { ...row, stripe_paid_until: null };
+  const renewal = {
+    ...membership,
+    current_period_start: start,
+    current_period_end: end,
+    collection_method: "charge_automatically",
+    cancel_at_period_end: false
+  };
+  const pending = {
+    ...paid,
+    billing_reason: "subscription_cycle",
+    created_at: start,
+    paid_at: null,
+    status: "pending",
+    substatus: "pending",
+    last_payment_attempt_at: null
+  };
+  const verify = (record, payments, current = renewal, stamp = now) =>
+    verifyWhopLiveAccess(
+      record,
+      config,
+      provider(current, payments).fetch,
+      stamp
+    );
+  assert.equal((await verify(linked, [pending])).renewalGraceUntil, null);
+  const prior = await verify(
+    linked,
+    [{ ...paid, paid_at: time(-29) }],
+    {
+      ...renewal,
+      current_period_start: time(-30),
+      current_period_end: start
+    },
+    Date.parse(start) - 1000
+  );
+  assert.equal(prior.paidPeriodEnd, start);
+  assert.equal(prior.renewalGraceUntil, time(1 / 24));
+  const paidRow = { ...linked, paid_period_end: prior.paidPeriodEnd };
+  const deadline = time(1 / 24);
+  for (const payments of [[], [pending]]) {
+    const grace = await verify(paidRow, payments);
+    assert.equal(grace.renewalGraceUntil, deadline);
+    assert.equal(grace.paidPeriodEnd, start);
+    assert.equal(grace.accessUntil, null);
+  }
+  const beforePeriodRolls = await verify(paidRow, [pending], {
+    ...renewal,
+    current_period_start: time(-30),
+    current_period_end: start
+  });
+  assert.equal(beforePeriodRolls.renewalGraceUntil, deadline);
+  for (const change of [
+    { substatus: "failed" },
+    { decline_code: "insufficient_funds" },
+    { substatus: "incomplete" },
+    { last_payment_attempt_at: start },
+    { billing_reason: "subscription_create" },
+    { refunded_amount: { amount: "4.99" } }
+  ])
+    assert.equal(
+      (await verify(paidRow, [{ ...pending, ...change }])).renewalGraceUntil,
+      null
+    );
+  for (const change of [
+    { status: "past_due" },
+    { cancel_at_period_end: true },
+    { status: "trialing" }
+  ])
+    assert.equal(
+      (await verify(paidRow, [pending], { ...renewal, ...change }))
+        .renewalGraceUntil,
+      null
+    );
+  assert.equal(
+    (await verify(paidRow, [pending], renewal, Date.parse(deadline)))
+      .renewalGraceUntil,
+    null
+  );
+  const confirmed = await verify(paidRow, [{ ...paid, paid_at: start }]);
+  assert.equal(confirmed.accessUntil, end);
+  assert.equal(confirmed.paidPeriodEnd, end);
+  assert.equal(
+    confirmed.renewalGraceUntil,
+    new Date(Date.parse(end) + 7200000).toISOString()
+  );
+});
+
 test("Whop import only bridges the paid Stripe window and requires undisputed payment after it", async () => {
   const first = provider({ ...membership, status: "trialing" }, []);
   const paidUntil = time(1);

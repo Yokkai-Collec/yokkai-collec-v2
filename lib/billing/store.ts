@@ -14,6 +14,7 @@ export type BillingAccount = {
   risk_hold: boolean;
   customer_started_at: string | null;
   checkout_started_at: string | null;
+  renewal_blocked_invoice_id?: string | null;
 };
 export function billingStore(config: BillingConfig) {
   const db = createClient(config.database, config.serviceKey, {
@@ -66,6 +67,7 @@ export function billingStore(config: BillingConfig) {
         hold?: boolean;
         prepareCustomer?: boolean;
         prepareCheckout?: boolean;
+        failedRenewalInvoice?: string;
       }
     ) {
       return rpc("billing_save", {
@@ -74,7 +76,14 @@ export function billingStore(config: BillingConfig) {
         p_customer: change.customer ?? null,
         p_checkout: change.checkout ?? null,
         p_rotate: change.rotate ?? false,
-        p_state: change.state ?? null,
+        p_state: change.state
+          ? {
+              ...change.state,
+              ...(change.failedRenewalInvoice && {
+                failedRenewalInvoice: change.failedRenewalInvoice
+              })
+            }
+          : null,
         p_event: change.event ?? null,
         p_hold: change.hold ?? false,
         p_prepare_customer: change.prepareCustomer ?? false,
@@ -107,6 +116,7 @@ export function billingStore(config: BillingConfig) {
         .select("user_id")
         .eq("scope", config.scope)
         .not("stripe_customer_id", "is", null)
+        .is("deletion_confirmed_at", null)
         .gt("user_id", after)
         .order("user_id")
         .limit(100);

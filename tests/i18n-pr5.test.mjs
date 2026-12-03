@@ -221,7 +221,7 @@ test("Stripe adds only its locale argument to the existing billing service", () 
     .replace(/\n\s+locale,/, "");
   assert.equal(
     hash(restored.replaceAll("\r\n", "\n")),
-    "33edf4feb3f05be7663163f408a6af0250b9e9fc93555b2004d7c46da42cd073"
+    "6d77789755cbeb62ffb6b7a5e4b8d71bc6277c24684ca06b81a2e416b8706db7"
   );
 });
 test("Checkout derives locale on the server after Auth, input and quota validation", async () => {

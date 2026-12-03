@@ -225,21 +225,17 @@
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
-.yk-pack-grid .yk-pack-panel .yk-pack-reserve {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  color: var(--color-pack-ink);
-}
 .yk-pack-grid .yk-pack-panel .yk-pack-reserve-stack {
   gap: 4px;
   text-align: center;
 }
 .yk-pack-reserve-row {
   --pack-reserve-dot-size: 12px;
-  --pack-reserve-track-width: calc(
-    var(--pack-reserve-capacity) * (var(--pack-reserve-dot-size) + 8px) - 8px
+  --pack-reserve-track-width: max(
+    var(--pack-reserve-min-track-width, 0px),
+    calc(
+      var(--pack-reserve-capacity) * (var(--pack-reserve-dot-size) + 8px) - 8px
+    )
   );
   --pack-reserve-row-space: calc(100% - 12px);
   --pack-reserve-gauge-width: min(
@@ -286,6 +282,15 @@
   overflow: hidden;
   border-radius: 999px;
   background: #263a57;
+}
+.yk-christmas-pack-panel .yk-pack-reserve-meter {
+  --pack-reserve-fill: linear-gradient(90deg, #d74d59, #ffc4b6);
+}
+.yk-decision-panel .yk-pack-reserve-row {
+  --pack-reserve-min-track-width: 96px;
+}
+.yk-decision-panel .yk-pack-reserve-meter {
+  --pack-reserve-fill: linear-gradient(90deg, #cf4888, #ffc2e4);
 }
 .yk-pack-reserve-meter::-webkit-meter-bar {
   height: 100%;
