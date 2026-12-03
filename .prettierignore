@@ -1,6 +1,9 @@
 supabase/migrations/
 data/
 graphify-out/
+# Preserve the upstream formatting of vendored skills.
+/.agents/skills/playwright-cli/
+/.agents/skills/ponytail/SKILL.md
 node_modules/
 .next/
 out/
