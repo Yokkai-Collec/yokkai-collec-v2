@@ -6,7 +6,8 @@ import { logReconciliationFailure } from "./observability";
 import {
   BASIC_STATE,
   BILLING_EVENTS,
-  subscriptionState,
+  paidThroughRenewal,
+  subscriptionSnapshot,
   stripeDestination,
   validateProPrice
 } from "./subscription";
@@ -32,7 +33,10 @@ export function billingService(
       await store.release(account);
     }
   }
-  async function current(account: BillingAccount) {
+  async function current(
+    account: BillingAccount,
+    failedRenewalInvoice?: string
+  ) {
     if (!account.stripe_customer_id)
       return {
         state: { ...BASIC_STATE },
@@ -54,10 +58,49 @@ export function billingService(
       )
     )
       throw new BillingError("BILLING_REVIEW_REQUIRED");
-    const state = subscriptionState(list, config.price, config.live);
-    if (account.risk_hold) state.active = false;
+    const { state, renewal, invoiceId } = subscriptionSnapshot(
+      list,
+      config.price,
+      config.live
+    );
+    if (account.risk_hold) {
+      state.active = false;
+      delete state.renewalGraceUntil;
+      delete state.renewalScheduled;
+    }
+    if (renewal && !account.risk_hold) {
+      if (
+        renewal.invoiceId === failedRenewalInvoice ||
+        renewal.invoiceId === account.renewal_blocked_invoice_id
+      ) {
+        state.renewalPaymentRequired = true;
+      } else {
+        const previous = await stripe.invoices.list({
+          customer: account.stripe_customer_id,
+          subscription: renewal.subscriptionId,
+          status: "paid",
+          limit: 10
+        });
+        if (
+          paidThroughRenewal(
+            previous,
+            account.stripe_customer_id,
+            renewal.subscriptionId,
+            renewal.periodStart,
+            config.price,
+            config.live
+          ) &&
+          renewal.graceUntil * 1000 > Date.now()
+        )
+          state.renewalGraceUntil = renewal.graceUntil;
+      }
+    }
     return {
       state,
+      failedRenewalInvoice:
+        !state.active && failedRenewalInvoice === invoiceId
+          ? failedRenewalInvoice
+          : undefined,
       exists: list.data.some(
         sub => !["canceled", "incomplete_expired"].includes(sub.status)
       ),
@@ -165,7 +208,23 @@ export function billingService(
       return locked(userId, async account => {
         const { state } = await current(account);
         await store.save(account, { state });
-        return { ...state, hasCustomer: !!account.stripe_customer_id };
+        const {
+          active,
+          status,
+          endsAt,
+          cancelAtPeriodEnd,
+          renewalGraceUntil,
+          renewalPaymentRequired
+        } = state;
+        return {
+          active: active || Boolean(renewalGraceUntil),
+          status,
+          endsAt,
+          cancelAtPeriodEnd,
+          hasCustomer: !!account.stripe_customer_id,
+          ...(renewalGraceUntil && { renewalGraceUntil }),
+          ...(renewalPaymentRequired && { renewalPaymentRequired })
+        };
       });
     },
     async portal(userId: string) {
@@ -198,6 +257,7 @@ export function billingService(
         return;
       await verifyAccount();
       const object = event.data.object as unknown as {
+        id?: string;
         customer?: string | { id: string };
         charge?: string | Stripe.Charge;
       };
@@ -223,12 +283,31 @@ export function billingService(
       await locked(userId, async account => {
         if (account.stripe_customer_id !== customer)
           throw new BillingError("BILLING_REVIEW_REQUIRED");
-        const { state } = await current(account);
+        const failedRenewalInvoice = [
+          "invoice.payment_failed",
+          "invoice.payment_action_required",
+          "invoice.finalization_failed"
+        ].includes(event.type)
+          ? object.id
+          : undefined;
+        const { state, failedRenewalInvoice: blockedInvoice } = await current(
+          account,
+          failedRenewalInvoice
+        );
         // Conservative, sticky hold: refunds/disputes/fraud require operator review; a stale event cannot reactivate access.
         const hold =
           event.type.startsWith("charge.") || event.type.startsWith("radar.");
-        if (hold) state.active = false;
-        await store.save(account, { state, event: event.id, hold });
+        if (hold) {
+          state.active = false;
+          delete state.renewalGraceUntil;
+          delete state.renewalScheduled;
+        }
+        await store.save(account, {
+          state,
+          event: event.id,
+          hold,
+          failedRenewalInvoice: blockedInvoice
+        });
       });
     },
     async reconcile(after: string) {
