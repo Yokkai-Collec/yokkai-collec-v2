@@ -231,11 +231,8 @@
 }
 .yk-pack-reserve-row {
   --pack-reserve-dot-size: 12px;
-  --pack-reserve-track-width: max(
-    var(--pack-reserve-min-track-width, 0px),
-    calc(
-      var(--pack-reserve-capacity) * (var(--pack-reserve-dot-size) + 8px) - 8px
-    )
+  --pack-reserve-track-width: calc(
+    var(--pack-reserve-capacity) * (var(--pack-reserve-dot-size) + 8px) - 8px
   );
   --pack-reserve-row-space: calc(100% - 12px);
   --pack-reserve-gauge-width: min(
@@ -252,13 +249,13 @@
   align-items: center;
   gap: 6px;
 }
-.yk-pack-reserve-row:has(.yk-pack-reserve-bonus) {
+.yk-pack-grid:has(.yk-pack-reserve-bonus) .yk-pack-reserve-row {
   --pack-reserve-row-space: max(4rem, 100% - 9.5rem);
 }
 .yk-pack-reserve-gauge {
   display: grid;
   grid-column: 2;
-  grid-template-columns: minmax(0, var(--pack-reserve-track-width)) max-content;
+  grid-template-columns: minmax(0, var(--pack-reserve-track-width)) 5ch;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -285,9 +282,6 @@
 }
 .yk-christmas-pack-panel .yk-pack-reserve-meter {
   --pack-reserve-fill: linear-gradient(90deg, #d74d59, #ffc4b6);
-}
-.yk-decision-panel .yk-pack-reserve-row {
-  --pack-reserve-min-track-width: 96px;
 }
 .yk-decision-panel .yk-pack-reserve-meter {
   --pack-reserve-fill: linear-gradient(90deg, #cf4888, #ffc2e4);

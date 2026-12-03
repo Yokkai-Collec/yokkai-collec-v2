@@ -1250,10 +1250,7 @@ function PackReserveGauge({
 }) {
   const format = useFormatter();
   return (
-    <p
-      className="yk-pack-reserve-row"
-      style={{ "--pack-reserve-capacity": maximum } as CSSProperties}
-    >
+    <p className="yk-pack-reserve-row">
       <span className="yk-pack-reserve-gauge">
         <meter
           className="yk-pack-reserve-meter"
@@ -1662,6 +1659,7 @@ export function Boosters({
   }
   const [chosenChristmasKind, setChosenChristmasKind] = useState<string>();
   const christmasPacks = christmas.event?.packs ?? [];
+  const christmasReserveText = tChristmas("reserve", { count: christmasPacks.length });
   const christmasPackCounts = new Map<ChristmasPackKind, number>();
   for (const { kind } of christmasPacks) {
     christmasPackCounts.set(kind, (christmasPackCounts.get(kind) ?? 0) + 1);
@@ -1909,7 +1907,14 @@ export function Boosters({
           onStopSound={onStopSound}
         />
       ) : (
-        <div ref={packGrid} className="yk-pack-grid" data-pack-carousel={carouselPacks.length > 1 || undefined} data-blackout-carousel={hasBlackout || undefined} data-christmas-carousel={hasChristmas || undefined}>
+        <div
+          ref={packGrid}
+          className="yk-pack-grid"
+          style={{ "--pack-reserve-capacity": status?.maximum ?? 5 } as CSSProperties}
+          data-pack-carousel={carouselPacks.length > 1 || undefined}
+          data-blackout-carousel={hasBlackout || undefined}
+          data-christmas-carousel={hasChristmas || undefined}
+        >
           <AmbientGlow />
           <div className="yk-pack-carousel-slot" id={showChristmas ? "christmas" : showBlackout ? BLACKOUT_SLUG : hasSunset ? "gta-sunset" : undefined}>
           {hasChristmas && (
@@ -1936,13 +1941,18 @@ export function Boosters({
                 <h2 id="christmas-pack-title">{tChristmas("packTitle")}</h2>
                 <div className="yk-pack-status yk-pack-reserve-stack">
                   {christmas.event ? (
-                    <PackReserveGauge
-                      value={christmasPacks.length}
-                      maximum={christmasGaugeMaximum}
-                      label={tChristmas("packTitle")}
-                      description={tChristmas("reserve", { count: christmasPacks.length })}
-                      showMaximum={false}
-                    />
+                    <>
+                      <PackReserveGauge
+                        value={christmasPacks.length}
+                        maximum={christmasGaugeMaximum}
+                        label={tChristmas("packTitle")}
+                        description={christmasReserveText}
+                        showMaximum={false}
+                      />
+                      <p className="yk-pack-reserve-total" role="status">
+                        {christmasReserveText}
+                      </p>
+                    </>
                   ) : (
                     <p role="status">{tp(christmas.failed ? "unavailable" : "loadingReserve")}</p>
                   )}
