@@ -1,9 +1,6 @@
 {
   "christmas": {
     "packsTab": "Boosters & Advent",
-    "perPack": "per booster",
-    "packsAvailable": "Boosters in reserve",
-    "balance": "Balance",
     "title": "Yokkai Christmas",
     "description": "Open the Advent calendar, light the community tree and discover ten Christmas cards.",
     "visit": "Explore the event",
@@ -24,7 +21,8 @@
       "tree": "Guaranteed event LR"
     },
     "reserve": "{count, plural, =0 {No boosters in reserve} one {# booster in reserve} other {# boosters in reserve}}",
-    "buyPacks": "{quantity, plural, one {Buy # booster} other {Buy # boosters}} · {total, number} Karas",
+    "buyPackOrder": "Buy",
+    "purchaseTotal": "Total",
     "openMyPacks": "Open my Christmas boosters",
     "openPack": "Open a booster",
     "openBoosterCount": "{count, plural, one {Open # booster} other {Open # boosters}}",

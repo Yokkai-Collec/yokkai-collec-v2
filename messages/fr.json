@@ -1,9 +1,6 @@
 {
   "christmas": {
     "packsTab": "Boosters et Avent",
-    "perPack": "par booster",
-    "packsAvailable": "Boosters en réserve",
-    "balance": "Solde",
     "title": "Noël sur Yokkai",
     "description": "Ouvre le calendrier de l’Avent, illumine le sapin communautaire et découvre dix cartes de Noël.",
     "visit": "Découvrir l’événement",
@@ -24,7 +21,8 @@
       "tree": "LR événement garantie"
     },
     "reserve": "{count, plural, =0 {Aucun booster en réserve} one {# booster en réserve} other {# boosters en réserve}}",
-    "buyPacks": "{quantity, plural, one {Acheter # booster} other {Acheter # boosters}} · {total, number} Karas",
+    "buyPackOrder": "Acheter",
+    "purchaseTotal": "Total",
     "openMyPacks": "Ouvrir mes boosters de Noël",
     "openPack": "Ouvrir un booster",
     "openBoosterCount": "{count, plural, one {Ouvrir # booster} other {Ouvrir # boosters}}",

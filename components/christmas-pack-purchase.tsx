@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Button } from "@/components/ui";
+import { Button, Karas } from "@/components/ui";
 import type { ChristmasState } from "@/lib/data/christmas-event";
 import "@/styles/blackout-shop.css";
 
@@ -25,14 +25,14 @@ export function ChristmasPackPurchase({
   const maxQuantity = event.active
     ? Math.max(0, Math.min(limit, Math.floor(event.balance / event.packPrice)))
     : 0;
-  const quantity = Math.min(selection, maxQuantity);
-  const blocked = disabled || purchasing;
+  const quantity = Math.min(selection, Math.max(1, maxQuantity));
+  const blocked = disabled || purchasing || maxQuantity === 0;
 
-  let label = t("buyPacks", { quantity, total: quantity * event.packPrice });
+  let label = t("buyPackOrder");
   if (purchasing) label = blackout("purchasing");
   else if (!event.active) label = blackout("shopClosed");
   else if (limit <= 0) label = t("purchaseLimitReached");
-  else if (quantity === 0) label = blackout("notEnoughKaras");
+  else if (maxQuantity === 0) label = blackout("notEnoughKaras");
 
   async function buy() {
     if (await onBuy(quantity)) setSelection(1);
@@ -65,9 +65,15 @@ export function ChristmasPackPurchase({
           +
         </button>
       </div>
+      <div className="yk-christmas-purchase-total">
+        <span>{t("purchaseTotal")}</span>
+        <output aria-label={t("purchaseTotal")}>
+          <Karas amount={quantity * event.packPrice} />
+        </output>
+      </div>
       <Button
         className="yk-blackout-buy"
-        disabled={blocked || quantity === 0}
+        disabled={blocked}
         onClick={() => void buy()}
       >
         {label}

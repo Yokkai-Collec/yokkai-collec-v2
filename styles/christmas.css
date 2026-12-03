@@ -89,8 +89,25 @@
   margin: auto;
   max-height: 88%;
 }
-.yk-christmas-market .yk-blackout-shop-status {
-  border-color: #de9bb13d;
+.yk-christmas-shop-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block-end: 10px;
+  border-bottom: 1px solid #de9bb13d;
+  color: var(--xmas-muted);
+  font-size: 0.8rem;
+}
+.yk-christmas-shop-meta > :first-child {
+  color: var(--xmas-ink);
+  font-weight: 700;
+}
+.yk-christmas-purchase.yk-blackout-purchase-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
 }
 .yk-christmas-purchase .yk-blackout-quantity {
   border-color: #9c6276;
@@ -99,7 +116,21 @@
 .yk-christmas-purchase .yk-blackout-quantity button:not(:disabled):hover {
   background: #99506838;
 }
+.yk-christmas-purchase-total {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  color: #f3dbe4;
+  font-size: 0.8rem;
+}
+.yk-christmas-purchase-total .yk-karas {
+  padding: 4px 9px;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  line-height: 1.3;
+  white-space: nowrap;
+}
 .yk-christmas-purchase.yk-blackout-purchase-row .yk-blackout-buy {
+  grid-column: 1 / -1;
   border-color: #f0a3b4;
   background: linear-gradient(135deg, #f8e1e9, #eab3c3);
   color: #38101e;
@@ -667,7 +698,6 @@
 }
 .yk-christmas-pack-panel .yk-christmas-purchase {
   width: min(100%, 23rem);
-  justify-content: center;
 }
 .yk-christmas-pack-selection {
   width: min(280px, 100%);

@@ -10,7 +10,7 @@ import { ChristmasCommunityTree } from "@/components/christmas-community-tree";
 import { ChristmasPackPurchase } from "@/components/christmas-pack-purchase";
 import { EventBannerCountdown } from "@/components/event-banner";
 import { YokaiCard } from "@/components/yokai-card";
-import { Karas, Modal } from "@/components/ui";
+import { Modal } from "@/components/ui";
 import {
   cardCosmeticPreviewLoadout,
   cosmeticLabelRarity,
@@ -326,26 +326,15 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                 <h2 id="christmas-shop-title">{t("packTitle")}</h2>
                 {event ? (
                   <div className="yk-blackout-shop">
-                    <div className="yk-blackout-price">
-                      <Karas amount={event.packPrice} />{" "}
-                      <span>{t("perPack")}</span>
+                    <div className="yk-christmas-shop-meta">
+                      <p aria-live="polite">
+                        {t("reserve", { count: event.packs.length })}
+                      </p>
+                      <SeasonTime
+                        startsAt={event.startsAt}
+                        endsAt={event.endsAt}
+                      />
                     </div>
-                    <dl className="yk-blackout-shop-status" aria-live="polite">
-                      <div>
-                        <dt>{t("packsAvailable")}</dt>
-                        <dd>{number(event.packs.length)}</dd>
-                      </div>
-                      <div>
-                        <dt>{t("balance")}</dt>
-                        <dd>
-                          <Karas amount={event.balance} />
-                        </dd>
-                      </div>
-                    </dl>
-                    <SeasonTime
-                      startsAt={event.startsAt}
-                      endsAt={event.endsAt}
-                    />
                     <ChristmasPackPurchase
                       event={event}
                       disabled={!!pending || failed}
