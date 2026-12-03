@@ -229,10 +229,13 @@
   contain: layout style;
 }
 @media (max-width: 760px) {
-  .yk-modal.yk-profile-collection-modal {
+  .yk-modal.yk-friend-card-grid-modal:not(.yk-trade-collection-picker):has(
+      > .yk-collection
+    ) {
     padding-inline: 16px;
   }
-  :is(.yk-profile-collection-modal, .yk-trade-collection-picker)
+  .yk-friend-card-grid-modal
+    > .yk-collection
     .yk-collection-grid:not(.yk-collection-grid-list) {
     --card-grid-columns-sm: 3;
   }

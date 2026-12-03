@@ -1552,7 +1552,7 @@ export function ProfileExperience({
         open={collectionOpen}
         onClose={() => setCollectionOpen(false)}
         title={t("profileUi.collectionFor", { name: profile.pseudo })}
-        className="yk-profile-collection-modal yk-friend-collection-modal yk-friend-card-grid-modal"
+        className="yk-friend-collection-modal yk-friend-card-grid-modal"
       >
         {collectionError ? (
           <div className="yk-empty-state">
