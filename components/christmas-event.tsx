@@ -268,17 +268,20 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
       <header className="yk-christmas-heading">
         <h1 className="yk-title">{t("title")}</h1>
         {event && (
-          <p>
-            {format.dateTimeRange(
-              new Date(event.startsAt),
-              new Date(Date.parse(event.endsAt) - 1),
-              {
-                day: "numeric",
-                month: "long",
-                timeZone: "Europe/Paris"
-              }
-            )}
-          </p>
+          <div className="yk-christmas-schedule">
+            <p>
+              {format.dateTimeRange(
+                new Date(event.startsAt),
+                new Date(Date.parse(event.endsAt) - 1),
+                {
+                  day: "numeric",
+                  month: "long",
+                  timeZone: "Europe/Paris"
+                }
+              )}
+            </p>
+            <SeasonTime startsAt={event.startsAt} endsAt={event.endsAt} />
+          </div>
         )}
       </header>
       <nav className="yk-christmas-tabs" aria-label={t("title")}>
@@ -332,15 +335,10 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                       <p aria-live="polite">
                         {t("reserve", { count: event.packs.length })}
                       </p>
-                      {(!event.active || event.nextResetAt) && (
-                        <SeasonTime
-                          startsAt={event.startsAt}
-                          endsAt={event.endsAt}
-                        />
-                      )}
                     </div>
                     <ChristmasPackPurchase
                       event={event}
+                      showSeasonEnd={false}
                       disabled={!!pending || failed}
                       purchasing={pending.startsWith("buy:")}
                       onBuy={quantity => act("buy", quantity)}

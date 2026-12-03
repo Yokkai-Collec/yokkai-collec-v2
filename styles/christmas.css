@@ -29,7 +29,7 @@
   flex-wrap: wrap;
   gap: 6px 16px;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   margin-top: 6px;
 }
 .yk-christmas-heading h1 {
@@ -38,6 +38,19 @@
 }
 .yk-christmas-heading p {
   font-size: 0.875rem;
+}
+.yk-christmas-schedule {
+  display: grid;
+  gap: 4px;
+}
+.yk-christmas-schedule [role="timer"] {
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 40rem) {
+  .yk-christmas-schedule {
+    margin-inline-start: auto;
+    text-align: end;
+  }
 }
 .yk-christmas-tabs {
   display: grid;

@@ -118,7 +118,6 @@
     "purchaseLimitReached": "Daily purchase limit reached",
     "purchaseRemaining": "{count, plural, =0 {No purchases left today} one {# booster left to buy today} other {# boosters left to buy today}}",
     "dailyFreePacks": "{count, plural, one {# free booster credited today} other {# free boosters credited today}}",
-    "christmasChancePerPack": "{rate} chance to get a Christmas card per new booster",
     "nextPackReset": "Next reset in"
   },
   "blackout": {

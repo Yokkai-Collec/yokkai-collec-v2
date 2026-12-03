@@ -9,11 +9,13 @@ import "@/styles/blackout-shop.css";
 
 export function ChristmasPackPurchase({
   event,
+  showSeasonEnd = true,
   disabled,
   purchasing,
   onBuy
 }: {
   event: ChristmasState;
+  showSeasonEnd?: boolean;
   disabled: boolean;
   purchasing: boolean;
   onBuy: (quantity: number) => Promise<boolean>;
@@ -25,7 +27,9 @@ export function ChristmasPackPurchase({
   const [selection, setSelection] = useState(1);
   const limit = event.packPurchaseLimit;
   const [now, setNow] = useState<number>();
-  const boundary = event.active ? (event.nextResetAt ?? event.endsAt) : null;
+  const boundary = event.active
+    ? (event.nextResetAt ?? (showSeasonEnd ? event.endsAt : null))
+    : null;
   useEffect(() => {
     if (!boundary) return;
     function tick() {
@@ -58,16 +62,6 @@ export function ChristmasPackPurchase({
           <p aria-live="polite">{t("purchaseRemaining", { count: limit })}</p>
           {event.freePacksToday != null && (
             <p>{t("dailyFreePacks", { count: event.freePacksToday })}</p>
-          )}
-          {event.lrRatePerPack != null && (
-            <p>
-              {t("christmasChancePerPack", {
-                rate: format.number(event.lrRatePerPack, {
-                  style: "percent",
-                  maximumFractionDigits: 3
-                })
-              })}
-            </p>
           )}
           {boundary && (
             <p>

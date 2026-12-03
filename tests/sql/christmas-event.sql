@@ -23,6 +23,7 @@ declare
   gift_state jsonb;
   gift_day integer;
   hit_seed integer;
+  roll double precision;
   free_pack uuid;
   today date := public.christmas_day(clock_timestamp());
   christmas_binder constant text := 'series:420dab20-530c-40cd-9829-1c3314e87469';
@@ -53,8 +54,10 @@ begin
   assert public.christmas_reset_at(date '2026-12-10') = timestamptz '2026-12-10 19:00:00 UTC';
   assert public.christmas_reset_at(date '2026-10-25') = timestamptz '2026-10-25 19:00:00 UTC';
   assert public.christmas_reset_at(date '2026-10-24') = timestamptz '2026-10-24 18:00:00 UTC';
-  assert abs(1 - power(1 - public.christmas_pack_lr_rate(1), 60) - 0.2) < 1e-12;
-  assert abs(1 - power(1 - public.christmas_pack_lr_rate(2), 75) - 0.2) < 1e-12;
+  assert not has_function_privilege('authenticated','public.christmas_pack_lr_rate()','execute');
+  assert abs(1 - power(1 - public.christmas_pack_lr_rate(), 60) - 0.2) < 1e-12;
+  assert abs(1 - power(1 - public.christmas_pack_lr_rate(), 75) - (1 - power(0.8, 1.25))) < 1e-12;
+  assert (public.get_christmas_event()->>'lrRatePerPack')::double precision = public.christmas_pack_lr_rate();
   update public.christmas_event set starts_on=today, ends_on=today+15 where singleton;
   begin
     perform public.christmas_event_action('gift',15,gen_random_uuid());
@@ -110,7 +113,7 @@ begin
   -- Set the random seed for the hit path and verify the full persisted opening.
   for seed in 0..10000 loop
     perform setseed(seed / 10000.0);
-    if random() < public.christmas_pack_lr_rate(1) then
+    if random() < public.christmas_pack_lr_rate() then
       hit_seed := seed;
       exit;
     end if;
@@ -210,20 +213,40 @@ begin
   perform set_config('request.jwt.claim.sub',pro_player::text,true);
   assert public.get_christmas_event() @> '{"packPurchaseLimit":3,"freePacksToday":2}'::jsonb;
   assert jsonb_array_length(public.get_christmas_event()->'packs')=30;
-  assert (public.get_christmas_event()->>'lrRatePerPack')::double precision = public.christmas_pack_lr_rate(2);
+  assert (public.get_christmas_event()->>'lrRatePerPack')::double precision = public.christmas_pack_lr_rate();
   select id into strict free_pack from public.christmas_packs
   where user_id=pro_player and free_day=today and free_slot=2;
   perform setseed(0);
-  assert random() >= public.christmas_pack_lr_rate(2);
+  assert random() >= public.christmas_pack_lr_rate();
   perform setseed(0);
   result := public.open_christmas_booster(free_pack);
   assert jsonb_array_length(result)=3 and (
     select count(distinct c.id)=3 and bool_and(not c.event_only and r->>'eventOnly'='false')
     from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
   );
+  -- A Pro free pack also hits on a roll that missed under the old Pro rate.
+  hit_seed := null;
+  for seed in 0..40000 loop
+    perform setseed(seed / 40000.0);
+    roll := random();
+    if roll >= 1 - power(0.8::double precision, 1.0 / 75) and roll < public.christmas_pack_lr_rate() then
+      hit_seed := seed;
+      exit;
+    end if;
+  end loop;
+  assert hit_seed is not null;
+  select id into strict free_pack from public.christmas_packs
+  where user_id=pro_player and free_day=today and free_slot=1;
+  perform setseed(hit_seed / 40000.0);
+  result := public.open_christmas_booster(free_pack);
+  assert jsonb_array_length(result)=3 and (
+    select count(*) filter (where c.event_only and c.rarete_base='LR' and c.source_id like 'christmas-%')=1
+      and count(*) filter (where not c.event_only)=2
+    from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
+  );
   delete from public.pro_access_grants where user_id=pro_player;
   assert public.get_christmas_event() @> '{"freePacksToday":2}'::jsonb;
-  assert jsonb_array_length(public.get_christmas_event()->'packs')=29;
+  assert jsonb_array_length(public.get_christmas_event()->'packs')=28;
   perform set_config('request.jwt.claim.sub',new_player::text,true);
   assert public.get_christmas_event() @> '{"freePacksToday":1,"packPurchaseLimit":3}'::jsonb;
   assert jsonb_array_length(public.get_christmas_event()->'packs')=1;
