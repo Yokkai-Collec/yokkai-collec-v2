@@ -40,12 +40,18 @@ import { CardBack, YokaiCard } from "@/components/yokai-card";
 import type { SfxName } from "@/hooks/use-sfx";
 import { animation } from "@/lib/ui/animations";
 import { runFinalBoosterOpening } from "@/lib/ui/pack-opening";
-import { CHRISTMAS_BOOSTER_FILTER, CHRISTMAS_BOOSTER_IMAGE, type BoosterKind } from "@/lib/ui/booster-opening-document";
+import {
+  CHRISTMAS_BOOSTER_FILTER,
+  CHRISTMAS_BOOSTER_IMAGE,
+  GOLD_BOOSTER_IMAGE,
+  type BoosterKind
+} from "@/lib/ui/booster-opening-document";
 import {
   christmasAction,
   christmasCards,
   christmasEventUrl,
   christmasPreview,
+  goldPackHash,
   useChristmasEvent,
   type ChristmasPackKind
 } from "@/lib/data/christmas-event";
@@ -1218,12 +1224,14 @@ const packHashes: Record<CarouselPack, string> = {
   regular: "",
   sunset: "gta-sunset",
   blackout: BLACKOUT_SLUG,
-  christmas: "christmas"
+  christmas: "christmas",
+  gold: goldPackHash
 };
 function getPackFromHash(): CarouselPack {
   const hash = window.location?.hash.slice(1);
   if (hash === packHashes.sunset) return "sunset";
   if (hash === packHashes.christmas) return "christmas";
+  if (hash === packHashes.gold) return "gold";
   return hash === packHashes.blackout ? "blackout" : "regular";
 }
 const getServerPack = () => "regular" as const;
@@ -1304,6 +1312,7 @@ export function Boosters({
   onOpenSunset,
   onOpenBlackout,
   onOpenChristmas,
+  onOpenGold,
   onKeepDecision,
   onSellDecisionAll,
   onDiscard,
@@ -1344,6 +1353,7 @@ export function Boosters({
   onOpenSunset?: (packDay: string) => Promise<CollectedCard[] | undefined>;
   onOpenBlackout?: () => Promise<CollectedCard[] | undefined>;
   onOpenChristmas?: (ids: string[]) => Promise<CollectedCard[] | undefined>;
+  onOpenGold?: () => Promise<CollectedCard[] | undefined>;
   onKeepDecision: (instanceId: string) => Promise<number>;
   onSellDecisionAll?: () => Promise<number>;
   onDiscard: (instanceId: string) => Promise<void>;
@@ -1526,7 +1536,9 @@ export function Boosters({
                   }
                 }
               : undefined
-            : () => count > 1 && onOpenMany ? onOpenMany(count) : onOpen(kind);
+            : kind === "gold"
+              ? openGold
+              : () => count > 1 && onOpenMany ? onOpenMany(count) : onOpen(kind);
     if (!openCards) return;
     openingTrigger.current = trigger ?? (document.activeElement instanceof HTMLElement && document.activeElement.tabIndex >= 0 ? document.activeElement : null);
     openingLock.current = true;
@@ -1625,7 +1637,17 @@ export function Boosters({
     finishOpening.current?.();
   }, []);
   const tChristmas = useTranslations("christmas");
-  const christmas = useChristmasEvent(christmasPreview && !!onOpenChristmas);
+  const christmas = useChristmasEvent(christmasPreview && !!(onOpenChristmas || onOpenGold));
+  const goldCount = christmas.event?.goldPacks ?? 0;
+  const openGold = onOpenGold && goldCount > 0
+    ? async () => {
+        try {
+          return await onOpenGold();
+        } finally {
+          await christmas.reload();
+        }
+      }
+    : undefined;
   const [buyingChristmas, setBuyingChristmas] = useState(false);
   const [christmasPurchaseError, setChristmasPurchaseError] = useState<string>();
   const christmasPurchaseInProgress = useRef(false);
@@ -1706,13 +1728,22 @@ export function Boosters({
   if (hasBlackout) carouselPacks.push("blackout");
   const hasChristmas = christmasPreview && !!onOpenChristmas;
   if (hasChristmas) carouselPacks.push("christmas");
+  const hasGold =
+    christmasPreview && !!onOpenGold && (goldCount > 0 || linkedPack === "gold");
+  if (hasGold) carouselPacks.push("gold");
   const selectedPack = carouselPacks.includes(linkedPack) ? linkedPack : "regular";
   const nextPack = carouselPacks[(carouselPacks.indexOf(selectedPack) + 1) % carouselPacks.length];
-  const arrowLabel = nextPack === "christmas" ? tChristmas("switchPack") : nextPack === "blackout"
-    ? tBlackout("switchToBlackout")
-    : tSunset(nextPack === "regular" ? "switchToRegular" : "switchToSunset");
+  const arrowLabel = nextPack === "gold"
+    ? tChristmas("switchGoldPack")
+    : nextPack === "christmas"
+      ? tChristmas("switchPack")
+      : nextPack === "blackout"
+        ? tBlackout("switchToBlackout")
+        : tSunset(nextPack === "regular" ? "switchToRegular" : "switchToSunset");
   const showChristmas = selectedPack === "christmas";
+  const showGold = selectedPack === "gold";
   const christmasDraw = drawKind === "christmas";
+  const goldDraw = drawKind === "gold";
   const showBlackout = selectedPack === "blackout";
   const showSunset = selectedPack === "sunset";
   const blackoutDraw = drawKind === "blackout";
@@ -1876,7 +1907,7 @@ export function Boosters({
         <BoosterReveal
           packCount={drawKind === "regular" || christmasDraw ? activePackCount : 1}
           packKind={drawKind}
-          packLabel={christmasDraw ? (activePackCount > 1 ? tChristmas("openingBatchTitle", { count: activePackCount }) : tChristmas("packTitle")) : blackoutDraw ? tBlackout("boosterTitle") : sunsetDraw ? tSunset("boosterTitle") : undefined}
+          packLabel={goldDraw ? tChristmas("goldPackTitle") : christmasDraw ? (activePackCount > 1 ? tChristmas("openingBatchTitle", { count: activePackCount }) : tChristmas("packTitle")) : blackoutDraw ? tBlackout("boosterTitle") : sunsetDraw ? tSunset("boosterTitle") : undefined}
           previewOnly={localPreview || previewBlackoutDraw}
           onComplete={localPreview || previewBlackoutDraw ? () => setShowDraw(false) : undefined}
           key={draw[0].instanceId}
@@ -1887,7 +1918,7 @@ export function Boosters({
           revealed={revealed}
           onReveal={onReveal}
           onReturn={() => setShowDraw(false)}
-          onNext={collectionDraw ? () => start(drawKind) : undefined}
+          onNext={collectionDraw && !goldDraw ? () => start(drawKind) : undefined}
           nextDisabled={busy || (christmasDraw ? !christmasPack : blackoutDraw ? !previewBlackoutDraw && !(blackout.event?.availableDays.length) : (sunsetDraw ? sunsetRemaining === 0 : !status || status.available < selectedCount))}
           nextRemaining={christmasDraw ? christmasPacks.length : blackoutDraw ? (previewBlackoutDraw ? undefined : blackout.event?.availableDays.length ?? 0) : sunsetDraw ? (sunset.event?.unlimited ? undefined : sunsetRemaining) : status?.available}
           nextLabel={
@@ -1943,7 +1974,41 @@ export function Boosters({
           data-christmas-carousel={hasChristmas || undefined}
         >
           <AmbientGlow />
-          <div className="yk-pack-carousel-slot" id={showChristmas ? "christmas" : showBlackout ? BLACKOUT_SLUG : hasSunset ? "gta-sunset" : undefined}>
+          <div className="yk-pack-carousel-slot" id={showGold ? goldPackHash : showChristmas ? "christmas" : showBlackout ? BLACKOUT_SLUG : hasSunset ? "gta-sunset" : undefined}>
+          {hasGold && (
+            <PackCarouselSlide active={showGold}>
+              <article className="yk-pack-panel yk-gold-pack-panel" aria-labelledby="gold-pack-title">
+                <div className="yk-pack-art-stage">
+                  <span className="yk-pack-aura" aria-hidden="true" />
+                  <span className="yk-pack-floor" aria-hidden="true" />
+                  <NextImage
+                    src={GOLD_BOOSTER_IMAGE}
+                    alt=""
+                    width={941}
+                    height={1672}
+                    className="yk-pack-image"
+                    unoptimized
+                  />
+                </div>
+                <div className="yk-pack-body">
+                  <h2 id="gold-pack-title">{tChristmas("goldPackTitle")}</h2>
+                  <div className="yk-pack-status yk-pack-reserve-stack">
+                    <p className="yk-gold-pack-guarantee">{tChristmas("goldPackGuarantee")}</p>
+                    <p className="yk-pack-reserve-total" role="status">
+                      {christmas.event ? tChristmas("reserve", { count: goldCount }) : tp(christmas.failed ? "unavailable" : "loadingReserve")}
+                    </p>
+                  </div>
+                  <Button
+                    className="w-full"
+                    disabled={busy || !openGold}
+                    onClick={event => start("gold", event.currentTarget)}
+                  >
+                    {tp("open")}
+                  </Button>
+                </div>
+              </article>
+            </PackCarouselSlide>
+          )}
           {hasChristmas && (
             <PackCarouselSlide active={showChristmas}>
             <article

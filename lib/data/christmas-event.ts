@@ -7,6 +7,8 @@ export { default as christmasCards } from "@/data/christmas-cards.json";
 export const christmasPreview = process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW === "true";
 export const christmasEventUrl = "/events/christmas";
 export const christmasPacksUrl = "/boosters#christmas";
+export const goldPackHash = "gold";
+export const goldPackUrl = `/boosters#${goldPackHash}`;
 export const christmasBackUrl = "/shop?cosmetic=christmas_star";
 
 export type ChristmasReward =
@@ -39,6 +41,7 @@ export type ChristmasState = {
   treeMilestonesClaimed: number[];
   treeMilestonesToReveal: number[];
   gifts: { day: number; claimed: boolean; reward?: ChristmasReward }[];
+  goldPacks?: number;
   packs: { id: string; kind: ChristmasPackKind }[];
 };
 

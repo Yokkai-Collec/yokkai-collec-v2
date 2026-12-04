@@ -862,6 +862,16 @@
 .yk-pack-grid[data-christmas-carousel] .yk-christmas-pack-panel .yk-pack-body {
   position: relative;
 }
+.yk-pack-grid .yk-gold-pack-panel {
+  --color-pack-accent: #ffd37a;
+  --color-accent-neon: #f0b454;
+  --color-pack-glow: #d6914c80;
+  --color-pack-shadow: #241309;
+}
+.yk-gold-pack-guarantee {
+  color: #ffda92;
+  font-weight: 750;
+}
 @media (min-width: 701px) {
   .yk-pack-grid[data-christmas-carousel] {
     padding-block-end: 1.75rem;

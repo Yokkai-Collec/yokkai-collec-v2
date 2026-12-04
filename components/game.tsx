@@ -737,6 +737,11 @@ export function Game({
             onOpenChristmas={packs =>
               openPack("christmas", () => openChristmasBoosters(packs))
             }
+            onOpenGold={
+              previewData
+                ? undefined
+                : () => openPack("gold", () => openBooster("gold"))
+            }
             onOpenBlackout={
               blackoutPreviewEnabled
                 ? async () => {

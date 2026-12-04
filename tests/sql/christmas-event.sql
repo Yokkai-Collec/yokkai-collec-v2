@@ -139,14 +139,22 @@ begin
   gift_state := public.christmas_event_action('gift',15,gen_random_uuid())->'gifts';
   assert gift_state->14 @> '{"claimed":true,"reward":{"kind":"regular_lr","quantity":1}}'::jsonb;
   perform public.christmas_event_action('gift',15,gen_random_uuid());
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+11;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
+  assert (public.get_christmas_event()->>'goldPacks')::integer=1;
   assert not exists(select from public.christmas_packs where user_id=alice and kind='advent');
-  result := public.open_regular_pack();
+  result := public.open_gold_pack();
   assert jsonb_array_length(result)=5;
   assert (select rarete_base='LR' and not event_only from public.cards where id=(result->0->>'id')::uuid);
   assert not exists(select 1 from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
     where c.event_only);
   assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
+  assert (public.get_christmas_event()->>'goldPacks')::integer=0;
+  begin
+    perform public.open_gold_pack();
+    assert false, 'Gold Pack opened twice';
+  exception when raise_exception then
+    assert sqlerrm = 'PACK_NOT_READY';
+  end;
   perform public.christmas_event_action('gift',15,gen_random_uuid());
   assert (select granted_kind='regular_lr' and packs_remaining=0
     from public.christmas_advent_claims where user_id=alice and day=15);
@@ -201,7 +209,11 @@ begin
   where c.source_id='christmas-makima' and lower(l.source_license)='chainsaw man'
     and not l.counts_for_completion;
   result := public.get_binder_cards_page(null,makima_binder,'','','',false,0,24,'rarity');
-  assert (result->>'binderTotal')::integer=1 and (result->>'binderOwned')::integer=0;
+  assert (result->>'binderTotal')::integer=1 and (result->>'binderOwned')::integer=(
+    select count(distinct u.card_id)
+    from public.user_cards u join public.catalogue_binder_links l on l.card_id=u.card_id
+    where u.user_id=alice and l.binder_key=makima_binder and l.counts_for_completion
+  ), 'A base Makima drawn from a pack counts, while the Christmas edition does not';
   assert exists(
     select 1 from jsonb_array_elements(result->'items') item
     where upper(item->>'name')='MAKIMA (CHRISTMAS)' and item->>'countsForCompletion'='false'

@@ -7,6 +7,7 @@ import {
   BLACKOUT_BOOSTER_IMAGE,
   CHRISTMAS_BOOSTER_IMAGE,
   CHRISTMAS_BOOSTER_FILTER,
+  GOLD_BOOSTER_IMAGE,
   SUNSET_BOOSTER_IMAGE,
   type BoosterKind
 } from "@/lib/ui/booster-opening-document";
@@ -201,9 +202,11 @@ export function BoosterOpening({
                   ? tBlackout("boosterTitle")
                   : kind === "christmas"
                     ? tChristmas("packTitle")
-                    : kind === "decision"
-                      ? "Decision Pack"
-                      : "Regular Pack"
+                    : kind === "gold"
+                      ? tChristmas("goldPackTitle")
+                      : kind === "decision"
+                        ? "Decision Pack"
+                        : "Regular Pack"
           })}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
@@ -237,7 +240,9 @@ export function BoosterOpening({
                 ? BLACKOUT_BOOSTER_IMAGE
                 : kind === "christmas"
                   ? CHRISTMAS_BOOSTER_IMAGE
-                  : `/assets/chrome-${kind}-booster-v1.png`
+                  : kind === "gold"
+                    ? GOLD_BOOSTER_IMAGE
+                    : `/assets/chrome-${kind}-booster-v1.png`
           }
           alt=""
         />

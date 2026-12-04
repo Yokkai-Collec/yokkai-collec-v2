@@ -24,6 +24,7 @@ import {
   christmasAction,
   christmasBackUrl,
   christmasPacksUrl,
+  goldPackUrl,
   christmasPreview,
   useChristmasEvent,
   type ChristmasReward
@@ -31,6 +32,7 @@ import {
 import {
   CHRISTMAS_BOOSTER_FILTER,
   CHRISTMAS_BOOSTER_IMAGE,
+  GOLD_BOOSTER_IMAGE,
   invocationBackImage
 } from "@/lib/ui/booster-opening-document";
 import "@/styles/blackout-shop.css";
@@ -88,7 +90,9 @@ function AdventRewardArt({
   const source =
     reward.kind === "decision"
       ? "/assets/chrome-decision-booster-v1.png"
-      : CHRISTMAS_BOOSTER_IMAGE;
+      : reward.kind === "regular_lr"
+        ? GOLD_BOOSTER_IMAGE
+        : CHRISTMAS_BOOSTER_IMAGE;
   return (
     <div
       className="yk-advent-reward-packs"
@@ -636,6 +640,11 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
               </small>
               {rewardNoticeError && !reveal && (
                 <small role="alert">{t("tree.rewardConfirmFailed")}</small>
+              )}
+              {displayReward.kind === "regular_lr" && !!event?.goldPacks && (
+                <Link className="yk-christmas-text-link" href={goldPackUrl}>
+                  {t("goToGoldPack")} <span aria-hidden="true">→</span>
+                </Link>
               )}
               <button
                 type="button"

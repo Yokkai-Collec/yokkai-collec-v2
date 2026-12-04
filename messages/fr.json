@@ -14,6 +14,10 @@
       "tree": "1 LR événement garantie. Sunset, Blackout et Noël ont chacun la même chance."
     },
     "switchPack": "Afficher le booster de Noël",
+    "goldPackTitle": "Gold Pack",
+    "goldPackGuarantee": "5 cartes · 1 LR classique garantie",
+    "switchGoldPack": "Afficher le Gold Pack",
+    "goToGoldPack": "Voir mon Gold Pack",
     "startsIn": "Commence dans",
     "selectPack": "Choisir un booster",
     "packKinds": {
@@ -47,7 +51,7 @@
     "rewardDecision": "{count, plural, one {# Decision Pack} other {# Decision Packs}}",
     "rewardAdvent": "Booster de Noël avec LR garantie",
     "rewardChristmas": "{count, plural, one {# booster de Noël} other {# boosters de Noël}}",
-    "rewardRegularLr": "1 Regular Pack avec une LR classique garantie",
+    "rewardRegularLr": "1 Gold Pack avec une LR classique garantie",
     "rewardEffect": "{name} · {rarity}",
     "rewardColoredEffect": "{name} {color} · {rarity}",
     "effectAdded": "Effet ajouté à ton inventaire.",

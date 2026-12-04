@@ -180,6 +180,9 @@ test("replacement booster sequence is pinned; only known real pack images enter 
   assert.match(sunset, /\/assets\/events\/gta-sunset\/booster\.png/);
   assert.match(sunset, /\/assets\/events\/gta-sunset\/opening-nebula\.webp/);
   assert.equal((sunset.match(/<div class="opening-card" /g) ?? []).length, 3);
+  const gold = documentFor("gold");
+  assert.match(gold, /\/assets\/events\/christmas\/gold-booster\.webp/);
+  assert.equal((gold.match(/<div class="opening-card" /g) ?? []).length, 5);
   assert.equal(
     (documentFor("regular").match(/<div class="opening-card" /g) ?? []).length,
     5
@@ -356,6 +359,7 @@ test("production route bounds requests and serves one fixed inert template, neve
     "kind=../../secret",
     "kind=LR",
     "kind=blackout",
+    "kind=gold",
     "",
     "kind=regular&padding=" + "x".repeat(600)
   ]) {

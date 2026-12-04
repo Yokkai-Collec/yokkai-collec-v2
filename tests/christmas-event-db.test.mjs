@@ -94,6 +94,7 @@ test("Advent reward changes preserve gifts that were already claimed", async t =
   const directory = new URL("../supabase/migrations/", import.meta.url);
   const change = "20261203224000_christmas_advent_calendar_rewards.sql";
   const variety = "20261204120000_christmas_advent_reward_variety.sql";
+  const gold = "20261204150000_christmas_gold_pack.sql";
   const files = readdirSync(directory)
     .filter(name => name.endsWith(".sql"))
     .sort();
@@ -130,7 +131,7 @@ test("Advent reward changes preserve gifts that were already claimed", async t =
       )
     ).rows[0];
 
-  const claimedDays = [1, 3, 5, 6, 8, 10, 11, 13, 14];
+  const claimedDays = [1, 3, 5, 6, 8, 10, 11, 13, 14, 15];
   for (const day of claimedDays) await claim(day);
   const before = await readState();
   assert.deepEqual(
@@ -142,4 +143,16 @@ test("Advent reward changes preserve gifts that were already claimed", async t =
     await db.exec(readFileSync(new URL(name, directory), "utf8"));
   for (const day of claimedDays) await claim(day);
   assert.deepEqual(await readState(), before);
+
+  await db.exec(readFileSync(new URL(gold, directory), "utf8"));
+  const migrated = await readState();
+  assert.deepEqual(migrated, { ...before, packs: before.packs - 1 });
+  assert.equal(
+    (
+      await db.query(
+        "select public.get_christmas_event()->>'goldPacks' as count"
+      )
+    ).rows[0].count,
+    "1"
+  );
 });
