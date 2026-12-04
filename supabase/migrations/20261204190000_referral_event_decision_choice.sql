@@ -45,7 +45,7 @@ declare
 begin
   perform public.assert_player_not_banned();
   if player_id is null then raise exception 'AUTH_REQUIRED' using errcode = 'P0001'; end if;
-  perform 1 from public.user_profiles where user_id = player_id for update;
+  perform 1 from public.user_profiles where user_id=player_id for update;
   select choices.*, packs.status as pack_status, cards.nom, cards.categorie, cards.franchise, cards.image_url
     into choice
     from public.decision_pack_choices choices
