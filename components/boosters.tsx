@@ -1229,10 +1229,10 @@ function PackReserveGauge({
   proMaximum?: number;
 }) {
   const format = useFormatter();
-  const t = useTranslations("packs");
+  const tp = useTranslations("packs");
   const count = Math.min(maximum, Math.max(0, value));
   const scaleMaximum = proMaximum ?? maximum;
-  const description = t("reserveDescription", { count, maximum, bonus });
+  const description = tp("reserveDescription", { count, maximum, bonus });
 
   return (
     <div className="yk-pack-reserve-row">
@@ -1246,7 +1246,7 @@ function PackReserveGauge({
           aria-label={label}
           aria-valuetext={
             proMaximum
-              ? `${description}. ${t("regularReservePro", { maximum: proMaximum })}`
+              ? `${description}. ${tp("regularReservePro", { maximum: proMaximum })}`
               : description
           }
         />
@@ -1256,7 +1256,7 @@ function PackReserveGauge({
       </div>
       {bonus > 0 && (
         <span className="yk-pack-reserve-bonus" aria-hidden="true">
-          {t("regularReserveBonus", { count: bonus })}
+          {tp("regularReserveBonus", { count: bonus })}
         </span>
       )}
     </div>
