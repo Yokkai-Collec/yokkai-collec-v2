@@ -1241,6 +1241,13 @@ function getPackFromHash(): CarouselPack {
 }
 const getServerPack = () => "regular" as const;
 
+function replacePackHash(pack: CarouselPack) {
+  const url = new URL(window.location.href);
+  url.hash = packHashes[pack];
+  window.history.replaceState(window.history.state, "", url);
+  window.dispatchEvent(new Event("hashchange"));
+}
+
 function PackCarouselSlide({ active, children }: { active: boolean; children: ReactNode }) {
   return (
     <div className="yk-pack-carousel-slide" inert={!active}>
@@ -1754,8 +1761,13 @@ export function Boosters({
   const hasGold =
     christmasPreview && !!onOpenGold && (goldCount > 0 || linkedPack === "gold");
   if (hasGold) carouselPacks.push("gold");
-  const hasTreeSsr = christmasPreview && !!onOpenTreeSsr &&
-    (treeSsrPacks.length > 0 || linkedPack === "tree-ssr");
+  const hasTreeSsr = christmasPreview && !!onOpenTreeSsr && treeSsrPacks.length > 0;
+  const christmasLoaded = christmas.event !== null;
+  useEffect(() => {
+    if (christmasLoaded && linkedPack === "tree-ssr" && !hasTreeSsr) {
+      replacePackHash("regular");
+    }
+  }, [christmasLoaded, linkedPack, hasTreeSsr]);
   if (hasTreeSsr) carouselPacks.push("tree-ssr");
   const selectedPack = carouselPacks.includes(linkedPack) ? linkedPack : "regular";
   const nextPack = carouselPacks[(carouselPacks.indexOf(selectedPack) + 1) % carouselPacks.length];
@@ -1786,10 +1798,7 @@ export function Boosters({
   function switchPack(selected: CarouselPack) {
     closeRates();
     closeEventRates();
-    const url = new URL(window.location.href);
-    url.hash = packHashes[selected];
-    window.history.replaceState(window.history.state, "", url);
-    window.dispatchEvent(new Event("hashchange"));
+    replacePackHash(selected);
   }
 
   const formatRate = (percent: number) =>

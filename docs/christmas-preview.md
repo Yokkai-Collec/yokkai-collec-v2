@@ -31,6 +31,8 @@ L’objectif du sapin est de 250 000 Karas. Pendant l’événement, chaque comp
 
 L’onglet Boosters et Avent reprend la collection et la boutique de Blackout. Un clic sur une carte ouvre sa fiche avec les propriétaires et la valeur de marché. Le sapin a son propre onglet à `/events/christmas?tab=tree`, avec le classement, l’historique défilant des 50 derniers dons et le chat.
 
+Le booster du sapin apparaît dans le carrousel dès qu’un cadeau à 50 % ou 75 % est crédité et disponible. Il disparaît après l’ouverture du dernier booster de la réserve. Si l’autre palier est ensuite crédité, le booster réapparaît avec la garantie correspondante. Si les deux ont déjà été crédités, le joueur peut les ouvrir dans l’ordre de son choix.
+
 Le sapin continue à accepter les dons après son objectif, jusqu’à la clôture. Le chat est réservé aux donateurs et passe en lecture seule à la clôture. Le classement départage les dons égaux en favorisant le joueur qui a atteint son total en premier. La tâche planifiée fige les places et déverrouille « Sugar Daddy », « Grosse moula » et « Petite moula » dans les profils des trois premiers.
 
 L’effet de Noël affiche une neige animée à 65 % de la vitesse de la vidéo d’origine. La Boutique le propose à 2 500 Karas pour les LR jusqu’à la fin de l’événement. Les éditions de Noël l’intègrent par défaut et la personnalisation permet de le désactiver pour chaque exemplaire.
