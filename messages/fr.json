@@ -509,7 +509,7 @@
     "reserveDescription": "{count} packs sur {maximum} en réserve{bonus, plural, =0 {} one { plus # pack bonus} other { plus # packs bonus}}",
     "regularReserveLabel": "Réserve de Regular Packs",
     "decisionReserveLabel": "Decision Packs restants aujourd’hui",
-    "regularReservePro": "{maximum, number} avec Pro",
+    "regularReservePro": "Jusqu’à {maximum, number} packs avec Pro",
     "regularReserveBonus": "+{count, number} bonus",
     "regularPacksReady": "{count, plural, =0 {Aucun pack prêt} one {# pack prêt} other {# packs prêts}}",
     "decisionResetIn": "Réinitialisation dans {time}",

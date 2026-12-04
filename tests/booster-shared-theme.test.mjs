@@ -83,7 +83,7 @@ test("the shared pack theme covers image glow, readable status and disabled cont
   );
 });
 
-test("the reserve gauge keeps server capacity accessible and shows the locked Pro extension to Basic", async () => {
+test("the reserve gauge shows the Pro scale while capping Basic stock at five", async () => {
   const { transpileModule, JsxEmit, ModuleKind } = await import("typescript");
   const React = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
@@ -92,21 +92,12 @@ test("the reserve gauge keeps server capacity accessible and shows the locked Pr
     "utf8"
   );
   const compiled = transpileModule(gauge, {
-    compilerOptions: {
-      jsx: JsxEmit.React,
-      module: ModuleKind.CommonJS,
-      esModuleInterop: true
-    }
+    compilerOptions: { jsx: JsxEmit.React, module: ModuleKind.CommonJS }
   }).outputText;
   const exports = {};
   new Function("require", "exports", "React", compiled)(
     name => {
       if (name === "next-intl") return intl;
-      if (name === "next/link") {
-        return function TestLink({ href, children }) {
-          return React.createElement("a", { href }, children);
-        };
-      }
       throw new Error(`Unexpected dependency: ${name}`);
     },
     exports,
@@ -116,9 +107,12 @@ test("the reserve gauge keeps server capacity accessible and shows the locked Pr
     [0, 5, 10, 0],
     [3, 5, 10, 2],
     [5, 5, 10, 0],
+    [6, 5, 10, 0],
     [7, 10, undefined, 0],
     [2, 4, undefined, 0]
   ]) {
+    const displayedValue = Math.min(value, maximum);
+    const scale = proMaximum ?? maximum;
     const html = renderToStaticMarkup(
       React.createElement(exports.PackReserveGauge, {
         value,
@@ -131,15 +125,31 @@ test("the reserve gauge keeps server capacity accessible and shows the locked Pr
     );
     assert.match(
       html,
-      new RegExp(`<meter[^>]+max="${maximum}"[^>]+value="${value}"`)
+      new RegExp(`<meter[^>]+max="${scale}"[^>]+value="${displayedValue}"`)
     );
-    const description = `${value} of ${maximum} packs in reserve${bonus ? ` plus ${bonus} bonus packs` : ""}`;
+    const description = [
+      `${displayedValue} of ${maximum} packs in reserve${bonus ? ` plus ${bonus} bonus packs` : ""}`,
+      proMaximum && `Up to ${proMaximum} packs with Pro`
+    ]
+      .filter(Boolean)
+      .join(". ");
     assert.ok(html.includes(`aria-valuetext="${description}"`));
-    assert.ok(html.includes(`>${value}/${maximum}</strong>`));
-    assert.equal(html.includes('href="/premium"'), proMaximum === 10);
-    assert.equal(html.includes("10 with Pro"), proMaximum === 10);
+    assert.ok(html.includes(`>${displayedValue}/${scale}</strong>`));
+    assert.equal(html.includes('data-pro-locked="true"'), proMaximum === 10);
+    assert.doesNotMatch(html, /href="\/premium"|>[^<]*with Pro/);
     assert.equal(html.includes("+2 bonus"), bonus === 2);
     assert.equal(html.includes('data-variant="decision"'), maximum === 4);
   }
-  assert.ok(rule(".yk-pack-reserve-track:has(.yk-pack-reserve-pro)"));
+  assert.match(
+    value(".yk-pack-reserve-meter[data-pro-locked]", "--pack-reserve-track"),
+    /50%/
+  );
+  const baseStyles = readFileSync(
+    new URL("../styles/boosters.css", import.meta.url),
+    "utf8"
+  );
+  assert.match(
+    baseStyles,
+    /\.yk-pack-status > div:not\(\.yk-pack-gauge, \.yk-pack-reserve-row\)/
+  );
 });

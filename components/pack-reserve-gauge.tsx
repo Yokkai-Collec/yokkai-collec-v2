@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 
 export function PackReserveGauge({
@@ -21,31 +20,27 @@ export function PackReserveGauge({
   const format = useFormatter();
   const t = useTranslations("packs");
   const count = Math.min(maximum, Math.max(0, value));
+  const scaleMaximum = proMaximum ?? maximum;
+  const description = t("reserveDescription", { count, maximum, bonus });
 
   return (
     <div className="yk-pack-reserve-row">
       <div className="yk-pack-reserve-gauge" data-variant={variant}>
-        <div className="yk-pack-reserve-track">
-          <meter
-            className="yk-pack-reserve-meter"
-            min={0}
-            max={maximum}
-            value={count}
-            aria-label={label}
-            aria-valuetext={t("reserveDescription", {
-              count,
-              maximum,
-              bonus
-            })}
-          />
-          {proMaximum && (
-            <Link href="/premium" className="yk-pack-reserve-pro">
-              {t("regularReservePro", { maximum: proMaximum })}
-            </Link>
-          )}
-        </div>
+        <meter
+          className="yk-pack-reserve-meter"
+          data-pro-locked={proMaximum ? true : undefined}
+          min={0}
+          max={scaleMaximum}
+          value={count}
+          aria-label={label}
+          aria-valuetext={
+            proMaximum
+              ? `${description}. ${t("regularReservePro", { maximum: proMaximum })}`
+              : description
+          }
+        />
         <strong aria-hidden="true">
-          {format.number(count)}/{format.number(maximum)}
+          {format.number(count)}/{format.number(scaleMaximum)}
         </strong>
       </div>
       {bonus > 0 && (

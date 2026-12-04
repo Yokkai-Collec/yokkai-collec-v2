@@ -1046,7 +1046,7 @@
   background: color-mix(in srgb, var(--color-void) 45%, transparent);
   font-size: 12px;
 }
-.yk-pack-status > div:not(.yk-pack-gauge) {
+.yk-pack-status > div:not(.yk-pack-gauge, .yk-pack-reserve-row) {
   display: flex;
   justify-content: space-between;
   gap: calc(var(--spacing) * 3);

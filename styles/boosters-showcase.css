@@ -244,7 +244,7 @@
 .yk-pack-reserve-gauge {
   display: grid;
   grid-column: 2;
-  grid-template-columns: minmax(0, 1fr) 4ch;
+  grid-template-columns: minmax(0, 1fr) 5ch;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -258,15 +258,8 @@
   font-size: 12px;
   line-height: 1.2;
 }
-.yk-pack-reserve-track {
-  display: grid;
-  align-items: center;
-}
-.yk-pack-reserve-track:has(.yk-pack-reserve-pro) {
-  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr);
-  gap: 4px;
-}
 .yk-pack-reserve-meter {
+  --pack-reserve-track: var(--color-veil-strong);
   --pack-reserve-fill: linear-gradient(
     90deg,
     color-mix(in srgb, var(--color-pack-accent) 64%, var(--color-veil-strong)),
@@ -280,7 +273,14 @@
   appearance: none;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--color-veil-strong);
+  background: var(--pack-reserve-track);
+}
+.yk-pack-reserve-meter[data-pro-locked] {
+  --pack-reserve-track: linear-gradient(
+    90deg,
+    var(--color-veil-strong) 0 50%,
+    color-mix(in srgb, var(--color-veil-strong) 55%, var(--color-veil)) 50% 100%
+  );
 }
 .yk-pack-reserve-gauge[data-variant="decision"] .yk-pack-reserve-meter {
   --pack-reserve-fill: linear-gradient(
@@ -293,7 +293,7 @@
   height: 100%;
   border: 0;
   border-radius: inherit;
-  background: var(--color-veil-strong);
+  background: var(--pack-reserve-track);
 }
 .yk-pack-reserve-meter::-webkit-meter-optimum-value {
   border-radius: inherit;
@@ -302,30 +302,6 @@
 .yk-pack-reserve-meter::-moz-meter-bar {
   border-radius: inherit;
   background: var(--pack-reserve-fill);
-}
-.yk-pack-reserve-pro {
-  display: block;
-  padding: 2px 6px;
-  border: 1px dashed
-    color-mix(in srgb, var(--color-accent-gold) 55%, var(--color-veil));
-  border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--color-accent-gold) 10%,
-    var(--color-veil)
-  );
-  color: var(--color-accent-gold);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-.yk-pack-reserve-pro:hover {
-  background: color-mix(
-    in srgb,
-    var(--color-accent-gold) 20%,
-    var(--color-veil)
-  );
 }
 .yk-pack-reserve-total {
   color: var(--color-pack-ink);
