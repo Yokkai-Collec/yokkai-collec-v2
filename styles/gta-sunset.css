@@ -214,6 +214,13 @@
     background-color 160ms,
     border-color 160ms;
 }
+.yk-pack-grid:has(
+    :is(.yk-pack-carousel-slide:not([inert]), .yk-decision-panel)
+      :is(.yk-pack-info[aria-expanded="true"], .yk-sunset-pack-info[open])
+  )
+  .yk-pack-carousel-arrow {
+  visibility: hidden;
+}
 .yk-pack-carousel-arrow:hover {
   border-color: #c2d3fd;
   background: #203451;
