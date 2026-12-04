@@ -1,5 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
+import christmasCards from "@/data/christmas-cards.json";
 import {
   EventBannerArt,
   EventBannerArrow,
@@ -12,11 +14,11 @@ import {
   CHRISTMAS_BOOSTER_IMAGE
 } from "@/lib/ui/booster-opening-document";
 
-export function ChristmasEventArtwork({
-  compact = false
-}: {
-  compact?: boolean;
-}) {
+const christmasHomePortraits = christmasCards.filter(card =>
+  ["christmas-asta", "christmas-karina", "christmas-shanks"].includes(card.id)
+);
+
+function ChristmasEventArtwork({ home = false }: { home?: boolean }) {
   return (
     <>
       <Image
@@ -26,7 +28,7 @@ export function ChristmasEventArtwork({
         width={700}
         height={850}
         sizes={
-          compact
+          home
             ? "(min-width: 640px) 48px, 28px"
             : "(min-width: 1000px) 240px, 32vw"
         }
@@ -38,9 +40,65 @@ export function ChristmasEventArtwork({
         alt=""
         width={941}
         height={1672}
-        sizes={compact ? "32px" : "(min-width: 1000px) 92px, 15vw"}
+        sizes={home ? "24px" : "(min-width: 1000px) 92px, 15vw"}
       />
     </>
+  );
+}
+
+export function ChristmasHomeBanner({
+  status,
+  deadline,
+  now
+}: {
+  status?: "upcoming" | "live" | "ended";
+  deadline?: string;
+  now?: number;
+}) {
+  const t = useTranslations("christmas");
+  const events = useTranslations("events");
+  return (
+    <Link
+      href="/boosters#christmas"
+      className="yk-home-sunset-banner"
+      data-pack-theme="christmas"
+    >
+      <span className="yk-home-christmas-art" aria-hidden="true">
+        <ChristmasEventArtwork home />
+      </span>
+      <span className="yk-home-sunset-copy">
+        <strong>{t("title")}</strong>
+        <span>{t("hubDescription")}</span>
+      </span>
+      <span
+        className="yk-home-sunset-cards yk-home-christmas-cards"
+        aria-hidden="true"
+      >
+        {christmasHomePortraits.map(card => (
+          <Image
+            key={card.id}
+            src={card.image}
+            width={42}
+            height={57}
+            alt=""
+            sizes="42px"
+          />
+        ))}
+      </span>
+      <span className="yk-home-christmas-details">
+        <span className="yk-home-sunset-action">{t("homeOpen")}</span>
+        {deadline && status && status !== "ended" && (
+          <span className="yk-home-sunset-time">
+            <span className="sr-only">
+              {status === "upcoming" ? t("startsIn") : events("endsIn")}
+            </span>
+            <EventBannerClockIcon />
+            <EventBannerCountdown end={deadline} now={now} />
+          </span>
+        )}
+      </span>
+      <EventBannerArrow />
+    </Link>
   );
 }
 

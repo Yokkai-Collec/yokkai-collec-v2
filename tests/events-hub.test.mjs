@@ -46,6 +46,7 @@ test("the events hub lists the real event, filters its status, and keeps results
           };
         if (name === "next/link") return { default: "a" };
         if (name === "next/image") return { default: () => null };
+        if (name === "@/data/christmas-cards.json") return { default: [] };
         if (name === "next/dynamic") return { default: () => () => null };
         if (name === "@/utils/supabase/client") return {};
         if (name.endsWith("/event-banner"))
@@ -311,10 +312,16 @@ test("the events hub lists the real event, filters its status, and keeps results
         'data-status="upcoming">' + messages.events.upcoming + "</span>"
       )
     );
-    assert.match(home(), /href="\/boosters#christmas" data-event="christmas"/);
-    assert.match(home(), /yk-home-events-status" data-status="upcoming"/);
+    const upcomingHome = home();
+    assert.match(
+      upcomingHome,
+      /href="\/boosters#christmas" class="yk-home-sunset-banner" data-pack-theme="christmas"/
+    );
+    assert.doesNotMatch(upcomingHome, /data-event="christmas"/);
+    assert.ok(upcomingHome.includes(messages.christmas.startsIn));
     state.now = Date.parse("2099-12-03T00:00:00Z");
-    assert.match(home(), /yk-home-events-status" data-status="live"/);
+    assert.ok(home().includes(messages.events.endsIn));
+    assert.match(home(), /yk-home-christmas-details.*?01:00:00/);
     assert.doesNotMatch(render(), /data-event="christmas"/);
     filter = "live";
     const liveChristmas = render();

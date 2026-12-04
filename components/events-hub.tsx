@@ -28,8 +28,8 @@ import {
   useGtaSunsetEvent
 } from "@/components/gta-sunset-event";
 import {
-  ChristmasEventArtwork,
-  ChristmasEventHubCard
+  ChristmasEventHubCard,
+  ChristmasHomeBanner
 } from "@/components/christmas-promo";
 import {
   christmasPreview,
@@ -40,8 +40,7 @@ import "@/styles/events.css";
 export function EventsHub({ home = false }: { home?: boolean }) {
   const t = useTranslations("events"),
     tm = useTranslations("mysteryAuction"),
-    tr = useTranslations("referralEvent"),
-    tc = useTranslations("christmas");
+    tr = useTranslations("referralEvent");
   const christmas = christmasPreview;
   const { event: christmasEvent } = useChristmasEvent(christmas);
   const { event, now, failed } = useMysteryAuctionEvent();
@@ -121,93 +120,82 @@ export function EventsHub({ home = false }: { home?: boolean }) {
       Number(blackout.status === "upcoming") +
       Number(christmasStatus === "upcoming")
   };
-  if (home && !christmas && !visible && !referralVisible && !blackMarketVisible)
-    return null;
-  if (home)
+  if (home) {
+    const homeEvents = [
+      ...(blackMarketLive
+        ? [
+            {
+              kind: "black-market",
+              href: "/black-market",
+              title: t("blackMarket"),
+              end: blackMarketTiming.deadline,
+              clock: blackMarket.now,
+              image: "/assets/events/mystery-card.png"
+            }
+          ]
+        : []),
+      ...(live && auction
+        ? [
+            {
+              kind: "mystery",
+              href: `/market/${auction.id}`,
+              title: tm("title"),
+              end: auction.endsAt,
+              clock: now,
+              image: "/assets/events/mystery-card.png"
+            }
+          ]
+        : []),
+      ...(referralVisible && referral.event
+        ? [
+            {
+              kind: "referral",
+              href: "/referral-event",
+              title: tr("title"),
+              end: referral.event.endsAt,
+              clock: referral.now,
+              image: "/assets/events/referral-event.png"
+            }
+          ]
+        : [])
+    ];
     return (
-      <section className="yk-home-events-strip" aria-label={t("title")}>
-        {[
-          ...(christmas
-            ? [
-                {
-                  kind: "christmas",
-                  href: "/boosters#christmas",
-                  title: tc("title"),
-                  end: christmasDeadline,
-                  clock: now,
-                  image: null,
-                  status: christmasStatus
-                }
-              ]
-            : []),
-          ...(blackMarketLive
-            ? [
-                {
-                  kind: "black-market",
-                  href: "/black-market",
-                  title: t("blackMarket"),
-                  end: blackMarketTiming.deadline,
-                  clock: blackMarket.now,
-                  status: "live" as const,
-                  image: "/assets/events/mystery-card.png"
-                }
-              ]
-            : []),
-          ...(live && auction
-            ? [
-                {
-                  kind: "mystery",
-                  href: `/market/${auction.id}`,
-                  title: tm("title"),
-                  end: auction.endsAt,
-                  clock: now,
-                  status: "live" as const,
-                  image: "/assets/events/mystery-card.png"
-                }
-              ]
-            : []),
-          ...(referralVisible && referral.event
-            ? [
-                {
-                  kind: "referral",
-                  href: "/referral-event",
-                  title: tr("title"),
-                  end: referral.event.endsAt,
-                  clock: referral.now,
-                  status: "live" as const,
-                  image: "/assets/events/referral-event.png"
-                }
-              ]
-            : [])
-        ].map(item => (
-          <Link key={item.kind} href={item.href} data-event={item.kind}>
-            <span className="yk-home-events-thumb" aria-hidden="true">
-              {item.image ? (
-                <Image src={item.image} alt="" fill sizes="72px" />
-              ) : (
-                <ChristmasEventArtwork compact />
-              )}
-            </span>
-            <span className="yk-home-events-copy">
-              <strong>{item.title}</strong>
-              {item.end && (
-                <span className="yk-home-events-time">
-                  <span className="sr-only">
-                    {item.status === "upcoming" ? tc("startsIn") : t("endsIn")}
-                  </span>
-                  <EventBannerClockIcon />
-                  <EventBannerCountdown end={item.end} now={item.clock} />
+      <>
+        {christmas && (
+          <ChristmasHomeBanner
+            status={christmasStatus}
+            deadline={christmasDeadline}
+            now={now}
+          />
+        )}
+        {homeEvents.length > 0 && (
+          <section className="yk-home-events-strip" aria-label={t("title")}>
+            {homeEvents.map(item => (
+              <Link key={item.kind} href={item.href} data-event={item.kind}>
+                <span className="yk-home-events-thumb" aria-hidden="true">
+                  <Image src={item.image} alt="" fill sizes="72px" />
                 </span>
-              )}
-            </span>
-            <span className="yk-home-events-status" data-status={item.status}>
-              {t(item.status ?? "loadingShort")}
-            </span>
-            <EventBannerArrow />
-          </Link>
-        ))}
-      </section>
+                <span className="yk-home-events-copy">
+                  <strong>{item.title}</strong>
+                  {item.end && (
+                    <span className="yk-home-events-time">
+                      <span className="sr-only">{t("endsIn")}</span>
+                      <EventBannerClockIcon />
+                      <EventBannerCountdown end={item.end} now={item.clock} />
+                    </span>
+                  )}
+                </span>
+                <span className="yk-home-events-status" data-status="live">
+                  {t("live")}
+                </span>
+                <EventBannerArrow />
+              </Link>
+            ))}
+          </section>
+        )}
+      </>
     );
+  }
   const hasEvents =
     visible ||
     referralVisible ||
