@@ -8,7 +8,10 @@ import { CardShell } from "@/components/card-shell";
 import { CatalogueCardModal } from "@/components/catalogue-card-modal";
 import { ChristmasCommunityTree } from "@/components/christmas-community-tree";
 import { ChristmasPackPurchase } from "@/components/christmas-pack-purchase";
-import { EventBannerCountdown } from "@/components/event-banner";
+import {
+  EventBannerClockIcon,
+  EventBannerCountdown
+} from "@/components/event-banner";
 import { YokaiCard } from "@/components/yokai-card";
 import { Modal } from "@/components/ui";
 import {
@@ -299,45 +302,48 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
 
   return (
     <main id="main-content" className="yk-christmas">
-      <Link href="/events" className="yk-christmas-event-link">
-        <span aria-hidden="true">← </span>
-        {events("all")}
-      </Link>
       <header className="yk-christmas-heading">
+        <Link href="/events" className="yk-christmas-event-link">
+          <span aria-hidden="true">←</span>
+          {events("all")}
+        </Link>
         <h1 className="yk-title">{t("title")}</h1>
         {event && (
           <div className="yk-christmas-schedule">
-            <p>
-              {format.dateTimeRange(
-                new Date(event.startsAt),
-                new Date(Date.parse(event.endsAt) - 1),
-                {
-                  day: "numeric",
-                  month: "long",
-                  timeZone: "Europe/Paris"
-                }
-              )}
-            </p>
-            <SeasonTime startsAt={event.startsAt} endsAt={event.endsAt} />
+            <EventBannerClockIcon />
+            <div>
+              <p>
+                {format.dateTimeRange(
+                  new Date(event.startsAt),
+                  new Date(Date.parse(event.endsAt) - 1),
+                  {
+                    day: "numeric",
+                    month: "long",
+                    timeZone: "Europe/Paris"
+                  }
+                )}
+              </p>
+              <SeasonTime startsAt={event.startsAt} endsAt={event.endsAt} />
+            </div>
           </div>
         )}
+        <nav className="yk-christmas-tabs" aria-label={t("title")}>
+          <Link
+            href="/events/christmas?tab=packs"
+            scroll={false}
+            aria-current={showTree ? undefined : "page"}
+          >
+            {t("packsTab")}
+          </Link>
+          <Link
+            href="/events/christmas?tab=tree"
+            scroll={false}
+            aria-current={showTree ? "page" : undefined}
+          >
+            {t("treeTitle")}
+          </Link>
+        </nav>
       </header>
-      <nav className="yk-christmas-tabs" aria-label={t("title")}>
-        <Link
-          href="/events/christmas?tab=packs"
-          scroll={false}
-          aria-current={showTree ? undefined : "page"}
-        >
-          {t("packsTab")}
-        </Link>
-        <Link
-          href="/events/christmas?tab=tree"
-          scroll={false}
-          aria-current={showTree ? "page" : undefined}
-        >
-          {t("treeTitle")}
-        </Link>
-      </nav>
 
       {showTree ? (
         <ChristmasCommunityTree

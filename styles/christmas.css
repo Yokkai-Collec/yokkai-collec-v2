@@ -18,57 +18,105 @@
   color: var(--xmas-muted);
 }
 .yk-christmas-event-link {
-  color: var(--xmas-muted);
-  font-size: 0.875rem;
+  grid-area: back;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 11px;
+  border: 1px solid #e8a9b455;
+  border-radius: 999px;
+  background: #210e18a6;
+  color: #ffe5e8;
+  font-size: 0.82rem;
+  font-weight: 650;
 }
 .yk-christmas-event-link:hover {
-  color: #fff5f9;
+  border-color: #e8a9b4;
+  background: #512334;
 }
 .yk-christmas-heading {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  justify-content: space-between;
+  display: grid;
+  grid-template:
+    "back schedule" auto
+    "title schedule" auto
+    "tabs schedule" auto / minmax(0, 1fr) auto;
   align-items: center;
-  margin-top: 6px;
+  gap: 11px 26px;
+  margin-bottom: clamp(18px, 2vw, 26px);
+  padding: clamp(16px, 2vw, 26px);
+  border: 1px solid #935267;
+  border-radius: 20px;
+  background:
+    linear-gradient(90deg, #231019 5%, #31111eea 38%, #35141e40 79%),
+    url("/assets/events/christmas/summoning.webp") right 24% / min(88%, 1100px)
+      auto no-repeat #2a101b;
 }
 .yk-christmas-heading h1 {
+  grid-area: title;
   font-size: clamp(2.15rem, 5vw, 3.25rem);
   line-height: 1.1;
+  color: #fff3ef;
+  text-wrap: balance;
 }
-.yk-christmas-heading p {
-  font-size: 0.875rem;
+.yk-christmas-heading a:focus-visible {
+  outline: 2px solid #ffe3a7;
+  outline-offset: 3px;
 }
 .yk-christmas-schedule {
+  grid-area: schedule;
   display: grid;
-  gap: 4px;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid #e8a9b466;
+  border-radius: 12px;
+  background: #260e18e6;
+}
+.yk-christmas-schedule svg {
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border: 1px solid #e8a9b440;
+  border-radius: 50%;
+  background: #682b3e80;
+  color: #ffe3a7;
+}
+.yk-christmas-schedule p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.yk-christmas-schedule p:first-child {
+  color: #fff0ef;
+  font-size: 0.88rem;
+  font-weight: 700;
 }
 .yk-christmas-schedule [role="timer"] {
+  color: #ffe3a7;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-@media (min-width: 40rem) {
-  .yk-christmas-schedule {
-    margin-inline-start: auto;
-    text-align: end;
-  }
-}
 .yk-christmas-tabs {
+  grid-area: tabs;
+  justify-self: start;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: auto auto;
   gap: 4px;
-  width: fit-content;
   max-width: 100%;
-  margin: 18px 0 22px;
   padding: 4px;
-  border: 1px solid #6d3e4e;
+  border: 1px solid #bd778b68;
   border-radius: 14px;
-  background: #210f16;
+  background: #210f17db;
 }
 .yk-christmas-tabs a {
   display: grid;
   min-height: 44px;
   place-items: center;
-  padding: 6px clamp(8px, 2vw, 24px);
+  padding: 6px clamp(9px, 1.5vw, 19px);
   border: 1px solid transparent;
   border-radius: 10px;
   color: var(--xmas-muted);
@@ -82,9 +130,34 @@
   color: #fff;
 }
 .yk-christmas-tabs a[aria-current="page"] {
-  border-color: #b97a8c;
-  background: #f5eaf0;
-  color: #330613;
+  border-color: #ffd5c4;
+  background: linear-gradient(160deg, #fff2e7, #f3d9df);
+  color: #421222;
+}
+@media (max-width: 46rem) {
+  .yk-christmas-heading {
+    grid-template:
+      "back"
+      "title"
+      "schedule"
+      "tabs" / minmax(0, 1fr);
+    gap: 10px;
+    background:
+      linear-gradient(100deg, #26111bf2 19%, #30121fa8 71%, #36151f5e),
+      url("/assets/events/christmas/summoning.webp") right 24% / auto 135%
+        no-repeat #2a101b;
+  }
+  .yk-christmas-schedule {
+    justify-self: start;
+  }
+  .yk-christmas-tabs {
+    justify-self: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .yk-christmas-tabs a {
+    font-size: 0.82rem;
+    text-wrap: balance;
+  }
 }
 .yk-christmas-market .yk-blackout-storefront {
   border-color: #975669;
