@@ -871,7 +871,12 @@
   --color-pack-glow: #acb7cc26;
 }
 .yk-tree-ssr-pack-panel .yk-pack-body {
-  --color-pack-accent: #d3e2e8;
+  --color-pack-accent: #f1d9cc;
+}
+.yk-tree-ssr-pack-panel .yk-pack-art-stage {
+  --color-pack-accent: #ad8795;
+  --color-accent-neon: #cfb8aa;
+  --color-pack-glow: #edd4ca2e;
 }
 .yk-gold-pack-panel .yk-guaranteed-pack-description {
   color: #ffda92;

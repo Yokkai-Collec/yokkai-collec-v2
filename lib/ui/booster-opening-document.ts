@@ -126,7 +126,7 @@ export function boosterOpeningDocument(
           : gold
             ? "#ffd37a"
             : treeSsr
-              ? "#cbdce5"
+              ? "#f1d9cc"
               : kind === "decision"
                 ? "#ff69be"
                 : "#8dbdff"
