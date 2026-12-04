@@ -9,9 +9,8 @@
     "packTitle": "Booster de Noël",
     "dropRates": {
       "label": "Voir les taux de tirage du Booster de Noël",
-      "perPack": "Taux de tirage par booster de 3 cartes",
-      "withLr": "1 LR de Noël et 2 cartes classiques",
-      "standard": "3 cartes classiques (C, R ou SR)",
+      "lrChancePerPack": "Une LR de Noël par pack",
+      "lrChanceForOneCard": "Une LR précise par pack",
       "tree": "1 LR événement garantie. Sunset, Blackout et Noël ont chacun la même chance."
     },
     "switchPack": "Afficher le booster de Noël",

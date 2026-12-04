@@ -425,7 +425,7 @@
   margin-bottom: 12px;
   scroll-margin-block: 5rem 12px;
 }
-.yk-blackout-rate-cards {
+.yk-event-lr-rate-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 12px;

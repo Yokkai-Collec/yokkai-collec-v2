@@ -9,6 +9,7 @@ import { ChristmasPackPurchase } from "@/components/christmas-pack-purchase";
 import {
   BLACKOUT_SLUG,
   blackoutPreviewEnabled,
+  EventBoosterLrRates,
   GtaSunsetBooster,
   useGtaSunsetEvent
 } from "@/components/gta-sunset-event";
@@ -42,6 +43,7 @@ import { runFinalBoosterOpening } from "@/lib/ui/pack-opening";
 import { CHRISTMAS_BOOSTER_FILTER, CHRISTMAS_BOOSTER_IMAGE, type BoosterKind } from "@/lib/ui/booster-opening-document";
 import {
   christmasAction,
+  christmasCards,
   christmasEventUrl,
   christmasPreview,
   useChristmasEvent,
@@ -1731,10 +1733,6 @@ export function Boosters({
   const formatRate = (percent: number) =>
     format.number(percent / 100, { style: "percent", maximumFractionDigits: 2 });
   const christmasLrRate = christmas.event?.lrRatePerPack;
-  const christmasRates = christmasLrRate == null ? null : [
-    { label: tChristmas("dropRates.withLr"), probability: christmasLrRate },
-    { label: tChristmas("dropRates.standard"), probability: 1 - christmasLrRate }
-  ];
 
   function renderPackRates(kind: PackRatesKind) {
     const isDecision = kind === "decision";
@@ -1773,20 +1771,18 @@ export function Boosters({
           <div id={ratesId} className="yk-pack-info-popover" role="tooltip">
             {isChristmas ? (
               <>
-                <p className="yk-classic-pack-rule">{tChristmas("dropRates.perPack")}</p>
                 {christmasPack?.kind === "tree" ? (
                   <p>{tChristmas("dropRates.tree")}</p>
                 ) : christmasPack?.kind === "advent" ? (
                   <p>{tChristmas("packGuarantees.advent")}</p>
-                ) : christmasRates ? (
-                  <dl className="yk-drop-rates">
-                    {christmasRates.map(({ label, probability }) => (
-                      <div key={label}>
-                        <dt>{label}</dt>
-                        <dd>{format.number(probability, { style: "percent", maximumFractionDigits: 3 })}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                ) : christmasLrRate != null ? (
+                  <EventBoosterLrRates
+                    cards={christmasCards}
+                    rate={christmasLrRate}
+                    perPackLabel={tChristmas("dropRates.lrChancePerPack")}
+                    specificCardLabel={tChristmas("dropRates.lrChanceForOneCard")}
+                    rosterLabel={tChristmas("roster")}
+                  />
                 ) : (
                   <p>{tp(christmas.failed || christmas.event ? "unavailable" : "loading")}</p>
                 )}

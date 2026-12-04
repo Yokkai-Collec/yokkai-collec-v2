@@ -9,9 +9,8 @@
     "packTitle": "Christmas Booster",
     "dropRates": {
       "label": "View Christmas Booster drop rates",
-      "perPack": "Drop rates per booster of 3 cards",
-      "withLr": "1 Christmas LR and 2 standard cards",
-      "standard": "3 standard cards (C, R or SR)",
+      "lrChancePerPack": "Any Christmas LR per pack",
+      "lrChanceForOneCard": "A specific LR per pack",
       "tree": "1 guaranteed event LR. Sunset, Blackout and Christmas have an equal chance."
     },
     "switchPack": "Switch to the Christmas Booster",

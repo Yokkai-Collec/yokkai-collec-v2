@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { publishPlayerSnapshotInvalidation } from "@/lib/data/player-state";
 
+export { default as christmasCards } from "@/data/christmas-cards.json";
+
 export const christmasPreview = process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW === "true";
 export const christmasEventUrl = "/events/christmas";
 export const christmasPacksUrl = "/boosters#christmas";

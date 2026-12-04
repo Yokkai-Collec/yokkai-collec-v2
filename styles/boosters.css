@@ -918,21 +918,24 @@
   scroll-margin-block: 5rem calc(64px + max(12px, env(safe-area-inset-bottom)));
   pointer-events: auto;
 }
-.yk-classic-pack-info .yk-pack-rate-summary {
+.yk-classic-pack-info .yk-pack-info-popover > .yk-pack-rate-summary {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin-block: 8px 10px;
 }
-.yk-classic-pack-info .yk-pack-rate-summary > div {
+.yk-classic-pack-info .yk-pack-info-popover > .yk-pack-rate-summary > div {
   padding-inline: 6px;
   color: var(--pack-rate-ink, var(--pack-accent));
   border-color: color-mix(in srgb, currentColor 40%, var(--color-veil));
   background: color-mix(in srgb, currentColor 9%, var(--color-surface));
 }
-.yk-classic-pack-info .yk-pack-rate-summary :is(dt, dd) {
+.yk-classic-pack-info
+  .yk-pack-info-popover
+  > .yk-pack-rate-summary
+  :is(dt, dd) {
   color: inherit;
 }
-.yk-classic-pack-info .yk-pack-rate-summary dd {
+.yk-classic-pack-info .yk-pack-info-popover > .yk-pack-rate-summary dd {
   font-size: clamp(0.875rem, 6cqi, 1.125rem);
 }
 .yk-classic-pack-rule {
