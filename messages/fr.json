@@ -7,6 +7,13 @@
     "hubDescription": "Calendrier de l’Avent, sapin communautaire et 10 cartes exclusives.",
     "limitedEvent": "Événement limité",
     "packTitle": "Booster de Noël",
+    "dropRates": {
+      "label": "Voir les taux de tirage du Booster de Noël",
+      "perPack": "Taux de tirage par booster de 3 cartes",
+      "withLr": "1 LR de Noël et 2 cartes classiques",
+      "standard": "3 cartes classiques (C, R ou SR)",
+      "tree": "1 LR événement garantie. Sunset, Blackout et Noël ont chacun la même chance."
+    },
     "switchPack": "Afficher le booster de Noël",
     "startsIn": "Commence dans",
     "selectPack": "Choisir un booster",

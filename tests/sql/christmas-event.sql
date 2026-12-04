@@ -399,6 +399,7 @@ begin
   assert not exists(select from public.christmas_packs where user_id=late_viewer);
   perform set_config('request.jwt.claim.sub',buyer::text,true);
   assert public.get_christmas_event() @> '{"active":false,"packPurchaseLimit":0}'::jsonb;
+  assert (public.get_christmas_event()->>'lrRatePerPack')::double precision = public.christmas_pack_lr_rate();
   assert jsonb_array_length(public.get_christmas_event()->'packs')=3;
   select id into purchased_pack from public.christmas_packs
   where user_id=buyer and opened_cards is null limit 1;

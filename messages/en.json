@@ -7,6 +7,13 @@
     "hubDescription": "An Advent calendar, a community tree and 10 exclusive cards.",
     "limitedEvent": "Limited-time event",
     "packTitle": "Christmas Booster",
+    "dropRates": {
+      "label": "View Christmas Booster drop rates",
+      "perPack": "Drop rates per booster of 3 cards",
+      "withLr": "1 Christmas LR and 2 standard cards",
+      "standard": "3 standard cards (C, R or SR)",
+      "tree": "1 guaranteed event LR. Sunset, Blackout and Christmas have an equal chance."
+    },
     "switchPack": "Switch to the Christmas Booster",
     "startsIn": "Starts in",
     "selectPack": "Choose a booster",

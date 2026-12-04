@@ -2,7 +2,7 @@
 
 L’aperçu utilise Supabase local. `NEXT_PUBLIC_CHRISTMAS_PREVIEW=true` affiche le bandeau, la page `/events/christmas` et le booster `/boosters#christmas`.
 
-1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261203224000_christmas_advent_calendar_rewards.sql` au Supabase de développement.
+1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261204110000_christmas_booster_drop_rates.sql` au Supabase de développement.
 2. Appliquer `supabase/recipes/christmas_preview.sql` à la même base. La recette publie les dix éditions LR, ouvre les quinze cases dès la première visite et conserve l’avancement des joueurs lors d’une relance.
 3. Démarrer l’application avec `npm run dev -- --hostname 127.0.0.1 --port 3141` et se connecter avec un compte local. Si `node_modules` est une jonction Windows, ajouter `--webpack`.
 

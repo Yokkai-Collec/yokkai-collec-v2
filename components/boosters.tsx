@@ -1211,6 +1211,7 @@ function subscribePackHash(notify: () => void) {
 }
 
 type CarouselPack = Exclude<BoosterKind, "decision">;
+type PackRatesKind = "regular" | "decision" | "christmas";
 const packHashes: Record<CarouselPack, string> = {
   regular: "",
   sunset: "gta-sunset",
@@ -1385,7 +1386,7 @@ export function Boosters({
   const [keptId, setKeptId] = useState<string>();
   const [decisionSoldAll, setDecisionSoldAll] = useState(false);
   const [decisionKaras, setDecisionKaras] = useState<number>();
-  const [ratesKind, setRatesKind] = useState<"regular" | "decision" | null>(
+  const [ratesKind, setRatesKind] = useState<PackRatesKind | null>(
     null
   );
   const [ratesPinned, setRatesPinned] = useState(false);
@@ -1417,7 +1418,7 @@ export function Boosters({
     );
     if (eventRates) eventRates.open = false;
   }
-  function showRates(kind: "regular" | "decision") {
+  function showRates(kind: PackRatesKind) {
     if (ratesPinned) return;
     closeEventRates();
     setRatesKind(kind);
@@ -1425,7 +1426,7 @@ export function Boosters({
   function hideRates() {
     if (!ratesPinned) setRatesKind(null);
   }
-  function toggleRates(kind: "regular" | "decision") {
+  function toggleRates(kind: PackRatesKind) {
     const shouldClose = ratesPinned && ratesKind === kind;
     if (!shouldClose) closeEventRates();
     setRatesKind(shouldClose ? null : kind);
@@ -1729,10 +1730,16 @@ export function Boosters({
 
   const formatRate = (percent: number) =>
     format.number(percent / 100, { style: "percent", maximumFractionDigits: 2 });
-  const shownRates = ratesKind === "decision" ? decisionDropRates : dropRates;
+  const christmasLrRate = christmas.event?.lrRatePerPack;
+  const christmasRates = christmasLrRate == null ? null : [
+    { label: tChristmas("dropRates.withLr"), probability: christmasLrRate },
+    { label: tChristmas("dropRates.standard"), probability: 1 - christmasLrRate }
+  ];
 
-  function renderPackRates(kind: "regular" | "decision") {
+  function renderPackRates(kind: PackRatesKind) {
     const isDecision = kind === "decision";
+    const isChristmas = kind === "christmas";
+    const shownRates = isDecision ? decisionDropRates : dropRates;
     const expanded = ratesKind === kind;
     const ratesId = `${kind}-drop-rates`;
     return (
@@ -1750,7 +1757,7 @@ export function Boosters({
         <button
           type="button"
           className="yk-pack-info"
-          aria-label={isDecision ? tp("viewDecisionPackDropRates") : tp("viewRegularPackDropRates")}
+          aria-label={isChristmas ? tChristmas("dropRates.label") : isDecision ? tp("viewDecisionPackDropRates") : tp("viewRegularPackDropRates")}
           aria-expanded={expanded}
           aria-describedby={expanded ? ratesId : undefined}
           onClick={() => toggleRates(kind)}
@@ -1764,26 +1771,50 @@ export function Boosters({
         </button>
         {expanded && (
           <div id={ratesId} className="yk-pack-info-popover" role="tooltip">
-            <p className="yk-classic-pack-rule">
-              {isDecision ? tp("reveal5CardsAndChooseOneToKeep") : tp("openARegularPackAndAddAll5")}
-            </p>
-            <p className="yk-classic-pack-caption">{tp("chanceForEachCardRevealed")}</p>
-            <dl className="yk-pack-rate-summary">
-              {shownRates.map(rate => (
-                <div
-                  key={rate.rarity}
-                  style={{
-                    "--pack-rate-ink": `var(--color-rarity-${rate.rarity.toLowerCase()})`
-                  } as CSSProperties}
-                >
-                  <dt>{rate.rarity}</dt>
-                  <dd>{formatRate(rate.percent)}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="yk-classic-pack-shiny">
-              {tp("lrShinyChance", { rate: formatRate(shinyRate) })}
-            </p>
+            {isChristmas ? (
+              <>
+                <p className="yk-classic-pack-rule">{tChristmas("dropRates.perPack")}</p>
+                {christmasPack?.kind === "tree" ? (
+                  <p>{tChristmas("dropRates.tree")}</p>
+                ) : christmasPack?.kind === "advent" ? (
+                  <p>{tChristmas("packGuarantees.advent")}</p>
+                ) : christmasRates ? (
+                  <dl className="yk-drop-rates">
+                    {christmasRates.map(({ label, probability }) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{format.number(probability, { style: "percent", maximumFractionDigits: 3 })}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p>{tp(christmas.failed || christmas.event ? "unavailable" : "loading")}</p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="yk-classic-pack-rule">
+                  {isDecision ? tp("reveal5CardsAndChooseOneToKeep") : tp("openARegularPackAndAddAll5")}
+                </p>
+                <p className="yk-classic-pack-caption">{tp("chanceForEachCardRevealed")}</p>
+                <dl className="yk-pack-rate-summary">
+                  {shownRates.map(rate => (
+                    <div
+                      key={rate.rarity}
+                      style={{
+                        "--pack-rate-ink": `var(--color-rarity-${rate.rarity.toLowerCase()})`
+                      } as CSSProperties}
+                    >
+                      <dt>{rate.rarity}</dt>
+                      <dd>{formatRate(rate.percent)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="yk-classic-pack-shiny">
+                  {tp("lrShinyChance", { rate: formatRate(shinyRate) })}
+                </p>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -1937,6 +1968,7 @@ export function Boosters({
                   unoptimized
                 />
               </div>
+              {renderPackRates("christmas")}
               <div className="yk-pack-body">
                 <h2 id="christmas-pack-title">{tChristmas("packTitle")}</h2>
                 <div className="yk-pack-status yk-pack-reserve-stack">
