@@ -6,12 +6,14 @@ export { default as christmasCards } from "@/data/christmas-cards.json";
 
 export const christmasPreview = process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW === "true";
 export const christmasEventUrl = "/events/christmas";
+export const christmasTreeUrl = `${christmasEventUrl}?tab=tree`;
 export const christmasPacksUrl = "/boosters#christmas";
 export const goldPackHash = "gold";
 export const goldPackUrl = `/boosters#${goldPackHash}`;
 export const treeSsrPackHash = "tree-ssr";
 export type TreeSsrCount = 1 | 2;
 export const christmasBackUrl = "/shop?cosmetic=christmas_star";
+export const christmasTreeGiftUrl = "/shop?gift=christmas-tree";
 export const verifyChristmasDiscordUrl = "/?discord-reward=claim";
 
 export type ChristmasReward =

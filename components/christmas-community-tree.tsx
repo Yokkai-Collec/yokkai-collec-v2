@@ -15,6 +15,7 @@ import {
 } from "@/components/community-views";
 import { Karas } from "@/components/ui";
 import {
+  christmasTreeGiftUrl,
   verifyChristmasDiscordUrl,
   type ChristmasState
 } from "@/lib/data/christmas-event";
@@ -223,7 +224,6 @@ export function ChristmasCommunityTree({
   const t = useTranslations("christmas.tree");
   const christmas = useTranslations("christmas");
   const titles = useTranslations("playerTitles");
-  const shop = useTranslations("cosmeticShop");
   const format = useFormatter();
   const [amount, setAmount] = useState("250");
   const [board, setBoard] = useState<TreeBoard>();
@@ -242,10 +242,7 @@ export function ChristmasCommunityTree({
   );
   const litCount = Math.floor(lights.length * progress);
   const milestoneRewards = [
-    christmas("rewardEffect", {
-      name: shop("items.showcase_frost"),
-      rarity: "SSR"
-    }),
+    t("milestoneShopGift"),
     christmas("tree.milestoneSSR"),
     christmas("tree.milestoneDoubleSSR"),
     t("milestoneLR")
@@ -466,18 +463,31 @@ export function ChristmasCommunityTree({
                             <span className="yk-tree-reward-name">
                               {reward}
                             </span>
-                            <span
-                              className="yk-tree-reward-status"
-                              data-delivered={claimed || undefined}
-                            >
-                              {claimed
-                                ? t("rewardDelivered")
-                                : reached && !active
-                                  ? t("milestoneClosed")
-                                  : reached && !verifyDiscord
-                                    ? t("rewardDelivering")
-                                    : christmas("locked")}
-                            </span>
+                            {milestone === 25 &&
+                            reached &&
+                            active &&
+                            !claimed ? (
+                              <Link
+                                className="yk-tree-reward-status yk-christmas-text-link"
+                                href={christmasTreeGiftUrl}
+                                prefetch={false}
+                              >
+                                {t("chooseShopGift")}
+                              </Link>
+                            ) : (
+                              <span
+                                className="yk-tree-reward-status"
+                                data-delivered={claimed || undefined}
+                              >
+                                {claimed
+                                  ? t("rewardDelivered")
+                                  : reached && !active
+                                    ? t("milestoneClosed")
+                                    : reached && !verifyDiscord
+                                      ? t("rewardDelivering")
+                                      : christmas("locked")}
+                              </span>
+                            )}
                           </li>
                         );
                       })}
@@ -584,7 +594,7 @@ export function ChristmasCommunityTree({
                       </div>
                     )}
                   </div>
-                  <p className="yk-tree-ranking-caption">
+                  <p className="yk-tree-ranking-caption yk-tree-ranking-prize">
                     {t(
                       board?.finalized
                         ? "titlesGranted"

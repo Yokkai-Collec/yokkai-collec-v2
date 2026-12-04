@@ -137,6 +137,8 @@ const allowlist = {
   "public.open_gold_pack()": ["authenticated"], // Consumes the caller's Gold Pack reward.
   "public.open_tree_ssr_pack(integer)": ["authenticated"], // Consumes the caller's matching sapin milestone.
   "public.sync_christmas_tree_rewards(integer)": ["authenticated"], // Credits and acknowledges the caller's earned rewards.
+  "public.get_christmas_tree_shop_gift_offers()": ["authenticated"], // Lists items eligible for the caller's earned shop gift.
+  "public.claim_christmas_tree_shop_gift(text)": ["authenticated"], // Credits one selected item to the eligible caller.
   "public.get_black_market_event()": ["authenticated"], // Authenticated public event DTO; no source identities or recovery records.
   "public.get_black_market_activity()": ["authenticated"], // Public final sale prices and winner profile visuals, plus own wins and pending reminders.
   "public.set_black_market_reminder(uuid, boolean)": ["authenticated"], // Changes only the current user's reminders for scheduled cards.

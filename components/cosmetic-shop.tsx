@@ -21,6 +21,7 @@ import {
 import { Topbar } from "@/components/topbar";
 import { Button, Karas, Modal } from "@/components/ui";
 import { invalidatePlayerSnapshots } from "@/lib/data/cards";
+import { christmasTreeUrl } from "@/lib/data/christmas-event";
 import {
   CARD_COSMETIC_DISPLAY,
   CARD_COSMETIC_COLOR_ORDER,
@@ -72,7 +73,12 @@ const CosmeticCardPreview = memo(function CosmeticCardPreview({
     </div>
   );
 });
-type Notice = "insufficient" | "priceChanged" | "purchaseFailed";
+type Notice =
+  | "insufficient"
+  | "priceChanged"
+  | "purchaseFailed"
+  | "treeGiftUnavailable"
+  | "treeGiftFailed";
 
 function CosmeticSaleCountdown({
   endsAt,
@@ -140,14 +146,17 @@ export function CosmeticShop({
   account,
   name,
   initial,
-  offerId
+  offerId,
+  treeGiftOffers
 }: {
   account: ReactNode;
   name?: string;
   initial: CosmeticShopState | null;
   offerId?: string;
+  treeGiftOffers?: string[];
 }) {
   const t = useTranslations("cosmeticShop");
+  const treeGift = treeGiftOffers !== undefined;
   const offer = initial?.items.find(item => item.id === offerId);
   const [view, setView] = useState<ShopView>(
     offer?.kind === "back"
@@ -209,14 +218,16 @@ export function CosmeticShop({
         ? Number(shop.balance >= selected.price && selected.quantity === 0)
         : Math.floor(shop.balance / selected.price)
       : 0;
-  const canPurchase =
-    Number.isInteger(units) && units > 0 && units <= maxQuantity;
+  const canPurchase = treeGift
+    ? !!selected && !purchaseResult && treeGiftOffers.includes(selected.id)
+    : Number.isInteger(units) && units > 0 && units <= maxQuantity;
   const showProOffer =
     shop && !shop.items.some(item => item.regularPrice != null);
   const visibleItems =
     shop?.items.filter(item => {
       const display = CARD_COSMETIC_DISPLAY[item.id];
       return (
+        (!treeGift || (!purchaseResult && treeGiftOffers.includes(item.id))) &&
         t.has(`items.${cosmeticNameId(item.id)}`) &&
         (view === "backs"
           ? item.kind === "back"
@@ -257,7 +268,7 @@ export function CosmeticShop({
   }
 
   const listedOffers =
-    view === "backs"
+    view === "backs" && !treeGift
       ? [
           ...offers.filter(({ item }) => item.saleEndsAt),
           "default" as const,
@@ -288,16 +299,26 @@ export function CosmeticShop({
     setFailure(undefined);
     try {
       const db = createClient();
-      requestId.current ??= crypto.randomUUID();
-      const { data, error } = await db.rpc("buy_card_cosmetic", {
-        p_cosmetic_id: selected.id,
-        p_expected_price: selected.price,
-        p_quantity: units,
-        p_request: requestId.current
-      });
+      const { data, error } = treeGift
+        ? await db.rpc("claim_christmas_tree_shop_gift", {
+            p_cosmetic_id: selected.id
+          })
+        : await db.rpc("buy_card_cosmetic", {
+            p_cosmetic_id: selected.id,
+            p_expected_price: selected.price,
+            p_quantity: units,
+            p_request: (requestId.current ??= crypto.randomUUID())
+          });
       if (error) {
         const message = error.message;
-        if (
+        if (treeGift) {
+          setFailure(
+            message === "CHRISTMAS_TREE_GIFT_ALREADY_CLAIMED" ||
+              message === "CHRISTMAS_TREE_LOCKED"
+              ? "treeGiftUnavailable"
+              : "treeGiftFailed"
+          );
+        } else if (
           message === "INSUFFICIENT_KARAS" ||
           message === "TRADE_INSUFFICIENT_KARAS"
         ) {
@@ -326,11 +347,11 @@ export function CosmeticShop({
         return;
       }
       setShop(data as CosmeticShopState);
-      setPurchaseResult({ id: selected.id, quantity: units });
+      setPurchaseResult({ id: selected.id, quantity: treeGift ? 1 : units });
       setSelected(null);
       invalidatePlayerSnapshots(["balance", "profile"]);
     } catch {
-      setFailure("purchaseFailed");
+      setFailure(treeGift ? "treeGiftFailed" : "purchaseFailed");
     } finally {
       purchasing.current = false;
       setPending(false);
@@ -371,13 +392,15 @@ export function CosmeticShop({
       <main id="main-content" className="yk-cosmetic-shop">
         <header className="yk-cosmetic-shop-hero">
           <div className="yk-cosmetic-shop-intro">
-            <h1 className="yk-title">{t("title")}</h1>
-            <p>{t("description")}</p>
+            <h1 className="yk-title">
+              {t(treeGift ? "treeGiftTitle" : "title")}
+            </h1>
+            <p>{t(treeGift ? "treeGiftDescription" : "description")}</p>
             <Link
-              href="/collection"
+              href={treeGift ? christmasTreeUrl : "/collection"}
               className="yk-button yk-button-secondary yk-cosmetic-collection-link"
             >
-              {t("myCollection")}
+              {t(treeGift ? "treeGiftBack" : "myCollection")}
               <span aria-hidden="true">↗</span>
             </Link>
           </div>
@@ -387,7 +410,7 @@ export function CosmeticShop({
           </div>
         </header>
 
-        {showProOffer && (
+        {showProOffer && !treeGift && (
           <div className="yk-cosmetic-pro-offer">
             <p>
               {t.rich("proOffer", {
@@ -460,14 +483,16 @@ export function CosmeticShop({
             </div>
             {purchaseResult && (
               <p className="yk-cosmetic-shop-success" role="status">
-                {CARD_COSMETIC_DISPLAY[purchaseResult.id]?.kind === "back"
-                  ? t("backPurchaseSuccess", {
-                      name: offerName(purchaseResult.id)
-                    })
-                  : t("purchaseSuccess", {
-                      name: offerName(purchaseResult.id),
-                      quantity: purchaseResult.quantity
-                    })}
+                {treeGift
+                  ? t("treeGiftSuccess", { name: offerName(purchaseResult.id) })
+                  : CARD_COSMETIC_DISPLAY[purchaseResult.id]?.kind === "back"
+                    ? t("backPurchaseSuccess", {
+                        name: offerName(purchaseResult.id)
+                      })
+                    : t("purchaseSuccess", {
+                        name: offerName(purchaseResult.id),
+                        quantity: purchaseResult.quantity
+                      })}
               </p>
             )}
             {view === "backs" && backFeedback && (
@@ -669,7 +694,20 @@ export function CosmeticShop({
                           )}
                         </div>
                         <div className="yk-cosmetic-offer-actions">
-                          {ownedBack ? (
+                          {treeGift ? (
+                            <Button
+                              disabled={pending}
+                              aria-label={t("treeGiftChooseItem", {
+                                name: offerName(item.id)
+                              })}
+                              onClick={() => {
+                                setFailure(undefined);
+                                setSelected(item);
+                              }}
+                            >
+                              {t("treeGiftChoose")}
+                            </Button>
+                          ) : ownedBack ? (
                             <Button
                               disabled={pending || activeBack}
                               onClick={() => void chooseInvocationBack(item.id)}
@@ -716,9 +754,15 @@ export function CosmeticShop({
                 })}
               </ul>
             ) : shop ? (
-              <p className="yk-cosmetic-shop-empty" role="status">
-                {t("emptyCategory")}
-              </p>
+              (!treeGift || !purchaseResult) && (
+                <p className="yk-cosmetic-shop-empty" role="status">
+                  {t(
+                    treeGift && treeGiftOffers.length === 0
+                      ? "treeGiftUnavailable"
+                      : "emptyCategory"
+                  )}
+                </p>
+              )
             ) : (
               <p role="alert">{t("loadFailed")}</p>
             )}
@@ -741,7 +785,7 @@ export function CosmeticShop({
         </Modal>
         <Modal
           open={selected !== null}
-          title={t("confirmTitle")}
+          title={t(treeGift ? "treeGiftConfirmTitle" : "confirmTitle")}
           onClose={() => {
             if (!purchasing.current) {
               setSelected(null);
@@ -765,7 +809,7 @@ export function CosmeticShop({
                   )}
                 </div>
               </div>
-              {selected.kind !== "back" && (
+              {!treeGift && selected.kind !== "back" && (
                 <div className="yk-cosmetic-quantity">
                   <div>
                     <label htmlFor="shop-cosmetic-quantity">
@@ -801,38 +845,42 @@ export function CosmeticShop({
                   </div>
                 </div>
               )}
-              <dl>
-                <div>
-                  <dt>{t("unitPrice")}</dt>
-                  <dd>
-                    <CosmeticPrice
-                      price={selected.price}
-                      regularPrice={selected.regularPrice}
-                    />
-                  </dd>
-                </div>
-                {canPurchase && (
-                  <>
-                    <div>
-                      <dt>{t("total")}</dt>
-                      <dd aria-live="polite">
-                        <Karas amount={selected.price * units} />
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>{t("remaining")}</dt>
-                      <dd>
-                        {t("karasAmount", {
-                          amount: format.number(
-                            shop.balance - selected.price * units
-                          )
-                        })}
-                      </dd>
-                    </div>
-                  </>
-                )}
-              </dl>
-              {(failure || units > maxQuantity) && (
+              {treeGift ? (
+                <p>{t("treeGiftConfirmDescription")}</p>
+              ) : (
+                <dl>
+                  <div>
+                    <dt>{t("unitPrice")}</dt>
+                    <dd>
+                      <CosmeticPrice
+                        price={selected.price}
+                        regularPrice={selected.regularPrice}
+                      />
+                    </dd>
+                  </div>
+                  {canPurchase && (
+                    <>
+                      <div>
+                        <dt>{t("total")}</dt>
+                        <dd aria-live="polite">
+                          <Karas amount={selected.price * units} />
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t("remaining")}</dt>
+                        <dd>
+                          {t("karasAmount", {
+                            amount: format.number(
+                              shop.balance - selected.price * units
+                            )
+                          })}
+                        </dd>
+                      </div>
+                    </>
+                  )}
+                </dl>
+              )}
+              {(failure || (!treeGift && units > maxQuantity)) && (
                 <p className="text-danger" role="alert">
                   {t(failure ?? "insufficient")}
                 </p>
@@ -845,7 +893,15 @@ export function CosmeticShop({
                 }
                 onClick={() => void purchase()}
               >
-                {t(pending ? "purchasing" : "confirm")}
+                {t(
+                  treeGift
+                    ? pending
+                      ? "treeGiftClaiming"
+                      : "treeGiftConfirm"
+                    : pending
+                      ? "purchasing"
+                      : "confirm"
+                )}
               </Button>
             </div>
           )}

@@ -555,6 +555,10 @@
   margin: 6px 0 10px;
   font-size: 0.86rem;
 }
+.yk-tree-ranking-prize {
+  color: #ffe3a7;
+  font-weight: 650;
+}
 .yk-tree-podium {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
