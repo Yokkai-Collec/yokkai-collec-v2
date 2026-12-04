@@ -27,7 +27,7 @@ language sql immutable set search_path = '' as $$
     (1,  'regular',    10, null),
     (2,  'cosmetic',    1, 'showcase_frost_ssr'),
     (3,  'decision',    2, null),
-    (4,  'regular',     2, null),
+    (4,  'cosmetic',    1, 'cracked_glass_lr'),
     (5,  'karas',     500, null),
     (6,  'christmas',   1, null),
     (7,  'cosmetic',    1, 'showcase_sakura_ssr'),
