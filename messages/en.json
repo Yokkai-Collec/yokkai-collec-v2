@@ -50,6 +50,7 @@
     "goldPackTitle": "Gold Pack",
     "goldPackGuarantee": "5 cards · 1 guaranteed LR from the standard catalogue",
     "goldDropRatesLabel": "View Gold Pack drop rates",
+    "goldDropRatesGuarantee": "{rate} chance of at least one LR from the standard catalogue per pack",
     "goldDropRatesCaption": "Base drop rates for each of the other 4 cards",
     "switchGoldPack": "Show Gold Pack",
     "goToGoldPack": "See my Gold Pack",

@@ -17,6 +17,7 @@
     "goldPackTitle": "Gold Pack",
     "goldPackGuarantee": "5 cartes · 1 LR classique garantie",
     "goldDropRatesLabel": "Voir les taux de tirage du Gold Pack",
+    "goldDropRatesGuarantee": "{rate} de chance d’obtenir au moins une LR classique par pack",
     "goldDropRatesCaption": "Taux de base pour chacune des 4 autres cartes",
     "switchGoldPack": "Afficher le Gold Pack",
     "goToGoldPack": "Voir mon Gold Pack",

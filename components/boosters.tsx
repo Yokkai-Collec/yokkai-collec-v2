@@ -1830,7 +1830,7 @@ export function Boosters({
               <>
                 <p className="yk-classic-pack-rule">
                   {isGold
-                    ? tChristmas("goldPackGuarantee")
+                    ? tChristmas("goldDropRatesGuarantee", { rate: formatRate(100) })
                     : isDecision
                       ? tp("reveal5CardsAndChooseOneToKeep")
                       : tp("openARegularPackAndAddAll5")}
