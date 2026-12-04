@@ -162,7 +162,7 @@
   object-position: 75% center;
 }
 .yk-card-art img[src$="/assets/events/christmas/cards/shawn-frost.webp"] {
-  transform: scale(1.7);
+  transform: scale(1.6);
   transform-origin: 90% 57%;
 }
 /* Custom art layers over its catalogue placeholder until it is painted. */
