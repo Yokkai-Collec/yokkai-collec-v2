@@ -12,6 +12,7 @@ import { EventBannerCountdown } from "@/components/event-banner";
 import { YokaiCard } from "@/components/yokai-card";
 import { Modal } from "@/components/ui";
 import {
+  CARD_COSMETIC_DISPLAY,
   cardCosmeticPreviewLoadout,
   cosmeticLabelRarity,
   cosmeticNameId
@@ -97,13 +98,16 @@ function AdventRewardArt({ reward }: { reward: ChristmasReward }) {
           width={80}
           height={144}
           style={
-            reward.kind === "advent"
+            reward.kind === "advent" || reward.kind === "christmas"
               ? { filter: CHRISTMAS_BOOSTER_FILTER }
               : undefined
           }
           unoptimized
         />
       ))}
+      {reward.kind === "regular_bundle" && (
+        <span className="yk-karas-gem yk-advent-reward-karas" />
+      )}
     </div>
   );
 }
@@ -190,12 +194,22 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
       return shop(`items.${cosmeticNameId(reward.cosmeticId)}`);
     if (reward.kind === "cosmetic") {
       const name = shop(`items.${cosmeticNameId(reward.cosmeticId)}`);
-      const rarity = cosmeticLabelRarity(reward.cosmeticId) ?? "";
+      const rarity =
+        cosmeticLabelRarity(reward.cosmeticId) ??
+        CARD_COSMETIC_DISPLAY[reward.cosmeticId]?.tier?.toUpperCase();
+      if (!rarity) return name;
       return reward.cosmeticId === "frame_halo_red_lr"
         ? t("rewardColoredEffect", { name, rarity, color: shop("colors.red") })
         : t("rewardEffect", { name, rarity });
     }
     if (reward.kind === "advent") return t("rewardAdvent");
+    if (reward.kind === "christmas")
+      return t("rewardChristmas", { count: reward.quantity });
+    if (reward.kind === "regular_bundle")
+      return t("rewardPackBundle", {
+        count: reward.quantity,
+        amount: number(reward.karas)
+      });
     if (reward.kind === "regular_lr") return t("rewardRegularLr");
     if (reward.kind === "karas")
       return t("walletAmount", { amount: number(reward.quantity) });
@@ -535,9 +549,11 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                     ? "effectAdded"
                     : displayReward.kind === "back"
                       ? "cardBackAdded"
-                      : displayReward.kind === "karas"
-                        ? "karasAdded"
-                        : "packAdded"
+                      : displayReward.kind === "regular_bundle"
+                        ? "packBundleAdded"
+                        : displayReward.kind === "karas"
+                          ? "karasAdded"
+                          : "packAdded"
                 )}
               </small>
               {rewardNoticeError && !reveal && (

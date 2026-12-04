@@ -2,7 +2,7 @@
 
 L’aperçu utilise Supabase local. `NEXT_PUBLIC_CHRISTMAS_PREVIEW=true` affiche le bandeau, la page `/events/christmas` et le booster `/boosters#christmas`.
 
-1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261204110000_christmas_booster_drop_rates.sql` au Supabase de développement.
+1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261204120000_christmas_advent_reward_variety.sql` au Supabase de développement.
 2. Appliquer `supabase/recipes/christmas_preview.sql` à la même base. La recette publie les dix éditions LR, ouvre les quinze cases dès la première visite et conserve l’avancement des joueurs lors d’une relance.
 3. Démarrer l’application avec `npm run dev -- --hostname 127.0.0.1 --port 3141` et se connecter avec un compte local. Si `node_modules` est une jonction Windows, ajouter `--webpack`.
 
@@ -24,6 +24,8 @@ Les dix éditions de Noël sont LR et portent le suffixe « (Christmas) ». La s
 L’événement dure 15 jours. Chaque journée commence à 20 h, heure de Paris. Elle permet d’acheter jusqu’à trois boosters de Noël à 750 Karas et donne un booster gratuit par compte, ou deux avec Pro. Les gratuits des journées écoulées sont crédités automatiquement lors du chargement de l’événement, selon le statut du compte au moment du crédit. Les boosters crédités restent ouvrables après la fin des achats. Le tirage donne trois cartes distinctes. Chaque booster de Noël, gratuit ou acheté, a environ 0,371 % de chance de remplacer une carte du catalogue classique par une LR de Noël. La probabilité d’obtenir au moins une LR de Noël est de 20 % avec les 60 boosters du parcours standard et d’environ 24,34 % avec les 75 du parcours Pro. Le booster du sapin a son propre tirage.
 
 Le jour 1 offre 10 Regular Packs, le jour 5 offre 500 Karas et le jour 10 offre 1 000 Karas. Le jour 11 offre un dos de carte tiré parmi les dos de la Boutique que le joueur ne possède pas, hors dos Étoile de Noël. Si le joueur possède tous les dos admissibles, il reçoit 1 200 Karas. Le contenu des cases apparaît seulement après l’ouverture et les cadeaux déjà réclamés restent acquis. La dernière case ajoute à la réserve de Regular Packs un pack de cinq cartes avec une LR garantie du catalogue classique.
+
+Le jour 3 offre 2 Decision Packs. Le jour 6 offre 2 boosters de Noël en plus du quota d’achat. Le jour 8 offre un lot de 5 Regular Packs et 500 Karas. Le jour 13 offre le filtre Noir et blanc pour les LR et le jour 14 offre 1 500 Karas.
 
 L’objectif du sapin est de 250 000 Karas. Pendant l’événement, chaque compte reçoit une fois chaque récompense débloquée en consultant le sapin. Une fenêtre présente chaque cadeau à sa première découverte. À 25 %, l’effet Glace et givre SSR. À 50 %, un Regular Pack avec une SSR garantie. À 75 %, un Regular Pack avec deux SSR distinctes garanties. Ces packs rejoignent la réserve de Regular Packs et sont ouverts en priorité, dans l’ordre des paliers. À 100 %, un booster avec une LR événement garantie. Ses trois éditions LR, Sunset, Blackout et Noël, ont chacune la même chance. Le dos Étoile de Noël coûte 2 500 Karas.
 

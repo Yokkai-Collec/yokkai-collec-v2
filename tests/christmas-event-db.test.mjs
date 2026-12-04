@@ -86,9 +86,11 @@ test("Christmas hides Advent gifts, grants each reward once and reserves guarant
 test("Advent reward changes preserve gifts that were already claimed", async t => {
   const directory = new URL("../supabase/migrations/", import.meta.url);
   const change = "20261203224000_christmas_advent_calendar_rewards.sql";
-  const migrations = readdirSync(directory)
-    .filter(name => name.endsWith(".sql") && name < change)
+  const variety = "20261204120000_christmas_advent_reward_variety.sql";
+  const files = readdirSync(directory)
+    .filter(name => name.endsWith(".sql"))
     .sort();
+  const migrations = files.filter(name => name < change);
   const { db } = await replayMigrations({ migrations });
   t.after(() => db.close());
 
@@ -121,14 +123,16 @@ test("Advent reward changes preserve gifts that were already claimed", async t =
       )
     ).rows[0];
 
-  for (const day of [1, 5, 10, 11]) await claim(day);
+  const claimedDays = [1, 3, 5, 6, 8, 10, 11, 13, 14];
+  for (const day of claimedDays) await claim(day);
   const before = await readState();
   assert.deepEqual(
     [1, 5, 10, 11].map(day => before.gifts[day - 1].reward.kind),
     ["regular", "cosmetic", "decision", "karas"]
   );
 
-  await db.exec(readFileSync(new URL(change, directory), "utf8"));
-  for (const day of [1, 5, 10, 11]) await claim(day);
+  for (const name of files.filter(name => name >= change && name <= variety))
+    await db.exec(readFileSync(new URL(name, directory), "utf8"));
+  for (const day of claimedDays) await claim(day);
   assert.deepEqual(await readState(), before);
 });
