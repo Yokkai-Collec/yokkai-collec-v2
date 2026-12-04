@@ -84,25 +84,26 @@ test("the shared pack theme covers image glow, readable status and disabled cont
 });
 
 test("the reserve gauge shows the Pro scale while capping Basic stock at five", async () => {
-  const { transpileModule, JsxEmit, ModuleKind } = await import("typescript");
+  const { transpileModule, JsxEmit } = await import("typescript");
   const React = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
-  const gauge = readFileSync(
-    new URL("../components/pack-reserve-gauge.tsx", import.meta.url),
+  const boosters = readFileSync(
+    new URL("../components/boosters.tsx", import.meta.url),
     "utf8"
   );
+  const gauge = boosters
+    .replaceAll("\r\n", "\n")
+    .match(/function PackReserveGauge\([\s\S]+?\n}\n/)?.[0];
+  assert.ok(gauge);
   const compiled = transpileModule(gauge, {
-    compilerOptions: { jsx: JsxEmit.React, module: ModuleKind.CommonJS }
+    compilerOptions: { jsx: JsxEmit.React }
   }).outputText;
-  const exports = {};
-  new Function("require", "exports", "React", compiled)(
-    name => {
-      if (name === "next-intl") return intl;
-      throw new Error(`Unexpected dependency: ${name}`);
-    },
-    exports,
-    React
-  );
+  const PackReserveGauge = new Function(
+    "React",
+    "useFormatter",
+    "useTranslations",
+    `${compiled}\nreturn PackReserveGauge;`
+  )(React, intl.useFormatter, intl.useTranslations);
   for (const [value, maximum, proMaximum, bonus] of [
     [0, 5, 10, 0],
     [3, 5, 10, 2],
@@ -114,7 +115,7 @@ test("the reserve gauge shows the Pro scale while capping Basic stock at five", 
     const displayedValue = Math.min(value, maximum);
     const scale = proMaximum ?? maximum;
     const html = renderToStaticMarkup(
-      React.createElement(exports.PackReserveGauge, {
+      React.createElement(PackReserveGauge, {
         value,
         maximum,
         proMaximum,

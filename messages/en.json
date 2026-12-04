@@ -507,7 +507,7 @@
     "nextIn": "Next in {time}",
     "nextPacks": "{count, plural, one {Next pack} other {Next # packs}}",
     "reserveDescription": "{count} of {maximum} packs in reserve{bonus, plural, =0 {} other { plus # bonus packs}}",
-    "regularReserveLabel": "Regular Pack reserve",
+    "regularReserveLabel": "Reserve of Regular Packs",
     "decisionReserveLabel": "Decision Packs left today",
     "regularReservePro": "Up to {maximum, number} packs with Pro",
     "regularReserveBonus": "+{count, number} bonus",
