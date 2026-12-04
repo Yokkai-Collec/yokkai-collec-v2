@@ -281,8 +281,6 @@
   min-height: 16px;
   padding-inline: 5px;
   place-items: center;
-  border-radius: 999px;
-  background: #472837;
   color: #ffe2dc;
   font-variant-numeric: tabular-nums;
 }
