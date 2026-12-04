@@ -49,8 +49,9 @@
     radial-gradient(circle at 92% 21%, #fff8, transparent 2%),
     linear-gradient(
       to bottom,
-      #18020b40,
-      transparent 26%,
+      #18020b8f,
+      #18020b59 10%,
+      transparent 28%,
       transparent 58%,
       #14000bae 82%,
       #060107ee
