@@ -51,7 +51,13 @@ async function resolveChristmasCardId(card: Card) {
   return row?.id ?? null;
 }
 
-function AdventRewardArt({ reward }: { reward: ChristmasReward }) {
+function AdventRewardArt({
+  reward,
+  compact = false
+}: {
+  reward: ChristmasReward;
+  compact?: boolean;
+}) {
   if (reward.kind === "karas") {
     return <span className="yk-karas-gem yk-advent-reward-karas" />;
   }
@@ -73,7 +79,7 @@ function AdventRewardArt({ reward }: { reward: ChristmasReward }) {
         <YokaiCard
           {...getCardCosmeticPreview(reward.cosmeticId)}
           animated={false}
-          christmasMotion="full"
+          christmasMotion={compact ? "grid" : "full"}
         />
       </div>
     );
@@ -88,21 +94,24 @@ function AdventRewardArt({ reward }: { reward: ChristmasReward }) {
       className="yk-advent-reward-packs"
       data-stack={reward.quantity > 4 || undefined}
     >
-      {Array.from({ length: reward.quantity }, (_, index) => (
-        <Image
-          key={index}
-          src={source}
-          alt=""
-          width={80}
-          height={144}
-          style={
-            reward.kind === "advent" || reward.kind === "christmas"
-              ? { filter: CHRISTMAS_BOOSTER_FILTER }
-              : undefined
-          }
-          unoptimized
-        />
-      ))}
+      {Array.from(
+        { length: compact ? Math.min(reward.quantity, 3) : reward.quantity },
+        (_, index) => (
+          <Image
+            key={index}
+            src={source}
+            alt=""
+            width={80}
+            height={144}
+            style={
+              reward.kind === "advent" || reward.kind === "christmas"
+                ? { filter: CHRISTMAS_BOOSTER_FILTER }
+                : undefined
+            }
+            unoptimized
+          />
+        )
+      )}
     </div>
   );
 }
@@ -499,8 +508,14 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                         className="yk-advent-door-ornament"
                         aria-hidden="true"
                       >
-                        {day !== adventDoorCount && (
-                          <span className="yk-advent-door-gift" />
+                        {reward ? (
+                          <span className="yk-advent-door-prize">
+                            <AdventRewardArt reward={reward} compact />
+                          </span>
+                        ) : (
+                          day !== adventDoorCount && (
+                            <span className="yk-advent-door-gift" />
+                          )
                         )}
                       </span>
                       <span className="yk-advent-door-top">
