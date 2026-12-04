@@ -46,7 +46,12 @@ test("the events hub lists the real event, filters its status, and keeps results
           };
         if (name === "next/link") return { default: "a" };
         if (name === "next/image") return { default: () => null };
-        if (name === "@/data/christmas-cards.json") return { default: [] };
+        if (name === "@/data/christmas-cards.json")
+          return {
+            default: [
+              { id: "christmas-asta", name: "Asta (Christmas)", rarity: "LR" }
+            ]
+          };
         if (name === "next/dynamic") return { default: () => () => null };
         if (name === "@/utils/supabase/client") return {};
         if (name.endsWith("/event-banner"))
@@ -124,7 +129,11 @@ test("the events hub lists the real event, filters its status, and keeps results
         if (name.endsWith("/yokai-card"))
           return {
             YokaiCard: card =>
-              jsx.jsx("img", { alt: card.name, src: card.image })
+              jsx.jsx("img", {
+                alt: card.name,
+                src: card.image,
+                "data-rarity": card.rarity
+              })
           };
         if (name.endsWith("/ui"))
           return {
@@ -318,6 +327,7 @@ test("the events hub lists the real event, filters its status, and keeps results
       /href="\/boosters#christmas" class="yk-home-sunset-banner" data-pack-theme="christmas"/
     );
     assert.doesNotMatch(upcomingHome, /data-event="christmas"/);
+    assert.match(upcomingHome, /alt="Asta \(Christmas\)"[^>]*data-rarity="LR"/);
     assert.ok(upcomingHome.includes(messages.christmas.startsIn));
     state.now = Date.parse("2099-12-03T00:00:00Z");
     assert.ok(home().includes(messages.events.endsIn));

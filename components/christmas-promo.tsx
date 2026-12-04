@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { YokaiCard } from "@/components/yokai-card";
 import christmasCards from "@/data/christmas-cards.json";
+import type { Card } from "@/lib/data/cards";
 import {
   EventBannerArt,
   EventBannerArrow,
@@ -14,7 +16,7 @@ import {
   CHRISTMAS_BOOSTER_IMAGE
 } from "@/lib/ui/booster-opening-document";
 
-const christmasHomePortraits = christmasCards.filter(card =>
+const christmasHomeCards = (christmasCards as Card[]).filter(card =>
   ["christmas-asta", "christmas-karina", "christmas-shanks"].includes(card.id)
 );
 
@@ -70,21 +72,17 @@ export function ChristmasHomeBanner({
         <strong>{t("title")}</strong>
         <span>{t("hubDescription")}</span>
       </span>
-      <span
-        className="yk-home-sunset-cards yk-home-christmas-cards"
-        aria-hidden="true"
-      >
-        {christmasHomePortraits.map(card => (
-          <Image
+      <div className="yk-home-christmas-cards" aria-hidden="true">
+        {christmasHomeCards.map(card => (
+          <YokaiCard
             key={card.id}
-            src={card.image}
-            width={42}
-            height={57}
-            alt=""
-            sizes="42px"
+            {...card}
+            animated={false}
+            christmasMotion="grid"
+            imageSizes="(min-width: 900px) 124px, 86px"
           />
         ))}
-      </span>
+      </div>
       <span className="yk-home-christmas-details">
         <span className="yk-home-sunset-action">{t("homeOpen")}</span>
         {deadline && status && status !== "ended" && (
