@@ -83,40 +83,62 @@ test("the shared pack theme covers image glow, readable status and disabled cont
   );
 });
 
-test("reserve dots and accessible count reflect server values including empty and full", async () => {
-  const { transpileModule, JsxEmit } = await import("typescript");
+test("the reserve gauge keeps server capacity accessible and shows the locked Pro extension to Basic", async () => {
+  const { transpileModule, JsxEmit, ModuleKind } = await import("typescript");
   const React = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
-  const boosters = readFileSync(
-    new URL("../components/boosters.tsx", import.meta.url),
+  const gauge = readFileSync(
+    new URL("../components/pack-reserve-gauge.tsx", import.meta.url),
     "utf8"
   );
-  const fragment = boosters.match(
-    /<div className="yk-pack-reserve"[\s\S]*?<\/div>/
-  )?.[0];
-  assert.ok(fragment);
-  const compiled = transpileModule(`const reserve = ${fragment};`, {
-    compilerOptions: { jsx: JsxEmit.React }
+  const compiled = transpileModule(gauge, {
+    compilerOptions: {
+      jsx: JsxEmit.React,
+      module: ModuleKind.CommonJS,
+      esModuleInterop: true
+    }
   }).outputText;
-  const render = new Function(
-    "React",
-    "status",
-    "tp",
-    `${compiled}; return reserve;`
+  const exports = {};
+  new Function("require", "exports", "React", compiled)(
+    name => {
+      if (name === "next-intl") return intl;
+      if (name === "next/link") {
+        return ({ href, children }) =>
+          React.createElement("a", { href }, children);
+      }
+      throw new Error(`Unexpected dependency: ${name}`);
+    },
+    exports,
+    React
   );
-  for (const [available, maximum] of [
-    [0, 5],
-    [3, 5],
-    [5, 5],
-    [2, 4]
+  for (const [value, maximum, proMaximum, bonus] of [
+    [0, 5, 10, 0],
+    [3, 5, 10, 2],
+    [5, 5, 10, 0],
+    [7, 10, undefined, 0],
+    [2, 4, undefined, 0]
   ]) {
     const html = renderToStaticMarkup(
-      render(React, { available, maximum }, intl.useTranslations("packs"))
+      React.createElement(exports.PackReserveGauge, {
+        value,
+        maximum,
+        proMaximum,
+        bonus,
+        label: "Pack reserve",
+        variant: maximum === 4 ? "decision" : "regular"
+      })
     );
-    assert.ok(
-      html.includes(`aria-label="${available} of ${maximum} packs in reserve"`)
+    assert.match(
+      html,
+      new RegExp(`<meter[^>]+max="${maximum}"[^>]+value="${value}"`)
     );
-    assert.equal((html.match(/data-filled="true"/g) || []).length, available);
-    assert.equal((html.match(/data-filled=/g) || []).length, maximum);
+    const description = `${value} of ${maximum} packs in reserve${bonus ? ` plus ${bonus} bonus packs` : ""}`;
+    assert.ok(html.includes(`aria-valuetext="${description}"`));
+    assert.ok(html.includes(`>${value}/${maximum}</strong>`));
+    assert.equal(html.includes('href="/premium"'), proMaximum === 10);
+    assert.equal(html.includes("10 with Pro"), proMaximum === 10);
+    assert.equal(html.includes("+2 bonus"), bonus === 2);
+    assert.equal(html.includes('data-variant="decision"'), maximum === 4);
   }
+  assert.ok(rule(".yk-pack-reserve-track:has(.yk-pack-reserve-pro)"));
 });

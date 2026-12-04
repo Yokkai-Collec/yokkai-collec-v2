@@ -4,6 +4,7 @@ import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations, useFormatter } from "next-intl";
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import { ReferralReminder } from "@/components/referral-reminder";
+import { PackReserveGauge } from "@/components/pack-reserve-gauge";
 import { AmbientGlow } from "@/components/ambient-glow";
 import {
   BLACKOUT_SLUG,
@@ -1303,6 +1304,16 @@ export function Boosters({
   const tp = useTranslations("packs");
   const format = useFormatter();
   const localPreview = process.env.NODE_ENV === "development" && previewOnly;
+  const regularBonus = status?.bonus ?? 0;
+  const regularReserve = status
+    ? status.reserve ?? Math.max(0, status.available - regularBonus)
+    : 0;
+  const decisionMaximum = decisionStatus?.maximum;
+  const decisionRemaining = decisionStatus?.remaining;
+  const decisionReserve =
+    decisionMaximum && decisionMaximum > 0 && decisionRemaining !== undefined
+      ? { maximum: decisionMaximum, value: decisionRemaining }
+      : null;
   const lrPity = status?.lrPity;
   const pityRemaining = lrPity ? lrPity.target - lrPity.opened : 0;
   const [openingPhase, setOpeningPhase] = useState<"idle" | "tension" | "seal" | "fan">(
@@ -1801,25 +1812,20 @@ export function Boosters({
               <h2 className="font-display text-[26px] font-semibold">
                 Regular Pack
               </h2>
-              <div className="yk-pack-status">
+              <div className="yk-pack-status yk-pack-reserve-stack">
                 {status ? (
-                  <div className="yk-pack-reserve"
-                    role="img"
-                    aria-label={tp("reserveDescription", { count: status.reserve ?? status.available, maximum: status.maximum, bonus: status.bonus ?? 0 })}
-                  >
-                    <span className="yk-pack-dots" aria-hidden="true">
-                      {Array.from({ length: status.maximum }, (_, index) => (
-                        <span
-                          key={index}
-                          data-filled={index < (status.reserve ?? status.available)}
-                        />
-                      ))}
-                    </span>
-                    <span aria-hidden="true">
-                      {status.reserve ?? status.available}/{status.maximum}
-                      {status.bonus ? tp("bonusSuffix", { count: status.bonus }) : ""}
-                    </span>
-                  </div>
+                  <>
+                    <PackReserveGauge
+                      value={regularReserve}
+                      maximum={status.maximum}
+                      label={tp("regularReserveLabel")}
+                      bonus={regularBonus}
+                      proMaximum={status.maximum === 5 ? 10 : undefined}
+                    />
+                    <p className="yk-pack-reserve-total">
+                      {tp("regularPacksReady", { count: status.available })}
+                    </p>
+                  </>
                 ) : (
                   <p>{statusError ? tp("unavailable") : tp("loadingReserve")}</p>
                 )}
@@ -1939,7 +1945,14 @@ export function Boosters({
               <h2 className="font-display text-[26px] font-semibold">
                 Decision Pack
               </h2>
-              <div className="yk-pack-status">
+              <div className="yk-pack-status yk-pack-reserve-stack">
+                {decisionReserve && (
+                  <PackReserveGauge
+                    {...decisionReserve}
+                    label={tp("decisionReserveLabel")}
+                    variant="decision"
+                  />
+                )}
                 <p>{tp("dailyKeep1Of5")}</p>
                 <p className="yk-pack-timing" suppressHydrationWarning>
                   {!decisionStatus ? (
@@ -1958,9 +1971,9 @@ export function Boosters({
                     tp("availableIn", { time: decisionCountdown })
                   )}
                 </p>
-                {decisionStatus?.maximum !== undefined && decisionStatus.remaining !== undefined && (
+                {decisionReserve && (
                   <p className="yk-pack-timing">
-                    {decisionStatus.remaining}/{decisionStatus.maximum} {tp("packsLeftReset", { time: decisionCountdown })}
+                    {tp("decisionResetIn", { time: decisionCountdown })}
                   </p>
                 )}
               </div>

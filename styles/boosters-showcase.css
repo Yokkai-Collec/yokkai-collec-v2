@@ -225,29 +225,132 @@
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
-.yk-pack-grid .yk-pack-panel .yk-pack-reserve {
-  display: flex;
+.yk-pack-grid .yk-pack-panel .yk-pack-reserve-stack {
+  gap: 4px;
+  text-align: center;
+}
+.yk-pack-reserve-row {
+  --pack-reserve-width: min(16.25rem, 100% - 12px);
+
+  display: grid;
+  width: min(100%, 27rem);
+  grid-template-columns: minmax(0, 1fr) var(--pack-reserve-width) minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
-  gap: 16px;
-  color: var(--color-pack-ink);
+  gap: 6px;
 }
-.yk-pack-dots {
-  display: inline-flex;
+.yk-pack-reserve-row:has(.yk-pack-reserve-bonus) {
+  grid-template-columns: minmax(0, 1fr) min(16.25rem, 100% - 5.5rem) 4.75rem;
+}
+.yk-pack-reserve-gauge {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: minmax(0, 1fr) 4ch;
+  align-items: center;
   gap: 8px;
-}
-.yk-pack-dots > span {
-  width: 12px;
-  height: 12px;
-  border: 1px solid var(--color-ink-3);
-  border-radius: 50%;
+  min-width: 0;
+  padding: 3px 8px;
+  min-height: 26px;
+  border: 1px solid
+    color-mix(in srgb, var(--color-pack-accent) 32%, var(--color-veil));
+  border-radius: 999px;
   background: var(--color-veil);
+  color: var(--color-pack-ink);
+  font-size: 12px;
+  line-height: 1.2;
 }
-.yk-pack-dots > span[data-filled="true"] {
-  border-color: var(--color-pack-accent);
-  background: var(--color-pack-accent);
-  box-shadow: 0 0 12px
-    color-mix(in srgb, var(--color-pack-accent) 24%, transparent);
+.yk-pack-reserve-track {
+  display: grid;
+  align-items: center;
+}
+.yk-pack-reserve-track:has(.yk-pack-reserve-pro) {
+  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr);
+  gap: 4px;
+}
+.yk-pack-reserve-meter {
+  --pack-reserve-fill: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-pack-accent) 64%, var(--color-veil-strong)),
+    var(--color-pack-accent)
+  );
+
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 8px;
+  appearance: none;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-veil-strong);
+}
+.yk-pack-reserve-gauge[data-variant="decision"] .yk-pack-reserve-meter {
+  --pack-reserve-fill: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-rarity-ssr) 74%, var(--color-veil-strong)),
+    color-mix(in srgb, var(--color-rarity-ssr) 60%, var(--color-pack-ink))
+  );
+}
+.yk-pack-reserve-meter::-webkit-meter-bar {
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: var(--color-veil-strong);
+}
+.yk-pack-reserve-meter::-webkit-meter-optimum-value {
+  border-radius: inherit;
+  background: var(--pack-reserve-fill);
+}
+.yk-pack-reserve-meter::-moz-meter-bar {
+  border-radius: inherit;
+  background: var(--pack-reserve-fill);
+}
+.yk-pack-reserve-pro {
+  display: block;
+  padding: 2px 6px;
+  border: 1px dashed
+    color-mix(in srgb, var(--color-accent-gold) 55%, var(--color-veil));
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--color-accent-gold) 10%,
+    var(--color-veil)
+  );
+  color: var(--color-accent-gold);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.yk-pack-reserve-pro:hover {
+  background: color-mix(
+    in srgb,
+    var(--color-accent-gold) 20%,
+    var(--color-veil)
+  );
+}
+.yk-pack-reserve-total {
+  color: var(--color-pack-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.yk-pack-reserve-bonus {
+  grid-column: 3;
+  justify-self: start;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid
+    color-mix(in srgb, var(--color-accent-gold) 36%, var(--color-veil));
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--color-accent-gold) 10%,
+    var(--color-veil)
+  );
+  color: var(--color-accent-gold);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .yk-pack-timing {
   font-size: 12px;
@@ -420,10 +523,6 @@
   }
   .yk-pack-timing {
     font-size: clamp(12px, 0.4vw, 14px);
-  }
-  .yk-pack-dots > span {
-    width: clamp(12px, 0.4vw, 14px);
-    height: clamp(12px, 0.4vw, 14px);
   }
   .yk-pack-grid .yk-pack-panel .yk-pack-body > .yk-button {
     width: clamp(280px, 11vw, 340px);
