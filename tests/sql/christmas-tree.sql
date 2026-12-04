@@ -37,10 +37,9 @@ begin
   perform set_config('request.jwt.claim.sub',viewer::text,true);
   assert public.get_christmas_tree()->'ranking'='[]'::jsonb;
   assert public.get_christmas_tree()->'recentDonations'='[]'::jsonb;
-  begin
-    perform public.get_christmas_tree_chat();
-    raise exception 'Spectator read the chat';
-  exception when raise_exception then assert sqlerrm='CHRISTMAS_CHAT_DONORS_ONLY',sqlerrm; end;
+  chat := public.get_christmas_tree_chat();
+  assert not (chat->>'canWrite')::boolean and not (chat->>'canPost')::boolean;
+  assert chat->'messages' = '[]'::jsonb;
   begin
     perform public.send_christmas_tree_message('spectator',gen_random_uuid());
     raise exception 'Spectator wrote to the chat';
@@ -79,10 +78,10 @@ begin
   assert exists(select from jsonb_array_elements(chat->'messages') m where m->>'id'=gif_id::text
     and m->>'gifUrl'='https://media1.giphy.com/media/fixture/giphy.gif');
   perform set_config('request.jwt.claim.sub',viewer::text,true);
-  begin
-    perform public.report_user(bronze,'spam','christmas_chat',gif_id);
-    raise exception 'Spectator reported a message outside their chat access';
-  exception when raise_exception then assert sqlerrm='REPORT_INVALID',sqlerrm; end;
+  chat := public.get_christmas_tree_chat();
+  assert not (chat->>'canWrite')::boolean and not (chat->>'canPost')::boolean;
+  assert exists(select from jsonb_array_elements(chat->'messages') m where m->>'id'=gif_id::text);
+  assert public.report_user(bronze,'spam','christmas_chat',gif_id) is not null;
   perform set_config('request.jwt.claim.sub',silver::text,true);
   assert public.report_user(bronze,'spam','christmas_chat',gif_id) is not null;
   update public.christmas_tree_contributions set created_at=now()-interval '2 minutes' where user_id=silver;

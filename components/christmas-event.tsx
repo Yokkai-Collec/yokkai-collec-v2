@@ -34,7 +34,6 @@ import {
   CHRISTMAS_BOOSTER_FILTER,
   CHRISTMAS_BOOSTER_IMAGE,
   GOLD_BOOSTER_IMAGE,
-  TREE_SSR_BOOSTER_IMAGE,
   invocationBackImage
 } from "@/lib/ui/booster-opening-document";
 import "@/styles/blackout-shop.css";
@@ -57,12 +56,10 @@ async function resolveChristmasCardId(card: Card) {
 
 function AdventRewardArt({
   reward,
-  compact = false,
-  treeSsr = false
+  compact = false
 }: {
   reward: ChristmasReward;
   compact?: boolean;
-  treeSsr?: boolean;
 }) {
   if (reward.kind === "karas") {
     return <span className="yk-karas-gem yk-advent-reward-karas" />;
@@ -91,9 +88,8 @@ function AdventRewardArt({
     );
   }
 
-  const source = treeSsr
-    ? TREE_SSR_BOOSTER_IMAGE
-    : reward.kind === "decision"
+  const source =
+    reward.kind === "decision"
       ? "/assets/chrome-decision-booster-v1.png"
       : reward.kind === "regular_lr"
         ? GOLD_BOOSTER_IMAGE
@@ -207,11 +203,6 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
     christmasPreview,
     showTree
   );
-  const treeMilestone = showTree
-    ? event?.treeMilestonesToReveal?.[0]
-    : undefined;
-  const [confirmingReward, setConfirmingReward] = useState(false);
-  const [rewardNoticeError, setRewardNoticeError] = useState(false);
   const [pending, setPending] = useState("");
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [notice, setNotice] = useState<{
@@ -289,33 +280,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
     }
   }
 
-  async function dismissTreeReward() {
-    if (treeMilestone === undefined || confirmingReward) return;
-    setConfirmingReward(true);
-    setRewardNoticeError(false);
-    setRewardNoticeError(!(await reload(undefined, treeMilestone)));
-    setConfirmingReward(false);
-  }
-
-  const treeReward: ChristmasReward | undefined =
-    treeMilestone === undefined
-      ? undefined
-      : treeMilestone === 25
-        ? { kind: "cosmetic", quantity: 1, cosmeticId: "showcase_frost_ssr" }
-        : {
-            kind: treeMilestone === 100 ? "advent" : "regular",
-            quantity: 1,
-            cosmeticId: null
-          };
-  const displayReward = reveal?.reward ?? treeReward;
-  const treeRewardLabel =
-    treeMilestone === 100
-      ? t("tree.milestoneLR")
-      : treeMilestone === 75
-        ? t("tree.milestoneDoubleSSR")
-        : treeMilestone === 50
-          ? t("tree.milestoneSSR")
-          : undefined;
+  const displayReward = reveal?.reward;
   const adventStartsAt = Date.parse(event?.startsAt ?? "");
   const hasAdventDates = Number.isFinite(adventStartsAt);
   const adventDoorCount = event?.gifts.length ?? 15;
@@ -330,11 +295,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
           })
         })
       : t("giftTitle", { day: reveal.day })
-    : treeMilestone !== undefined
-      ? t("tree.milestoneReached", {
-          progress: format.number(treeMilestone / 100, { style: "percent" })
-        })
-      : t("adventTitle");
+    : t("adventTitle");
 
   return (
     <main id="main-content" className="yk-christmas">
@@ -623,38 +584,22 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
       )}
       <Modal
         open={!!displayReward}
-        onClose={() => {
-          if (reveal) setReveal(undefined);
-          else void dismissTreeReward();
-        }}
+        onClose={() => setReveal(undefined)}
         title={revealedTitle}
-        className={
-          treeReward && !reveal
-            ? "yk-advent-reveal yk-tree-reward-reveal"
-            : "yk-advent-reveal"
-        }
+        className="yk-advent-reveal"
       >
         {displayReward && (
           <div className="yk-advent-reveal-content" key={revealedTitle}>
             <div className="yk-advent-reveal-art" aria-hidden="true">
               <span className="yk-advent-reveal-glow" />
               <div className="yk-advent-reveal-visual">
-                <AdventRewardArt
-                  reward={displayReward}
-                  treeSsr={
-                    !reveal && (treeMilestone === 50 || treeMilestone === 75)
-                  }
-                />
+                <AdventRewardArt reward={displayReward} />
               </div>
               <span className="yk-advent-reveal-flap" data-side="left" />
               <span className="yk-advent-reveal-flap" data-side="right" />
             </div>
             <div className="yk-advent-reveal-result">
-              <p>
-                {treeRewardLabel && !reveal
-                  ? treeRewardLabel
-                  : rewardLabel(displayReward)}
-              </p>
+              <p>{rewardLabel(displayReward)}</p>
               <small>
                 {t(
                   displayReward.kind === "cosmetic"
@@ -666,9 +611,6 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                         : "packAdded"
                 )}
               </small>
-              {rewardNoticeError && !reveal && (
-                <small role="alert">{t("tree.rewardConfirmFailed")}</small>
-              )}
               {displayReward.kind === "regular_lr" && !!event?.goldPacks && (
                 <Link className="yk-christmas-text-link" href={goldPackUrl}>
                   {t("goToGoldPack")} <span aria-hidden="true">→</span>
@@ -677,11 +619,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
               <button
                 type="button"
                 className="yk-christmas-button"
-                disabled={!reveal && confirmingReward}
-                onClick={() => {
-                  if (reveal) setReveal(undefined);
-                  else void dismissTreeReward();
-                }}
+                onClick={() => setReveal(undefined)}
               >
                 {t("continue")}
               </button>

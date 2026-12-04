@@ -167,43 +167,29 @@ function TreeChatPanel({
   const [adapter] = useState(createTreeChatAdapter);
   return (
     <div className="yk-tree-chat">
-      {contributed > 0 ? (
-        <AuctionChatPanel
-          auctionId="christmas-tree"
-          refreshKey={contributed}
-          finished={!active}
-          adapter={adapter}
-          presentation={{
-            id: "tree-chat",
-            title: t("chatTitle"),
-            hint: t("participantsHint"),
-            locked: t("chatLocked"),
-            closed: t("chatClosed"),
-            reportContext: "christmas_chat"
-          }}
-        />
-      ) : (
-        <section className="yk-auction-chat" aria-labelledby="locked-tree-chat">
-          <div className="yk-auction-chat-head">
-            <h2 id="locked-tree-chat" className="yk-section-title">
-              {t("chatTitle")}
-            </h2>
-            <span>{t("donorsOnly")}</span>
-          </div>
-          <div className="yk-tree-chat-locked">
-            <p className="yk-auction-chat-locked">{t("chatLocked")}</p>
-            {active && (
-              <a
-                className="yk-christmas-button"
-                data-variant="secondary"
-                href="#christmas-donation"
-              >
-                {t("donateLink")}
-              </a>
-            )}
-          </div>
-        </section>
-      )}
+      <AuctionChatPanel
+        auctionId="christmas-tree"
+        refreshKey={contributed}
+        finished={!active}
+        adapter={adapter}
+        presentation={{
+          id: "tree-chat",
+          title: t("chatTitle"),
+          hint: t("participantsHint"),
+          locked: t("chatLocked"),
+          lockedAction: contributed === 0 && (
+            <a
+              className="yk-christmas-button yk-tree-chat-donate"
+              data-variant="secondary"
+              href="#christmas-donation"
+            >
+              {t("donateLink")}
+            </a>
+          ),
+          closed: t("chatClosed"),
+          reportContext: "christmas_chat"
+        }}
+      />
     </div>
   );
 }

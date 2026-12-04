@@ -18,6 +18,7 @@ import { FloatingMessenger } from "@/components/floating-messenger";
 import { LinkedAccountNotice } from "@/components/linked-account-notice";
 import { AccountSanctionNotice } from "@/components/account-sanction-notice";
 import { PlayerWarningNotice } from "@/components/player-warning-notice";
+import { ChristmasTreeMilestoneNotice } from "@/components/christmas-tree-milestone-notice";
 import { ShopReleaseAnnouncementGate } from "@/components/shop-release-announcement-gate";
 import { NetworkSecurityObserver } from "@/components/network-security-observer";
 import "./globals.css";
@@ -234,6 +235,9 @@ export default async function RootLayout({
                 <LinkedAccountNotice />
                 <AccountSanctionNotice />
                 <PlayerWarningNotice />
+                {process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW === "true" && (
+                  <ChristmasTreeMilestoneNotice />
+                )}
                 <Suspense fallback={null}>
                   <ShopReleaseAnnouncementGate />
                 </Suspense>

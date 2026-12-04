@@ -803,13 +803,8 @@
 .yk-tree-chat .yk-auction-chat-toolbar > span {
   flex: 1 1 70px;
 }
-.yk-tree-chat-locked {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 12px;
-  flex: 1;
-  text-align: center;
+.yk-tree-chat-donate {
+  align-self: center;
 }
 .yk-community-tree .yk-tree-error {
   margin-top: 7px;

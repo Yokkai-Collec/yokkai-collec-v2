@@ -363,11 +363,15 @@ begin
   -- Each community reward unlocks at its exact threshold.
   perform public.christmas_event_action('donate',52249,gen_random_uuid());
   assert public.get_christmas_tree_shop_gift_offers() = array[]::text[];
+  assert public.christmas_tree_milestone_notices(array[25,50]) = array[]::integer[];
   begin
     perform public.claim_christmas_tree_shop_gift('showcase_sparkles_ssr');
     raise exception 'Shop gift unlocked early';
   exception when raise_exception then assert sqlerrm='CHRISTMAS_TREE_LOCKED',sqlerrm; end;
   perform public.christmas_event_action('donate',1,gen_random_uuid());
+  assert public.christmas_tree_milestone_notices() = array[25];
+  assert public.christmas_tree_milestone_notices(array[25,50]) = array[]::integer[];
+  assert public.christmas_tree_milestone_notices() = array[]::integer[];
   assert not (public.sync_christmas_tree_rewards()->'event'->'treeMilestonesClaimed' @> '[25]'::jsonb);
   assert 'showcase_sparkles_ssr' = any(public.get_christmas_tree_shop_gift_offers());
   assert not ('christmas_star' = any(public.get_christmas_tree_shop_gift_offers()));
@@ -404,6 +408,7 @@ begin
       @> jsonb_build_array(milestone_percent);
     perform public.christmas_event_action('tree_milestone',milestone_percent,gen_random_uuid());
   end loop;
+  assert public.christmas_tree_milestone_notices() = array[50,75];
   assert (select bonus_regular_packs=2 from public.user_profiles where user_id=bob);
   assert not exists (select from jsonb_array_elements(public.get_christmas_event()->'packs') p where p->>'kind'='tree');
   assert (public.get_regular_pack_status()->>'bonus')::integer = 2;
@@ -463,6 +468,8 @@ begin
 
   -- The shop choice is separate from the automatic booster rewards.
   perform set_config('request.jwt.claim.sub',viewer::text,true);
+  assert public.christmas_tree_milestone_notices() = array[25,50,75,100];
+  assert public.christmas_tree_milestone_notices(array[25]) = array[50,75,100];
   sync_state := public.sync_christmas_tree_rewards();
   assert sync_state->'event'->'treeMilestonesToReveal'='[]'::jsonb;
   assert sync_state->'event'->'treeSsrPacks'='[]'::jsonb;
@@ -509,6 +516,7 @@ begin
   assert public.sync_christmas_tree_rewards(50)->'event'->'treeMilestonesToReveal'='[75,100]'::jsonb;
   perform set_config('request.jwt.claim.sub',late_viewer::text,true);
   assert public.sync_christmas_tree_rewards()->'event'->'treeMilestonesToReveal'='[]'::jsonb;
+  assert public.christmas_tree_milestone_notices() = array[]::integer[];
   assert not exists(select from public.christmas_packs where user_id=late_viewer);
   assert public.get_christmas_tree_shop_gift_offers() = array[]::text[];
   perform set_config('request.jwt.claim.sub',buyer::text,true);

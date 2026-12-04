@@ -1306,6 +1306,7 @@ export function AuctionChatPanel({
     title: string;
     hint: string;
     locked: string;
+    lockedAction?: ReactNode;
     closed: string;
     reportContext: ReportInput["contextType"];
   };
@@ -1744,11 +1745,14 @@ export function AuctionChatPanel({
           </div>
         </form>
       ) : (
-        <p className="yk-auction-chat-locked">
-          {finished
-            ? (presentation?.closed ?? t("profileUi.auctionChatClosed"))
-            : (presentation?.locked ?? t("profileUi.placeABidToJoinTheChat"))}
-        </p>
+        <>
+          <p className="yk-auction-chat-locked">
+            {finished
+              ? (presentation?.closed ?? t("profileUi.auctionChatClosed"))
+              : (presentation?.locked ?? t("profileUi.placeABidToJoinTheChat"))}
+          </p>
+          {!finished && presentation?.lockedAction}
+        </>
       )}
     </section>
   );
