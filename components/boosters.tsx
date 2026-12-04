@@ -123,6 +123,7 @@ type Decision = {
   soldAll?: boolean;
   busy?: boolean;
   karasReward?: number;
+  recycleUnchosen?: boolean;
 };
 
 // Desktop overview tile width (card + frame); keep in sync with boosters.css.
@@ -325,6 +326,7 @@ export function BoosterReveal({
     : collection;
   const detailCards = sourceDetailCards.filter(card => !discarded.has(card.instanceId)).map(card => ({ ...card, locked: locked.has(card.instanceId) || !!card.locked }));
   const decisionReward = (keptId: string) => {
+    if (decision?.recycleUnchosen === false) return undefined;
     const lost = cards.filter(
       card => card.instanceId !== keptId && !discarded.has(card.instanceId)
     );
@@ -900,7 +902,9 @@ export function BoosterReveal({
             {decision?.soldAll
               ? tp("soldSummary", { amount: format.number(decision.karasReward ?? 0) })
               : decision
-              ? tp("keptSummary", { amount: format.number(decision.karasReward ?? 0) })
+              ? decision.recycleUnchosen === false
+                ? tp("keptCardSummary")
+                : tp("keptSummary", { amount: format.number(decision.karasReward ?? 0) })
               : tp("summonComplete")}
           </h2>
           {cards.every(c => c.isNew !== undefined) && (
