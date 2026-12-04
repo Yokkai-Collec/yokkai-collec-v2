@@ -38,14 +38,17 @@ Il est déverrouillé dans `player_title_unlocks`, puis sélectionnable dans le 
 - 2 973 enchères vendues sur 30 jours : moyenne 283 Karas, médiane 90.
 
 Paliers validés par Walid : 3 → 750 Karas ; 5 → 1 600 Karas ; 10 → 4 000 Karas ; 15 → 8 000 Karas ;
-20 → un Decision Pack spécial de 5 LR aléatoires, toutes conservées, et le titre Recruiter.
+20 → un Decision Pack spécial avec 5 LR aléatoires parmi lesquelles le joueur en garde une, et le titre Recruiter.
 Le cumul en Karas est de 14 350. Aucun temps de Pro n'est offert.
 Le pack utilise decision_packs / decision_pack_choices et l'insertion de collection
 existante, avec le marqueur de pack bonus pour préserver le quota quotidien.
-Il est attribué et ouvert côté serveur avec le reçu unique ; la révélation UI
-ne fait que lire les cinq cartes déjà attribuées. Cette attribution automatique
-ne compte pas comme une activité du filleul. Doublons possibles et chance
-Shiny LR habituelle du Decision Pack (0,5 %), jamais Infinity.
+Le serveur prépare les cinq choix avec le reçu unique. Le joueur confirme son
+choix sur la page du parrainage. Seule la LR choisie rejoint sa collection et
+les autres choix expirent sans crédit de Karas. Un pack en attente reste
+accessible après le changement d’édition. L’attribution automatique ne compte
+pas comme une activité du filleul. Doublons possibles et chance Shiny LR
+habituelle du Decision Pack (0,5 %), jamais Infinity. Les cartes des reçus déjà
+traités avant le correctif restent attribuées.
 
 ## Classement de l’édition
 

@@ -862,6 +862,20 @@
 .yk-pack-grid[data-christmas-carousel] .yk-christmas-pack-panel .yk-pack-body {
   position: relative;
 }
+.yk-pack-reserve-gauge[data-variant="christmas"] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  padding-inline-end: 4px;
+}
+.yk-pack-reserve-gauge[data-variant="christmas"] > strong {
+  min-width: 2.4em;
+  padding-inline: 5px;
+  color: #ffe2dc;
+  font-variant-numeric: tabular-nums;
+}
+.yk-pack-reserve-gauge[data-variant="christmas"] .yk-pack-reserve-meter {
+  --pack-reserve-fill: linear-gradient(90deg, #d74d59, #ffc4b6);
+}
 .yk-gold-pack-panel .yk-pack-body {
   --color-pack-accent: #ffd37a;
 }

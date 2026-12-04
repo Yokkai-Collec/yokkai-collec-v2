@@ -144,6 +144,7 @@ type Decision = {
   soldAll?: boolean;
   busy?: boolean;
   karasReward?: number;
+  recycleUnchosen?: boolean;
 };
 
 // Desktop overview tile width (card + frame); keep in sync with boosters.css.
@@ -346,6 +347,7 @@ export function BoosterReveal({
     : collection;
   const detailCards = sourceDetailCards.filter(card => !discarded.has(card.instanceId)).map(card => ({ ...card, locked: locked.has(card.instanceId) || !!card.locked }));
   const decisionReward = (keptId: string) => {
+    if (decision?.recycleUnchosen === false) return undefined;
     const lost = cards.filter(
       card => card.instanceId !== keptId && !discarded.has(card.instanceId)
     );
@@ -921,7 +923,9 @@ export function BoosterReveal({
             {decision?.soldAll
               ? tp("soldSummary", { amount: format.number(decision.karasReward ?? 0) })
               : decision
-              ? tp("keptSummary", { amount: format.number(decision.karasReward ?? 0) })
+              ? decision.recycleUnchosen === false
+                ? tp("keptCardSummary")
+                : tp("keptSummary", { amount: format.number(decision.karasReward ?? 0) })
               : tp("summonComplete")}
           </h2>
           {cards.every(c => c.isNew !== undefined) && (
@@ -1256,45 +1260,62 @@ function PackCarouselSlide({ active, children }: { active: boolean; children: Re
   );
 }
 
+const christmasBatchSizes = [1, 5, 10] as const;
+const christmasGaugeMaximum = Math.max(...christmasBatchSizes);
+
 function PackReserveGauge({
   value,
   maximum,
   label,
+  variant = "regular",
   description,
-  showMaximum = true,
-  bonus
+  bonus = 0,
+  proMaximum
 }: {
   value: number;
   maximum: number;
   label: string;
-  description: string;
-  showMaximum?: boolean;
-  bonus?: string;
+  variant?: "regular" | "decision" | "christmas";
+  description?: string;
+  bonus?: number;
+  proMaximum?: number;
 }) {
   const format = useFormatter();
+  const tp = useTranslations("packs");
+  const count = Math.min(maximum, Math.max(0, value));
+  const scaleMaximum = proMaximum ?? maximum;
+  const valueText = description ?? tp("reserveDescription", { count, maximum, bonus });
+
   return (
-    <p className="yk-pack-reserve-row">
-      <span className="yk-pack-reserve-gauge" data-count-only={!showMaximum || undefined}>
+    <div className="yk-pack-reserve-row">
+      <div className="yk-pack-reserve-gauge" data-variant={variant}>
         <meter
           className="yk-pack-reserve-meter"
+          data-pro-locked={proMaximum ? true : undefined}
           min={0}
-          max={maximum}
-          value={Math.min(value, maximum)}
+          max={scaleMaximum}
+          value={count}
           aria-label={label}
-          aria-valuetext={description}
+          aria-valuetext={
+            proMaximum
+              ? `${valueText}. ${tp("regularReservePro", { maximum: proMaximum })}`
+              : valueText
+          }
         />
         <strong aria-hidden="true">
-          {format.number(value)}
-          {showMaximum && <>/{format.number(maximum)}</>}
+          {variant === "christmas"
+            ? format.number(value)
+            : `${format.number(count)}/${format.number(scaleMaximum)}`}
         </strong>
-      </span>
-      {bonus && <span className="yk-pack-reserve-bonus">{bonus}</span>}
-    </p>
+      </div>
+      {bonus > 0 && (
+        <span className="yk-pack-reserve-bonus" aria-hidden="true">
+          {tp("regularReserveBonus", { count: bonus })}
+        </span>
+      )}
+    </div>
   );
 }
-
-const christmasBatchSizes = [1, 5, 10] as const;
-const christmasGaugeMaximum = Math.max(...christmasBatchSizes);
 
 export function Boosters({
   previewOnly = false,
@@ -1392,11 +1413,18 @@ export function Boosters({
   const tp = useTranslations("packs");
   const format = useFormatter();
   const localPreview = process.env.NODE_ENV === "development" && previewOnly;
+  const regularBonus = status?.bonus ?? 0;
+  const regularReserve = status
+    ? status.reserve ?? Math.max(0, status.available - regularBonus)
+    : 0;
+  const decisionMaximum = decisionStatus?.maximum;
+  const decisionRemaining = decisionStatus?.remaining;
+  const decisionReserve =
+    decisionMaximum && decisionMaximum > 0 && decisionRemaining !== undefined
+      ? { maximum: decisionMaximum, value: decisionRemaining }
+      : null;
   const lrPity = status?.lrPity;
   const pityRemaining = lrPity ? lrPity.target - lrPity.opened : 0;
-  const regularBonus = status?.bonus ?? 0;
-  const regularReserve =
-    status?.reserve ?? Math.max(0, (status?.available ?? 0) - regularBonus);
   const [openingPhase, setOpeningPhase] = useState<"idle" | "tension" | "seal" | "fan">(
     "idle"
   );
@@ -1731,12 +1759,6 @@ export function Boosters({
   const [christmasCount, setChristmasCount] = useState<(typeof christmasBatchSizes)[number]>(1);
   const christmasPacksOfKind = christmasPacks.filter(pack => pack.kind === christmasPack?.kind);
   const christmasOpeningCount = christmasPacksOfKind.length >= christmasCount ? christmasCount : 1;
-  const decisionMaximum = decisionStatus?.maximum;
-  const decisionRemaining = decisionStatus?.remaining;
-  const decisionReserve =
-    decisionMaximum && decisionMaximum > 0 && decisionRemaining !== undefined
-      ? { maximum: decisionMaximum, value: decisionRemaining }
-      : null;
   const tSunset = useTranslations("gtaSunset");
   const sunset = useGtaSunsetEvent(!previewOnly && !!onOpenSunset);
   const tBlackout = useTranslations("blackout");
@@ -2040,7 +2062,6 @@ export function Boosters({
         <div
           ref={packGrid}
           className="yk-pack-grid"
-          style={{ "--pack-reserve-capacity": status?.maximum ?? 5 } as CSSProperties}
           data-pack-carousel={carouselPacks.length > 1 || undefined}
           data-blackout-carousel={hasBlackout || undefined}
           data-christmas-carousel={hasChristmas || undefined}
@@ -2143,7 +2164,7 @@ export function Boosters({
                         maximum={christmasGaugeMaximum}
                         label={tChristmas("packTitle")}
                         description={christmasReserveText}
-                        showMaximum={false}
+                        variant="christmas"
                       />
                       <p className="yk-pack-reserve-total" role="status">
                         {christmasReserveText}
@@ -2285,26 +2306,30 @@ export function Boosters({
                       value={regularReserve}
                       maximum={status.maximum}
                       label={tp("regularReserveLabel")}
-                      description={tp("reserveDescription", {
-                        count: regularReserve,
-                        maximum: status.maximum
-                      })}
-                      bonus={regularBonus > 0 ? tp("regularReserveBonus", { count: regularBonus }) : undefined}
+                      bonus={regularBonus}
+                      proMaximum={status.maximum === 5 ? 10 : undefined}
                     />
                     <p className="yk-pack-reserve-total">
                       {tp("regularPacksReady", { count: status.available })}
                     </p>
-                    {status.available > 0 && status.nextPackAt !== null && (
-                      <p className="yk-pack-timing">
-                        {tp("nextIn", { time: countdown })}
-                      </p>
-                    )}
                   </>
                 ) : (
-                  <>
-                    <p>{statusError ? tp("unavailable") : tp("loadingReserve")}</p>
-                    <p className="yk-pack-timing">{tp("text5CardsPerPack")}</p>
-                  </>
+                  <p>{statusError ? tp("unavailable") : tp("loadingReserve")}</p>
+                )}
+                {status?.available !== 0 && (
+                  <p className="yk-pack-timing">
+                    {status
+                      ? status.nextPackAt === null
+                        ? tp("reserveFull")
+                        : tp("nextIn", { time: countdown })
+                      : tp("text5CardsPerPack")}
+                    {status && status.available > 0 && (
+                      <>
+                        <span aria-hidden="true"> · </span>
+                        <span className="text-success">{tp("availableNow")}</span>
+                      </>
+                    )}
+                  </p>
                 )}
               </div>
               {statusError && (
@@ -2414,10 +2439,7 @@ export function Boosters({
                   <PackReserveGauge
                     {...decisionReserve}
                     label={tp("decisionReserveLabel")}
-                    description={tp("reserveDescription", {
-                      count: decisionReserve.value,
-                      maximum: decisionReserve.maximum
-                    })}
+                    variant="decision"
                   />
                 )}
                 <p>{tp("dailyKeep1Of5")}</p>
@@ -2431,16 +2453,12 @@ export function Boosters({
                   ) : decisionStatus.pending.length ? (
                     tp("choicePending")
                   ) : decisionStatus.available ? (
-                    decisionReserve ? (
-                      tp("decisionResetIn", { time: decisionCountdown })
-                    ) : (
-                      <span className="text-success">{tp("availableNow")}</span>
-                    )
+                    <span className="text-success">{tp("availableNow")}</span>
                   ) : (
                     tp("availableIn", { time: decisionCountdown })
                   )}
                 </p>
-                {decisionReserve && !!decisionStatus?.pending.length && (
+                {decisionReserve && (
                   <p className="yk-pack-timing" suppressHydrationWarning>
                     {tp("decisionResetIn", { time: decisionCountdown })}
                   </p>

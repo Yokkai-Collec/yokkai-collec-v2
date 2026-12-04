@@ -5,7 +5,9 @@ alter table auth.users add column if not exists banned_until timestamptz;
 alter table auth.users add column if not exists deleted_at timestamptz;
 
 do $$
-declare bonus_pack uuid; parent uuid:=gen_random_uuid(); child uuid; code text; event_id uuid; n integer; initial_balance integer; result jsonb; stamp timestamptz:=now();
+declare bonus_pack uuid; referral_pack uuid; keep_choice uuid; other_choice uuid;
+ parent uuid:=gen_random_uuid(); child uuid; code text; event_id uuid; n integer;
+ initial_balance integer; result jsonb; stamp timestamptz:=now();
 begin
  -- A disposable edition with relative dates keeps the test runnable in future.
  delete from public.referral_event_tiers;
@@ -63,11 +65,22 @@ begin
  if (select karas_balance from public.user_profiles where user_id=parent)<>initial_balance+14350 then raise exception 'Tier balances must be cumulative and idempotent'; end if;
  if (select count(*) from public.notifications where user_id=parent and type='referral_event_tier')<>5 then raise exception 'Notification duplicated'; end if;
  if not exists(select 1 from public.referral_event_rewards where user_id=parent and threshold=15 and karas=8000) then raise exception '15-referral tier missing'; end if;
- if (select count(*) from public.user_cards where user_id=parent and rarity='LR' and not is_evolved and is_first_owner)<>5 then raise exception 'Special pack must award all five LR once'; end if;
- if (select count(*) from public.decision_packs where user_id=parent and is_compensation and status='claimed')<>1 then raise exception 'Special Decision Pack missing or duplicated'; end if;
+ if exists(select 1 from public.user_cards where user_id=parent and rarity='LR') then raise exception 'Granted LR before a choice'; end if;
+ select id into strict referral_pack from public.decision_packs where user_id=parent and is_compensation and status='referral_pending';
  if (select count(*) from public.decision_packs where user_id=parent and not is_compensation and status='pending')<>1 then raise exception 'Special pack consumed or replaced the daily pack'; end if;
  if (select count(*) from public.decision_pack_choices c join public.referral_event_rewards r on r.decision_pack_id=c.pack_id where r.user_id=parent and c.rarity='LR' and not c.is_discarded)<>5 then raise exception 'Special pack discarded a reward'; end if;
- if jsonb_array_length(public.get_referral_event()->'rewardCards')<>5 then raise exception 'Owned reward reveal missing'; end if;
+ result:=public.get_referral_event();
+ assert result->'rewardCards'='[]'::jsonb and jsonb_array_length(result->'rewardChoices')=5, 'Pending choices must not appear as owned cards';
+ keep_choice:=(result->'rewardChoices'->0->>'instanceId')::uuid;
+ other_choice:=(result->'rewardChoices'->1->>'instanceId')::uuid;
+ perform set_config('request.jwt.claim.sub',child::text,true);
+ begin
+  perform public.keep_decision_pack_card(keep_choice);
+  raise exception 'Accepted a choice from another player';
+ exception when raise_exception then
+  if sqlerrm<>'DECISION_CHOICE_UNAVAILABLE' then raise; end if;
+ end;
+ perform set_config('request.jwt.claim.sub',parent::text,true);
  if not exists(select 1 from jsonb_array_elements(public.list_notifications(30))notice where (notice->>'referralPackCards')::int=5) then raise exception 'Pack notification missing'; end if;
  if (select count(*) from public.player_title_unlocks where user_id=parent and title_id='recruiter')<>1 then raise exception 'Recruiter title missing or duplicated'; end if;
  perform public.equip_player_title('recruiter');
@@ -123,5 +136,27 @@ begin
   where n.starts_at=o.ends_at and n.ends_at=((o.ends_at at time zone 'UTC')+interval '1 month') at time zone 'UTC'
   and (select count(*) from public.referral_event_tiers t where t.event_id=n.id)=5)
  then raise exception 'Monthly referral event not renewed'; end if;
+
+ result:=public.get_referral_event();
+ assert (result->>'id')::uuid<>event_id and result->'rewardChoices'->0->>'instanceId'=keep_choice::text,
+  'An unclaimed reward must survive the edition change';
+ result:=public.keep_decision_pack_card(keep_choice);
+ assert (result->>'karasReward')::int=0, 'Unchosen LR must not generate extra Karas';
+ assert (select count(*) from public.user_cards where user_id=parent and rarity='LR' and not is_evolved and is_first_owner)=1,
+  'Exactly one owned LR must result from the choice';
+ assert (select count(*) from public.decision_pack_choices where pack_id=referral_pack and is_discarded)=4,
+  'The other four choices must be closed';
+ assert (select cards from public.referral_event_rewards where decision_pack_id=referral_pack)=jsonb_build_array(result),
+  'Receipt must record the chosen collection instance';
+ assert (select count(*) from public.decision_packs where user_id=parent and not is_compensation and status='pending')=1,
+  'Claim consumed the daily Decision Pack';
+ foreach keep_choice in array array[keep_choice,other_choice] loop
+  begin
+   perform public.keep_decision_pack_card(keep_choice);
+   raise exception 'Awarded a second LR from the referral pack';
+  exception when raise_exception then
+   if sqlerrm<>'DECISION_CHOICE_UNAVAILABLE' then raise; end if;
+  end;
+ end loop;
 end;$$;
 rollback;

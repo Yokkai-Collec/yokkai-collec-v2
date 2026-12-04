@@ -92,10 +92,10 @@ test("Christmas hides Advent gifts, grants each reward once and reserves guarant
 
 test("Advent reward changes preserve gifts that were already claimed", async t => {
   const directory = new URL("../supabase/migrations/", import.meta.url);
-  const change = "20261203224000_christmas_advent_calendar_rewards.sql";
-  const variety = "20261204120000_christmas_advent_reward_variety.sql";
-  const gold = "20261204150000_christmas_gold_pack.sql";
-  const treeSsr = "20261204160000_christmas_tree_ssr_reserve.sql";
+  const change = "20261204192300_christmas_advent_calendar_rewards.sql";
+  const variety = "20261204192500_christmas_advent_reward_variety.sql";
+  const gold = "20261204192800_christmas_gold_pack.sql";
+  const treeSsr = "20261204192900_christmas_tree_ssr_reserve.sql";
   const files = readdirSync(directory)
     .filter(name => name.endsWith(".sql"))
     .sort();

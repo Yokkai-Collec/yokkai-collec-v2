@@ -39,7 +39,7 @@ export function BoostersPreview() {
   const [draw, setDraw] = useState<RevealCard[]>([]);
   const [drawKind, setDrawKind] = useState<BoosterKind>("regular");
   const [revealed, setRevealed] = useState(0);
-  const [reserve, setReserve] = useState(3);
+  const [reserve, setReserve] = useState(5);
   const [decisionUsed, setDecisionUsed] = useState(false);
   const [decisionReturn] = useState(() => new Date().setHours(24, 0, 0, 0));
   return (
@@ -76,7 +76,9 @@ export function BoostersPreview() {
       decisionStatus={{
         available: !decisionUsed,
         pending: [],
-        nextPackAt: decisionReturn
+        nextPackAt: decisionReturn,
+        maximum: 1,
+        remaining: decisionUsed ? 0 : 1
       }}
       decisionCountdown="08:00:00"
       busy={false}

@@ -564,11 +564,12 @@ export function Game({
     if (previewData)
       throw new Error("This action is unavailable in the simulation.");
     await createAuction(instanceId, price, duration);
-    const [, auctions] = await Promise.all([
+    // The listing is committed; refresh in the background so the modal
+    // doesn't wait on a full collection reload.
+    void Promise.all([
       reloadCollection(),
-      getActiveAuctionCards()
-    ]);
-    setActiveAuctionCards(auctions);
+      getActiveAuctionCards().then(setActiveAuctionCards)
+    ]).catch(() => {});
   }
   async function customizeCard(instanceId: string, imageUrl: string | null) {
     if (previewData)

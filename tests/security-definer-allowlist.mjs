@@ -134,6 +134,8 @@ const allowlist = {
   "public.get_christmas_tree_chat()": ["authenticated"], // Event chat read with participation and moderation checks.
   "public.send_christmas_tree_message(text, uuid, text)": ["authenticated"], // Posts only as the caller after participation and moderation checks.
   "public.open_christmas_booster(uuid)": ["authenticated"], // Consumes a booster belonging to the caller.
+  "public.open_gold_pack()": ["authenticated"], // Consumes the caller's Gold Pack reward.
+  "public.open_tree_ssr_pack(integer)": ["authenticated"], // Consumes the caller's matching sapin milestone.
   "public.sync_christmas_tree_rewards(integer)": ["authenticated"], // Credits and acknowledges the caller's earned rewards.
   "public.get_black_market_event()": ["authenticated"], // Authenticated public event DTO; no source identities or recovery records.
   "public.get_black_market_activity()": ["authenticated"], // Public final sale prices and winner profile visuals, plus own wins and pending reminders.

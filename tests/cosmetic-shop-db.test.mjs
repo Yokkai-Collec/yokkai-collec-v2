@@ -171,7 +171,7 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
 
   const initial = await shop(user);
   assert.equal(initial.invocationBack, null);
-  assert.equal(initial.items.length, 62);
+  assert.equal(initial.items.length, 65);
   for (const [id, price, oldPrice] of [
     ["silver_screen", 1000, 250],
     ["violet_dusk", 1500, 400]
@@ -321,6 +321,18 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
       }
     ]
   );
+  for (const id of ["bleach_back", "naruto_back", "one_piece_back"]) {
+    assert.deepEqual(
+      initial.items.find(item => item.id === id),
+      {
+        id,
+        kind: "back",
+        price: 1200,
+        quantity: 0,
+        available: 0
+      }
+    );
+  }
   assert.ok(initial.items.every(item => item.quantity === 0));
   await assert.rejects(
     buy("showcase_cyber_lr", 1500, 0),
@@ -467,12 +479,15 @@ test("cosmetics charge once per order, reserve one copy per card, and release co
   });
 
   await db.query(
-    "update public.user_profiles set karas_balance=9350 where user_id=$1",
+    "update public.user_profiles set karas_balance=12950 where user_id=$1",
     [other]
   );
   for (const [id, price] of [
     ["violet_mist", 650],
-    ["midnight_sakura", 1200]
+    ["midnight_sakura", 1200],
+    ["bleach_back", 1200],
+    ["naruto_back", 1200],
+    ["one_piece_back", 1200]
   ]) {
     const purchased = await buy(id, price, 1, randomUUID(), other);
     assert.equal(purchased.items.find(item => item.id === id).quantity, 1);
