@@ -256,6 +256,15 @@ export function CosmeticShop({
     );
   }
 
+  const listedOffers =
+    view === "backs"
+      ? [
+          ...offers.filter(({ item }) => item.saleEndsAt),
+          "default" as const,
+          ...offers.filter(({ item }) => !item.saleEndsAt)
+        ]
+      : offers;
+
   function offerName(id: string, family?: CardCosmeticColorFamily) {
     const effectName = family
       ? t(`families.${family}`)
@@ -471,48 +480,54 @@ export function CosmeticShop({
               </p>
             )}
             {!selected && failure && <p role="alert">{t(failure)}</p>}
-            {shop && (offers.length > 0 || view === "backs") ? (
+            {shop && listedOffers.length > 0 ? (
               <ul className="yk-cosmetic-shop-grid">
-                {view === "backs" && (
-                  <li
-                    className="yk-cosmetic-offer"
-                    data-kind="back"
-                    data-tone="backs"
-                  >
-                    <div className="yk-cosmetic-offer-art">
-                      <div
-                        className="yk-cosmetic-preview-card"
-                        aria-hidden="true"
+                {listedOffers.map(offer => {
+                  if (offer === "default") {
+                    return (
+                      <li
+                        key="default"
+                        className="yk-cosmetic-offer"
+                        data-kind="back"
+                        data-tone="backs"
                       >
-                        <CardBack />
-                      </div>
-                    </div>
-                    <div className="yk-cosmetic-offer-body">
-                      <h3>{t("defaultInvocationBack")}</h3>
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          setBackPreview({ name: t("defaultInvocationBack") })
-                        }
-                      >
-                        {t("previewInInvocation")}
-                      </Button>
-                      <div className="yk-cosmetic-offer-actions">
-                        <Button
-                          disabled={pending || !shop.invocationBack}
-                          onClick={() => void chooseInvocationBack(null)}
-                        >
-                          {t(
-                            shop.invocationBack
-                              ? "useInvocationBack"
-                              : "activeInvocationBack"
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  </li>
-                )}
-                {offers.map(({ key, family, sortedVariants, item }) => {
+                        <div className="yk-cosmetic-offer-art">
+                          <div
+                            className="yk-cosmetic-preview-card"
+                            aria-hidden="true"
+                          >
+                            <CardBack />
+                          </div>
+                        </div>
+                        <div className="yk-cosmetic-offer-body">
+                          <h3>{t("defaultInvocationBack")}</h3>
+                          <Button
+                            variant="secondary"
+                            onClick={() =>
+                              setBackPreview({
+                                name: t("defaultInvocationBack")
+                              })
+                            }
+                          >
+                            {t("previewInInvocation")}
+                          </Button>
+                          <div className="yk-cosmetic-offer-actions">
+                            <Button
+                              disabled={pending || !shop.invocationBack}
+                              onClick={() => void chooseInvocationBack(null)}
+                            >
+                              {t(
+                                shop.invocationBack
+                                  ? "useInvocationBack"
+                                  : "activeInvocationBack"
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  }
+                  const { key, family, sortedVariants, item } = offer;
                   const color = offerColor(item);
                   const title = offerName(item.id, family);
                   const canAfford = shop.balance >= item.price;
