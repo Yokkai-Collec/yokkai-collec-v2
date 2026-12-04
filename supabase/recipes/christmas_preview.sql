@@ -3,7 +3,10 @@ begin;
 
 insert into public.christmas_event(starts_on, ends_on)
 values (public.christmas_day(now()) - 14, public.christmas_day(now()) + 1)
-on conflict (singleton) do nothing;
+on conflict (singleton) do update
+set starts_on = excluded.starts_on, ends_on = excluded.ends_on
+where christmas_event.starts_on = date '2026-12-10'
+  and christmas_event.ends_on = date '2026-12-25';
 
 -- Retire replaced editions from the booster pool while keeping their card IDs
 -- for copies from previous previews.

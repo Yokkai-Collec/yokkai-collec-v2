@@ -17,6 +17,7 @@ import {
   cosmeticNameId
 } from "@/lib/ui/card-cosmetics";
 import { getCardCosmeticPreview } from "@/lib/ui/card-cosmetic-preview";
+import { packCountdown } from "@/lib/ui/pack-countdown";
 import data from "@/data/christmas-cards.json";
 import type { Card } from "@/lib/data/cards";
 import { createClient } from "@/utils/supabase/client";
@@ -141,6 +142,35 @@ function SeasonTime({
       <EventBannerCountdown end={upcoming ? startsAt : endsAt} now={now} />
     </p>
   );
+}
+
+function AdventDoorCountdown({ opensAt }: { opensAt: string }) {
+  const t = useTranslations("christmas");
+  const [now, setNow] = useState<number>();
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <small className="yk-advent-door-countdown">
+      <span>{t("doorOpensIn")}</span>
+      <span role="timer" aria-live="off">
+        {now === undefined
+          ? "—"
+          : packCountdown(Date.parse(opensAt), now, true)}
+      </span>
+    </small>
+  );
+}
+
+function adventDate(startsAt: number, day: number) {
+  const date = new Date(startsAt);
+  // The event starts at 20:00 in Paris, so its opening date is also its UTC date.
+  date.setUTCDate(date.getUTCDate() + day - 1);
+  return date;
 }
 
 function subscribeToHash(callback: () => void) {
@@ -273,8 +303,19 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
         : treeMilestone === 50
           ? t("tree.milestoneSSR")
           : undefined;
+  const adventStartsAt = Date.parse(event?.startsAt ?? "");
+  const hasAdventDates = Number.isFinite(adventStartsAt);
+  const adventDoorCount = event?.gifts.length ?? 15;
   const revealedTitle = reveal
-    ? t("giftTitle", { day: reveal.day })
+    ? hasAdventDates
+      ? t("giftDateTitle", {
+          date: format.dateTime(adventDate(adventStartsAt, reveal.day), {
+            day: "numeric",
+            month: "long",
+            timeZone: "UTC"
+          })
+        })
+      : t("giftTitle", { day: reveal.day })
     : treeMilestone !== undefined
       ? t("tree.milestoneReached", {
           progress: format.number(treeMilestone / 100, { style: "percent" })
@@ -425,19 +466,27 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
             aria-labelledby="advent-title"
           >
             <h2 id="advent-title">{t("adventTitle")}</h2>
-            <p>{t("adventDescription")}</p>
+            <p>{t("adventDescription", { count: adventDoorCount })}</p>
             <ol className="yk-christmas-advent">
-              {Array.from({ length: 15 }, (_, index) => {
+              {Array.from({ length: adventDoorCount }, (_, index) => {
                 const day = index + 1;
                 const gift = event?.gifts.find(item => item.day === day);
                 const unlocked = day <= (event?.day ?? 0);
                 const claimed = !!gift?.claimed;
                 const reward = claimed ? gift?.reward : undefined;
                 const canClaim = !!event?.active && unlocked && !claimed;
+                const opensAt =
+                  event && day === event.day + 1 && !claimed
+                    ? event.nextResetAt
+                    : null;
+                const date = hasAdventDates
+                  ? adventDate(adventStartsAt, day)
+                  : null;
                 return (
                   <li
                     key={day}
-                    data-final={day === 15 || undefined}
+                    data-final={day === adventDoorCount || undefined}
+                    data-next={!!opensAt || undefined}
                     data-state={
                       claimed ? "claimed" : canClaim ? "available" : "locked"
                     }
@@ -450,29 +499,49 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                         else void act("gift", day);
                       }}
                     >
-                      <span className="sr-only">{t("day", { day })}</span>
-                      <span className="yk-advent-door-top" aria-hidden="true">
-                        <strong className="yk-advent-door-number">
-                          {String(day).padStart(2, "0")}
-                        </strong>
-                        <span className="yk-advent-door-seal" />
+                      <span className="yk-advent-door-top">
+                        {date ? (
+                          <time
+                            className="yk-advent-door-date"
+                            dateTime={date.toISOString().slice(0, 10)}
+                          >
+                            {format.dateTime(date, {
+                              day: "numeric",
+                              month: "short",
+                              timeZone: "UTC"
+                            })}
+                          </time>
+                        ) : (
+                          <span className="yk-advent-door-date">
+                            <span className="sr-only">{t("day", { day })}</span>
+                            <span aria-hidden="true">—</span>
+                          </span>
+                        )}
+                        <span
+                          className="yk-advent-door-seal"
+                          aria-hidden="true"
+                        />
                       </span>
                       {reward && (
                         <span className="yk-advent-door-reward">
                           {rewardLabel(reward)}
                         </span>
                       )}
-                      <small>
-                        {t(
-                          reward
-                            ? "viewGift"
-                            : claimed
-                              ? "claimed"
-                              : canClaim
-                                ? "claim"
-                                : "locked"
-                        )}
-                      </small>
+                      {opensAt ? (
+                        <AdventDoorCountdown opensAt={opensAt} />
+                      ) : (
+                        <small>
+                          {t(
+                            reward
+                              ? "viewGift"
+                              : claimed
+                                ? "claimed"
+                                : canClaim
+                                  ? "claim"
+                                  : "locked"
+                          )}
+                        </small>
+                      )}
                     </button>
                   </li>
                 );

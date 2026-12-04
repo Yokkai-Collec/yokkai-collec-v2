@@ -12,10 +12,17 @@ test("Christmas hides Advent gifts, grants each reward once and reserves guarant
       "utf8"
     )
   );
+  const { rows: schedule } = await db.query(`
+    select public.christmas_reset_at(starts_on) = timestamptz '2026-12-10 20:00 Europe/Paris' as opens,
+           public.christmas_reset_at(starts_on + 14) = timestamptz '2026-12-24 20:00 Europe/Paris' as final_door,
+           public.christmas_reset_at(ends_on) = timestamptz '2026-12-25 20:00 Europe/Paris' as closes
+    from public.christmas_event
+  `);
+  assert.deepEqual(schedule, [{ opens: true, final_door: true, closes: true }]);
   await db.exec(`
     begin;
-    insert into public.christmas_event(starts_on, ends_on)
-    values (current_date + 2, current_date + 17);
+    update public.christmas_event
+    set starts_on = current_date + 2, ends_on = current_date + 17;
     select public.publish_christmas_cards();
   `);
   assert.equal(

@@ -341,13 +341,13 @@
   gap: 2px;
   width: 100%;
 }
-.yk-advent-door-number {
+.yk-advent-door-date {
   font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(1.48rem, 3.9vw, 2.45rem);
+  font-size: clamp(0.94rem, 2.05vw, 1.95rem);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.07em;
-  line-height: 1;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
 }
 .yk-advent-door-seal {
   display: grid;
@@ -379,6 +379,14 @@
   color: var(--door-tag-ink);
   font-size: clamp(0.67rem, 1vw, 0.76rem);
   font-weight: 750;
+}
+.yk-advent-door-countdown {
+  display: grid;
+  gap: 2px;
+}
+.yk-advent-door-countdown [role="timer"] {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .yk-christmas-advent button:enabled:hover {
   border-color: #fff2eb;
@@ -419,6 +427,12 @@
   --door-trim: linear-gradient(#825360 0 0);
   --door-tag: #2a141c;
   --door-tag-ink: #e1bec7;
+}
+.yk-christmas-advent [data-next] {
+  --door-edge: #f0ad9b;
+  --door-ink: #fff4f1;
+  --door-tag: #ffede1;
+  --door-tag-ink: #70192b;
 }
 .yk-christmas-advent [data-state="locked"] .yk-advent-door-seal {
   position: relative;

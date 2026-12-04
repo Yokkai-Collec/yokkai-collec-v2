@@ -42,6 +42,8 @@ test("the Christmas effect is a seasonal LR offer and can still be equipped afte
       id
     ]);
 
+  await db.exec(`update public.christmas_event
+    set starts_on=public.christmas_day(now())+1, ends_on=public.christmas_day(now())+16`);
   const closed = await shop();
   assert.ok(!closed.items.some(item => item.id.startsWith("christmas_frame_")));
   await assert.rejects(buy("christmas_frame_lr", 2500), /COSMETIC_UNAVAILABLE/);

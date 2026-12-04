@@ -2,7 +2,7 @@
 
 L’aperçu utilise Supabase local. `NEXT_PUBLIC_CHRISTMAS_PREVIEW=true` affiche le bandeau, la page `/events/christmas` et le booster `/boosters#christmas`.
 
-1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261204130000_christmas_booster_price.sql` au Supabase de développement.
+1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261204140000_christmas_2026_schedule.sql` au Supabase de développement.
 2. Appliquer `supabase/recipes/christmas_preview.sql` à la même base. La recette publie les dix éditions LR, ouvre les quinze cases dès la première visite et conserve l’avancement des joueurs lors d’une relance.
 3. Démarrer l’application avec `npm run dev -- --hostname 127.0.0.1 --port 3141` et se connecter avec un compte local. Si `node_modules` est une jonction Windows, ajouter `--webpack`.
 
@@ -35,7 +35,7 @@ Le sapin continue à accepter les dons après son objectif, jusqu’à la clôtu
 
 L’effet de Noël affiche une neige animée à 65 % de la vitesse de la vidéo d’origine. La Boutique le propose à 2 500 Karas pour les LR jusqu’à la fin de l’événement. Les éditions de Noël l’intègrent par défaut et la personnalisation permet de le désactiver pour chaque exemplaire.
 
-Les dates de production pourront être choisies séparément. La tâche planifiée publie les cartes dans le catalogue à partir de la date de début configurée. Pour terminer les quinze cases le 25 décembre, la première case ouvre le 11 décembre.
+L’édition 2026 commence le 10 décembre à 20 h et ferme le 25 décembre à 20 h, heure de Paris. Les cases portent leurs dates du 10 au 24 décembre. Le compte à rebours figure sur la prochaine case, qui s’ouvre à 20 h. La dernière reste disponible pendant 24 h. La tâche planifiée publie les cartes dans le catalogue à partir du début de l’événement.
 
 ## Visuels
 
