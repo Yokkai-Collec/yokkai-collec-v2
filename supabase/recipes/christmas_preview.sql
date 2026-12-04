@@ -22,9 +22,5 @@ where source = 'manual' and event_only
 
 select public.publish_christmas_cards();
 
-insert into public.card_cosmetic_offers(id, kind, price, for_sale)
-values ('christmas_star', 'back', 2500, true)
-on conflict (id) do update set price = excluded.price, for_sale = excluded.for_sale;
-
 notify pgrst, 'reload schema';
 commit;

@@ -591,13 +591,18 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
             <div>
               <h2 id="christmas-back-title">{t("backTitle")}</h2>
               <p>{t("backDescription")}</p>
-              <Link
-                href={christmasBackUrl}
-                className="yk-christmas-button"
-                data-variant="secondary"
-              >
-                {t("shopLink", { price: number(2500) })}
-              </Link>
+              {event && (
+                <SeasonTime startsAt={event.startsAt} endsAt={event.endsAt} />
+              )}
+              {event?.active && (
+                <Link
+                  href={christmasBackUrl}
+                  className="yk-christmas-button"
+                  data-variant="secondary"
+                >
+                  {t("shopLink", { price: number(2500) })}
+                </Link>
+              )}
             </div>
           </section>
         </>

@@ -3,7 +3,7 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
-test("the Christmas effect is a seasonal LR offer and can still be equipped after the event", async t => {
+test("the Christmas back and LR effect are sold only during the season and can be equipped afterward", async t => {
   const { db } = await replayMigrations();
   t.after(() => db.close());
 
@@ -47,6 +47,8 @@ test("the Christmas effect is a seasonal LR offer and can still be equipped afte
   const closed = await shop();
   assert.ok(!closed.items.some(item => item.id.startsWith("christmas_frame_")));
   await assert.rejects(buy("christmas_frame_lr", 2500), /COSMETIC_UNAVAILABLE/);
+  assert.ok(!closed.items.some(item => item.id === "christmas_star"));
+  await assert.rejects(buy("christmas_star", 2500), /COSMETIC_UNAVAILABLE/);
 
   const today = (
     await db.query(
@@ -75,6 +77,10 @@ test("the Christmas effect is a seasonal LR offer and can still be equipped afte
     /COSMETIC_UNAVAILABLE/
   );
   assert.equal((await buy("christmas_frame_lr", 2500)).balance, 3500);
+  const back = active.items.find(item => item.id === "christmas_star");
+  assert.equal(back?.price, 2500);
+  assert.equal(back.saleEndsAt, event.endsAt);
+  assert.equal((await buy("christmas_star", 2500)).balance, 1000);
 
   const createCard = async rarity => {
     const sourceId = `christmas-effect-test-${rarity.toLowerCase()}-${randomUUID()}`;
@@ -123,6 +129,19 @@ test("the Christmas effect is a seasonal LR offer and can still be equipped afte
   const ended = await shop();
   assert.ok(!ended.items.some(item => item.id.startsWith("christmas_frame_")));
   await assert.rejects(buy("christmas_frame_lr", 2500), /COSMETIC_UNAVAILABLE/);
+
+  const ownedBack = ended.items.find(item => item.id === "christmas_star");
+  assert.equal(ownedBack?.quantity, 1);
+  assert.equal(ownedBack.saleEndsAt, undefined);
+  await assert.rejects(buy("christmas_star", 2500), /COSMETIC_UNAVAILABLE/);
+  await call(
+    "select public.set_my_invocation_card_back('christmas_star') result"
+  );
+  const equippedBack = await db.query(
+    "select cosmetic_id from public.invocation_card_backs where user_id=$1",
+    [player]
+  );
+  assert.equal(equippedBack.rows[0]?.cosmetic_id, "christmas_star");
 
   await equip(lrCard, "christmas_frame_lr");
   const inventory = await call("select public.get_my_card_cosmetics() result");

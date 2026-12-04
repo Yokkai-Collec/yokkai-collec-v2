@@ -2,7 +2,7 @@
 
 L’aperçu utilise Supabase local. `NEXT_PUBLIC_CHRISTMAS_PREVIEW=true` affiche le bandeau, la page `/events/christmas` et le booster `/boosters#christmas`.
 
-1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261204160000_christmas_tree_ssr_reserve.sql` au Supabase de développement.
+1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261204170000_christmas_card_back_sale.sql` au Supabase de développement.
 2. Appliquer `supabase/recipes/christmas_preview.sql` à la même base. La recette publie les dix éditions LR, ouvre les quinze cases dès la première visite et conserve l’avancement des joueurs lors d’une relance.
 3. Démarrer l’application avec `npm run dev -- --hostname 127.0.0.1 --port 3141` et se connecter avec un compte local. Si `node_modules` est une jonction Windows, ajouter `--webpack`.
 
@@ -27,7 +27,7 @@ Le jour 1 offre 10 Regular Packs, le jour 5 offre 500 Karas et le jour 10 offre 
 
 Le jour 3 offre 2 Decision Packs. Le jour 6 offre 1 booster de Noël en plus du quota d’achat. Les jours 4, 8, 13 et 14 offrent respectivement Vitre brisée, l’effet Cœur, le filtre Noir et blanc et l’effet de Noël pour les cartes LR.
 
-L’objectif du sapin est de 250 000 Karas. Pendant l’événement, chaque compte reçoit une fois chaque récompense débloquée en consultant le sapin. Une fenêtre présente chaque cadeau à sa première découverte. À 25 %, l’effet Glace et givre SSR. À 50 %, un booster du sapin avec une SSR garantie. À 75 %, un booster du sapin avec deux SSR distinctes garanties. Les deux variantes donnent cinq cartes du catalogue classique. Leur réserve dédiée apparaît dans le carrousel des Packs et le joueur choisit quelle garantie ouvrir. À 100 %, un booster avec une LR événement garantie. Ses trois éditions LR, Sunset, Blackout et Noël, ont chacune la même chance. Le dos Étoile de Noël coûte 2 500 Karas.
+L’objectif du sapin est de 250 000 Karas. Pendant l’événement, chaque compte reçoit une fois chaque récompense débloquée en consultant le sapin. Une fenêtre présente chaque cadeau à sa première découverte. À 25 %, l’effet Glace et givre SSR. À 50 %, un booster du sapin avec une SSR garantie. À 75 %, un booster du sapin avec deux SSR distinctes garanties. Les deux variantes donnent cinq cartes du catalogue classique. Leur réserve dédiée apparaît dans le carrousel des Packs et le joueur choisit quelle garantie ouvrir. À 100 %, un booster avec une LR événement garantie. Ses trois éditions LR, Sunset, Blackout et Noël, ont chacune la même chance. Le dos Étoile de Noël est en vente à 2 500 Karas pendant l’événement. La Boutique affiche le temps restant et les joueurs qui le possèdent peuvent continuer à l’équiper après la clôture.
 
 L’onglet Boosters et Avent reprend la collection et la boutique de Blackout. Un clic sur une carte ouvre sa fiche avec les propriétaires et la valeur de marché. Le sapin a son propre onglet à `/events/christmas?tab=tree`, avec le classement, l’historique défilant des 50 derniers dons et le chat.
 
@@ -41,9 +41,9 @@ L’édition 2026 commence le 10 décembre à 20 h et ferme le 25 décembre à 2
 
 ## Visuels
 
-La collection combine des illustrations du catalogue Yokkai et les visuels dédiés de l’événement. Les références des cartes de base sont dans `data/christmas-cards.json`. Le sachet réutilise le Regular Pack avec une recoloration rouge. Le dos combine le monogramme exact du dos standard et le cadre ornementé de la première direction artistique, dans une palette rouge et blanc.
+La collection combine des illustrations du catalogue Yokkai et les visuels dédiés de l’événement. Les références des cartes de base sont dans `data/christmas-cards.json`. Le sachet réutilise le Regular Pack avec une recoloration rouge. Le dos Velours gravé associe un fond rouge en relief, des flocons blancs et le monogramme Yokkai coiffé d’un bonnet de Noël.
 
-Le fond d’invocation et le cadre ornementé ont été générés avec ImageGen intégré. Le logo Yokkai a été repris du dos standard.
+Le fond d’invocation et le visuel Velours gravé ont été générés avec ImageGen intégré, à partir du dos Étoile de Noël pour le visuel.
 
 > Landscape 16:9 Christmas card-game summoning background, original atmospheric premium dark fantasy concept painting. A moonlit snowy mountain forest made predominantly of snow white and silver needles, framing the left and right sides with icy branches. Cranberry-red holiday ribbon, red holly berries and rich red lanterns only on the edges, slow falling snow. The central 55 percent is deep burgundy and subdued, clear quiet empty space for animated cards on top. Strong red and snow-white Christmas mood, room for dark UI. Palette limited to crimson, burgundy, white, and neutral silver, natural shadows. Full bleed, no text, no characters, no cards, no typography or frames, no green highlights.
 

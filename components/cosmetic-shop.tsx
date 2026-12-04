@@ -169,7 +169,13 @@ export function CosmeticShop({
       current =>
         current && {
           ...current,
-          items: current.items.filter(item => item.saleEndsAt !== endsAt)
+          items: current.items.flatMap(item => {
+            if (item.saleEndsAt !== endsAt) return [item];
+            if (item.kind === "back" && item.quantity > 0) {
+              return [{ ...item, saleEndsAt: undefined }];
+            }
+            return [];
+          })
         }
     );
     setSelected(current => (current?.saleEndsAt === endsAt ? null : current));

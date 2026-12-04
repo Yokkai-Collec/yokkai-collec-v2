@@ -43,7 +43,7 @@ begin
   update public.christmas_event set tree_total=0, tree_donated_total=0 where singleton;
   assert (select count(*)=10 and bool_and(rarete_base='LR')
     from public.cards where source='manual' and source_id like 'christmas-%' and event_only);
-  assert (select price=2500 and for_sale and kind='back'
+  assert (select price=2500 and for_sale and event_only and kind='back'
     from public.card_cosmetic_offers where id='christmas_star');
   perform set_config('request.jwt.claim.sub',alice::text,true);
   gift_state := public.get_christmas_event()->'gifts';
