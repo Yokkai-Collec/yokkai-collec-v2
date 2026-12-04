@@ -508,14 +508,8 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                         className="yk-advent-door-ornament"
                         aria-hidden="true"
                       >
-                        {reward ? (
-                          <span className="yk-advent-door-prize">
-                            <AdventRewardArt reward={reward} compact />
-                          </span>
-                        ) : (
-                          day !== adventDoorCount && (
-                            <span className="yk-advent-door-gift" />
-                          )
+                        {!reward && day !== adventDoorCount && (
+                          <span className="yk-advent-door-gift" />
                         )}
                       </span>
                       <span className="yk-advent-door-top">
@@ -542,9 +536,17 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                         />
                       </span>
                       {reward && (
-                        <span className="yk-advent-door-reward">
-                          {rewardLabel(reward)}
-                        </span>
+                        <>
+                          <span className="yk-advent-door-reward">
+                            {rewardLabel(reward)}
+                          </span>
+                          <div
+                            className="yk-advent-door-prize"
+                            aria-hidden="true"
+                          >
+                            <AdventRewardArt reward={reward} compact />
+                          </div>
+                        </>
                       )}
                       {opensAt ? (
                         <AdventDoorCountdown opensAt={opensAt} />

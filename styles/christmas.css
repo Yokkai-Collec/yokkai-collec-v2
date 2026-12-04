@@ -529,14 +529,15 @@
   --door-trim: linear-gradient(#b6586b 0 0);
   --door-tag: #742238;
   --door-tag-ink: #fff3ee;
-  container-type: inline-size;
 }
 .yk-christmas-advent [data-state="claimed"] button {
-  grid-template-columns: minmax(0, 1fr) clamp(27px, 28%, 76px);
+  grid-template-columns: minmax(0, 1fr) clamp(36px, 32%, 88px);
 }
-.yk-christmas-advent [data-state="claimed"] .yk-advent-door-top,
-.yk-christmas-advent [data-state="claimed"] small {
+.yk-christmas-advent [data-state="claimed"] .yk-advent-door-top {
   grid-column: 1 / -1;
+}
+.yk-christmas-advent [data-state="claimed"] small {
+  grid-column: 1;
 }
 .yk-christmas-advent [data-state="claimed"] .yk-advent-door-reward {
   grid-area: 2 / 1;
@@ -544,9 +545,10 @@
 .yk-christmas-advent [data-state="claimed"] .yk-advent-door-ornament {
   position: relative;
   inset: auto;
-  grid-area: 2 / 2;
+  grid-area: 3 / 2;
   align-self: center;
-  width: 100%;
+  justify-self: center;
+  width: clamp(18px, 34%, 28px);
   aspect-ratio: 1;
   overflow: visible;
   background: none;
@@ -557,7 +559,7 @@
 .yk-christmas-advent
   [data-state="claimed"]:not([data-final])
   .yk-advent-door-ornament::before {
-  inset: 0 0 20% 20%;
+  inset: 0;
   background: #ad536b;
   mask: url("/assets/card-effects/frost-snowflake.png") center / contain
     no-repeat;
@@ -583,27 +585,12 @@
 .yk-christmas-advent
   [data-state="claimed"][data-final="true"]
   .yk-advent-door-ornament::before {
-  inset: 0 0 0 25%;
+  inset: 0;
   height: auto;
   aspect-ratio: auto;
   background-size: contain;
   opacity: 0.8;
 }
-@container (max-width: 135px) {
-  .yk-christmas-advent [data-state="claimed"] button {
-    grid-template-columns: minmax(0, 1fr) clamp(22px, 22%, 30px);
-  }
-  .yk-christmas-advent [data-state="claimed"] .yk-advent-door-reward {
-    grid-column: 1 / -1;
-  }
-  .yk-christmas-advent [data-state="claimed"] small {
-    grid-column: 1;
-  }
-  .yk-christmas-advent [data-state="claimed"] .yk-advent-door-ornament {
-    grid-row: 3;
-  }
-}
-
 .yk-modal.yk-catalogue-detail-modal.yk-christmas-card-detail {
   --color-surface: #30141e;
   --color-night: #2a1019;
@@ -731,14 +718,15 @@
   border-radius: 7px;
 }
 .yk-advent-door-prize {
-  position: absolute;
-  inset: 0 18% 0 0;
   display: grid;
+  grid-area: 2 / 2;
+  align-self: center;
+  width: 100%;
   place-items: center;
 }
 .yk-advent-door-prize .yk-advent-reward-card,
 .yk-advent-door-prize .yk-advent-reward-back {
-  width: min(74%, 46px);
+  width: min(82%, 58px);
 }
 .yk-advent-door-prize .yk-advent-reward-back {
   border-radius: 3px;
@@ -747,14 +735,14 @@
   gap: 2px;
 }
 .yk-advent-door-prize .yk-advent-reward-packs img {
-  width: min(52%, 33px);
+  width: min(52%, 41px);
   filter: drop-shadow(0 2px 3px #55172766);
 }
 .yk-advent-door-prize .yk-advent-reward-packs[data-stack] img + img {
   margin-inline-start: -24%;
 }
 .yk-advent-door-prize .yk-advent-reward-karas {
-  width: min(48%, 26px);
+  width: min(55%, 32px);
   height: auto;
   aspect-ratio: 1;
   border-radius: 3px;
@@ -912,7 +900,7 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-@media (min-width: 400px) {
+@media (min-width: 440px) {
   .yk-christmas-advent {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
