@@ -2168,8 +2168,11 @@ test("Phase 5 : habillage des boosters sans toucher au reveal", () => {
   });
   assert.match(
     normalizeWhitespace(selection),
-    normalizeWhitespace(/aria-label="0 of 5 packs in reserve"/)
+    normalizeWhitespace(
+      /aria-valuetext="0 of 5 packs in reserve\. Up to 10 packs with Pro"/
+    )
   );
+  assert.match(selection, /<strong aria-hidden="true">0\/10<\/strong>/);
   assert.match(
     normalizeWhitespace(selection),
     normalizeWhitespace(/Next in 01:00/)
@@ -3999,7 +4002,16 @@ test("Decision Packs show server quota and the existing countdown without a brow
       onReveal() {}
     });
     const decision = html.split("yk-decision-panel")[1];
-    assert.ok(decision.includes(`${remaining}/${maximum} packs left`));
+    assert.match(
+      decision,
+      new RegExp(`<meter[^>]+max="${maximum}"[^>]+value="${remaining}"`)
+    );
+    assert.ok(
+      decision.includes(
+        `aria-valuetext="${remaining} of ${maximum} packs in reserve"`
+      )
+    );
+    assert.ok(decision.includes(`>${remaining}/${maximum}</strong>`));
     assert.ok(decision.includes("Resets in 10:00:00"));
     assert.ok(
       decision.includes(

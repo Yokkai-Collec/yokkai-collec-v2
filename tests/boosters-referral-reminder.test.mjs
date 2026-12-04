@@ -237,6 +237,13 @@ test("direct choices retain copy fallback and announce failures without opening 
 });
 
 test("other pages keep their dismissal and Home keeps its inline invitation", async () => {
+  const preview = reminder("/design-system/boosters-preview");
+  preview.render();
+  preview.start();
+  await flush();
+  assert.equal(preview.render(), null);
+  assert.deepEqual(preview.calls, []);
+
   const hidden = reminder("/collection", true);
   hidden.render();
   hidden.start();
@@ -417,6 +424,10 @@ test("compact desktop selection reserves space for the reminder without clipping
   assert.match(
     referral,
     /padding-bottom:\s*calc\(var\(--pack-choices-height, 80px\) \+ 24px\)/
+  );
+  assert.match(
+    referral,
+    /\.yk-game-main:has\(\.yk-pack-lr-pity, \.yk-pack-reserve-stack\)\s+\.yk-referral-reminder--boosters\s*\{\s*position:\s*static/
   );
   assert.doesNotMatch(
     referral,

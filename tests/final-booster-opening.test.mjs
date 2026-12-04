@@ -62,7 +62,9 @@ function load(file, mocks = {}, globals = {}) {
   return exports;
 }
 const asset = read("data/booster-opening/reveal.html").replaceAll("\r\n", "\n");
-const { boosterOpeningDocument } = load("lib/ui/booster-opening-document.ts");
+const { boosterOpeningDocument, invocationBackImage } = load(
+  "lib/ui/booster-opening-document.ts"
+);
 const documentFor = kind =>
   boosterOpeningDocument(asset, "https://yokkai-collec.com", kind);
 
@@ -80,6 +82,30 @@ test("the opening fan preloads only an allowed invocation card back", () => {
       /https:\/\/yokkai-collec\.com\/assets\/card-backs\/violet-mist\.webp/
     );
     assert.doesNotMatch(source, /bubble-card-back-v1\.png/);
+  }
+  for (const [id, file] of [
+    ["bleach_back", "bleach.webp"],
+    ["naruto_back", "naruto.webp"],
+    ["one_piece_back", "one-piece.webp"]
+  ]) {
+    const path = `/assets/card-backs/${file}`;
+    assert.equal(invocationBackImage(id), path);
+    const doc = boosterOpeningDocument(
+      asset,
+      "https://yokkai-collec.com",
+      "regular",
+      false,
+      id
+    );
+    assert.ok(doc.includes(`https://yokkai-collec.com${path}`));
+    assert.equal(
+      readFileSync(new URL(`../public${path}`, import.meta.url)).toString(
+        "ascii",
+        8,
+        12
+      ),
+      "WEBP"
+    );
   }
   for (const value of ["__proto__", "https://other.example/image.png"]) {
     const source = boosterOpeningDocument(

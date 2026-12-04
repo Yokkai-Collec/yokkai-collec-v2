@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function BoostersPreviewPage() {
   return (
-    <div className="flex min-h-dvh w-full flex-col">
+    <div className="yk-boosters-page flex min-h-dvh w-full flex-col">
       <Topbar view="packs" name="Kitsune" karas={4920} notifications={[]} />
       <main className="yk-game-main mx-auto w-full max-w-6xl flex-1 px-6 py-10">
         <header className="yk-pack-page-heading">

@@ -6,6 +6,9 @@ export const SUNSET_BOOSTER_IMAGE = "/assets/events/gta-sunset/booster.png";
 
 export const DEFAULT_INVOCATION_BACK = "/assets/bubble-card-back-v1.png";
 const INVOCATION_BACKS: Readonly<Record<string, string>> = {
+  bleach_back: "/assets/card-backs/bleach.webp",
+  naruto_back: "/assets/card-backs/naruto.webp",
+  one_piece_back: "/assets/card-backs/one-piece.webp",
   obsidian_seal: "/assets/card-backs/obsidian-seal.webp",
   astral_atlas: "/assets/card-backs/astral-atlas.webp",
   violet_mist: "/assets/card-backs/violet-mist.webp",

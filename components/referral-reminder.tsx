@@ -43,7 +43,8 @@ export function ReferralReminder({
   const [choicesOpen, setChoicesOpen] = useState(false);
   const pathname = usePathname();
   const isHome = pathname === "/" || pathname === "/design-system/home-preview";
-  const isBoosters = pathname === "/boosters";
+  const isBoosters =
+    pathname === "/boosters" || pathname === "/design-system/boosters-preview";
   const isShop = pathname === "/shop";
   const [visible, setVisible] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
