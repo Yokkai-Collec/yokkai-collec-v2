@@ -149,6 +149,33 @@ test("promotion is visible only during the event, with an accessible destination
   }
 });
 
+test("referral pack advertises a single choice and shows the claimed LR afterward", () => {
+  const { ReferralEventPanel } = load("components/referral-event.tsx");
+  const rewardChoices = Array.from({ length: 5 }, (_, index) => ({
+    id: `lr-${index}`,
+    instanceId: `choice-${index}`,
+    rarity: "LR"
+  }));
+  const render = rewards =>
+    renderToStaticMarkup(
+      React.createElement(ReferralEventPanel, {
+        initialEvent: { ...event, ...rewards }
+      })
+    );
+  assert.match(
+    render({ rewardChoices }),
+    /Reveal the 5 LR cards and choose which one/
+  );
+  assert.match(
+    render({ rewardChoiceClaimed: true, rewardCards: [rewardChoices[0]] }),
+    /View my LR/
+  );
+  assert.match(
+    render({ rewardCards: rewardChoices }),
+    /5 random LR cards are already in your collection/
+  );
+});
+
 test("reference banners keep an exact compact countdown across the day boundary and expiry", () => {
   const { EventBannerCountdown } = load("components/event-banner.tsx");
   const now = Date.parse(event.serverNow);

@@ -7,6 +7,7 @@ import {
   Suspense,
   useEffect,
   useId,
+  useRef,
   useState,
   type ReactNode
 } from "react";
@@ -38,16 +39,19 @@ export function useReferralEvent(initial?: ReferralEvent | null) {
   const [event, setEvent] = useState(initial ?? null);
   const [now, setNow] = useState(initial ? Date.parse(initial.serverNow) : 0);
   const [failed, setFailed] = useState(false);
+  const refreshRef = useRef<() => Promise<void>>(undefined);
   useEffect(() => {
     let active = true;
+    let request = 0;
     let clock = {
       server: initial ? Date.parse(initial.serverNow) : 0,
       local: performance.now()
     };
     const refresh = async () => {
+      const currentRequest = ++request;
       try {
         const { data, error } = await createClient().rpc("get_referral_event");
-        if (!active) return;
+        if (!active || currentRequest !== request) return;
         if (error) {
           setFailed(true);
           return;
@@ -61,9 +65,10 @@ export function useReferralEvent(initial?: ReferralEvent | null) {
         };
         setNow(clock.server);
       } catch {
-        if (active) setFailed(true);
+        if (active && currentRequest === request) setFailed(true);
       }
     };
+    refreshRef.current = refresh;
     if (initial === undefined) void refresh();
     const polling = setInterval(() => void refresh(), 60_000);
     const ticking = setInterval(
@@ -73,12 +78,13 @@ export function useReferralEvent(initial?: ReferralEvent | null) {
     window.addEventListener("focus", refresh);
     return () => {
       active = false;
+      refreshRef.current = undefined;
       clearInterval(polling);
       clearInterval(ticking);
       window.removeEventListener("focus", refresh);
     };
   }, [initial]);
-  return { event, now, failed };
+  return { event, now, failed, refresh: () => refreshRef.current?.() };
 }
 
 function Countdown({ end, now }: { end: string; now: number }) {
@@ -228,6 +234,12 @@ export function ReferralEventHubCard({
   );
 }
 
+type RewardRevealSession = {
+  cards: NonNullable<ReferralEvent["rewardCards"]>;
+  choosing: boolean;
+  keptId?: string;
+};
+
 export function ReferralEventPanel({
   initialEvent,
   invite
@@ -237,8 +249,8 @@ export function ReferralEventPanel({
 }) {
   const t = useTranslations("referralEvent");
   const fmt = useFormatter();
-  const { event, now, failed } = useReferralEvent(initialEvent);
-  const [showReward, setShowReward] = useState(false);
+  const { event, now, failed, refresh } = useReferralEvent(initialEvent);
+  const [rewardSession, setRewardSession] = useState<RewardRevealSession>();
   const [revealed, setRevealed] = useState(0);
   if (!event)
     return (
@@ -251,6 +263,8 @@ export function ReferralEventPanel({
   const ended = now >= Date.parse(event.endsAt);
   const next = event.tiers.find(tier => tier.threshold > event.validCount);
   const maximum = next?.threshold ?? event.tiers.at(-1)?.threshold ?? 20;
+  const hasChoices = !!event.rewardChoices?.length;
+  const rewardCards = hasChoices ? event.rewardChoices : event.rewardCards;
   return (
     <section
       className="yk-referral-event yk-referral-event-detail"
@@ -361,35 +375,71 @@ export function ReferralEventPanel({
           </li>
         ))}
       </ol>
-      {!!event.rewardCards?.length && (
+      {!!rewardCards?.length && (
         <section className="yk-referral-pack-reward">
           <h2>{t("specialPack")}</h2>
-          <p>{t("packAwarded", { count: event.rewardCards.length })}</p>
+          <p>
+            {hasChoices
+              ? t("choosePackCard", { count: rewardCards.length })
+              : event.rewardChoiceClaimed
+                ? t("packChoiceClaimed")
+                : t("packAwarded", { count: rewardCards.length })}
+          </p>
           <button
             type="button"
             className="yk-referral-reveal-button"
             onClick={() => {
               setRevealed(0);
-              setShowReward(true);
+              setRewardSession({ cards: rewardCards, choosing: hasChoices });
             }}
           >
-            {t("revealPack")}
+            {t(
+              hasChoices || !event.rewardChoiceClaimed
+                ? "revealPack"
+                : "viewKeptCard"
+            )}
           </button>
-          {showReward && (
-            <Suspense fallback={<p role="status">{t("loadingPack")}</p>}>
-              <RewardReveal
-                cards={event.rewardCards}
-                revealed={revealed}
-                packLabel={t("specialPack")}
-                packKind="decision"
-                onReveal={index =>
-                  setRevealed(value => Math.max(value, index + 1))
-                }
-                onReturn={() => setShowReward(false)}
-              />
-            </Suspense>
-          )}
         </section>
+      )}
+      {rewardSession && (
+        <Suspense fallback={<p role="status">{t("loadingPack")}</p>}>
+          <RewardReveal
+            cards={rewardSession.cards}
+            revealed={revealed}
+            packLabel={t("specialPack")}
+            packKind="decision"
+            onReveal={index => setRevealed(value => Math.max(value, index + 1))}
+            onReturn={() => {
+              setRewardSession(undefined);
+              if (rewardSession.choosing) void refresh();
+            }}
+            decision={
+              rewardSession.choosing
+                ? {
+                    keptId: rewardSession.keptId,
+                    recycleUnchosen: false,
+                    onKeep: async choiceId => {
+                      const { keepDecisionPackCard } =
+                        await import("@/lib/data/cards");
+                      const card = await keepDecisionPackCard(choiceId);
+                      setRewardSession(
+                        current =>
+                          current && {
+                            ...current,
+                            keptId: card.instanceId,
+                            cards: current.cards.map(choice =>
+                              choice.instanceId === choiceId ? card : choice
+                            )
+                          }
+                      );
+                      void refresh();
+                      return card.karasReward;
+                    }
+                  }
+                : undefined
+            }
+          />
+        </Suspense>
       )}
       {event.leaderboard && <EventLeaderboard ranking={event.leaderboard} />}
       <div className="yk-referral-event-details">
