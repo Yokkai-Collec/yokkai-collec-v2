@@ -25,7 +25,7 @@ L’événement dure 15 jours. Chaque journée commence à 20 h, heure de Paris.
 
 Le jour 1 offre 10 Regular Packs, le jour 5 offre 500 Karas et le jour 10 offre 1 000 Karas. Le jour 11 offre un dos de carte tiré parmi les dos de la Boutique que le joueur ne possède pas, hors dos Étoile de Noël. Si le joueur possède tous les dos admissibles, il reçoit 1 200 Karas. Le contenu des cases apparaît seulement après l’ouverture et les cadeaux déjà réclamés restent acquis. La dernière case ajoute à la réserve de Regular Packs un pack de cinq cartes avec une LR garantie du catalogue classique.
 
-Le jour 3 offre 2 Decision Packs. Le jour 6 offre 2 boosters de Noël en plus du quota d’achat. Le jour 8 offre un lot de 5 Regular Packs et 500 Karas. Le jour 13 offre le filtre Noir et blanc pour les LR et le jour 14 offre 1 500 Karas.
+Le jour 3 offre 2 Decision Packs. Le jour 6 offre 1 booster de Noël en plus du quota d’achat. Les jours 8, 13 et 14 offrent respectivement l’effet Cœur, le filtre Noir et blanc et l’effet de Noël pour les cartes LR.
 
 L’objectif du sapin est de 250 000 Karas. Pendant l’événement, chaque compte reçoit une fois chaque récompense débloquée en consultant le sapin. Une fenêtre présente chaque cadeau à sa première découverte. À 25 %, l’effet Glace et givre SSR. À 50 %, un Regular Pack avec une SSR garantie. À 75 %, un Regular Pack avec deux SSR distinctes garanties. Ces packs rejoignent la réserve de Regular Packs et sont ouverts en priorité, dans l’ordre des paliers. À 100 %, un booster avec une LR événement garantie. Ses trois éditions LR, Sunset, Blackout et Noël, ont chacune la même chance. Le dos Étoile de Noël coûte 2 500 Karas.
 

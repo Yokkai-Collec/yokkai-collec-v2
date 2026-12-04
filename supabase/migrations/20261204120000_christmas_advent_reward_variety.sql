@@ -29,23 +29,21 @@ language sql immutable set search_path = '' as $$
     (3,  'decision',    2, null),
     (4,  'regular',     2, null),
     (5,  'karas',     500, null),
-    (6,  'christmas',   2, null),
+    (6,  'christmas',   1, null),
     (7,  'cosmetic',    1, 'showcase_sakura_ssr'),
-    (8,  'regular_bundle', 5, null),
+    (8,  'cosmetic',    1, 'showcase_love_lr'),
     (9,  'cosmetic',    1, 'frame_halo_red_lr'),
     (10, 'karas',    1000, null),
     (11, 'back',        1, null),
     (12, 'cosmetic',    1, 'showcase_vhs_lr'),
     (13, 'cosmetic',    1, 'violet_dusk'),
-    (14, 'karas',    1500, null),
+    (14, 'cosmetic',    1, 'christmas_frame_lr'),
     (15, 'regular_lr',  1, null);
 $$;
 
 create or replace function public.claim_christmas_advent_gift(p_player uuid, p_day integer, p_request uuid)
 returns void language plpgsql set search_path = '' as $$
-declare
-  reward record;
-  bundle_karas constant integer := 500;
+declare reward record;
 begin
   select * into strict reward from public.christmas_advent_rewards() r where r.day = p_day;
   -- Match the lock order of pack openings and cosmetic purchases.
@@ -77,11 +75,10 @@ begin
   insert into public.christmas_advent_claims as claims
     (user_id, day, granted_kind, packs_remaining, karas_claimed, granted_reward)
   values (
-    p_player, p_day, case when reward.kind = 'regular_bundle' then 'regular' else reward.kind end,
-    case when reward.kind in ('regular', 'decision', 'regular_lr', 'regular_bundle') then reward.quantity else 0 end,
+    p_player, p_day, reward.kind,
+    case when reward.kind in ('regular', 'decision', 'regular_lr') then reward.quantity else 0 end,
     reward.kind = 'karas',
     jsonb_build_object('kind', reward.kind, 'quantity', reward.quantity, 'cosmeticId', reward.cosmetic_id)
-      || case when reward.kind = 'regular_bundle' then jsonb_build_object('karas', bundle_karas) else '{}'::jsonb end
   )
   on conflict (user_id, day) do update set
     granted_kind = excluded.granted_kind,
@@ -93,12 +90,9 @@ begin
   if not found then return; end if;
 
   case reward.kind
-  when 'regular', 'regular_lr', 'regular_bundle' then
+  when 'regular', 'regular_lr' then
     update public.user_profiles set bonus_regular_packs = bonus_regular_packs + reward.quantity
       where user_id = p_player;
-    if reward.kind = 'regular_bundle' then
-      perform public.credit_karas(p_player, bundle_karas);
-    end if;
   when 'decision' then
     -- The Decision Pack status and opening read pack credits from these claims.
     null;

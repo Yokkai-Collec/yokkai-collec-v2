@@ -13,10 +13,10 @@ import { YokaiCard } from "@/components/yokai-card";
 import { Modal } from "@/components/ui";
 import {
   CARD_COSMETIC_DISPLAY,
-  cardCosmeticPreviewLoadout,
   cosmeticLabelRarity,
   cosmeticNameId
 } from "@/lib/ui/card-cosmetics";
+import { getCardCosmeticPreview } from "@/lib/ui/card-cosmetic-preview";
 import data from "@/data/christmas-cards.json";
 import type { Card } from "@/lib/data/cards";
 import { createClient } from "@/utils/supabase/client";
@@ -68,14 +68,12 @@ function AdventRewardArt({ reward }: { reward: ChristmasReward }) {
     );
   }
   if (reward.kind === "cosmetic") {
-    const rarity = cosmeticLabelRarity(reward.cosmeticId);
-    const card = cards.find(item => item.rarity === rarity) ?? cards[0];
     return (
       <div className="yk-advent-reward-card">
         <YokaiCard
-          {...card}
+          {...getCardCosmeticPreview(reward.cosmeticId)}
           animated={false}
-          cosmetics={cardCosmeticPreviewLoadout(reward.cosmeticId)}
+          christmasMotion="full"
         />
       </div>
     );
@@ -105,9 +103,6 @@ function AdventRewardArt({ reward }: { reward: ChristmasReward }) {
           unoptimized
         />
       ))}
-      {reward.kind === "regular_bundle" && (
-        <span className="yk-karas-gem yk-advent-reward-karas" />
-      )}
     </div>
   );
 }
@@ -205,11 +200,6 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
     if (reward.kind === "advent") return t("rewardAdvent");
     if (reward.kind === "christmas")
       return t("rewardChristmas", { count: reward.quantity });
-    if (reward.kind === "regular_bundle")
-      return t("rewardPackBundle", {
-        count: reward.quantity,
-        amount: number(reward.karas)
-      });
     if (reward.kind === "regular_lr") return t("rewardRegularLr");
     if (reward.kind === "karas")
       return t("walletAmount", { amount: number(reward.quantity) });
@@ -549,11 +539,9 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                     ? "effectAdded"
                     : displayReward.kind === "back"
                       ? "cardBackAdded"
-                      : displayReward.kind === "regular_bundle"
-                        ? "packBundleAdded"
-                        : displayReward.kind === "karas"
-                          ? "karasAdded"
-                          : "packAdded"
+                      : displayReward.kind === "karas"
+                        ? "karasAdded"
+                        : "packAdded"
                 )}
               </small>
               {rewardNoticeError && !reveal && (

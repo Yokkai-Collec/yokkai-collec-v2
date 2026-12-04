@@ -15,7 +15,6 @@ export type ChristmasReward =
       quantity: number;
       cosmeticId: null;
     }
-  | { kind: "regular_bundle"; quantity: number; karas: number; cosmeticId: null }
   | { kind: "cosmetic" | "back"; quantity: number; cosmeticId: string };
 
 export type ChristmasPackKind =

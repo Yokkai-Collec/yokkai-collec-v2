@@ -95,25 +95,29 @@ begin
   gift_state := public.get_christmas_event()->'gifts';
   assert gift_state->2->'reward' @> '{"kind":"decision","quantity":2}'::jsonb;
   assert gift_state->4->'reward' @> '{"kind":"karas","quantity":500}'::jsonb;
-  assert gift_state->5->'reward' @> '{"kind":"christmas","quantity":2}'::jsonb;
-  assert gift_state->7->'reward' @> '{"kind":"regular_bundle","quantity":5,"karas":500}'::jsonb;
+  assert gift_state->5->'reward' @> '{"kind":"christmas","quantity":1}'::jsonb;
+  assert gift_state->7->'reward' @> '{"kind":"cosmetic","quantity":1,"cosmeticId":"showcase_love_lr"}'::jsonb;
   assert gift_state->9->'reward' @> '{"kind":"karas","quantity":1000}'::jsonb;
   assert gift_state->10->'reward' @> '{"kind":"back","quantity":1,"cosmeticId":"astral_atlas"}'::jsonb;
   assert gift_state->12->'reward' @> '{"kind":"cosmetic","quantity":1,"cosmeticId":"violet_dusk"}'::jsonb;
-  assert gift_state->13->'reward' @> '{"kind":"karas","quantity":1500}'::jsonb;
+  assert gift_state->13->'reward' @> '{"kind":"cosmetic","quantity":1,"cosmeticId":"christmas_frame_lr"}'::jsonb;
   foreach gift_day in array array[3,5,6,8,10,11,13,14] loop
     perform public.christmas_event_action('gift',gift_day,gen_random_uuid());
   end loop;
-  assert (select karas_balance=23500 from public.user_profiles where user_id=alice);
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+17;
-  assert (select packs_remaining=5 and granted_kind='regular' from public.christmas_advent_claims
+  assert (select karas_balance=21500 from public.user_profiles where user_id=alice);
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+12;
+  assert (select packs_remaining=0 and granted_kind='cosmetic' from public.christmas_advent_claims
     where user_id=alice and day=8);
   assert (public.get_decision_pack_status()->>'remaining')::integer=decision_remaining+2;
-  assert (select count(*)=2 from public.christmas_packs
+  assert (select count(*)=1 from public.christmas_packs
     where user_id=alice and kind='christmas' and advent_gift and opened_cards is null);
   assert (public.get_christmas_event()->>'packPurchaseLimit')::integer=3;
   assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
     where user_id=alice and cosmetic_id='violet_dusk');
+  assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
+    where user_id=alice and cosmetic_id='christmas_frame_lr');
+  assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
+    where user_id=alice and cosmetic_id='showcase_love_lr');
   assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
     where user_id=alice and cosmetic_id='astral_atlas');
   assert not exists(select from public.card_cosmetic_purchases where user_id=alice and cosmetic_id='christmas_star');
@@ -132,21 +136,21 @@ begin
   gift_state := public.christmas_event_action('gift',15,gen_random_uuid())->'gifts';
   assert gift_state->14 @> '{"claimed":true,"reward":{"kind":"regular_lr","quantity":1}}'::jsonb;
   perform public.christmas_event_action('gift',15,gen_random_uuid());
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+18;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+13;
   assert not exists(select from public.christmas_packs where user_id=alice and kind='advent');
   result := public.open_regular_pack();
   assert jsonb_array_length(result)=5;
   assert (select rarete_base='LR' and not event_only from public.cards where id=(result->0->>'id')::uuid);
   assert not exists(select 1 from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
     where c.event_only);
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+17;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+12;
   perform public.christmas_event_action('gift',15,gen_random_uuid());
   assert (select granted_kind='regular_lr' and packs_remaining=0
     from public.christmas_advent_claims where user_id=alice and day=15);
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+17;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+12;
   perform public.christmas_event_action('buy',0,req);
   perform public.christmas_event_action('buy',0,req);
-  assert (select karas_balance=22750 from public.user_profiles where user_id=alice);
+  assert (select karas_balance=20750 from public.user_profiles where user_id=alice);
   select id into strict purchased_pack from public.christmas_packs
   where user_id=alice and kind='christmas' and free_day is null and not advent_gift;
   -- Set the random seed for the hit path and verify the full persisted opening.
@@ -296,10 +300,10 @@ begin
   perform public.christmas_event_action('donate',6000,gen_random_uuid());
   assert (select tree_goal=250000 and tree_total=10250 and tree_donated_total=10250
     from public.christmas_event where singleton);
-  assert (select karas_balance=12500 from public.user_profiles where user_id=alice);
+  assert (select karas_balance=10500 from public.user_profiles where user_id=alice);
   -- Bonus openings use the regular entry points and consume a credit once.
   assert jsonb_array_length(public.open_regular_pack())=5;
-  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+16;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+11;
   assert (select count(*)=2 from public.regular_pack_openings where opened_by=alice and source='christmas_advent');
   result := public.open_decision_pack();
   assert jsonb_array_length(result)=5 and result=public.open_decision_pack();
