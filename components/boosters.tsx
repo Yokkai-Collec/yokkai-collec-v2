@@ -17,7 +17,7 @@ import { packCopySnapshot, packCopyLabels, packRevealWindow, packRareRevealQueue
 
 import NextImage from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type {
   Card,
@@ -1656,6 +1656,8 @@ export function Boosters({
   const christmas = useChristmasEvent(christmasPreview && !!(onOpenChristmas || onOpenGold || onOpenTreeSsr));
   const goldCount = christmas.event?.goldPacks ?? 0;
   const treeSsrPacks = christmas.event?.treeSsrPacks ?? [];
+  const treeSsrChoiceName = useId();
+  const showTreeSsrChoices = treeSsrPacks.length > 1;
   const [preferredTreeSsrCount, setPreferredTreeSsrCount] = useState<TreeSsrCount>(1);
   const treeSsrCount = treeSsrPacks.includes(preferredTreeSsrCount)
     ? preferredTreeSsrCount
@@ -2071,7 +2073,9 @@ export function Boosters({
                   <div className="yk-pack-status yk-pack-reserve-stack">
                     <p className="yk-guaranteed-pack-description">
                       {treeSsrPanel
-                        ? tChristmas("treeSsrPackGuarantee", { count: treeSsrCount })
+                        ? showTreeSsrChoices
+                          ? tChristmas("treeSsrPackSize")
+                          : tChristmas("treeSsrPackGuarantee", { count: treeSsrCount })
                         : tChristmas("goldPackGuarantee")}
                     </p>
                     <p className="yk-pack-reserve-total" role="status">
@@ -2079,23 +2083,24 @@ export function Boosters({
                         ? tChristmas("reserve", { count: treeSsrPanel ? treeSsrPacks.length : goldCount })
                         : tp(christmas.failed ? "unavailable" : "loadingReserve")}
                     </p>
-                    {treeSsrPanel && treeSsrPacks.length > 0 && (
-                      <label className="yk-christmas-pack-selection">
-                        <span className="sr-only">{tChristmas("treeSsrPackSelection")}</span>
-                        <select
-                          value={treeSsrCount}
-                          disabled={busy}
-                          onChange={event => setPreferredTreeSsrCount(event.target.value === "2" ? 2 : 1)}
-                        >
-                          {([1, 2] as const).map(count => (
-                            <option key={count} value={count} disabled={!treeSsrPacks.includes(count)}>
-                              {tChristmas("treeSsrPackChoice", { count })}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
                   </div>
+                  {treeSsrPanel && showTreeSsrChoices && (
+                    <fieldset className="yk-tree-ssr-choices" disabled={busy}>
+                      <legend className="sr-only">{tChristmas("treeSsrPackSelection")}</legend>
+                      {treeSsrPacks.map(count => (
+                        <label key={count}>
+                          <input
+                            type="radio"
+                            className="sr-only"
+                            name={treeSsrChoiceName}
+                            checked={treeSsrCount === count}
+                            onChange={() => setPreferredTreeSsrCount(count)}
+                          />
+                          {tChristmas("treeSsrPackChoice", { count })}
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
                   <Button
                     className="w-full"
                     disabled={busy || !(treeSsrPanel ? openTreeSsr : openGold)}

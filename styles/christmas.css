@@ -884,6 +884,44 @@
 .yk-guaranteed-pack-description {
   font-weight: 750;
 }
+.yk-tree-ssr-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 280px);
+  min-inline-size: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.yk-tree-ssr-choices label {
+  display: grid;
+  min-height: 48px;
+  padding: 6px 8px;
+  place-items: center;
+  border: 1px solid #75535e;
+  border-radius: 12px;
+  background: #231721;
+  color: #f0d7df;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+  cursor: pointer;
+}
+.yk-tree-ssr-choices label:has(input:checked) {
+  border-color: #e6a9b3;
+  background: #f1d9cc;
+  color: #421625;
+}
+.yk-tree-ssr-choices label:has(input:focus-visible) {
+  outline: 2px solid #f1d9cc;
+  outline-offset: 3px;
+}
+.yk-tree-ssr-choices:disabled label {
+  opacity: 0.6;
+  cursor: default;
+}
 @media (min-width: 701px) {
   .yk-pack-grid[data-christmas-carousel] {
     padding-block-end: 1.75rem;

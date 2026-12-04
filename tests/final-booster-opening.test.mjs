@@ -137,6 +137,7 @@ function hooks() {
         return refs[position];
       },
       useCallback: fn => fn,
+      useId: () => "test-id",
       useSyncExternalStore: (_subscribe, _snapshot, serverSnapshot) =>
         serverSnapshot()
     }

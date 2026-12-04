@@ -58,6 +58,7 @@
     "treeSsrPackTitle": "Tree Booster",
     "switchTreeSsrPack": "Show the Tree Booster",
     "treeSsrPackSelection": "Choose an SSR guarantee",
+    "treeSsrPackSize": "5 cards per booster",
     "treeSsrPackChoice": "{count, plural, one {# guaranteed SSR} other {# guaranteed distinct SSRs}}",
     "treeSsrPackGuarantee": "{count, plural, one {5 cards · # guaranteed SSR} other {5 cards · # guaranteed distinct SSRs}}",
     "treeSsrDropRatesLabel": "View Tree Booster drop rates",

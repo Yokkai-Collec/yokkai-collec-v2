@@ -58,6 +58,7 @@
     "treeSsrPackTitle": "Booster du sapin",
     "switchTreeSsrPack": "Afficher le booster du sapin",
     "treeSsrPackSelection": "Choisir la garantie SSR",
+    "treeSsrPackSize": "5 cartes par booster",
     "treeSsrPackChoice": "{count, plural, one {# SSR garantie} other {# SSR différentes garanties}}",
     "treeSsrPackGuarantee": "{count, plural, one {5 cartes · # SSR garantie} other {5 cartes · # SSR différentes garanties}}",
     "treeSsrDropRatesLabel": "Voir les taux de tirage du booster du sapin",
