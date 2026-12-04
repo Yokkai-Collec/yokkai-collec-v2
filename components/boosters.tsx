@@ -1274,7 +1274,7 @@ function PackReserveGauge({
   const format = useFormatter();
   return (
     <p className="yk-pack-reserve-row">
-      <span className="yk-pack-reserve-gauge">
+      <span className="yk-pack-reserve-gauge" data-count-only={!showMaximum || undefined}>
         <meter
           className="yk-pack-reserve-meter"
           min={0}
