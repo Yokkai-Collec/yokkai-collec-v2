@@ -862,11 +862,13 @@
 .yk-pack-grid[data-christmas-carousel] .yk-christmas-pack-panel .yk-pack-body {
   position: relative;
 }
-.yk-pack-grid .yk-gold-pack-panel {
+.yk-gold-pack-panel .yk-pack-body {
   --color-pack-accent: #ffd37a;
-  --color-accent-neon: #f0b454;
-  --color-pack-glow: #d6914c80;
-  --color-pack-shadow: #241309;
+}
+.yk-gold-pack-panel .yk-pack-art-stage {
+  --color-pack-accent: #69758b;
+  --color-accent-neon: #858fa5;
+  --color-pack-glow: #acb7cc26;
 }
 .yk-gold-pack-guarantee {
   color: #ffda92;

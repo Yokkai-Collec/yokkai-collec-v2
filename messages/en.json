@@ -49,6 +49,8 @@
     "rewardChristmas": "{count, plural, one {# Christmas Booster} other {# Christmas Boosters}}",
     "goldPackTitle": "Gold Pack",
     "goldPackGuarantee": "5 cards · 1 guaranteed LR from the standard catalogue",
+    "goldDropRatesLabel": "View Gold Pack drop rates",
+    "goldDropRatesCaption": "Base drop rates for each of the other 4 cards",
     "switchGoldPack": "Show Gold Pack",
     "goToGoldPack": "See my Gold Pack",
     "rewardRegularLr": "1 Gold Pack with a guaranteed LR from the standard catalogue",

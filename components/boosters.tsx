@@ -1219,7 +1219,7 @@ function subscribePackHash(notify: () => void) {
 }
 
 type CarouselPack = Exclude<BoosterKind, "decision">;
-type PackRatesKind = "regular" | "decision" | "christmas";
+type PackRatesKind = "regular" | "decision" | "christmas" | "gold";
 const packHashes: Record<CarouselPack, string> = {
   regular: "",
   sunset: "gta-sunset",
@@ -1768,9 +1768,17 @@ export function Boosters({
   function renderPackRates(kind: PackRatesKind) {
     const isDecision = kind === "decision";
     const isChristmas = kind === "christmas";
+    const isGold = kind === "gold";
     const shownRates = isDecision ? decisionDropRates : dropRates;
     const expanded = ratesKind === kind;
     const ratesId = `${kind}-drop-rates`;
+    const infoLabel = isChristmas
+      ? tChristmas("dropRates.label")
+      : isGold
+        ? tChristmas("goldDropRatesLabel")
+        : isDecision
+          ? tp("viewDecisionPackDropRates")
+          : tp("viewRegularPackDropRates");
     return (
       <div
         className="yk-pack-info-trigger yk-classic-pack-info"
@@ -1786,7 +1794,7 @@ export function Boosters({
         <button
           type="button"
           className="yk-pack-info"
-          aria-label={isChristmas ? tChristmas("dropRates.label") : isDecision ? tp("viewDecisionPackDropRates") : tp("viewRegularPackDropRates")}
+          aria-label={infoLabel}
           aria-expanded={expanded}
           aria-describedby={expanded ? ratesId : undefined}
           onClick={() => toggleRates(kind)}
@@ -1821,9 +1829,17 @@ export function Boosters({
             ) : (
               <>
                 <p className="yk-classic-pack-rule">
-                  {isDecision ? tp("reveal5CardsAndChooseOneToKeep") : tp("openARegularPackAndAddAll5")}
+                  {isGold
+                    ? tChristmas("goldPackGuarantee")
+                    : isDecision
+                      ? tp("reveal5CardsAndChooseOneToKeep")
+                      : tp("openARegularPackAndAddAll5")}
                 </p>
-                <p className="yk-classic-pack-caption">{tp("chanceForEachCardRevealed")}</p>
+                <p className="yk-classic-pack-caption">
+                  {isGold
+                    ? tChristmas("goldDropRatesCaption")
+                    : tp("chanceForEachCardRevealed")}
+                </p>
                 <dl className="yk-pack-rate-summary">
                   {shownRates.map(rate => (
                     <div
@@ -1990,6 +2006,7 @@ export function Boosters({
                     unoptimized
                   />
                 </div>
+                {renderPackRates("gold")}
                 <div className="yk-pack-body">
                   <h2 id="gold-pack-title">{tChristmas("goldPackTitle")}</h2>
                   <div className="yk-pack-status yk-pack-reserve-stack">
