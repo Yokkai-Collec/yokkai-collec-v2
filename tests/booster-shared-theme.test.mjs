@@ -103,8 +103,9 @@ test("the reserve gauge keeps server capacity accessible and shows the locked Pr
     name => {
       if (name === "next-intl") return intl;
       if (name === "next/link") {
-        return ({ href, children }) =>
-          React.createElement("a", { href }, children);
+        return function TestLink({ href, children }) {
+          return React.createElement("a", { href }, children);
+        };
       }
       throw new Error(`Unexpected dependency: ${name}`);
     },

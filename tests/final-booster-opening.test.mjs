@@ -629,6 +629,9 @@ test("live Boosters locks double clicks, permits keyboard skip and cannot reveal
         useGtaSunsetEvent: () => ({ event: null })
       },
       "@/components/referral-reminder": { ReferralReminder: "Reminder" },
+      "@/components/pack-reserve-gauge": {
+        PackReserveGauge: "PackReserveGauge"
+      },
       "@/components/card-sharing": {},
       "@/lib/ui/pack-opening": {
         runFinalBoosterOpening,
