@@ -324,7 +324,7 @@ test("the events hub lists the real event, filters its status, and keeps results
     const upcomingHome = home();
     assert.match(
       upcomingHome,
-      /href="\/boosters#christmas" class="yk-home-sunset-banner" data-pack-theme="christmas"/
+      /href="\/events\/christmas" class="yk-home-sunset-banner" data-pack-theme="christmas"/
     );
     assert.doesNotMatch(upcomingHome, /data-event="christmas"/);
     assert.match(upcomingHome, /alt="Asta \(Christmas\)"[^>]*data-rarity="LR"/);

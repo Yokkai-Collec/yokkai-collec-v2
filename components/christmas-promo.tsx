@@ -61,7 +61,7 @@ export function ChristmasHomeBanner({
   const events = useTranslations("events");
   return (
     <Link
-      href="/boosters#christmas"
+      href="/events/christmas"
       className="yk-home-sunset-banner"
       data-pack-theme="christmas"
     >
@@ -79,7 +79,7 @@ export function ChristmasHomeBanner({
             {...card}
             animated={false}
             christmasMotion="grid"
-            imageSizes="(min-width: 900px) 124px, 86px"
+            imageSizes="(min-width: 900px) 76px, 62px"
           />
         ))}
       </div>
