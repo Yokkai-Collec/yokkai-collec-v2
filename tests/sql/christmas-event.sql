@@ -136,6 +136,15 @@ begin
   assert (select karas_balance=before_balance+1200 from public.user_profiles where user_id=back_collector);
   assert not exists(select from public.card_cosmetic_purchases where user_id=back_collector and cosmetic_id='christmas_star');
   perform set_config('request.jwt.claim.sub',alice::text,true);
+  assert public.get_christmas_event()->>'discordVerified'='false';
+  begin
+    perform public.christmas_event_action('gift',15,gen_random_uuid());
+    raise exception 'Unverified player got a Gold Pack';
+  exception when raise_exception then assert sqlerrm='CHRISTMAS_DISCORD_REQUIRED',sqlerrm; end;
+  assert not exists(select from public.christmas_advent_claims where user_id=alice and day=15);
+  insert into public.discord_reward_claims(user_id,discord_id)
+    values(alice,'100000000000000001'),(bob,'100000000000000002');
+  assert public.get_christmas_event()->>'discordVerified'='true';
   gift_state := public.christmas_event_action('gift',15,gen_random_uuid())->'gifts';
   assert gift_state->14 @> '{"claimed":true,"reward":{"kind":"regular_lr","quantity":1}}'::jsonb;
   perform public.christmas_event_action('gift',15,gen_random_uuid());
@@ -425,6 +434,19 @@ begin
 
   -- A visitor receives everything before acknowledging the first pop-up.
   perform set_config('request.jwt.claim.sub',viewer::text,true);
+  sync_state := public.sync_christmas_tree_rewards();
+  assert sync_state->'event'->'treeMilestonesToReveal'='[25]'::jsonb;
+  assert sync_state->'event'->'treeSsrPacks'='[]'::jsonb;
+  assert sync_state->'event'->>'treeRewardClaimed'='false';
+  begin
+    perform public.christmas_event_action('tree_milestone',50,gen_random_uuid());
+    raise exception 'Unverified player got a guaranteed SSR';
+  exception when raise_exception then assert sqlerrm='CHRISTMAS_DISCORD_REQUIRED',sqlerrm; end;
+  begin
+    perform public.christmas_event_action('tree',0,gen_random_uuid());
+    raise exception 'Unverified player got the guaranteed LR from the tree';
+  exception when raise_exception then assert sqlerrm='CHRISTMAS_DISCORD_REQUIRED',sqlerrm; end;
+  insert into public.discord_reward_claims(user_id,discord_id) values(viewer,'100000000000000003');
   sync_state := public.sync_christmas_tree_rewards();
   assert sync_state->>'delivered'='true';
   assert sync_state->'event'->'treeMilestonesToReveal'='[25,50,75,100]'::jsonb;

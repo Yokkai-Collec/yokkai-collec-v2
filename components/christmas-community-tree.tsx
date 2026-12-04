@@ -14,8 +14,11 @@ import {
   type AuctionChatAdapter
 } from "@/components/community-views";
 import { Karas } from "@/components/ui";
+import {
+  verifyChristmasDiscordUrl,
+  type ChristmasState
+} from "@/lib/data/christmas-event";
 import type { AuctionChat } from "@/lib/data/market";
-import type { ChristmasState } from "@/lib/data/christmas-event";
 import { createClient } from "@/utils/supabase/client";
 import "@/styles/christmas-tree.css";
 
@@ -449,6 +452,8 @@ export function ChristmasCommunityTree({
                             : event.treeMilestonesClaimed?.includes(milestone);
                         const label = percentage(milestone / 100);
                         const reward = milestoneRewards[index];
+                        const verifyDiscord =
+                          milestone > 25 && event.discordVerified === false;
                         return (
                           <li
                             key={milestone}
@@ -469,7 +474,7 @@ export function ChristmasCommunityTree({
                                 ? t("rewardDelivered")
                                 : reached && !active
                                   ? t("milestoneClosed")
-                                  : reached
+                                  : reached && !verifyDiscord
                                     ? t("rewardDelivering")
                                     : christmas("locked")}
                             </span>
@@ -477,6 +482,16 @@ export function ChristmasCommunityTree({
                         );
                       })}
                     </ol>
+                    {active &&
+                      event.discordVerified === false &&
+                      event.total * 2 >= event.goal && (
+                        <Link
+                          className="yk-christmas-button"
+                          href={verifyChristmasDiscordUrl}
+                        >
+                          {christmas("verifyDiscord")}
+                        </Link>
+                      )}
                   </section>
                   {active && (
                     <div id="christmas-donation">

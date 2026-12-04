@@ -26,6 +26,7 @@ import {
   christmasPacksUrl,
   goldPackUrl,
   christmasPreview,
+  verifyChristmasDiscordUrl,
   useChristmasEvent,
   type ChristmasReward
 } from "@/lib/data/christmas-event";
@@ -487,7 +488,14 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                 const unlocked = day <= (event?.day ?? 0);
                 const claimed = !!gift?.claimed;
                 const reward = claimed ? gift?.reward : undefined;
-                const canClaim = !!event?.active && unlocked && !claimed;
+                const verifyDiscord =
+                  !!event?.active &&
+                  unlocked &&
+                  !claimed &&
+                  day === adventDoorCount &&
+                  event.discordVerified === false;
+                const canClaim =
+                  !!event?.active && unlocked && !claimed && !verifyDiscord;
                 const opensAt =
                   event && day === firstUnclaimedDay && day === event.day + 1
                     ? event.nextResetAt
@@ -506,9 +514,13 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                   >
                     <button
                       type="button"
-                      disabled={!!pending || (!canClaim && !reward)}
+                      disabled={
+                        !!pending || (!canClaim && !reward && !verifyDiscord)
+                      }
                       onClick={() => {
                         if (reward) setReveal({ day, reward });
+                        else if (verifyDiscord)
+                          window.location.assign(verifyChristmasDiscordUrl);
                         else void act("gift", day);
                       }}
                     >
@@ -565,9 +577,11 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                               ? "viewGift"
                               : claimed
                                 ? "claimed"
-                                : canClaim
-                                  ? "claim"
-                                  : "locked"
+                                : verifyDiscord
+                                  ? "verifyDiscord"
+                                  : canClaim
+                                    ? "claim"
+                                    : "locked"
                           )}
                         </small>
                       )}

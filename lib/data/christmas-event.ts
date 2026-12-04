@@ -12,6 +12,7 @@ export const goldPackUrl = `/boosters#${goldPackHash}`;
 export const treeSsrPackHash = "tree-ssr";
 export type TreeSsrCount = 1 | 2;
 export const christmasBackUrl = "/shop?cosmetic=christmas_star";
+export const verifyChristmasDiscordUrl = "/?discord-reward=claim";
 
 export type ChristmasReward =
   | {
@@ -43,6 +44,7 @@ export type ChristmasState = {
   treeMilestonesClaimed: number[];
   treeMilestonesToReveal: number[];
   gifts: { day: number; claimed: boolean; reward?: ChristmasReward }[];
+  discordVerified?: boolean;
   goldPacks?: number;
   treeSsrPacks?: TreeSsrCount[];
   packs: { id: string; kind: ChristmasPackKind }[];
