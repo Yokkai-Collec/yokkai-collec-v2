@@ -192,14 +192,20 @@
   }
 }
 .yk-pack-carousel-arrow {
+  --pack-carousel-arrow-size: calc(44px / var(--desktop-layout-scale, 1));
+
   position: absolute;
   z-index: 5;
-  inset-inline-end: max(4px, calc(19% - 38px));
+  /* Let the arrow use the space between the columns on smaller desktops. */
+  inset-inline-end: min(
+    max(4px, calc(19% - 38px)),
+    calc(50% - 11.5rem - var(--pack-carousel-arrow-size))
+  );
   top: clamp(102px, 19dvh, 180px);
   display: grid;
   place-items: center;
-  width: calc(44px / var(--desktop-layout-scale, 1));
-  height: calc(44px / var(--desktop-layout-scale, 1));
+  width: var(--pack-carousel-arrow-size);
+  height: var(--pack-carousel-arrow-size);
   border: 1px solid #a8bff177;
   border-radius: 50%;
   color: #e3edff;
