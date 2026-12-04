@@ -1,5 +1,11 @@
 export type BoosterKind =
-  "regular" | "decision" | "sunset" | "blackout" | "christmas" | "gold";
+  | "regular"
+  | "decision"
+  | "sunset"
+  | "blackout"
+  | "christmas"
+  | "gold"
+  | "tree-ssr";
 
 export const BLACKOUT_BOOSTER_IMAGE = "/assets/chrome-regular-booster-v1.png";
 
@@ -8,6 +14,8 @@ export const SUNSET_BOOSTER_IMAGE = "/assets/events/gta-sunset/booster.png";
 export const CHRISTMAS_BOOSTER_IMAGE = "/assets/chrome-regular-booster-v1.png";
 export const CHRISTMAS_BOOSTER_FILTER = "hue-rotate(140deg) saturate(1.48)";
 export const GOLD_BOOSTER_IMAGE = "/assets/events/christmas/gold-booster.webp";
+export const TREE_SSR_BOOSTER_IMAGE =
+  "/assets/events/christmas/tree-ssr-booster.webp";
 export const CHRISTMAS_SUMMON_BACKGROUND =
   "/assets/events/christmas/summoning.webp";
 
@@ -69,7 +77,8 @@ export function boosterOpeningDocument(
     kind !== "sunset" &&
     kind !== "blackout" &&
     kind !== "christmas" &&
-    kind !== "gold"
+    kind !== "gold" &&
+    kind !== "tree-ssr"
   )
     throw new Error("Invalid pack kind");
   const origin = new URL(parentOrigin);
@@ -91,6 +100,7 @@ export function boosterOpeningDocument(
   const blackout = kind === "blackout";
   const christmas = kind === "christmas";
   const gold = kind === "gold";
+  const treeSsr = kind === "tree-ssr";
   const booster = {
     boosterImage: new URL(
       sunset
@@ -101,7 +111,9 @@ export function boosterOpeningDocument(
             ? CHRISTMAS_BOOSTER_IMAGE
             : gold
               ? GOLD_BOOSTER_IMAGE
-              : `/assets/chrome-${kind}-booster-v1.png`,
+              : treeSsr
+                ? TREE_SSR_BOOSTER_IMAGE
+                : `/assets/chrome-${kind}-booster-v1.png`,
       origin
     ).href,
     tearAt: 17.3,
@@ -113,9 +125,11 @@ export function boosterOpeningDocument(
           ? "#ffafbf"
           : gold
             ? "#ffd37a"
-            : kind === "decision"
-              ? "#ff69be"
-              : "#8dbdff"
+            : treeSsr
+              ? "#cbdce5"
+              : kind === "decision"
+                ? "#ff69be"
+                : "#8dbdff"
   };
   const nebula = sunset
     ? "/assets/events/gta-sunset/opening-nebula.webp"
@@ -123,7 +137,7 @@ export function boosterOpeningDocument(
       ? "/assets/events/blackout/opening-nebula.webp"
       : christmas
         ? CHRISTMAS_SUMMON_BACKGROUND
-        : `/assets/${gold ? "regular" : kind}-opening-nebula.webp`;
+        : `/assets/${gold || treeSsr ? "regular" : kind}-opening-nebula.webp`;
   if (
     !source.includes('data-yokkai-opening="tear-and-fan"') ||
     !source.includes("window.setYokkaiBooster = setYokkaiBooster;")

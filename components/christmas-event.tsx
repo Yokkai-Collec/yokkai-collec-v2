@@ -33,6 +33,7 @@ import {
   CHRISTMAS_BOOSTER_FILTER,
   CHRISTMAS_BOOSTER_IMAGE,
   GOLD_BOOSTER_IMAGE,
+  TREE_SSR_BOOSTER_IMAGE,
   invocationBackImage
 } from "@/lib/ui/booster-opening-document";
 import "@/styles/blackout-shop.css";
@@ -55,10 +56,12 @@ async function resolveChristmasCardId(card: Card) {
 
 function AdventRewardArt({
   reward,
-  compact = false
+  compact = false,
+  treeSsr = false
 }: {
   reward: ChristmasReward;
   compact?: boolean;
+  treeSsr?: boolean;
 }) {
   if (reward.kind === "karas") {
     return <span className="yk-karas-gem yk-advent-reward-karas" />;
@@ -87,8 +90,9 @@ function AdventRewardArt({
     );
   }
 
-  const source =
-    reward.kind === "decision"
+  const source = treeSsr
+    ? TREE_SSR_BOOSTER_IMAGE
+    : reward.kind === "decision"
       ? "/assets/chrome-decision-booster-v1.png"
       : reward.kind === "regular_lr"
         ? GOLD_BOOSTER_IMAGE
@@ -616,7 +620,12 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
             <div className="yk-advent-reveal-art" aria-hidden="true">
               <span className="yk-advent-reveal-glow" />
               <div className="yk-advent-reveal-visual">
-                <AdventRewardArt reward={displayReward} />
+                <AdventRewardArt
+                  reward={displayReward}
+                  treeSsr={
+                    !reveal && (treeMilestone === 50 || treeMilestone === 75)
+                  }
+                />
               </div>
               <span className="yk-advent-reveal-flap" data-side="left" />
               <span className="yk-advent-reveal-flap" data-side="right" />

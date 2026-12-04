@@ -870,8 +870,13 @@
   --color-accent-neon: #858fa5;
   --color-pack-glow: #acb7cc26;
 }
-.yk-gold-pack-guarantee {
+.yk-tree-ssr-pack-panel .yk-pack-body {
+  --color-pack-accent: #d3e2e8;
+}
+.yk-gold-pack-panel .yk-guaranteed-pack-description {
   color: #ffda92;
+}
+.yk-guaranteed-pack-description {
   font-weight: 750;
 }
 @media (min-width: 701px) {

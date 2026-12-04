@@ -581,11 +581,15 @@ export async function openChristmasBoosters(packs: string[]): Promise<CollectedC
   }
 }
 
-export async function openBooster(kind: "regular" | "gold" = "regular"): Promise<CollectedCard[]> {
+export async function openBooster(
+  kind: "regular" | "gold" | { treeSsrCount: 1 | 2 } = "regular"
+): Promise<CollectedCard[]> {
   const id = await playerId();
   try {
     // One transaction; no direct writes or automatic retry on timeout.
-    const { data, error } = await db().rpc(kind === "gold" ? "open_gold_pack" : "open_regular_pack");
+    const { data, error } = typeof kind === "object"
+      ? await db().rpc("open_tree_ssr_pack", { p_ssr_count: kind.treeSsrCount })
+      : await db().rpc(kind === "gold" ? "open_gold_pack" : "open_regular_pack");
     if (error) throw failure(error);
     await assertPlayer(id);
     return await prepareOwnedPack(data as CollectedCard[]);

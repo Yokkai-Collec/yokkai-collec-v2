@@ -19,7 +19,7 @@
     "packKinds": {
       "christmas": "Christmas Booster",
       "advent": "Advent Booster",
-      "tree": "Tree Booster"
+      "tree": "Tree Booster · Event LR"
     },
     "packChoice": "{name} · ×{count, number}",
     "packGuarantees": {
@@ -55,6 +55,14 @@
     "switchGoldPack": "Show Gold Pack",
     "goToGoldPack": "See my Gold Pack",
     "rewardRegularLr": "1 Gold Pack with a guaranteed LR from the standard catalogue",
+    "treeSsrPackTitle": "Tree Booster",
+    "switchTreeSsrPack": "Show the Tree Booster",
+    "treeSsrPackSelection": "Choose an SSR guarantee",
+    "treeSsrPackChoice": "{count, plural, one {# guaranteed SSR} other {# guaranteed distinct SSRs}}",
+    "treeSsrPackGuarantee": "{count, plural, one {5 cards · # guaranteed SSR} other {5 cards · # guaranteed distinct SSRs}}",
+    "treeSsrDropRatesLabel": "View Tree Booster drop rates",
+    "treeSsrDropRatesGuarantee": "{count, plural, one {{rate} chance of at least # SSR per pack} other {{rate} chance of at least # distinct SSRs per pack}}",
+    "treeSsrDropRatesCaption": "Base drop rates for each of the other {count, number} cards",
     "rewardEffect": "{name} · {rarity}",
     "rewardColoredEffect": "{name} {color} · {rarity}",
     "effectAdded": "Effect added to your inventory.",
@@ -73,8 +81,8 @@
       "progressLabel": "Community tree progress",
       "remaining": "{amount} more Karas to light the tree.",
       "milestoneRewards": "Milestone rewards",
-      "milestoneSSR": "Regular Pack · 1 guaranteed SSR",
-      "milestoneDoubleSSR": "Regular Pack · 2 guaranteed SSRs",
+      "milestoneSSR": "Tree Booster · 1 guaranteed SSR",
+      "milestoneDoubleSSR": "Tree Booster · 2 guaranteed distinct SSRs",
       "milestoneLR": "Booster · Guaranteed event LR",
       "milestoneReached": "The community tree reached {progress}",
       "rewardDelivered": "Added",

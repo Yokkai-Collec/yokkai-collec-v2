@@ -8,6 +8,7 @@ import {
   CHRISTMAS_BOOSTER_IMAGE,
   CHRISTMAS_BOOSTER_FILTER,
   GOLD_BOOSTER_IMAGE,
+  TREE_SSR_BOOSTER_IMAGE,
   SUNSET_BOOSTER_IMAGE,
   type BoosterKind
 } from "@/lib/ui/booster-opening-document";
@@ -204,9 +205,11 @@ export function BoosterOpening({
                     ? tChristmas("packTitle")
                     : kind === "gold"
                       ? tChristmas("goldPackTitle")
-                      : kind === "decision"
-                        ? "Decision Pack"
-                        : "Regular Pack"
+                      : kind === "tree-ssr"
+                        ? tChristmas("treeSsrPackTitle")
+                        : kind === "decision"
+                          ? "Decision Pack"
+                          : "Regular Pack"
           })}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
@@ -242,7 +245,9 @@ export function BoosterOpening({
                   ? CHRISTMAS_BOOSTER_IMAGE
                   : kind === "gold"
                     ? GOLD_BOOSTER_IMAGE
-                    : `/assets/chrome-${kind}-booster-v1.png`
+                    : kind === "tree-ssr"
+                      ? TREE_SSR_BOOSTER_IMAGE
+                      : `/assets/chrome-${kind}-booster-v1.png`
           }
           alt=""
         />

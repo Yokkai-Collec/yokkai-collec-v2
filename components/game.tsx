@@ -742,6 +742,12 @@ export function Game({
                 ? undefined
                 : () => openPack("gold", () => openBooster("gold"))
             }
+            onOpenTreeSsr={
+              previewData
+                ? undefined
+                : treeSsrCount =>
+                    openPack("tree-ssr", () => openBooster({ treeSsrCount }))
+            }
             onOpenBlackout={
               blackoutPreviewEnabled
                 ? async () => {

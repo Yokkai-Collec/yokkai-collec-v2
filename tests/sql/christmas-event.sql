@@ -364,13 +364,21 @@ begin
       @> jsonb_build_array(milestone_percent);
     perform public.christmas_event_action('tree_milestone',milestone_percent,gen_random_uuid());
   end loop;
-  assert (select bonus_regular_packs=4 from public.user_profiles where user_id=bob);
+  assert (select bonus_regular_packs=2 from public.user_profiles where user_id=bob);
   assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
     where user_id=bob and cosmetic_id='showcase_frost_ssr');
   assert not exists (select from jsonb_array_elements(public.get_christmas_event()->'packs') p where p->>'kind'='tree');
-  assert (public.get_regular_pack_status()->>'bonus')::integer = 4;
-  for milestone_percent in 50..75 by 25 loop
-    result := public.open_regular_pack();
+  assert (public.get_regular_pack_status()->>'bonus')::integer = 2;
+  assert public.get_christmas_event()->'treeSsrPacks' = '[1,2]'::jsonb;
+  begin
+    perform public.open_regular_pack();
+    assert public.get_christmas_event()->'treeSsrPacks' = '[1,2]'::jsonb;
+    raise sqlstate 'PT400';
+  exception when sqlstate 'PT400' then null;
+  end;
+  -- The player may spend the two-SSR variant first.
+  for milestone_percent in reverse 75..50 by 25 loop
+    result := public.open_tree_ssr_pack(case when milestone_percent = 50 then 1 else 2 end);
     assert jsonb_array_length(result) = 5;
     assert (select count(*) = 5 from jsonb_array_elements(result) r
       join public.cards c on c.id = (r->>'id')::uuid where not c.event_only);
@@ -381,7 +389,16 @@ begin
     end if;
     assert (select not regular_pack_pending from public.christmas_tree_milestone_claims c
       where c.user_id = bob and c.milestone = milestone_percent);
+    if milestone_percent = 75 then
+      assert public.get_christmas_event()->'treeSsrPacks' = '[1]'::jsonb;
+    end if;
   end loop;
+  assert public.get_christmas_event()->'treeSsrPacks' = '[]'::jsonb;
+  begin
+    perform public.open_tree_ssr_pack(2);
+    assert false, 'A Tree Booster may only be spent once';
+  exception when raise_exception then assert sqlerrm = 'PACK_NOT_READY', sqlerrm;
+  end;
   assert (public.get_regular_pack_status()->>'bonus')::integer = 2;
   assert (select count(*) = 2 from public.regular_pack_openings where opened_by = bob and source = 'christmas_tree');
   assert (select packs_remaining = 2 from public.christmas_advent_claims where user_id = bob and day = 11);
@@ -414,7 +431,8 @@ begin
   assert (select count(*)=1 from public.christmas_packs where user_id=viewer and kind='tree');
   assert (select count(*)=2 from public.christmas_tree_milestone_claims
     where user_id=viewer and regular_pack_pending);
-  assert (public.get_regular_pack_status()->>'bonus')::integer=2;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=0;
+  assert sync_state->'event'->'treeSsrPacks'='[1,2]'::jsonb;
   assert (select quantity=1 from public.card_cosmetic_purchases where user_id=viewer and cosmetic_id='showcase_frost_ssr');
   sync_state := public.sync_christmas_tree_rewards(25);
   assert sync_state->>'delivered'='false';
@@ -424,7 +442,7 @@ begin
   assert (select count(*)=1 from public.christmas_packs where user_id=viewer and kind='tree');
   assert (select count(*)=2 from public.christmas_tree_milestone_claims
     where user_id=viewer and regular_pack_pending);
-  assert (public.get_regular_pack_status()->>'bonus')::integer=2;
+  assert (public.get_regular_pack_status()->>'bonus')::integer=0;
   assert (select quantity=1 from public.card_cosmetic_purchases where user_id=viewer and cosmetic_id='showcase_frost_ssr');
 
   update public.christmas_event set starts_on=today-15, ends_on=today where singleton;

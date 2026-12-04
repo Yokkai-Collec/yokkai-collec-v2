@@ -95,6 +95,7 @@ test("Advent reward changes preserve gifts that were already claimed", async t =
   const change = "20261203224000_christmas_advent_calendar_rewards.sql";
   const variety = "20261204120000_christmas_advent_reward_variety.sql";
   const gold = "20261204150000_christmas_gold_pack.sql";
+  const treeSsr = "20261204160000_christmas_tree_ssr_reserve.sql";
   const files = readdirSync(directory)
     .filter(name => name.endsWith(".sql"))
     .sort();
@@ -154,5 +155,24 @@ test("Advent reward changes preserve gifts that were already claimed", async t =
       )
     ).rows[0].count,
     "1"
+  );
+  await db.query(
+    `insert into public.christmas_tree_milestone_claims (user_id, milestone, regular_pack_pending)
+     values ($1, 50, true), ($1, 75, false)`,
+    [player]
+  );
+  await db.query(
+    "update public.user_profiles set bonus_regular_packs = bonus_regular_packs + 1 where user_id = $1",
+    [player]
+  );
+  await db.exec(readFileSync(new URL(treeSsr, directory), "utf8"));
+  assert.deepEqual(await readState(), migrated);
+  assert.deepEqual(
+    (
+      await db.query(
+        "select public.get_christmas_event()->'treeSsrPacks' as packs"
+      )
+    ).rows[0].packs,
+    [1]
   );
 });

@@ -2,7 +2,7 @@
 
 L’aperçu utilise Supabase local. `NEXT_PUBLIC_CHRISTMAS_PREVIEW=true` affiche le bandeau, la page `/events/christmas` et le booster `/boosters#christmas`.
 
-1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261204150000_christmas_gold_pack.sql` au Supabase de développement.
+1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261204160000_christmas_tree_ssr_reserve.sql` au Supabase de développement.
 2. Appliquer `supabase/recipes/christmas_preview.sql` à la même base. La recette publie les dix éditions LR, ouvre les quinze cases dès la première visite et conserve l’avancement des joueurs lors d’une relance.
 3. Démarrer l’application avec `npm run dev -- --hostname 127.0.0.1 --port 3141` et se connecter avec un compte local. Si `node_modules` est une jonction Windows, ajouter `--webpack`.
 
@@ -27,7 +27,7 @@ Le jour 1 offre 10 Regular Packs, le jour 5 offre 500 Karas et le jour 10 offre 
 
 Le jour 3 offre 2 Decision Packs. Le jour 6 offre 1 booster de Noël en plus du quota d’achat. Les jours 4, 8, 13 et 14 offrent respectivement Vitre brisée, l’effet Cœur, le filtre Noir et blanc et l’effet de Noël pour les cartes LR.
 
-L’objectif du sapin est de 250 000 Karas. Pendant l’événement, chaque compte reçoit une fois chaque récompense débloquée en consultant le sapin. Une fenêtre présente chaque cadeau à sa première découverte. À 25 %, l’effet Glace et givre SSR. À 50 %, un Regular Pack avec une SSR garantie. À 75 %, un Regular Pack avec deux SSR distinctes garanties. Ces packs rejoignent la réserve de Regular Packs et sont ouverts en priorité, dans l’ordre des paliers. À 100 %, un booster avec une LR événement garantie. Ses trois éditions LR, Sunset, Blackout et Noël, ont chacune la même chance. Le dos Étoile de Noël coûte 2 500 Karas.
+L’objectif du sapin est de 250 000 Karas. Pendant l’événement, chaque compte reçoit une fois chaque récompense débloquée en consultant le sapin. Une fenêtre présente chaque cadeau à sa première découverte. À 25 %, l’effet Glace et givre SSR. À 50 %, un booster du sapin avec une SSR garantie. À 75 %, un booster du sapin avec deux SSR distinctes garanties. Les deux variantes donnent cinq cartes du catalogue classique. Leur réserve dédiée apparaît dans le carrousel des Packs et le joueur choisit quelle garantie ouvrir. À 100 %, un booster avec une LR événement garantie. Ses trois éditions LR, Sunset, Blackout et Noël, ont chacune la même chance. Le dos Étoile de Noël coûte 2 500 Karas.
 
 L’onglet Boosters et Avent reprend la collection et la boutique de Blackout. Un clic sur une carte ouvre sa fiche avec les propriétaires et la valeur de marché. Le sapin a son propre onglet à `/events/christmas?tab=tree`, avec le classement, l’historique défilant des 50 derniers dons et le chat.
 

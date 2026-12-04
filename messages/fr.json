@@ -26,7 +26,7 @@
     "packKinds": {
       "christmas": "Booster de Noël",
       "advent": "Booster de l’Avent",
-      "tree": "Booster du sapin"
+      "tree": "Booster du sapin · LR événement"
     },
     "packChoice": "{name} · ×{count, number}",
     "packGuarantees": {
@@ -55,6 +55,14 @@
     "rewardAdvent": "Booster de Noël avec LR garantie",
     "rewardChristmas": "{count, plural, one {# booster de Noël} other {# boosters de Noël}}",
     "rewardRegularLr": "1 Gold Pack avec une LR classique garantie",
+    "treeSsrPackTitle": "Booster du sapin",
+    "switchTreeSsrPack": "Afficher le booster du sapin",
+    "treeSsrPackSelection": "Choisir la garantie SSR",
+    "treeSsrPackChoice": "{count, plural, one {# SSR garantie} other {# SSR différentes garanties}}",
+    "treeSsrPackGuarantee": "{count, plural, one {5 cartes · # SSR garantie} other {5 cartes · # SSR différentes garanties}}",
+    "treeSsrDropRatesLabel": "Voir les taux de tirage du booster du sapin",
+    "treeSsrDropRatesGuarantee": "{count, plural, one {{rate} de chance d’obtenir au moins # SSR par pack} other {{rate} de chance d’obtenir au moins # SSR différentes par pack}}",
+    "treeSsrDropRatesCaption": "Taux de base pour chacune des {count, number} autres cartes",
     "rewardEffect": "{name} · {rarity}",
     "rewardColoredEffect": "{name} {color} · {rarity}",
     "effectAdded": "Effet ajouté à ton inventaire.",
@@ -73,8 +81,8 @@
       "progressLabel": "Progression du sapin communautaire",
       "remaining": "Encore {amount} Karas pour illuminer le sapin.",
       "milestoneRewards": "Récompenses par palier",
-      "milestoneSSR": "Regular Pack · 1 SSR garantie",
-      "milestoneDoubleSSR": "Regular Pack · 2 SSR garanties",
+      "milestoneSSR": "Booster du sapin · 1 SSR garantie",
+      "milestoneDoubleSSR": "Booster du sapin · 2 SSR différentes garanties",
       "milestoneLR": "Booster · LR événement garantie",
       "milestoneReached": "Palier de {progress} atteint sur le sapin communautaire",
       "rewardDelivered": "Ajouté",

@@ -183,6 +183,9 @@ test("replacement booster sequence is pinned; only known real pack images enter 
   const gold = documentFor("gold");
   assert.match(gold, /\/assets\/events\/christmas\/gold-booster\.webp/);
   assert.equal((gold.match(/<div class="opening-card" /g) ?? []).length, 5);
+  const treeSsr = documentFor("tree-ssr");
+  assert.match(treeSsr, /\/assets\/events\/christmas\/tree-ssr-booster\.webp/);
+  assert.equal((treeSsr.match(/<div class="opening-card" /g) ?? []).length, 5);
   assert.equal(
     (documentFor("regular").match(/<div class="opening-card" /g) ?? []).length,
     5
@@ -360,6 +363,7 @@ test("production route bounds requests and serves one fixed inert template, neve
     "kind=LR",
     "kind=blackout",
     "kind=gold",
+    "kind=tree-ssr",
     "",
     "kind=regular&padding=" + "x".repeat(600)
   ]) {
