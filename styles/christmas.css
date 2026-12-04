@@ -300,6 +300,7 @@
 }
 .yk-christmas-advent button {
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-rows: auto 1fr auto;
   align-items: start;
@@ -332,6 +333,76 @@
 .yk-christmas-advent button > * {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.yk-advent-door-ornament {
+  position: absolute;
+  z-index: -1;
+  inset: 7px 5px 5px;
+  overflow: hidden;
+  border-radius: 7px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 28% 42%, #ffe6bc60 1px, transparent 2px),
+    radial-gradient(circle at 40% 72%, #ffe6bc45 1px, transparent 2px),
+    radial-gradient(circle at 85% 85%, #ffe6bc65 1px, transparent 2px);
+}
+.yk-advent-door-ornament::before {
+  position: absolute;
+  inset: 24% 4% 5% 43%;
+  background: url("/assets/card-effects/frost-snowflake.png") center / contain
+    no-repeat;
+  opacity: var(--door-ornament-opacity, 0.34);
+  rotate: -10deg;
+  content: "";
+}
+.yk-advent-door-ornament::after {
+  position: absolute;
+  inset-block-start: 37%;
+  inset-inline-start: 42%;
+  color: #ffe0aa;
+  font-size: clamp(0.55rem, 0.9vw, 0.85rem);
+  opacity: 0.46;
+  content: "✧";
+}
+.yk-christmas-advent li:nth-child(2n) .yk-advent-door-ornament::before {
+  rotate: 14deg;
+}
+.yk-advent-door-gift {
+  position: absolute;
+  inset-block-start: 54%;
+  inset-inline-start: 22%;
+  width: clamp(16px, 2.45vw, 35px);
+  aspect-ratio: 1.15;
+  border: 1px solid #f6c2a780;
+  border-radius: 2px;
+  background:
+    linear-gradient(90deg, transparent 40%, #f8cf9f 40% 59%, transparent 59%),
+    linear-gradient(#c16280 0 25%, #8f354e 28%);
+  opacity: 0.63;
+  rotate: -9deg;
+}
+.yk-advent-door-gift::before,
+.yk-advent-door-gift::after {
+  position: absolute;
+  inset-block-end: 100%;
+  width: 35%;
+  height: 34%;
+  border: 1px solid #f8cf9f;
+  border-radius: 75% 75% 0;
+  content: "";
+}
+.yk-advent-door-gift::before {
+  inset-inline-end: 49%;
+  rotate: 17deg;
+}
+.yk-advent-door-gift::after {
+  inset-inline-start: 49%;
+  rotate: -17deg;
+  scale: -1 1;
+}
+.yk-christmas-advent [data-next] .yk-advent-door-gift,
+.yk-christmas-advent [data-state="claimed"] .yk-advent-door-gift {
+  opacity: 0.27;
 }
 .yk-advent-door-top {
   display: flex;
@@ -382,11 +453,22 @@
 }
 .yk-advent-door-countdown {
   display: grid;
-  gap: 2px;
+  grid-row: 2 / 4;
+  align-self: center;
+  justify-self: center;
+  gap: 4px;
+  width: 100%;
+  color: #f0ccd0;
+  text-align: center;
+  font-size: clamp(0.66rem, 0.95vw, 0.78rem);
+  font-weight: 650;
 }
 .yk-advent-door-countdown [role="timer"] {
+  color: #ffe6ba;
+  font-size: clamp(0.79rem, 1.65vw, 1.42rem);
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 .yk-christmas-advent button:enabled:hover {
   border-color: #fff2eb;
@@ -402,20 +484,8 @@
     #c92f49 7px 14px
   );
 }
-.yk-christmas-advent [data-state="available"] .yk-advent-door-seal::before,
-.yk-christmas-advent [data-state="available"] .yk-advent-door-top::after {
+.yk-christmas-advent [data-state="available"] .yk-advent-door-seal::before {
   content: "❄\fe0e";
-}
-.yk-christmas-advent [data-state="available"] .yk-advent-door-top::after {
-  position: absolute;
-  inset-inline-end: 10px;
-  inset-block-end: 8px;
-  color: #ffe8de;
-  font-size: clamp(2.2rem, 5vw, 4rem);
-  line-height: 1;
-  opacity: 0.18;
-  pointer-events: none;
-  transform: rotate(-15deg);
 }
 .yk-christmas-advent [data-state="locked"] {
   --door-ink: #e1c0c6;
@@ -431,8 +501,9 @@
 .yk-christmas-advent [data-next] {
   --door-edge: #f0ad9b;
   --door-ink: #fff4f1;
-  --door-tag: #ffede1;
-  --door-tag-ink: #70192b;
+  --door-face: radial-gradient(ellipse at 50% 80%, #6f2c3b, #381923 76%);
+  --door-trim: linear-gradient(90deg, #ae6173, #ffd8a4, #ae6173);
+  --door-ornament-opacity: 0.18;
 }
 .yk-christmas-advent [data-state="locked"] .yk-advent-door-seal {
   position: relative;
@@ -458,6 +529,7 @@
   content: "";
 }
 .yk-christmas-advent [data-state="claimed"] {
+  --door-ornament-opacity: 0.23;
   --door-ink: #551727;
   --door-edge: #dcb4b7;
   --door-inset: #ab667071;
@@ -473,6 +545,16 @@
 .yk-christmas-advent [data-final="true"] button::after {
   border-style: double;
   border-width: 3px;
+}
+.yk-christmas-advent [data-final="true"] .yk-advent-door-ornament::before {
+  inset: auto 7% 4% auto;
+  height: 84%;
+  aspect-ratio: 700 / 850;
+  background-image: url("/assets/events/christmas/community-tree.webp");
+  background-size: 100% 100%;
+  mask-image: linear-gradient(#000 81%, transparent 86%);
+  opacity: 0.72;
+  rotate: none;
 }
 
 .yk-modal.yk-catalogue-detail-modal.yk-christmas-card-detail {

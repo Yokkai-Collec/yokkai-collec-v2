@@ -17,7 +17,6 @@ import {
   cosmeticNameId
 } from "@/lib/ui/card-cosmetics";
 import { getCardCosmeticPreview } from "@/lib/ui/card-cosmetic-preview";
-import { packCountdown } from "@/lib/ui/pack-countdown";
 import data from "@/data/christmas-cards.json";
 import type { Card } from "@/lib/data/cards";
 import { createClient } from "@/utils/supabase/client";
@@ -155,14 +154,10 @@ function AdventDoorCountdown({ opensAt }: { opensAt: string }) {
   }, []);
 
   return (
-    <small className="yk-advent-door-countdown">
+    <span className="yk-advent-door-countdown">
       <span>{t("doorOpensIn")}</span>
-      <span role="timer" aria-live="off">
-        {now === undefined
-          ? "—"
-          : packCountdown(Date.parse(opensAt), now, true)}
-      </span>
-    </small>
+      <EventBannerCountdown end={opensAt} now={now} />
+    </span>
   );
 }
 
@@ -306,6 +301,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   const adventStartsAt = Date.parse(event?.startsAt ?? "");
   const hasAdventDates = Number.isFinite(adventStartsAt);
   const adventDoorCount = event?.gifts.length ?? 15;
+  const firstUnclaimedDay = event?.gifts.find(gift => !gift.claimed)?.day;
   const revealedTitle = reveal
     ? hasAdventDates
       ? t("giftDateTitle", {
@@ -476,7 +472,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                 const reward = claimed ? gift?.reward : undefined;
                 const canClaim = !!event?.active && unlocked && !claimed;
                 const opensAt =
-                  event && day === event.day + 1 && !claimed
+                  event && day === firstUnclaimedDay && day === event.day + 1
                     ? event.nextResetAt
                     : null;
                 const date = hasAdventDates
@@ -499,6 +495,14 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
                         else void act("gift", day);
                       }}
                     >
+                      <span
+                        className="yk-advent-door-ornament"
+                        aria-hidden="true"
+                      >
+                        {day !== adventDoorCount && (
+                          <span className="yk-advent-door-gift" />
+                        )}
+                      </span>
                       <span className="yk-advent-door-top">
                         {date ? (
                           <time
