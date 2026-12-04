@@ -153,7 +153,7 @@ begin
   assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
   perform public.christmas_event_action('buy',0,req);
   perform public.christmas_event_action('buy',0,req);
-  assert (select karas_balance=21400 from public.user_profiles where user_id=alice);
+  assert (select karas_balance=21350 from public.user_profiles where user_id=alice);
   select id into strict purchased_pack from public.christmas_packs
   where user_id=alice and kind='christmas' and free_day is null and not advent_gift;
   -- Set the random seed for the hit path and verify the full persisted opening.
@@ -209,7 +209,7 @@ begin
   -- Daily grants are idempotent and only paid packs count toward purchases.
   perform set_config('request.jwt.claim.sub',buyer::text,true);
   update public.user_profiles set karas_balance=0 where user_id=buyer;
-  assert public.get_christmas_event() @> '{"packPrice":100,"packPurchaseLimit":3,"freePacksToday":1,"nextResetAt":null}'::jsonb;
+  assert public.get_christmas_event() @> '{"packPrice":150,"packPurchaseLimit":3,"freePacksToday":1,"nextResetAt":null}'::jsonb;
   assert jsonb_array_length(public.get_christmas_event()->'packs')=15;
   begin
     perform public.christmas_event_action('buy',2,gen_random_uuid());
@@ -220,10 +220,10 @@ begin
     raise exception 'Accepted a purchase above the order limit';
   exception when raise_exception then assert sqlerrm='CHRISTMAS_INVALID_AMOUNT',sqlerrm; end;
   assert (select count(*)=15 from public.christmas_packs where user_id=buyer);
-  update public.user_profiles set karas_balance=300 where user_id=buyer;
+  update public.user_profiles set karas_balance=450 where user_id=buyer;
   assert public.christmas_event_action('buy',2,bulk_purchase) @> '{"packPurchaseLimit":1}'::jsonb;
   perform public.christmas_event_action('buy',3,bulk_purchase);
-  assert (select karas_balance=100 from public.user_profiles where user_id=buyer);
+  assert (select karas_balance=150 from public.user_profiles where user_id=buyer);
   assert (select count(*)=2 from public.christmas_packs where user_id=buyer and request_id=bulk_purchase);
   begin
     perform public.christmas_event_action('buy',2,gen_random_uuid());
@@ -303,7 +303,7 @@ begin
   perform public.christmas_event_action('donate',6000,gen_random_uuid());
   assert (select tree_goal=250000 and tree_total=10250 and tree_donated_total=10250
     from public.christmas_event where singleton);
-  assert (select karas_balance=11150 from public.user_profiles where user_id=alice);
+  assert (select karas_balance=11100 from public.user_profiles where user_id=alice);
   -- Bonus openings use the regular entry points and consume a credit once.
   assert jsonb_array_length(public.open_regular_pack())=5;
   assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+9;

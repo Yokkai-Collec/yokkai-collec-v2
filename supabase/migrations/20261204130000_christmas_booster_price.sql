@@ -2,7 +2,7 @@ begin;
 
 create function public.christmas_booster_price() returns integer
 language sql immutable set search_path = '' as $$
-  select 100;
+  select 150;
 $$;
 
 revoke all on function public.christmas_booster_price()
