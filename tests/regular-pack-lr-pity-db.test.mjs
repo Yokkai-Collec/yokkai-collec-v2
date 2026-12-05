@@ -162,6 +162,54 @@ test("Regular Pack LR pity is authoritative, per player and per pack", async t =
     }
   );
 
+  await t.test(
+    "secret Unlucky tiers and titles follow forced pity drops only",
+    async () => {
+      const unlocked = async () =>
+        (
+          await db.query(
+            "select title_id from public.player_title_unlocks where user_id=$1 and title_id like '%unlucky' order by title_id",
+            [player]
+          )
+        ).rows.map(row => row.title_id);
+      const tiers = async () =>
+        Object.fromEntries(
+          (await rpc("select public.get_achievement_catalogue() value")).map(
+            a => [a.id, Boolean(a.completedAt)]
+          )
+        );
+      // Earlier subtests already forced pity drops: restart from a clean slate.
+      await db.query(
+        "delete from public.user_progress_counters where user_id=$1 and metric='pity_reached'",
+        [player]
+      );
+      await db.query(
+        "delete from public.player_title_unlocks where user_id=$1 and title_id like '%unlucky'",
+        [player]
+      );
+      await preparePacks(499);
+      await rarityRolls("0.9999,0.1,0.1,0.1,0.1");
+      await open();
+      assert.deepEqual(await unlocked(), []);
+      const expected = [
+        ["unlucky"],
+        ["unlucky"],
+        ["unlucky", "very_unlucky"],
+        ["unlucky", "very_unlucky"],
+        ["super_unlucky", "unlucky", "very_unlucky"]
+      ];
+      for (const titles of expected) {
+        await preparePacks(499);
+        await open();
+        assert.deepEqual(await unlocked(), titles);
+      }
+      const done = await tiers();
+      assert.equal(done["unlucky-1"], true);
+      assert.equal(done["unlucky-3"], true);
+      assert.equal(done["unlucky-5"], true);
+    }
+  );
+
   await t.test("Decision openings leave the Regular streak alone", async () => {
     await preparePacks(499);
     const cards = await rpc("select public.open_decision_pack() value");

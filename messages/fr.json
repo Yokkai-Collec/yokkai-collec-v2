@@ -473,7 +473,10 @@
       "christmas_tree_bronze": "Petite moula",
       "reseller": "Revendeur",
       "explorer": "Explorateur",
-      "recruiter": "Recruteur"
+      "recruiter": "Recruteur",
+      "unlucky": "Malchanceux",
+      "very_unlucky": "Très malchanceux",
+      "super_unlucky": "Super malchanceux"
     },
     "label": "Titre du joueur",
     "newTitles": "{count, plural, one {# nouveau titre} other {# nouveaux titres}}",
@@ -4981,6 +4984,10 @@
     "animated": {
       "title": "Animated",
       "description": "Utiliser une bannière ou un avatar animé en Pro."
+    },
+    "unlucky": {
+      "title": "Malchanceux",
+      "description": "Atteindre la pity LR du Regular Pack {target, plural, one {une fois} other {# fois}}."
     }
   },
   "missionUi": {
