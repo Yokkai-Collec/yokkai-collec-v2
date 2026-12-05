@@ -13,8 +13,9 @@ insert into public.achievement_catalogue(id,titre,description,condition_type,con
 -- No backfill: past pity upgrades were not recorded.
 do $migration$
 declare
-  definition text := pg_get_functiondef('public.open_regular_pack()'::regprocedure);
-  before text := '      rarity_index := 5;';
+  definition text := replace(pg_get_functiondef('public.open_regular_pack_for_kind(boolean, integer)'::regprocedure), chr(13), '');
+  before text := $old$    if position = 5 and pity_streak = 499 and not has_lr and rarity_index <> 5 then
+      rarity_index := 5;$old$;
 begin
   if (length(definition) - length(replace(definition, before, ''))) / length(before) <> 1 then
     raise exception 'UNLUCKY_PITY_DEFINITION_CHANGED';
