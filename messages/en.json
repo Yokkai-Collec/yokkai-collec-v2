@@ -473,7 +473,10 @@
       "christmas_tree_bronze": "Petite moula",
       "reseller": "Reseller",
       "explorer": "Explorer",
-      "recruiter": "Recruiter"
+      "recruiter": "Recruiter",
+      "unlucky": "Unlucky",
+      "very_unlucky": "Very Unlucky",
+      "super_unlucky": "Super Unlucky"
     },
     "label": "Player title",
     "newTitles": "{count, plural, one {# new title} other {# new titles}}",
@@ -4981,6 +4984,10 @@
     "animated": {
       "title": "Animated",
       "description": "Use an animated banner or avatar while Pro."
+    },
+    "unlucky": {
+      "title": "Unlucky",
+      "description": "Reach the Regular Pack LR pity {target, plural, one {once} other {# times}}."
     }
   },
   "missionUi": {
