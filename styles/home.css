@@ -545,12 +545,12 @@
   white-space: nowrap;
   min-width: 0;
 }
-.yk-home-pull-name .yk-style-name[data-name-font="signature"] {
+.yk-home-pull-name[data-name-font="signature"] .yk-style-name {
   font-size-adjust: 0.54;
   line-height: 20px;
   padding-inline: 1px 2px;
 }
-.yk-home-pull-name .yk-style-name[data-name-font="gothic"] {
+.yk-home-pull-name[data-name-font="gothic"] .yk-style-name {
   font-size-adjust: none;
 }
 .yk-home-pull-name .yk-profile-pro-badge {

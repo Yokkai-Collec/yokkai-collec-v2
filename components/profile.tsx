@@ -1061,6 +1061,7 @@ export function ProfileExperience({
               </span>
               <div className="yk-profile-name-row">
                 <h2
+                  data-name-font={activeStyle?.font}
                   style={
                     activeStyle?.font === "arcade"
                       ? ({

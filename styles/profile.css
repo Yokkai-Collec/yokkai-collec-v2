@@ -673,11 +673,11 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
   font-size-adjust: cap-height 0.73;
   font-size: clamp(0.7em, calc(100cqi / var(--arcade-name-length, 1)), 1em);
 }
-.yk-profile-name-row .yk-style-name[data-name-font="signature"] {
+.yk-profile-name-row h2[data-name-font="signature"] .yk-style-name {
   font-size-adjust: 0.54;
   line-height: 1.35;
 }
-.yk-profile-name-row .yk-style-name[data-name-font="gothic"] {
+.yk-profile-name-row h2[data-name-font="gothic"] .yk-style-name {
   font-size-adjust: none;
 }
 .yk-profile-friend-status {
