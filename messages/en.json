@@ -89,6 +89,8 @@
       "milestoneSSR": "Tree Booster · 1 guaranteed SSR",
       "milestoneDoubleSSR": "Tree Booster · 2 distinct guaranteed SSR cards",
       "milestoneLR": "Booster · Guaranteed event LR",
+      "milestoneLREligibility": "Donate to the tree and verify your Discord to receive the 100% booster.",
+      "donationRequired": "Donation required",
       "milestoneReached": "The tree reached {progress}!",
       "noticeMilestones": "Milestones reached",
       "noticeDescription": "The community unlocked new rewards. Visit the Christmas tree to see them.",

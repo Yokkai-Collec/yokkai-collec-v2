@@ -89,6 +89,8 @@
       "milestoneSSR": "Pack du sapin · 1 SSR garantie",
       "milestoneDoubleSSR": "Pack du sapin · 2 SSR différentes garanties",
       "milestoneLR": "Pack · LR événement garantie",
+      "milestoneLREligibility": "Pour recevoir le pack à 100 %, fais un don au sapin et vérifie ton Discord.",
+      "donationRequired": "Don requis",
       "milestoneReached": "Le sapin a atteint {progress} !",
       "noticeMilestones": "Paliers atteints",
       "noticeDescription": "La communauté a débloqué de nouvelles récompenses. Retrouve-les sur le sapin de Noël.",
