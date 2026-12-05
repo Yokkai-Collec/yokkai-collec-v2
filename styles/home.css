@@ -547,6 +547,8 @@
 }
 .yk-home-pull-name .yk-style-name[data-name-font="signature"] {
   font-size-adjust: 0.54;
+  line-height: 20px;
+  padding-inline: 1px 2px;
 }
 .yk-home-pull-name .yk-style-name[data-name-font="gothic"] {
   font-size-adjust: none;

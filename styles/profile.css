@@ -675,6 +675,7 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
 }
 .yk-profile-name-row .yk-style-name[data-name-font="signature"] {
   font-size-adjust: 0.54;
+  line-height: 1.35;
 }
 .yk-profile-name-row .yk-style-name[data-name-font="gothic"] {
   font-size-adjust: none;
