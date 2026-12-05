@@ -15,8 +15,9 @@ Yokkai Collec' UI design
 .env*
 !.env.example
 # Runtime reads only these data files (disposable email snapshot, booster
-# opening document, Blackout roster); the import CSVs stay out of the image.
+# opening document, event rosters); the import CSVs stay out of the image.
 data/*
 !data/disposable-email-domains.json
 !data/booster-opening
 !data/blackout-cards.json
+!data/christmas-cards.json
