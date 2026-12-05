@@ -63,17 +63,60 @@ export async function* readCards(path) {
   }
 }
 
-export function deriveSourceId(row) {
+const identityPart = value =>
+  String(value ?? "")
+    .trim()
+    .toLocaleLowerCase("fr");
+
+function derivedSourceId(row, includeLicense) {
   const source = row.source?.trim() || "manual";
   const name = row.nom?.trim();
   const category = row.categorie?.trim();
   if (!name || !category) return "";
-  const identity =
-    source === "manual"
-      ? `${category.toLocaleLowerCase("fr")}\0${name.toLocaleLowerCase("fr")}`
-      : `${source.toLocaleLowerCase("fr")}\0${category.toLocaleLowerCase("fr")}\0${name.toLocaleLowerCase("fr")}`;
-  const prefix = source === "manual" ? "manual" : "generated";
-  return `${prefix}-${createHash("sha256").update(identity).digest("hex").slice(0, 24)}`;
+  const manual = source === "manual";
+  const parts = [identityPart(category), identityPart(name)];
+  if (!manual) parts.unshift(identityPart(source));
+  if (manual && includeLicense) parts.push(identityPart(row.franchise));
+  const prefix = manual ? "manual" : "generated";
+  return `${prefix}-${createHash("sha256").update(parts.join("\0")).digest("hex").slice(0, 24)}`;
+}
+
+export function deriveSourceId(row) {
+  return derivedSourceId(row, true);
+}
+
+export async function resolveLegacyManualCardIds(client, cards) {
+  // Reimporting the same card keeps its existing UUID and image path.
+  // A homonym in a different license must get its own source ID.
+  const candidates = cards.filter(
+    card => card.source === "manual" && card.source_id === deriveSourceId(card)
+  );
+  const legacyIds = [
+    ...new Set(candidates.map(card => derivedSourceId(card, false)))
+  ];
+  const existing = new Map();
+  for (let offset = 0; offset < legacyIds.length; offset += 50) {
+    const records = await checked(
+      client
+        .from("cards")
+        .select("source_id,nom,categorie,franchise")
+        .eq("source", "manual")
+        .in("source_id", legacyIds.slice(offset, offset + 50))
+    );
+    for (const record of records) existing.set(record.source_id, record);
+  }
+
+  for (const card of candidates) {
+    const previous = existing.get(derivedSourceId(card, false));
+    if (
+      previous &&
+      ["nom", "categorie", "franchise"].every(
+        field => identityPart(previous[field]) === identityPart(card[field])
+      )
+    ) {
+      card.source_id = previous.source_id;
+    }
+  }
 }
 
 export function imageUrlFromCsvRow(row) {
@@ -673,6 +716,12 @@ export async function importCards({
         await skip(row, index, "validation", error);
       }
     }
+    if (!dryRun) {
+      await resolveLegacyManualCardIds(
+        client,
+        validEntries.map(entry => entry.card)
+      );
+    }
     // Validate before deduplicating so an invalid duplicate (for example a row
     // without an image) cannot replace an otherwise importable card.
     let work = [
@@ -847,8 +896,13 @@ export async function importCards({
         written.push(...ordinary.map(row => row.index));
       }
       stats.imported += written.length;
-      // Record numbers (1-based) of the rows actually upserted.
-      await onWritten(written.sort((a, b) => a - b));
+      const byIndex = new Map(ready.map(entry => [entry.index, entry.card]));
+      // Record numbers and resolved identities of the rows actually upserted.
+      written.sort((a, b) => a - b);
+      await onWritten(
+        written,
+        written.map(index => byIndex.get(index))
+      );
     }
     stats.batches++;
     log(

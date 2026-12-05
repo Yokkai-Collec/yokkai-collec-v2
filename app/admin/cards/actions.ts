@@ -8,14 +8,16 @@ import { requireAdminAction } from "@/lib/auth/admin";
 import { createClient } from "@/utils/supabase/server";
 import { MAX_BULK_DELETE_CARDS, type BulkDeletePreview } from "./bulk-delete";
 import {
-  downloadImage,
   deriveSourceId,
+  downloadImage,
   imagePath,
   imageUrlFromCsvRow,
   importCards,
+  resolveLegacyManualCardIds,
   splitFranchises,
   validateCard,
-  validateImageBytes
+  validateImageBytes,
+  type ImportedCard
 } from "@/scripts/import-cards.mjs";
 
 export type AdminActionState = {
@@ -236,6 +238,7 @@ export async function createCardAction(
     const client = createClient(await cookies());
     const franchises = franchiseInputs(form);
     const card = cardInput(form, franchises);
+    await resolveLegacyManualCardIds(client, [card]);
     const image = await imageForCard(form, card);
     const path = imagePath(card);
     const { error: uploadError } = await client.storage
@@ -335,6 +338,7 @@ export async function importCardsAction(
     const client = createClient(await cookies());
     const failures: string[] = [];
     const writtenRecords: number[] = [];
+    const writtenCards: ImportedCard[] = [];
     const stats = await importCards({
       rows,
       client,
@@ -343,8 +347,9 @@ export async function importCardsAction(
       concurrency: 2,
       announcements: true,
       log: () => {},
-      onWritten: async (records: number[]) => {
+      onWritten: async (records: number[], cards: ImportedCard[]) => {
         writtenRecords.push(...records);
+        writtenCards.push(...cards);
       },
       onFailure: async (failure: { record: number; message: string }) => {
         const cardName = rows[failure.record - 1]?.nom.trim();
@@ -356,7 +361,11 @@ export async function importCardsAction(
     });
     await syncImportedFranchises(
       client,
-      writtenRecords.map(record => rows[record - 1]),
+      writtenCards.map((card, index) => ({
+        ...rows[writtenRecords[index] - 1],
+        source: card.source,
+        source_id: card.source_id
+      })),
       writtenRecords.map(record => franchisesByRow[record - 1])
     );
     const { error: auditError } = await client.from("admin_audit_logs").insert({
