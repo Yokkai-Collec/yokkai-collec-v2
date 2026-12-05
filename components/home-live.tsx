@@ -323,11 +323,7 @@ export function BigPulls({ pulls }: { pulls: BigPull[] }) {
                         />
                         <span
                           className="yk-home-pull-name"
-                          data-name-font={
-                            pull.profileStyle?.active
-                              ? pull.profileStyle.style.font
-                              : undefined
-                          }
+                          title={pull.playerName}
                         >
                           <StyledPlayerName
                             name={pull.playerName}

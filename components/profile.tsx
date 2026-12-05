@@ -1060,7 +1060,16 @@ export function ProfileExperience({
                 <PlayerTitle titleId={profile.titleId} />
               </span>
               <div className="yk-profile-name-row">
-                <h2>
+                <h2
+                  style={
+                    activeStyle?.font === "arcade"
+                      ? ({
+                          "--arcade-name-length": Array.from(profile.pseudo)
+                            .length
+                        } as CSSProperties)
+                      : undefined
+                  }
+                >
                   <StyledPlayerName
                     name={profile.pseudo}
                     playerId={profile.id}
