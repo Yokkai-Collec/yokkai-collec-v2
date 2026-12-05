@@ -89,6 +89,46 @@
   opacity: 0.7;
 }
 
+.yk-customize-christmas-toggle.yk-button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  text-align: start;
+}
+
+.yk-customize-christmas-switch {
+  position: relative;
+  flex: 0 0 2.25rem;
+  height: 1.25rem;
+  border: 1px solid #7789ad;
+  border-radius: 999px;
+}
+
+.yk-customize-christmas-switch::before {
+  content: "";
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 0.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #d6deef;
+}
+
+.yk-customize-christmas-toggle[aria-checked="true"]
+  .yk-customize-christmas-switch {
+  border-color: #efabb5;
+  background: #81334a;
+}
+
+.yk-customize-christmas-toggle[aria-checked="true"]
+  .yk-customize-christmas-switch::before {
+  transform: translateX(1rem);
+}
+
 .yk-customize-options {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));

@@ -1300,7 +1300,7 @@ const orderedProfiles =
 for (const [name, signature, scenario, mutate] of [
   [
     "Regular Pack double open",
-    "open_regular_pack()",
+    "open_regular_pack_for_kind(boolean,integer)",
     regularPackOverlap,
     sql =>
       sql

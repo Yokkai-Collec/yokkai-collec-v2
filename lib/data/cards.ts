@@ -56,7 +56,20 @@ export type PaniniAlbumCardPage = {
   binderTotal?: number;
   binderOwned?: number;
 };
-export type CollectedCard = Card & { instanceId: string; obtainedAt: string; shiny: boolean; isEvolved: boolean; isFirstOwner: boolean; locked?: boolean; folderId: string | null; catalogueImage: string; customImageUrl: string | null; destructionValue?: number; cosmetics?: CardCosmeticLoadout };
+export type CollectedCard = Card & {
+  instanceId: string;
+  obtainedAt: string;
+  shiny: boolean;
+  isEvolved: boolean;
+  isFirstOwner: boolean;
+  locked?: boolean;
+  folderId: string | null;
+  catalogueImage: string;
+  customImageUrl: string | null;
+  destructionValue?: number;
+  cosmetics?: CardCosmeticLoadout;
+  christmasEffectDisabled?: boolean;
+};
 export type Folder = { id: string; name: string; cardIds?: string[] };
 export type ActiveAuctionCard = { instanceId: string; auctionId: string; endsAt: string };
 export type PackStatus = {
@@ -78,7 +91,7 @@ type GameInfo = {
   dropRates: { rarity: Rarity; percent: number }[]; decisionDropRates?: { rarity: Rarity; percent: number }[]; shinyRate: number; karasBalance: number;
 };
 type CardRow = { id: string; nom: string; categorie: string; franchise?: string | null; rarete_base: Rarity; image_url: string };
-type OwnedRow = { id: string; date_obtention: string; is_shiny: boolean; is_evolved: boolean; is_first_owner: boolean; is_locked: boolean; folder_id: string | null; custom_image_url: string | null; cards: CardRow };
+type OwnedRow = { id: string; date_obtention: string; is_shiny: boolean; is_evolved: boolean; is_first_owner: boolean; is_locked: boolean; folder_id: string | null; custom_image_url: string | null; christmas_effect_disabled: boolean; cards: CardRow };
 const cardFields = "id,nom,categorie,franchise,rarete_base,image_url";
 const rank: Record<Rarity, number> = { C: 0, R: 1, SR: 2, SSR: 3, LR: 4 };
 const PAGE_SIZE = 500;
@@ -455,7 +468,7 @@ export async function getUserCollection(includeBinderMetadata = true): Promise<C
     const checkpoint = collectionPages.get(id) ?? { rows: [] };
     collectionPages.set(id, checkpoint);
     const rows = await resumePages(checkpoint, PAGE_SIZE, async cursor => {
-      let query = db().from("user_cards").select(`id,date_obtention,is_shiny,is_evolved,is_first_owner,is_locked,folder_id,custom_image_url,cards!inner(${cardFields})`)
+      let query = db().from("user_cards").select(`id,date_obtention,is_shiny,is_evolved,is_first_owner,is_locked,folder_id,custom_image_url,christmas_effect_disabled,cards!inner(${cardFields})`)
         .eq("user_id", id).order("id").limit(PAGE_SIZE);
       if (cursor) query = query.gt("id", cursor);
       const { data, error } = await readRequest(signal => query.abortSignal(signal));
@@ -466,6 +479,7 @@ export async function getUserCollection(includeBinderMetadata = true): Promise<C
     const cards = rows.map(row => ({ ...cardFromRow(row.cards), image: row.custom_image_url || row.cards.image_url,
       catalogueImage: row.cards.image_url, customImageUrl: row.custom_image_url, instanceId: row.id,
       obtainedAt: row.date_obtention, shiny: row.is_shiny, isEvolved: row.is_evolved,
+      christmasEffectDisabled: row.christmas_effect_disabled,
       isFirstOwner: row.is_first_owner, locked: row.is_locked, folderId: row.folder_id }));
     return cards.sort((a, b) => rank[b.rarity] - rank[a.rarity] ||
       Date.parse(b.obtainedAt) - Date.parse(a.obtainedAt) || a.instanceId.localeCompare(b.instanceId));
@@ -553,11 +567,29 @@ export async function openBlackoutBooster(): Promise<CollectedCard[]> {
   }
 }
 
-export async function openBooster(): Promise<CollectedCard[]> {
+export async function openChristmasBoosters(packs: string[]): Promise<CollectedCard[]> {
+  const id = await playerId();
+  try {
+    const { data, error } = packs.length === 1
+      ? await db().rpc("open_christmas_booster", { p_pack: packs[0] })
+      : await db().rpc("open_christmas_boosters", { p_packs: packs });
+    if (error) throw failure(error);
+    await assertPlayer(id);
+    return await prepareOwnedPack(data as CollectedCard[]);
+  } finally {
+    invalidatePlayerSnapshots(["collection", "profile"]);
+  }
+}
+
+export async function openBooster(
+  kind: "regular" | "gold" | { treeSsrCount: 1 | 2 } = "regular"
+): Promise<CollectedCard[]> {
   const id = await playerId();
   try {
     // One transaction; no direct writes or automatic retry on timeout.
-    const { data, error } = await db().rpc("open_regular_pack");
+    const { data, error } = typeof kind === "object"
+      ? await db().rpc("open_tree_ssr_pack", { p_ssr_count: kind.treeSsrCount })
+      : await db().rpc(kind === "gold" ? "open_gold_pack" : "open_regular_pack");
     if (error) throw failure(error);
     await assertPlayer(id);
     return await prepareOwnedPack(data as CollectedCard[]);

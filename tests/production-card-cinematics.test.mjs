@@ -154,6 +154,10 @@ test("released real-pack reveals use final SSR/LR without reward calls or summar
               : "OtherDynamic"
         },
         "next/link": { default: "Link" },
+        "next/image": { default: "Image" },
+        "@/components/christmas-pack-purchase": {},
+        "@/lib/ui/booster-opening-document": {},
+        "@/lib/data/christmas-event": {},
         "@/components/ambient-glow": { AmbientGlow: "AmbientGlow" },
         "@/components/gta-sunset-event": {
           useGtaSunsetEvent: () => ({ event: null })

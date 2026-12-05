@@ -61,7 +61,7 @@ type CardCosmeticDisplay = {
   infinityRarity?: InfinityRarity;
   lightningColor?: CardLightningColor;
   reflectionColor?: CardReflectionColor;
-  showcaseScene?: CardShowcaseScene;
+  showcaseScene?: CardShowcaseScene | "christmas";
   frameHalo?: true;
   haloColor?: CardHaloColor;
   crackedGlass?: true;
@@ -73,6 +73,12 @@ const BASE_CARD_COSMETICS: Readonly<Record<string, CardCosmeticDisplay>> = {
   frame_halo: { kind: "animation", frameHalo: true, haloColor: "spectral" },
   cracked_glass: { kind: "animation", crackedGlass: true },
   burned_card: { kind: "animation" },
+  christmas_frame_lr: {
+    kind: "animation",
+    showcaseScene: "christmas",
+    effectId: "christmas_frame",
+    tier: "lr"
+  },
   ...Object.fromEntries(
     INFINITY_RARITIES.flatMap(infinityRarity => {
       const suffix = infinityRarity === "SSR" ? "_ssr" : "";
@@ -114,7 +120,8 @@ const BASE_CARD_COSMETICS: Readonly<Record<string, CardCosmeticDisplay>> = {
   obsidian_seal: { kind: "back" },
   astral_atlas: { kind: "back" },
   violet_mist: { kind: "back" },
-  midnight_sakura: { kind: "back" }
+  midnight_sakura: { kind: "back" },
+  christmas_star: { kind: "back" }
 };
 
 const RARITY_PRICED_ANIMATIONS = [
@@ -197,6 +204,7 @@ export function canEquipCardCosmetic(
   isEvolved: boolean
 ) {
   if (!id) return true;
+  if (id === "christmas_frame_ssr") return false;
   const display = CARD_COSMETIC_DISPLAY[id];
   if (display?.infinityRarity)
     return isEvolved && rarity === display.infinityRarity;
@@ -208,7 +216,7 @@ export type CardCosmeticSlot = PerCardCosmeticKind | "finish";
 export type CardCosmeticLoadout = Partial<Record<CardCosmeticSlot, string>>;
 export type CardCosmeticChanges = Partial<
   Record<CardCosmeticSlot, string | null>
->;
+> & { christmas?: "enabled" | "disabled" };
 
 export function cardCosmeticPreviewLoadout(id: string): CardCosmeticLoadout {
   return CARD_COSMETIC_DISPLAY[id]?.kind === "filter"
@@ -217,6 +225,8 @@ export function cardCosmeticPreviewLoadout(id: string): CardCosmeticLoadout {
 }
 
 export function normalizeCardCosmetics(loadout?: CardCosmeticLoadout) {
+  if (loadout?.animation === "christmas_frame_ssr")
+    return { finish: loadout.finish, filter: loadout.filter };
   if (!loadout?.animation || !cardCosmeticFinish(loadout.animation))
     return loadout;
   return {
@@ -303,6 +313,7 @@ export type CardCosmeticInventory = {
   copies: Record<string, CardCosmeticCopies>;
   equipped: Record<string, CardCosmeticLoadout>;
   specialEditions?: string[];
+  christmasDisabled?: string[];
 };
 
 export type CardCosmeticShop = {
@@ -313,5 +324,6 @@ export type CardCosmeticShop = {
     kind: CardCosmeticKind;
     price: number;
     regularPrice?: number;
+    saleEndsAt?: string;
   } & CardCosmeticCopies)[];
 };

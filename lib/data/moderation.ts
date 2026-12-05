@@ -3,7 +3,7 @@ import { invalidatePlayerSnapshots } from "@/lib/data/cards";
 
 export type BlockedUser = { id: string; pseudo: string; avatarUrl?: string | null; createdAt?: string };
 export type ReportReason = "harassment" | "inappropriate" | "spam" | "cheating" | "other";
-export type ReportInput = { userId: string; reason: ReportReason; contextType: "profile" | "auction_chat" | "wall_post" | "wall_reply" | "private_message"; contextId?: string; details: string; blockAlso: boolean };
+export type ReportInput = { userId: string; reason: ReportReason; contextType: "profile" | "auction_chat" | "christmas_chat" | "wall_post" | "wall_reply" | "private_message"; contextId?: string; details: string; blockAlso: boolean };
 export type ModerationAdapter = {
   list: () => Promise<BlockedUser[]>;
   block: (id: string) => Promise<unknown>;

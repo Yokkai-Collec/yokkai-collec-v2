@@ -7,6 +7,60 @@
   box-shadow: var(--card-glow);
   isolation: isolate;
 }
+.yk-card[data-christmas="true"]:not(.yk-evolved):not(.yk-shiny) {
+  --card-inset: 3px;
+  --card-frame: conic-gradient(
+    from 28deg,
+    #fff4f8,
+    #e6a5ba 13%,
+    #962840 28%,
+    #fee9f2 43%,
+    #d64d69 58%,
+    #803548 74%,
+    #fff4f8
+  );
+  --card-glow: 0 0 0 1px #ffedf4aa, 0 7px 22px #bd315846;
+  --card-badge-border: #ffdaeb;
+}
+.yk-card[data-christmas="true"].yk-rarity-LR:not(.yk-evolved):not(.yk-shiny) {
+  --card-inset: 4px;
+  --card-frame: conic-gradient(
+    from 55deg,
+    #fff,
+    #ff809c 12%,
+    #991e3d 30%,
+    #fff6f9 46%,
+    #ea6c88 66%,
+    #bd2f49 79%,
+    #fff
+  );
+  --card-glow: 0 0 0 1px #fff4f9b0, 0 7px 26px #e8487660;
+}
+.yk-card[data-christmas="true"] .yk-card-interior::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 2% 2%, #fff8fc54, transparent 23%),
+    radial-gradient(ellipse at 98% 0, #fff9fd4f, transparent 19%),
+    radial-gradient(circle at 8% 26%, #fff8, transparent 2%),
+    radial-gradient(circle at 92% 21%, #fff8, transparent 2%),
+    linear-gradient(
+      to bottom,
+      #18020bb8,
+      #18020b82 10%,
+      transparent 30%,
+      transparent 58%,
+      #14000bae 82%,
+      #060107ee
+    );
+}
+.yk-card[data-christmas="true"] .yk-card-art {
+  mask-image: linear-gradient(to bottom, black 84%, transparent 100%);
+}
+
 .yk-card.yk-rarity-LR[data-sunset] {
   --card-inset: 3px;
   --card-frame: conic-gradient(
@@ -106,6 +160,10 @@
 }
 .yk-card-art img[src$="/assets/events/blackout/cards/satoru-gojo.gif"] {
   object-position: 75% center;
+}
+.yk-card-art img[src$="/assets/events/christmas/cards/shawn-frost.webp"] {
+  transform: scale(1.5);
+  transform-origin: 90% 57%;
 }
 /* Custom art layers over its catalogue placeholder until it is painted. */
 .yk-card-art[data-art-layers] > * {
@@ -238,6 +296,10 @@
   filter: hue-rotate(61deg) saturate(0.9) contrast(1.18) brightness(0.93)
     drop-shadow(0 1px 3px #673990ad);
 }
+.yk-card[data-christmas] .yk-card-first-lr img {
+  filter: url("/assets/events/christmas/first-copy-colors.svg#red")
+    drop-shadow(0 1px 3px #991e3d9c);
+}
 .yk-card:has(.yk-card-copy-status) .yk-card-category-accessory {
   top: calc(6cqw + clamp(22px, 12cqw, 28px) + clamp(22px, 12cqw, 30px));
 }
@@ -252,6 +314,53 @@
   background: var(--card-badge);
   color: var(--card-badge-ink);
   border: 1px solid var(--card-badge-border);
+}
+.yk-card-badge:has(> .yk-card-santa-hat) {
+  position: relative;
+}
+.yk-card-santa-hat {
+  position: absolute;
+  inset-inline-end: -0.12em;
+  inset-block-end: calc(100% - 0.27em);
+  inline-size: min(10cqw, 26px);
+  aspect-ratio: 1.53;
+  pointer-events: none;
+  transform: rotate(12deg);
+  filter: drop-shadow(0 1px 1px #25040eaa);
+  background: radial-gradient(
+      circle closest-side,
+      #fff8f9,
+      #efcdd9 91%,
+      transparent
+    )
+    right 57% / 28% 42% no-repeat;
+}
+.yk-card-santa-hat::before,
+.yk-card-santa-hat::after {
+  content: "";
+  position: absolute;
+}
+.yk-card-santa-hat::before {
+  inset: 0 11% 13% 0;
+  background: linear-gradient(140deg, #f46676, #bd2444 50%, #74172c);
+  clip-path: polygon(
+    3% 96%,
+    16% 57%,
+    33% 24%,
+    51% 9%,
+    69% 12%,
+    86% 32%,
+    100% 59%,
+    89% 72%,
+    70% 54%,
+    77% 97%
+  );
+}
+.yk-card-santa-hat::after {
+  inset: auto 23% 0 0;
+  block-size: 30%;
+  border-radius: 999px;
+  background: linear-gradient(#fff, #f1d5df);
 }
 .yk-card-bottom {
   display: flex;
@@ -271,6 +380,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.yk-card[data-christmas="true"] .yk-card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: clamp(9px, 7.2cqw, 18px);
+  line-height: 1.08;
+  text-align: center;
+  white-space: normal;
+}
 .yk-card[data-blackout] .yk-card-name {
   text-transform: uppercase;
 }
@@ -285,6 +403,37 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.yk-card-christmas-corner {
+  position: absolute;
+  z-index: 4;
+  top: 2px;
+  left: clamp(5px, 3cqw, 8px);
+  inline-size: min(21cqw, 45px);
+  block-size: clamp(3px, 2.8cqw, 6px);
+  pointer-events: none;
+}
+.yk-card-christmas-corner::before,
+.yk-card-christmas-corner::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  background: url("/assets/card-effects/christmas-garland.webp") center /
+    contain no-repeat;
+  filter: drop-shadow(0 1px 1px #220b11a0);
+}
+.yk-card-christmas-corner::before {
+  inset-inline-start: 0;
+  inset-block-start: 40%;
+  inline-size: 47%;
+  transform: scaleX(-1) rotate(-47deg);
+}
+.yk-card-christmas-corner::after {
+  inset-inline-end: 13%;
+  inline-size: 52%;
+  transform: rotate(-31deg);
 }
 .yk-card-anime {
   max-width: 100%;

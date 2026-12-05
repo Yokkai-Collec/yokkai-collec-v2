@@ -352,6 +352,7 @@ function CompatibleCardResults({
                     fallbackImage={card.catalogueImage}
                     imageSizes="(max-width: 480px) 46vw, 190px"
                     cosmetics={cardCosmeticPreviewLoadout(cosmeticId)}
+                    christmasMotion="grid"
                     hideFirstLrBadge
                   />
                 </CardShell>

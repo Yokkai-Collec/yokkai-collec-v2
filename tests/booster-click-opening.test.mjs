@@ -41,21 +41,23 @@ function load(file, mocks = {}, globals = {}) {
               },
               { process: globals.process ?? process }
             )
-          : name === "@/lib/ui/license-name"
-            ? licenseName
-            : name === "next-intl"
-              ? intl
-              : name === "next-intl/server"
-                ? intlServer
-                : name === "@/i18n/game-messages"
-                  ? gameMessages
-                  : name === "@/lib/ui/card-rarity-label"
-                    ? cardRarityLabels
-                    : name in mocks
-                      ? mocks[name]
-                      : name.endsWith(".css")
-                        ? {}
-                        : require(name)
+          : name === "@/lib/data/christmas-season"
+            ? load("lib/data/christmas-season.ts", {}, { process, ...globals })
+            : name === "@/lib/ui/license-name"
+              ? licenseName
+              : name === "next-intl"
+                ? intl
+                : name === "next-intl/server"
+                  ? intlServer
+                  : name === "@/i18n/game-messages"
+                    ? gameMessages
+                    : name === "@/lib/ui/card-rarity-label"
+                      ? cardRarityLabels
+                      : name in mocks
+                        ? mocks[name]
+                        : name.endsWith(".css")
+                          ? {}
+                          : require(name)
     }
   );
   return exports;
@@ -104,6 +106,7 @@ function hooks() {
       useEffect(fn) {
         effects.push(fn);
       },
+      useId: () => "booster-id",
       useCallback: fn => fn,
       useSyncExternalStore: (_subscribe, _snapshot, serverSnapshot) =>
         serverSnapshot()
@@ -375,6 +378,14 @@ test("the real pack stage requires a first pointer/keyboard gesture; repeated ke
         react: state.react,
         "next/dynamic": { default: () => "Dynamic" },
         "next/link": { default: "Link" },
+        "next/image": { default: "Image" },
+        "@/components/christmas-pack-purchase": {},
+        "@/lib/ui/booster-opening-document": {},
+        "@/lib/data/christmas-event": {
+          useChristmasContentAvailable: () => false,
+          useChristmasEvent: () => ({ event: null }),
+          useChristmasRoster: () => []
+        },
         "@/components/referral-reminder": { ReferralReminder: "Reminder" },
         "@/components/ambient-glow": { AmbientGlow: "AmbientGlow" },
         "@/components/gta-sunset-event": {

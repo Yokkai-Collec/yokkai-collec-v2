@@ -13,7 +13,7 @@ function assertRate(count, percent, n) {
 async function definition(db, name) {
   return (
     await db.query("select pg_get_functiondef($1::regprocedure) as sql", [
-      `public.${name}()`
+      `public.${name}`
     ])
   ).rows[0].sql;
 }
@@ -70,9 +70,12 @@ test("effective SQL drop expressions match advertised rates and real authenticat
     { rarity: "LR", percent: 0.5 }
   ]);
   assert.equal(info.shinyRate, 0.5);
-  const regular = await definition(db, "open_regular_pack"),
-    decision = await definition(db, "open_decision_pack"),
-    referral = await definition(db, "settle_referral_events");
+  const regular = await definition(
+      db,
+      "open_regular_pack_for_kind(boolean,integer)"
+    ),
+    decision = await definition(db, "open_decision_pack()"),
+    referral = await definition(db, "settle_referral_events()");
   assert.match(referral, /shiny\s*:=\s*random\(\)\s*<\s*0\.005\s*;/);
   await db.exec("select setseed(0.314159)");
   const n = 200_000;

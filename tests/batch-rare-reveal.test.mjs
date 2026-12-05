@@ -129,6 +129,10 @@ function revealHarness(
       "@/lib/ui/animations": {},
       "@/components/referral-reminder": { ReferralReminder: "Reminder" },
       "@/components/ambient-glow": { AmbientGlow: "AmbientGlow" },
+      "@/components/christmas-pack-purchase": {},
+      "@/lib/data/christmas-event": {},
+      "@/lib/ui/booster-opening-document": {},
+      "@/styles/christmas.css": {},
       "@/components/gta-sunset-event": {
         useGtaSunsetEvent: () => ({ event: null })
       },

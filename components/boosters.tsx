@@ -5,17 +5,20 @@ import { useTranslations, useFormatter } from "next-intl";
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import { ReferralReminder } from "@/components/referral-reminder";
 import { AmbientGlow } from "@/components/ambient-glow";
+import { ChristmasPackPurchase } from "@/components/christmas-pack-purchase";
 import {
   BLACKOUT_SLUG,
   blackoutPreviewEnabled,
+  EventBoosterLrRates,
   GtaSunsetBooster,
   useGtaSunsetEvent
 } from "@/components/gta-sunset-event";
 import { packCopySnapshot, packCopyLabels, packRevealWindow, packRareRevealQueue } from "@/lib/ui/pack-opening";
 
+import NextImage from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type {
   Card,
   CollectedCard,
@@ -37,7 +40,25 @@ import { CardBack, YokaiCard } from "@/components/yokai-card";
 import type { SfxName } from "@/hooks/use-sfx";
 import { animation } from "@/lib/ui/animations";
 import { runFinalBoosterOpening } from "@/lib/ui/pack-opening";
-import type { BoosterKind } from "@/lib/ui/booster-opening-document";
+import {
+  CHRISTMAS_BOOSTER_FILTER,
+  CHRISTMAS_BOOSTER_IMAGE,
+  GOLD_BOOSTER_IMAGE,
+  TREE_SSR_BOOSTER_IMAGE,
+  type BoosterKind
+} from "@/lib/ui/booster-opening-document";
+import {
+  christmasAction,
+  christmasEventUrl,
+  goldPackHash,
+  treeSsrPackHash,
+  useChristmasContentAvailable,
+  useChristmasEvent,
+  useChristmasRoster,
+  type ChristmasPackKind,
+  type TreeSsrCount
+} from "@/lib/data/christmas-event";
+import "@/styles/christmas.css";
 
 const PackBinderProgress = dynamic(
   () => import("@/components/pack-binder-progress").then(module => module.PackBinderProgress),
@@ -1205,30 +1226,57 @@ function subscribePackHash(notify: () => void) {
 }
 
 type CarouselPack = Exclude<BoosterKind, "decision">;
+type PackRatesKind = "regular" | "decision" | "christmas" | "gold" | "tree-ssr";
 const packHashes: Record<CarouselPack, string> = {
   regular: "",
   sunset: "gta-sunset",
-  blackout: BLACKOUT_SLUG
+  blackout: BLACKOUT_SLUG,
+  christmas: "christmas",
+  gold: goldPackHash,
+  "tree-ssr": treeSsrPackHash
 };
 function getPackFromHash(): CarouselPack {
   const hash = window.location?.hash.slice(1);
   if (hash === packHashes.sunset) return "sunset";
+  if (hash === packHashes.christmas) return "christmas";
+  if (hash === packHashes.gold) return "gold";
+  if (hash === packHashes["tree-ssr"]) return "tree-ssr";
   return hash === packHashes.blackout ? "blackout" : "regular";
 }
 const getServerPack = () => "regular" as const;
+
+function replacePackHash(pack: CarouselPack) {
+  const url = new URL(window.location.href);
+  url.hash = packHashes[pack];
+  window.history.replaceState(window.history.state, "", url);
+  window.dispatchEvent(new Event("hashchange"));
+}
+
+function PackCarouselSlide({ active, children }: { active: boolean; children: ReactNode }) {
+  return (
+    <div className="yk-pack-carousel-slide" inert={!active}>
+      {children}
+    </div>
+  );
+}
+
+const christmasBatchSizes = [1, 5, 10] as const;
+const christmasGaugeMaximum = Math.max(...christmasBatchSizes);
 
 function PackReserveGauge({
   value,
   maximum,
   label,
   variant = "regular",
+  description,
   bonus = 0,
   proMaximum
 }: {
   value: number;
   maximum: number;
   label: string;
-  variant?: "regular" | "decision";
+  variant?: "regular" | "decision" | "christmas";
+  description?: string;
   bonus?: number;
   proMaximum?: number;
 }) {
@@ -1236,7 +1284,7 @@ function PackReserveGauge({
   const tp = useTranslations("packs");
   const count = Math.min(maximum, Math.max(0, value));
   const scaleMaximum = proMaximum ?? maximum;
-  const description = tp("reserveDescription", { count, maximum, bonus });
+  const valueText = description ?? tp("reserveDescription", { count, maximum, bonus });
 
   return (
     <div className="yk-pack-reserve-row">
@@ -1250,12 +1298,14 @@ function PackReserveGauge({
           aria-label={label}
           aria-valuetext={
             proMaximum
-              ? `${description}. ${tp("regularReservePro", { maximum: proMaximum })}`
-              : description
+              ? `${valueText}. ${tp("regularReservePro", { maximum: proMaximum })}`
+              : valueText
           }
         />
         <strong aria-hidden="true">
-          {format.number(count)}/{format.number(scaleMaximum)}
+          {variant === "christmas"
+            ? format.number(value)
+            : `${format.number(count)}/${format.number(scaleMaximum)}`}
         </strong>
       </div>
       {bonus > 0 && (
@@ -1294,6 +1344,9 @@ export function Boosters({
   onOpenMany,
   onOpenSunset,
   onOpenBlackout,
+  onOpenChristmas,
+  onOpenGold,
+  onOpenTreeSsr,
   onKeepDecision,
   onSellDecisionAll,
   onDiscard,
@@ -1333,6 +1386,9 @@ export function Boosters({
   onOpenMany?: (count: 1 | 5 | 10) => Promise<RevealCard[] | undefined>;
   onOpenSunset?: (packDay: string) => Promise<CollectedCard[] | undefined>;
   onOpenBlackout?: () => Promise<CollectedCard[] | undefined>;
+  onOpenChristmas?: (ids: string[]) => Promise<CollectedCard[] | undefined>;
+  onOpenGold?: () => Promise<CollectedCard[] | undefined>;
+  onOpenTreeSsr?: (count: TreeSsrCount) => Promise<CollectedCard[] | undefined>;
   onKeepDecision: (instanceId: string) => Promise<number>;
   onSellDecisionAll?: () => Promise<number>;
   onDiscard: (instanceId: string) => Promise<void>;
@@ -1384,7 +1440,7 @@ export function Boosters({
   const [keptId, setKeptId] = useState<string>();
   const [decisionSoldAll, setDecisionSoldAll] = useState(false);
   const [decisionKaras, setDecisionKaras] = useState<number>();
-  const [ratesKind, setRatesKind] = useState<"regular" | "decision" | null>(
+  const [ratesKind, setRatesKind] = useState<PackRatesKind | null>(
     null
   );
   const [ratesPinned, setRatesPinned] = useState(false);
@@ -1416,7 +1472,7 @@ export function Boosters({
     );
     if (eventRates) eventRates.open = false;
   }
-  function showRates(kind: "regular" | "decision") {
+  function showRates(kind: PackRatesKind) {
     if (ratesPinned) return;
     closeEventRates();
     setRatesKind(kind);
@@ -1424,7 +1480,7 @@ export function Boosters({
   function hideRates() {
     if (!ratesPinned) setRatesKind(null);
   }
-  function toggleRates(kind: "regular" | "decision") {
+  function toggleRates(kind: PackRatesKind) {
     const shouldClose = ratesPinned && ratesKind === kind;
     if (!shouldClose) closeEventRates();
     setRatesKind(shouldClose ? null : kind);
@@ -1484,7 +1540,9 @@ export function Boosters({
   }
   function start(kind: BoosterKind, trigger?: HTMLElement) {
     if (openingLock.current) return;
-    const count = kind === "regular" ? selectedCount : 1;
+    const count = kind === "regular"
+      ? selectedCount
+      : kind === "christmas" ? christmasOpeningCount : 1;
     const packDay = sunset.event?.availableDays[0];
     const openCards: (() => Promise<RevealCard[] | undefined>) | undefined =
       kind === "sunset"
@@ -1510,7 +1568,21 @@ export function Boosters({
                 }
               }
             : undefined
-          : () => count > 1 && onOpenMany ? onOpenMany(count) : onOpen(kind);
+          : kind === "christmas"
+            ? onOpenChristmas && christmasPack
+              ? async () => {
+                  try {
+                    return await onOpenChristmas(christmasPacksOfKind.slice(0, count).map(pack => pack.id));
+                  } finally {
+                    await christmas.reload();
+                  }
+                }
+              : undefined
+            : kind === "gold"
+              ? openGold
+              : kind === "tree-ssr"
+                ? openTreeSsr
+                : () => count > 1 && onOpenMany ? onOpenMany(count) : onOpen(kind);
     if (!openCards) return;
     openingTrigger.current = trigger ?? (document.activeElement instanceof HTMLElement && document.activeElement.tabIndex >= 0 ? document.activeElement : null);
     openingLock.current = true;
@@ -1608,6 +1680,87 @@ export function Boosters({
     finishPreload.current?.();
     finishOpening.current?.();
   }, []);
+  const tChristmas = useTranslations("christmas");
+  const christmasAvailable = useChristmasContentAvailable();
+  const christmas = useChristmasEvent(christmasAvailable && !!(onOpenChristmas || onOpenGold || onOpenTreeSsr));
+  const christmasCards = useChristmasRoster(christmasAvailable && !!onOpenChristmas);
+  const goldCount = christmas.event?.goldPacks ?? 0;
+  const treeSsrPacks = christmas.event?.treeSsrPacks ?? [];
+  const treeSsrChoiceName = useId();
+  const showTreeSsrChoices = treeSsrPacks.length > 1;
+  const [preferredTreeSsrCount, setPreferredTreeSsrCount] = useState<TreeSsrCount>(1);
+  const treeSsrCount = treeSsrPacks.includes(preferredTreeSsrCount)
+    ? preferredTreeSsrCount
+    : treeSsrPacks[0] ?? preferredTreeSsrCount;
+  const openTreeSsr = onOpenTreeSsr && treeSsrPacks.length > 0
+    ? async () => {
+        try {
+          return await onOpenTreeSsr(treeSsrCount);
+        } finally {
+          await christmas.reload();
+        }
+      }
+    : undefined;
+  const openGold = onOpenGold && goldCount > 0
+    ? async () => {
+        try {
+          return await onOpenGold();
+        } finally {
+          await christmas.reload();
+        }
+      }
+    : undefined;
+  const [buyingChristmas, setBuyingChristmas] = useState(false);
+  const [christmasPurchaseError, setChristmasPurchaseError] = useState<string>();
+  const christmasPurchaseInProgress = useRef(false);
+  const christmasPurchaseRequest = useRef<{ quantity: number; id: string } | null>(null);
+
+  async function buyChristmas(quantity: number) {
+    if (christmasPurchaseInProgress.current) return false;
+    if (christmasPurchaseRequest.current?.quantity !== quantity) {
+      christmasPurchaseRequest.current = { quantity, id: crypto.randomUUID() };
+    }
+    christmasPurchaseInProgress.current = true;
+    setBuyingChristmas(true);
+    setChristmasPurchaseError(undefined);
+    try {
+      const updated = await christmasAction("buy", quantity, christmasPurchaseRequest.current.id);
+      christmasPurchaseRequest.current = null;
+      christmas.setEvent(updated);
+      return true;
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      const key = code === "INSUFFICIENT_KARAS" ? "insufficient"
+        : code === "CHRISTMAS_CLOSED" ? "closed"
+        : code === "CHRISTMAS_INVALID_AMOUNT" ? "invalidAmount"
+        : code === "CHRISTMAS_DAILY_LIMIT" ? "purchaseLimitReached"
+        : undefined;
+      if (key) christmasPurchaseRequest.current = null;
+      setChristmasPurchaseError(key ?? "actionFailed");
+      void christmas.reload();
+      return false;
+    } finally {
+      christmasPurchaseInProgress.current = false;
+      setBuyingChristmas(false);
+    }
+  }
+  const [chosenChristmasKind, setChosenChristmasKind] = useState<string>();
+  const christmasPacks = christmas.event?.packs ?? [];
+  const christmasReserveText = tChristmas("reserve", { count: christmasPacks.length });
+  const christmasPackCounts = new Map<ChristmasPackKind, number>();
+  for (const { kind } of christmasPacks) {
+    christmasPackCounts.set(kind, (christmasPackCounts.get(kind) ?? 0) + 1);
+  }
+  const christmasPack =
+    christmasPacks.find(pack => pack.kind === chosenChristmasKind) ??
+    christmasPacks[0];
+  const christmasPurchaseUnavailable = !christmas.event?.active ? "closed"
+    : christmas.event.packPurchaseLimit <= 0 ? "purchaseLimitReached"
+    : christmas.event.balance < christmas.event.packPrice ? "insufficient"
+    : undefined;
+  const [christmasCount, setChristmasCount] = useState<(typeof christmasBatchSizes)[number]>(1);
+  const christmasPacksOfKind = christmasPacks.filter(pack => pack.kind === christmasPack?.kind);
+  const christmasOpeningCount = christmasPacksOfKind.length >= christmasCount ? christmasCount : 1;
   const tSunset = useTranslations("gtaSunset");
   const sunset = useGtaSunsetEvent(!previewOnly && !!onOpenSunset);
   const tBlackout = useTranslations("blackout");
@@ -1629,11 +1782,37 @@ export function Boosters({
   const carouselPacks: CarouselPack[] = ["regular"];
   if (hasSunset) carouselPacks.push("sunset");
   if (hasBlackout) carouselPacks.push("blackout");
+  const hasChristmas = christmasAvailable && !!onOpenChristmas;
+  if (hasChristmas) carouselPacks.push("christmas");
+  const hasGold =
+    christmasAvailable && !!onOpenGold && (goldCount > 0 || linkedPack === "gold");
+  if (hasGold) carouselPacks.push("gold");
+  const hasTreeSsr = christmasAvailable && !!onOpenTreeSsr && treeSsrPacks.length > 0;
+  const christmasLoaded = christmas.event !== null;
+  useEffect(() => {
+    if (christmasLoaded && linkedPack === "tree-ssr" && !hasTreeSsr) {
+      replacePackHash("regular");
+    }
+  }, [christmasLoaded, linkedPack, hasTreeSsr]);
+  if (hasTreeSsr) carouselPacks.push("tree-ssr");
   const selectedPack = carouselPacks.includes(linkedPack) ? linkedPack : "regular";
   const nextPack = carouselPacks[(carouselPacks.indexOf(selectedPack) + 1) % carouselPacks.length];
-  const arrowLabel = nextPack === "blackout"
-    ? tBlackout("switchToBlackout")
-    : tSunset(nextPack === "regular" ? "switchToRegular" : "switchToSunset");
+  const arrowLabel = nextPack === "tree-ssr"
+    ? tChristmas("switchTreeSsrPack")
+    : nextPack === "gold"
+      ? tChristmas("switchGoldPack")
+      : nextPack === "christmas"
+        ? tChristmas("switchPack")
+        : nextPack === "blackout"
+          ? tBlackout("switchToBlackout")
+          : tSunset(nextPack === "regular" ? "switchToRegular" : "switchToSunset");
+  const showChristmas = selectedPack === "christmas";
+  const showGold = selectedPack === "gold";
+  const showTreeSsr = selectedPack === "tree-ssr";
+  const treeSsrPanel = showTreeSsr || !hasGold;
+  const christmasDraw = drawKind === "christmas";
+  const goldDraw = drawKind === "gold";
+  const treeSsrDraw = drawKind === "tree-ssr";
   const showBlackout = selectedPack === "blackout";
   const showSunset = selectedPack === "sunset";
   const blackoutDraw = drawKind === "blackout";
@@ -1644,20 +1823,31 @@ export function Boosters({
 
   function switchPack(selected: CarouselPack) {
     closeRates();
-    const url = new URL(window.location.href);
-    url.hash = packHashes[selected];
-    window.history.replaceState(window.history.state, "", url);
-    window.dispatchEvent(new Event("hashchange"));
+    closeEventRates();
+    replacePackHash(selected);
   }
 
   const formatRate = (percent: number) =>
     format.number(percent / 100, { style: "percent", maximumFractionDigits: 2 });
-  const shownRates = ratesKind === "decision" ? decisionDropRates : dropRates;
+  const christmasLrRate = christmas.event?.lrRatePerPack;
 
-  function renderPackRates(kind: "regular" | "decision") {
+  function renderPackRates(kind: PackRatesKind) {
     const isDecision = kind === "decision";
+    const isChristmas = kind === "christmas";
+    const isGold = kind === "gold";
+    const isTreeSsr = kind === "tree-ssr";
+    const shownRates = isDecision ? decisionDropRates : dropRates;
     const expanded = ratesKind === kind;
     const ratesId = `${kind}-drop-rates`;
+    const infoLabel = isChristmas
+      ? tChristmas("dropRates.label")
+      : isGold
+        ? tChristmas("goldDropRatesLabel")
+        : isTreeSsr
+          ? tChristmas("treeSsrDropRatesLabel")
+          : isDecision
+          ? tp("viewDecisionPackDropRates")
+          : tp("viewRegularPackDropRates");
     return (
       <div
         className="yk-pack-info-trigger yk-classic-pack-info"
@@ -1673,7 +1863,7 @@ export function Boosters({
         <button
           type="button"
           className="yk-pack-info"
-          aria-label={isDecision ? tp("viewDecisionPackDropRates") : tp("viewRegularPackDropRates")}
+          aria-label={infoLabel}
           aria-expanded={expanded}
           aria-describedby={expanded ? ratesId : undefined}
           onClick={() => toggleRates(kind)}
@@ -1687,26 +1877,60 @@ export function Boosters({
         </button>
         {expanded && (
           <div id={ratesId} className="yk-pack-info-popover" role="tooltip">
-            <p className="yk-classic-pack-rule">
-              {isDecision ? tp("reveal5CardsAndChooseOneToKeep") : tp("openARegularPackAndAddAll5")}
-            </p>
-            <p className="yk-classic-pack-caption">{tp("chanceForEachCardRevealed")}</p>
-            <dl className="yk-pack-rate-summary">
-              {shownRates.map(rate => (
-                <div
-                  key={rate.rarity}
-                  style={{
-                    "--pack-rate-ink": `var(--color-rarity-${rate.rarity.toLowerCase()})`
-                  } as CSSProperties}
-                >
-                  <dt>{rate.rarity}</dt>
-                  <dd>{formatRate(rate.percent)}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="yk-classic-pack-shiny">
-              {tp("lrShinyChance", { rate: formatRate(shinyRate) })}
-            </p>
+            {isChristmas ? (
+              <>
+                {christmasPack?.kind === "tree" ? (
+                  <p>{tChristmas("dropRates.tree")}</p>
+                ) : christmasPack?.kind === "advent" ? (
+                  <p>{tChristmas("packGuarantees.advent")}</p>
+                ) : christmasLrRate != null && christmasCards.length > 0 ? (
+                  <EventBoosterLrRates
+                    cards={christmasCards}
+                    rate={christmasLrRate}
+                    perPackLabel={tChristmas("dropRates.lrChancePerPack")}
+                    specificCardLabel={tChristmas("dropRates.lrChanceForOneCard")}
+                    rosterLabel={tChristmas("roster")}
+                  />
+                ) : (
+                  <p>{tp(christmas.failed ? "unavailable" : "loading")}</p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="yk-classic-pack-rule">
+                  {isGold
+                    ? tChristmas("goldDropRatesGuarantee", { rate: formatRate(100) })
+                    : isTreeSsr
+                      ? tChristmas("treeSsrDropRatesGuarantee", { rate: formatRate(100), count: treeSsrCount })
+                      : isDecision
+                      ? tp("reveal5CardsAndChooseOneToKeep")
+                      : tp("openARegularPackAndAddAll5")}
+                </p>
+                <p className="yk-classic-pack-caption">
+                  {isGold
+                    ? tChristmas("goldDropRatesCaption")
+                    : isTreeSsr
+                      ? tChristmas("treeSsrDropRatesCaption", { count: 5 - treeSsrCount })
+                      : tp("chanceForEachCardRevealed")}
+                </p>
+                <dl className="yk-pack-rate-summary">
+                  {shownRates.map(rate => (
+                    <div
+                      key={rate.rarity}
+                      style={{
+                        "--pack-rate-ink": `var(--color-rarity-${rate.rarity.toLowerCase()})`
+                      } as CSSProperties}
+                    >
+                      <dt>{rate.rarity}</dt>
+                      <dd>{formatRate(rate.percent)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="yk-classic-pack-shiny">
+                  {tp("lrShinyChance", { rate: formatRate(shinyRate) })}
+                </p>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -1761,14 +1985,25 @@ export function Boosters({
                 onComplete={() => finishOpening.current?.()}
                 onTear={() => setOpeningPhase("seal")}
               />
-              {activePackCount > 1 && <p className="yk-opening-batch-count">{activePackCount} Regular Packs · {activePackCount * 5} {tp("cardsSuffix")}</p>}
+              {activePackCount > 1 && <p className="yk-opening-batch-count">
+                {openingKind === "christmas"
+                  ? tChristmas("openingBatchSummary", { count: activePackCount, cards: activePackCount * 3 })
+                  : <>{activePackCount} Regular Packs · {activePackCount * 5} {tp("cardsSuffix")}</>}
+              </p>}
               {waiting && (!clickToOpen || tearRequested) && <p className="yk-opening-server-status" role="status">{tp("yourPackIsStillBeingPrepared")}</p>}
         </div>
       ) : revealing ? (
         <BoosterReveal
-          packCount={drawKind === "regular" ? activePackCount : 1}
+          packCount={drawKind === "regular" || christmasDraw ? activePackCount : 1}
           packKind={drawKind}
-          packLabel={blackoutDraw ? tBlackout("boosterTitle") : sunsetDraw ? tSunset("boosterTitle") : undefined}
+          packLabel={
+            treeSsrDraw ? tChristmas("treeSsrPackTitle")
+              : goldDraw ? tChristmas("goldPackTitle")
+              : christmasDraw ? (activePackCount > 1 ? tChristmas("openingBatchTitle", { count: activePackCount }) : tChristmas("packTitle"))
+              : blackoutDraw ? tBlackout("boosterTitle")
+              : sunsetDraw ? tSunset("boosterTitle")
+              : undefined
+          }
           previewOnly={localPreview || previewBlackoutDraw}
           onComplete={localPreview || previewBlackoutDraw ? () => setShowDraw(false) : undefined}
           key={draw[0].instanceId}
@@ -1779,11 +2014,13 @@ export function Boosters({
           revealed={revealed}
           onReveal={onReveal}
           onReturn={() => setShowDraw(false)}
-          onNext={collectionDraw ? () => start(drawKind) : undefined}
-          nextDisabled={busy || (blackoutDraw ? !previewBlackoutDraw && !(blackout.event?.availableDays.length) : (sunsetDraw ? sunsetRemaining === 0 : !status || status.available < selectedCount))}
-          nextRemaining={blackoutDraw ? (previewBlackoutDraw ? undefined : blackout.event?.availableDays.length ?? 0) : sunsetDraw ? (sunset.event?.unlimited ? undefined : sunsetRemaining) : status?.available}
+          onNext={collectionDraw && !goldDraw && !treeSsrDraw ? () => start(drawKind) : undefined}
+          nextDisabled={busy || (christmasDraw ? !christmasPack : blackoutDraw ? !previewBlackoutDraw && !(blackout.event?.availableDays.length) : (sunsetDraw ? sunsetRemaining === 0 : !status || status.available < selectedCount))}
+          nextRemaining={christmasDraw ? christmasPacks.length : blackoutDraw ? (previewBlackoutDraw ? undefined : blackout.event?.availableDays.length ?? 0) : sunsetDraw ? (sunset.event?.unlimited ? undefined : sunsetRemaining) : status?.available}
           nextLabel={
-            blackoutDraw || sunsetDraw ? tp("nextPack") : status?.available === 0 ? tp("nextIn", { time: countdown }) : selectedCount > 1 ? tp("nextPacks", { count: selectedCount }) : tp("nextPack")
+            christmasDraw
+              ? christmasOpeningCount > 1 ? tp("nextPacks", { count: christmasOpeningCount }) : tp("nextPack")
+              : blackoutDraw || sunsetDraw ? tp("nextPack") : status?.available === 0 ? tp("nextIn", { time: countdown }) : selectedCount > 1 ? tp("nextPacks", { count: selectedCount }) : tp("nextPack")
           }
           onDiscard={!previewBlackoutDraw && (!localPreview || simulateActions) && collectionDraw ? onDiscard : undefined}
           onDiscardMany={
@@ -1824,10 +2061,204 @@ export function Boosters({
           onStopSound={onStopSound}
         />
       ) : (
-        <div ref={packGrid} className="yk-pack-grid" data-blackout-carousel={hasBlackout || undefined}>
+        <div
+          ref={packGrid}
+          className="yk-pack-grid"
+          data-pack-carousel={carouselPacks.length > 1 || undefined}
+          data-blackout-carousel={hasBlackout || undefined}
+          data-christmas-carousel={hasChristmas || undefined}
+        >
           <AmbientGlow />
-          <div className="yk-pack-carousel-slot" id={showBlackout ? BLACKOUT_SLUG : hasSunset ? "gta-sunset" : undefined}>
-          {showBlackout ? (
+          <div className="yk-pack-carousel-slot" id={showTreeSsr ? treeSsrPackHash : showGold ? goldPackHash : showChristmas ? "christmas" : showBlackout ? BLACKOUT_SLUG : hasSunset ? "gta-sunset" : undefined}>
+          {(hasGold || hasTreeSsr) && (
+            <PackCarouselSlide active={showGold || showTreeSsr}>
+              <article
+                className={`yk-pack-panel ${treeSsrPanel ? "yk-tree-ssr-pack-panel" : "yk-gold-pack-panel"}`}
+                aria-labelledby="guaranteed-pack-title"
+              >
+                <div className="yk-pack-art-stage">
+                  <span className="yk-pack-aura" aria-hidden="true" />
+                  <span className="yk-pack-floor" aria-hidden="true" />
+                  <NextImage
+                    src={treeSsrPanel ? TREE_SSR_BOOSTER_IMAGE : GOLD_BOOSTER_IMAGE}
+                    alt=""
+                    width={941}
+                    height={1672}
+                    className="yk-pack-image"
+                    unoptimized
+                  />
+                </div>
+                {renderPackRates(treeSsrPanel ? "tree-ssr" : "gold")}
+                <div className="yk-pack-body">
+                  <h2 id="guaranteed-pack-title">
+                    {tChristmas(treeSsrPanel ? "treeSsrPackTitle" : "goldPackTitle")}
+                  </h2>
+                  <div className="yk-pack-status yk-pack-reserve-stack">
+                    <p className="yk-guaranteed-pack-description">
+                      {treeSsrPanel
+                        ? showTreeSsrChoices
+                          ? tChristmas("treeSsrPackSize")
+                          : tChristmas("treeSsrPackGuarantee", { count: treeSsrCount })
+                        : tChristmas("goldPackGuarantee")}
+                    </p>
+                    <p className="yk-pack-reserve-total" role="status">
+                      {christmas.event
+                        ? tChristmas("reserve", { count: treeSsrPanel ? treeSsrPacks.length : goldCount })
+                        : tp(christmas.failed ? "unavailable" : "loadingReserve")}
+                    </p>
+                  </div>
+                  {treeSsrPanel && showTreeSsrChoices && (
+                    <fieldset className="yk-tree-ssr-choices" disabled={busy}>
+                      <legend className="sr-only">{tChristmas("treeSsrPackSelection")}</legend>
+                      {treeSsrPacks.map(count => (
+                        <label key={count}>
+                          <input
+                            type="radio"
+                            className="sr-only"
+                            name={treeSsrChoiceName}
+                            checked={treeSsrCount === count}
+                            onChange={() => setPreferredTreeSsrCount(count)}
+                          />
+                          {tChristmas("treeSsrPackChoice", { count })}
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
+                  <Button
+                    className="w-full"
+                    disabled={busy || !(treeSsrPanel ? openTreeSsr : openGold)}
+                    onClick={event => start(treeSsrPanel ? "tree-ssr" : "gold", event.currentTarget)}
+                  >
+                    {tp("open")}
+                  </Button>
+                </div>
+              </article>
+            </PackCarouselSlide>
+          )}
+          {hasChristmas && (
+            <PackCarouselSlide active={showChristmas}>
+            <article
+              className="yk-pack-panel yk-christmas-pack-panel"
+              aria-labelledby="christmas-pack-title"
+              data-unavailable={!!christmas.event && !christmasPack && !christmas.event.active}
+            >
+              <div className="yk-pack-art-stage">
+                <span className="yk-pack-aura" aria-hidden="true" />
+                <span className="yk-pack-floor" aria-hidden="true" />
+                <NextImage
+                  src={CHRISTMAS_BOOSTER_IMAGE}
+                  style={{ filter: CHRISTMAS_BOOSTER_FILTER }}
+                  alt=""
+                  width={941}
+                  height={1672}
+                  className="yk-pack-image"
+                  unoptimized
+                />
+              </div>
+              {renderPackRates("christmas")}
+              <div className="yk-pack-body">
+                <h2 id="christmas-pack-title">{tChristmas("packTitle")}</h2>
+                <div className="yk-pack-status yk-pack-reserve-stack">
+                  {christmas.event ? (
+                    <>
+                      <PackReserveGauge
+                        value={christmasPacks.length}
+                        maximum={christmasGaugeMaximum}
+                        label={tChristmas("packTitle")}
+                        description={christmasReserveText}
+                        variant="christmas"
+                      />
+                      <p className="yk-pack-reserve-total" role="status">
+                        {christmasReserveText}
+                      </p>
+                    </>
+                  ) : (
+                    <p role="status">{tp(christmas.failed ? "unavailable" : "loadingReserve")}</p>
+                  )}
+                  {christmasPack && christmasPackCounts.size > 1 && (
+                    <label className="yk-christmas-pack-selection">
+                      <span className="sr-only">{tChristmas("selectPack")}</span>
+                      <select
+                        value={christmasPack.kind}
+                        disabled={busy}
+                        onChange={event => setChosenChristmasKind(event.target.value)}
+                      >
+                        {[...christmasPackCounts].map(([kind, count]) => (
+                          <option value={kind} key={kind}>
+                            {tChristmas("packChoice", {
+                              name: tChristmas(`packKinds.${kind}`),
+                              count
+                            })}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {christmasPack && christmasPack.kind !== "christmas" && (
+                    <p className="yk-pack-timing">
+                      {tChristmas(`packGuarantees.${christmasPack.kind}`)}
+                    </p>
+                  )}
+                </div>
+                {christmasPack && (
+                  <div className="yk-pack-batch-picker">
+                    <div className="yk-pack-quantity" role="group" aria-label={tChristmas("openingQuantity")}>
+                      {christmasBatchSizes.map(count => (
+                        <button
+                          key={count}
+                          type="button"
+                          aria-pressed={christmasOpeningCount === count}
+                          disabled={busy || buyingChristmas || christmasPacksOfKind.length < count}
+                          onClick={() => setChristmasCount(count)}
+                        >
+                          ×{count}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="yk-pack-batch-details" aria-live="polite">
+                      {tp("batchDetails", { cards: christmasOpeningCount * 3, packs: christmasOpeningCount })}
+                    </p>
+                  </div>
+                )}
+                {christmas.event && !christmasPack && (
+                  christmasPurchaseUnavailable ? (
+                    <p className="yk-pack-timing" role="status">
+                      {tChristmas(christmasPurchaseUnavailable)}
+                    </p>
+                  ) : (
+                    <>
+                      <ChristmasPackPurchase
+                        event={christmas.event}
+                        disabled={busy || christmas.failed}
+                        purchasing={buyingChristmas}
+                        onBuy={buyChristmas}
+                      />
+                      {christmasPurchaseError && (
+                        <p className="yk-christmas-message" role="status" data-error>
+                          {tChristmas(christmasPurchaseError)}
+                        </p>
+                      )}
+                    </>
+                  )
+                )}
+                {christmasPack && (
+                  <Button
+                    className="w-full"
+                    disabled={busy || buyingChristmas}
+                    onClick={event => start("christmas", event.currentTarget)}
+                  >
+                    {busy ? tBlackout("opening") : christmasOpeningCount > 1 ? tChristmas("openBoosterCount", { count: christmasOpeningCount }) : tChristmas("openPack")}
+                  </Button>
+                )}
+                <Link href={christmasEventUrl} className="yk-christmas-text-link">
+                  {tChristmas("visit")}
+                </Link>
+              </div>
+            </article>
+            </PackCarouselSlide>
+          )}
+          {hasBlackout && (
+            <PackCarouselSlide active={showBlackout}>
             <GtaSunsetBooster
               edition="blackout"
               snapshot={blackout}
@@ -1835,14 +2266,19 @@ export function Boosters({
               onRatesOpen={closeRates}
               onOpen={trigger => start("blackout", trigger)}
             />
-          ) : showSunset ? (
+            </PackCarouselSlide>
+          )}
+          {hasSunset && (
+            <PackCarouselSlide active={showSunset}>
             <GtaSunsetBooster
               snapshot={sunset}
               busy={busy}
               onRatesOpen={closeRates}
               onOpen={trigger => start("sunset", trigger)}
             />
-          ) : (
+            </PackCarouselSlide>
+          )}
+          <PackCarouselSlide active={selectedPack === "regular"}>
           <article
             className="yk-pack-panel"
             data-unavailable={!status || status.available === 0}
@@ -1919,7 +2355,9 @@ export function Boosters({
                     onClick={() => setRegularCount(count)}
                   >×{count}</button>)}
                 </div>
-                <p className="yk-pack-batch-details" aria-live="polite">{selectedCount * 5} {tp("batchCardsFragment", { count: selectedCount * 5 })}{selectedCount} {selectedCount === 1 ? tp("packUnit", { count: selectedCount }) : tp("packUnit", { count: selectedCount })}</p>
+                <p className="yk-pack-batch-details" aria-live="polite">
+                  {tp("batchDetails", { cards: selectedCount * 5, packs: selectedCount })}
+                </p>
               </div>}
               <Button
                 className="w-full"
@@ -1930,7 +2368,7 @@ export function Boosters({
               </Button>
             </div>
           </article>
-          )}
+          </PackCarouselSlide>
           {carouselPacks.length > 1 && (
             <button
               type="button"
@@ -1946,8 +2384,8 @@ export function Boosters({
             </button>
           )}
           </div>
-          {lrPity && selectedPack === "regular" && (
-            <div className="yk-pack-lr-pity" data-next={pityRemaining === 1}>
+          {lrPity && (
+            <div className="yk-pack-lr-pity" data-next={pityRemaining === 1} inert={selectedPack !== "regular"}>
               <div className="yk-pack-lr-pity-header">
                 <strong>{tp("lrPityTitle")}</strong>
                 <span>
@@ -2018,14 +2456,12 @@ export function Boosters({
                     tp("choicePending")
                   ) : decisionStatus.available ? (
                     <span className="text-success">{tp("availableNow")}</span>
-                  ) : decisionStatus.resetTimeZone === "Europe/Paris" ? (
-                    tp("availableIn", { time: decisionCountdown })
                   ) : (
                     tp("availableIn", { time: decisionCountdown })
                   )}
                 </p>
                 {decisionReserve && (
-                  <p className="yk-pack-timing">
+                  <p className="yk-pack-timing" suppressHydrationWarning>
                     {tp("decisionResetIn", { time: decisionCountdown })}
                   </p>
                 )}

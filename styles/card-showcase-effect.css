@@ -8,7 +8,8 @@
 
 .yk-card-showcase-effect:not(
   [data-card-scene="vhs"],
-  [data-card-scene="lightning"]
+  [data-card-scene="lightning"],
+  [data-card-scene="christmas"]
 ) {
   /* Above the card's shading, below its labels in document order. */
   z-index: 3;
@@ -37,6 +38,100 @@
 .yk-card-showcase-effect[data-card-scene="frost"] {
   --frost-atlas: url("/assets/card-effects/frost-growth-atlas.webp");
   border-radius: inherit;
+}
+
+.yk-card-showcase-effect[data-card-scene="christmas"] {
+  border-radius: inherit;
+  z-index: auto;
+}
+
+.yk-card-christmas-snow {
+  position: absolute;
+  z-index: 3;
+  inset: 2.5%;
+  border-radius: inherit;
+  overflow: hidden;
+  background: url("/assets/card-effects/christmas-snow-still.webp") center /
+    cover no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.45;
+}
+
+.yk-card-christmas-snow-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-card-christmas-snow {
+    display: none;
+  }
+}
+
+.yk-card-christmas-motion {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.yk-card-christmas-star {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 23%;
+  inset-inline-start: 71%;
+  inline-size: clamp(18px, 13cqw, 38px);
+  aspect-ratio: 1;
+  opacity: 0;
+  translate: -50% -50%;
+}
+.yk-card-christmas-star::before,
+.yk-card-christmas-star::after {
+  content: "";
+  position: absolute;
+}
+.yk-card-christmas-star::before {
+  inset: -62%;
+  background: radial-gradient(
+    circle,
+    #fff4d29c 0%,
+    #ffda7c57 24%,
+    #fcb65820 44%,
+    transparent 68%
+  );
+}
+.yk-card-christmas-star::after {
+  inset: 0;
+  background: radial-gradient(circle, #fff 26%, #fff8e6 50%, #ffc984);
+  clip-path: polygon(
+    50% 0,
+    60% 39%,
+    100% 50%,
+    60% 61%,
+    50% 100%,
+    40% 61%,
+    0 50%,
+    40% 39%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yk-card-christmas-star {
+    animation: yk-christmas-star-glow 3.2s ease-in-out 0.2s;
+  }
+}
+@keyframes yk-christmas-star-glow {
+  0%,
+  100% {
+    opacity: 0;
+    scale: 0.8;
+  }
+  30%,
+  59% {
+    opacity: 1;
+    scale: 1;
+  }
 }
 
 .yk-card-frost-snow {

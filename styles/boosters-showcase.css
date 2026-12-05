@@ -604,6 +604,9 @@
   grid-column: 1;
   justify-self: center;
 }
+.yk-pack-grid > .yk-pack-lr-pity[inert] {
+  visibility: hidden;
+}
 @media (min-width: 701px) {
   .yk-pack-grid > .yk-pack-lr-pity {
     grid-row: 2;
@@ -657,6 +660,9 @@
 }
 
 @media (min-width: 1024px) {
+  .yk-pack-reserve-row {
+    width: 27rem;
+  }
   .yk-pack-grid {
     --pack-column-gap: clamp(17rem, 20vw, 22rem);
     column-gap: var(--pack-column-gap);

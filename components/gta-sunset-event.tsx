@@ -384,6 +384,57 @@ export function GtaSunsetHubCard({
   );
 }
 
+export function EventBoosterLrRates({
+  cards,
+  rate,
+  perPackLabel,
+  specificCardLabel,
+  rosterLabel
+}: {
+  cards: Pick<Card, "id" | "name">[];
+  rate: number;
+  perPackLabel: string;
+  specificCardLabel: string;
+  rosterLabel: string;
+}) {
+  const format = useFormatter();
+  return (
+    <div>
+      <dl className="yk-pack-rate-summary">
+        <div>
+          <dt>{perPackLabel}</dt>
+          <dd>
+            {format.number(rate, {
+              style: "percent",
+              maximumFractionDigits: 2
+            })}
+          </dd>
+        </div>
+        <div>
+          <dt>{specificCardLabel}</dt>
+          <dd>
+            {format.number(rate / cards.length, {
+              style: "percent",
+              maximumFractionDigits: 3
+            })}
+          </dd>
+        </div>
+      </dl>
+      <ul
+        className="yk-event-lr-rate-cards"
+        role="list"
+        aria-label={rosterLabel}
+      >
+        {cards.map(card => (
+          <li key={card.id}>
+            {card.name.replace(/ \((Blackout|Christmas)\)$/i, "")}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function GtaSunsetBooster({
   snapshot,
   busy,
@@ -409,9 +460,7 @@ export function GtaSunsetBooster({
   const deadline = status === "upcoming" ? event.startsAt : nextCredit;
   const isBlackout = edition === "blackout";
   const lrRatePerPack = event.lrRatePerPack ?? blackFridayTerms.lrRatePerPack;
-  const lrRatePerCard = isBlackout
-    ? lrRatePerPack / event.featured.length
-    : (event.lrRatePerCard ?? 0.05);
+  const lrRatePerCard = event.lrRatePerCard ?? 0.05;
 
   const rates = (
     <details
@@ -442,39 +491,13 @@ export function GtaSunsetBooster({
       </summary>
       <div className="yk-pack-info-popover">
         {isBlackout ? (
-          <>
-            <dl className="yk-pack-rate-summary">
-              <div>
-                <dt>{t("lrChancePerPack")}</dt>
-                <dd>
-                  {format.number(lrRatePerPack, {
-                    style: "percent",
-                    maximumFractionDigits: 2
-                  })}
-                </dd>
-              </div>
-              <div>
-                <dt>{t("lrChanceForOneCard")}</dt>
-                <dd>
-                  {format.number(lrRatePerCard, {
-                    style: "percent",
-                    maximumFractionDigits: 3
-                  })}
-                </dd>
-              </div>
-            </dl>
-            <ul
-              className="yk-blackout-rate-cards"
-              role="list"
-              aria-label={t("roster")}
-            >
-              {event.featured.map(card => (
-                <li key={card.id}>
-                  {card.name.replace(/ \(Blackout\)$/i, "")}
-                </li>
-              ))}
-            </ul>
-          </>
+          <EventBoosterLrRates
+            cards={event.featured}
+            rate={lrRatePerPack}
+            perPackLabel={t("lrChancePerPack")}
+            specificCardLabel={t("lrChanceForOneCard")}
+            rosterLabel={t("roster")}
+          />
         ) : (
           <>
             <p>{t("cardsPerPack")}</p>

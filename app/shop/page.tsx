@@ -21,16 +21,21 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ShopPage({
   searchParams
 }: {
-  searchParams: Promise<{ cosmetic?: string | string[] }>;
+  searchParams: Promise<{
+    cosmetic?: string | string[];
+    gift?: string | string[];
+  }>;
 }) {
   const user = await getVerifiedUser();
   if (!user) redirect("/login");
 
   const db = createClient(await cookies());
-  const [{ data, error }, name, { cosmetic }] = await Promise.all([
+  const { cosmetic, gift } = await searchParams;
+  const treeGift = gift === "christmas-tree";
+  const [{ data, error }, name, giftOffers] = await Promise.all([
     db.rpc("get_card_cosmetic_shop"),
     getCurrentPseudo(user.id),
-    searchParams
+    treeGift ? db.rpc("get_christmas_tree_shop_gift_offers") : undefined
   ]);
   const initial = error ? null : (data as CosmeticShopState | null);
   const offerId =
@@ -42,11 +47,14 @@ export default async function ShopPage({
   return (
     <div className="flex min-h-dvh w-full flex-col">
       <CosmeticShop
-        key={offerId ?? "shop"}
+        key={treeGift ? "christmas-tree" : (offerId ?? "shop")}
         account={<AccountMenu />}
         name={name ?? undefined}
         initial={initial}
         offerId={offerId}
+        treeGiftOffers={
+          treeGift ? ((giftOffers?.data as string[] | null) ?? []) : undefined
+        }
       />
       <SiteFooter discordEnabled={Boolean(getDiscordInviteUrl())} />
     </div>

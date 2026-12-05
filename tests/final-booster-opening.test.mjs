@@ -42,21 +42,23 @@ function load(file, mocks = {}, globals = {}) {
               },
               { process: globals.process ?? process }
             )
-          : name === "@/lib/ui/license-name"
-            ? licenseName
-            : name === "next-intl"
-              ? intl
-              : name === "next-intl/server"
-                ? intlServer
-                : name === "@/i18n/game-messages"
-                  ? gameMessages
-                  : name === "@/lib/ui/card-rarity-label"
-                    ? cardRarityLabels
-                    : name in mocks
-                      ? mocks[name]
-                      : name.endsWith(".css")
-                        ? {}
-                        : require(name)
+          : name === "@/lib/data/christmas-season"
+            ? load("lib/data/christmas-season.ts", {}, { process, ...globals })
+            : name === "@/lib/ui/license-name"
+              ? licenseName
+              : name === "next-intl"
+                ? intl
+                : name === "next-intl/server"
+                  ? intlServer
+                  : name === "@/i18n/game-messages"
+                    ? gameMessages
+                    : name === "@/lib/ui/card-rarity-label"
+                      ? cardRarityLabels
+                      : name in mocks
+                        ? mocks[name]
+                        : name.endsWith(".css")
+                          ? {}
+                          : require(name)
     }
   );
   return exports;
@@ -163,6 +165,7 @@ function hooks() {
         return refs[position];
       },
       useCallback: fn => fn,
+      useId: () => "test-id",
       useSyncExternalStore: (_subscribe, _snapshot, serverSnapshot) =>
         serverSnapshot()
     }
@@ -206,6 +209,12 @@ test("replacement booster sequence is pinned; only known real pack images enter 
   assert.match(sunset, /\/assets\/events\/gta-sunset\/booster\.png/);
   assert.match(sunset, /\/assets\/events\/gta-sunset\/opening-nebula\.webp/);
   assert.equal((sunset.match(/<div class="opening-card" /g) ?? []).length, 3);
+  const gold = documentFor("gold");
+  assert.match(gold, /\/assets\/events\/christmas\/gold-booster\.webp/);
+  assert.equal((gold.match(/<div class="opening-card" /g) ?? []).length, 5);
+  const treeSsr = documentFor("tree-ssr");
+  assert.match(treeSsr, /\/assets\/events\/christmas\/tree-ssr-booster\.webp/);
+  assert.equal((treeSsr.match(/<div class="opening-card" /g) ?? []).length, 5);
   assert.equal(
     (documentFor("regular").match(/<div class="opening-card" /g) ?? []).length,
     5
@@ -382,6 +391,9 @@ test("production route bounds requests and serves one fixed inert template, neve
     "kind=../../secret",
     "kind=LR",
     "kind=blackout",
+    "kind=christmas",
+    "kind=gold",
+    "kind=tree-ssr",
     "",
     "kind=regular&padding=" + "x".repeat(600)
   ]) {
@@ -418,6 +430,12 @@ test("production route bounds requests and serves one fixed inert template, neve
   assert.equal((await GET(blackoutRequest())).status, 200);
   now = Date.parse("2026-11-30T21:00:00+01:00");
   assert.equal((await GET(blackoutRequest())).status, 400);
+  const christmasRequest = () =>
+    new Request("https://yokkai-collec.com/api/booster-opening?kind=christmas");
+  now = Date.parse("2026-12-10T18:59:59.999Z");
+  assert.equal((await GET(christmasRequest())).status, 400);
+  now++;
+  assert.equal((await GET(christmasRequest())).status, 200);
   assert.equal(reads, 1);
 });
 
@@ -624,7 +642,17 @@ test("live Boosters locks double clicks, permits keyboard skip and cannot reveal
       react: state.react,
       "next/dynamic": { default: () => "Dynamic" },
       "next/link": { default: "Link" },
+      "next/image": { default: "Image" },
+      "@/lib/ui/booster-opening-document": {},
+      "@/lib/data/christmas-event": {
+        useChristmasContentAvailable: () => false,
+        useChristmasEvent: () => ({ event: null }),
+        useChristmasRoster: () => []
+      },
       "@/components/ambient-glow": { AmbientGlow: "AmbientGlow" },
+      "@/components/christmas-pack-purchase": {
+        ChristmasPackPurchase: "ChristmasPackPurchase"
+      },
       "@/components/gta-sunset-event": {
         useGtaSunsetEvent: () => ({ event: null })
       },
@@ -790,7 +818,8 @@ test("opening keeps the matching background behind each pack animation", () => {
     regular: "/assets/regular-opening-nebula.webp",
     decision: "/assets/decision-opening-nebula.webp",
     sunset: "/assets/events/gta-sunset/opening-nebula.webp",
-    blackout: "/assets/events/blackout/opening-nebula.webp"
+    blackout: "/assets/events/blackout/opening-nebula.webp",
+    christmas: "/assets/events/christmas/summoning.webp"
   })) {
     assert.ok(
       documentFor(kind).includes(

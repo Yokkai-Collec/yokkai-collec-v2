@@ -149,6 +149,27 @@
   border-color: #b9abedb0;
   background: linear-gradient(115deg, #070a15, #150d25 72%, #1e0d28);
 }
+.yk-event-card[data-event="christmas"] {
+  --banner-accent: #ffa9b3;
+  --banner-light: #ffe3e8;
+  --banner-glow: #f45571;
+  --event-banner-title-fill: linear-gradient(
+    180deg,
+    #fff 0%,
+    #fff1f4 26%,
+    #e8bec8 45%,
+    #fff 49%,
+    #b9788b 57%,
+    #ffe6eb 82%,
+    #fff7f9
+  );
+  border-color: #e49aacb0;
+  background: linear-gradient(115deg, #0d0a12, #24121c 68%, #3b1422);
+}
+.yk-event-card[data-event="christmas"]
+  .yk-event-status[data-status="upcoming"] {
+  max-width: none;
+}
 .yk-event-card::before {
   content: "";
   position: absolute;
@@ -241,6 +262,11 @@
   -webkit-text-fill-color: transparent;
   -webkit-text-stroke: 0.35px #dce8ff9c;
   filter: drop-shadow(1px 2px 0 #14233c) drop-shadow(0 0 5px #87aaff1a);
+}
+.yk-event-card[data-event="christmas"] .yk-event-banner-content h3 {
+  /* Extend the gradient over the diaeresis above the first line. */
+  margin-block-start: calc(18px - 0.3em);
+  padding-block-start: 0.3em;
 }
 .yk-event-description {
   max-width: 25ch;
@@ -354,6 +380,25 @@
   color: var(--banner-accent);
   pointer-events: none;
   container-type: size;
+}
+.yk-christmas-banner-tree,
+.yk-christmas-banner-booster {
+  position: absolute;
+  object-fit: contain;
+}
+.yk-christmas-banner-tree {
+  inset-block-start: -4%;
+  inset-inline-start: -2%;
+  width: 82%;
+  height: 100%;
+  filter: drop-shadow(0 0 12px #f0788f66);
+}
+.yk-christmas-banner-booster {
+  inset-block-end: 10%;
+  inset-inline-end: 4%;
+  width: 37%;
+  height: 53%;
+  rotate: 13deg;
 }
 .yk-event-banner-portrait {
   position: absolute;
@@ -701,12 +746,112 @@
   height: 14px;
   flex: none;
 }
-.yk-home-events-live {
+.yk-home-events-status {
   margin-left: auto;
-  color: #91eaa8;
+  color: var(--color-ink-3);
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
+}
+.yk-home-events-status[data-status="live"] {
+  color: #91eaa8;
+}
+.yk-home-sunset-banner[data-pack-theme="christmas"] {
+  padding-block: 8px;
+  border-color: #88465a;
+  background:
+    linear-gradient(100deg, #28111b 8%, #32121de8 52%, #36131bbc),
+    #32121d url("/assets/events/christmas/summoning.webp") right center /
+      clamp(18rem, 70%, 54rem) auto no-repeat;
+  color: #f3d9df;
+}
+.yk-home-sunset-banner[data-pack-theme="christmas"]:is(:hover, :focus-visible) {
+  border-color: #edaab7;
+  outline-color: #edaab7;
+}
+.yk-home-sunset-banner[data-pack-theme="christmas"]
+  :is(strong, .yk-event-banner-arrow) {
+  color: #fff0ef;
+}
+.yk-home-christmas-art {
+  grid-area: pack;
+  position: relative;
+  width: 65px;
+  height: 66px;
+}
+.yk-home-christmas-art .yk-christmas-banner-tree {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 76%;
+  height: 100%;
+  filter: drop-shadow(0 0 8px #f0788f60);
+}
+.yk-home-christmas-art .yk-christmas-banner-booster {
+  inset-block-end: 4%;
+  inset-inline-end: 2%;
+  width: 35%;
+  height: 68%;
+}
+.yk-home-christmas-cards {
+  grid-area: cards;
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 238px);
+  gap: 5px;
+  padding-block: 2px;
+}
+.yk-home-christmas-cards .yk-card:first-child {
+  rotate: -3deg;
+}
+.yk-home-christmas-cards .yk-card:last-child {
+  rotate: 3deg;
+}
+.yk-home-christmas-details {
+  grid-area: time;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+}
+.yk-home-sunset-banner[data-pack-theme="christmas"] .yk-home-sunset-action {
+  border: 1px solid #b97184;
+  background: #522333;
+  color: #fff0ef;
+}
+.yk-home-sunset-banner[data-pack-theme="christmas"]:hover
+  .yk-home-sunset-action {
+  background: #6a3142;
+}
+@media (min-width: 900px) {
+  .yk-home-sunset-banner[data-pack-theme="christmas"] {
+    grid-template-columns:
+      auto minmax(0, 1fr) clamp(188px, 17vw, 238px)
+      auto auto;
+  }
+  .yk-home-christmas-details {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 899px) {
+  .yk-home-sunset-banner[data-pack-theme="christmas"] {
+    grid-template:
+      "pack copy copy arrow" auto
+      "cards cards time time" auto / auto minmax(0, 1fr) auto auto;
+    gap: 6px 8px;
+  }
+  .yk-home-christmas-cards {
+    justify-self: start;
+    width: min(100%, 188px);
+  }
+  .yk-home-christmas-details {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .yk-home-christmas-cards .yk-card-badge {
+    padding-inline: 3px;
+  }
 }
 .yk-home-events-strip .yk-event-banner-arrow {
   flex: 0 0 24px;
@@ -725,6 +870,10 @@
   .yk-home-events-thumb {
     height: 40px;
   }
+  .yk-home-christmas-art {
+    width: 50px;
+    height: 58px;
+  }
   .yk-home-events-copy strong {
     font-size: 12px;
   }
@@ -736,7 +885,7 @@
     width: 10px;
     height: 10px;
   }
-  .yk-home-events-live,
+  .yk-home-events-status,
   .yk-home-events-strip .yk-event-banner-arrow {
     display: none;
   }

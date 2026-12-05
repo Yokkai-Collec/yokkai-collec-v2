@@ -2,7 +2,10 @@
 
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { useTranslations } from "next-intl";
-import { CardShowcaseEffect } from "@/components/card-showcase-effect";
+import {
+  CardShowcaseEffect,
+  type ChristmasEffectMotion
+} from "@/components/card-showcase-effect";
 import { useInvocationCardBack } from "@/components/invocation-card-back";
 
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
@@ -37,6 +40,8 @@ export type YokaiCardProps = {
   anime?: string;
   number?: string | number;
   animated?: boolean;
+  christmasMotion?: ChristmasEffectMotion;
+  christmasEffectDisabled?: boolean;
   className?: string;
   fallbackImage?: string;
   catalogueImage?: string;
@@ -427,6 +432,15 @@ export function isBlackoutCard({
   );
 }
 
+export function isChristmasEditionCard({
+  image,
+  catalogueImage
+}: Pick<YokaiCardProps, "image" | "catalogueImage">) {
+  return (catalogueImage ?? image ?? "").startsWith(
+    "/assets/events/christmas/cards/"
+  );
+}
+
 export function YokaiCard({
   id,
   rarity,
@@ -441,6 +455,8 @@ export function YokaiCard({
   category,
   anime,
   animated = true,
+  christmasMotion,
+  christmasEffectDisabled,
   imageLoading = "lazy",
   className = "",
   fallbackImage,
@@ -457,6 +473,7 @@ export function YokaiCard({
   const sunset = /^\/assets\/events\/gta-sunset\/(?:jason|lucia)\.png$/.test(
     catalogueImage ?? image ?? ""
   );
+  const christmas = isChristmasEditionCard({ catalogueImage, image });
   const holo = shiny && (rarity === "SSR" || rarity === "LR");
   const evolved =
     (isEvolved || (shiny && rarity === "SSR")) &&
@@ -476,6 +493,9 @@ export function YokaiCard({
   const lightning = finish?.lightningColor;
   const reflection = finish?.reflectionColor;
   const showcaseScene = animationStyle?.showcaseScene;
+  const hasChristmasEffect =
+    rarity === "LR" &&
+    (showcaseScene === "christmas" || (christmas && !christmasEffectDisabled));
   const haloColor = finish?.frameHalo
     ? (finish.haloColor ?? "spectral")
     : undefined;
@@ -538,6 +558,7 @@ export function YokaiCard({
       data-cosmetic-filter={cosmetics?.filter}
       data-sunset={sunset || undefined}
       data-blackout={blackout || undefined}
+      data-christmas={christmas || undefined}
       className={`yk-card yk-rarity-${rarity} ${evolvedStyle ? "yk-evolved" : holo ? "yk-shiny" : ""} ${animated ? "yk-animated" : ""} ${className}`}
     >
       <div
@@ -615,7 +636,15 @@ export function YokaiCard({
             </div>
           )}
           <div className="yk-card-foil" />
-          {showcaseScene && <CardShowcaseEffect scene={showcaseScene} />}
+          {showcaseScene && showcaseScene !== "christmas" && (
+            <CardShowcaseEffect scene={showcaseScene} />
+          )}
+          {hasChristmasEffect && (
+            <CardShowcaseEffect
+              scene="christmas"
+              christmasMotion={christmasMotion}
+            />
+          )}
           {cosmetics?.animation &&
             !showcaseScene &&
             (animationName === "burned_card" ? (
@@ -695,7 +724,12 @@ export function YokaiCard({
                 {category}
               </span>
               <span className="yk-card-badges">
-                <span className="yk-card-badge">{rarity}</span>
+                <span className="yk-card-badge">
+                  {rarity}
+                  {rarity === "LR" && hasChristmasEffect && (
+                    <span className="yk-card-santa-hat" aria-hidden="true" />
+                  )}
+                </span>
                 {evolved && shiny && rarity === "LR" && (
                   <span
                     className="yk-shiny-badge"
@@ -762,6 +796,9 @@ export function YokaiCard({
           </div>
         </div>
       </div>
+      {hasChristmasEffect && (
+        <span className="yk-card-christmas-corner" aria-hidden="true" />
+      )}
       {rarity === "LR" &&
         !blackoutPreview &&
         Boolean(firstLrCopy || instanceId || copyInstanceIds?.length) && (

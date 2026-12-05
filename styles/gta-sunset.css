@@ -163,15 +163,49 @@
   min-width: 0;
   scroll-margin-top: 85px;
 }
+.yk-pack-carousel-slide {
+  display: grid;
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.yk-pack-carousel-slide[inert] {
+  visibility: hidden;
+}
+.yk-pack-grid[data-pack-carousel] .yk-pack-carousel-slide .yk-pack-body {
+  flex: 1;
+}
+.yk-pack-grid[data-pack-carousel]
+  .yk-pack-carousel-slide
+  .yk-pack-body
+  > .yk-button {
+  margin-top: auto;
+}
+@media (min-width: 701px) {
+  .yk-pack-grid[data-pack-carousel] > .yk-decision-panel .yk-pack-body {
+    flex: 1;
+  }
+  .yk-pack-grid[data-pack-carousel]
+    > .yk-decision-panel
+    .yk-pack-body
+    > .yk-button {
+    margin-top: auto;
+  }
+}
 .yk-pack-carousel-arrow {
+  --pack-carousel-arrow-size: calc(44px / var(--desktop-layout-scale, 1));
+
   position: absolute;
   z-index: 5;
-  inset-inline-end: max(4px, calc(19% - 38px));
+  /* Let the arrow use the space between the columns on smaller desktops. */
+  inset-inline-end: min(
+    max(4px, calc(19% - 38px)),
+    calc(50% - 11.5rem - var(--pack-carousel-arrow-size))
+  );
   top: clamp(102px, 19dvh, 180px);
   display: grid;
   place-items: center;
-  width: calc(44px / var(--desktop-layout-scale, 1));
-  height: calc(44px / var(--desktop-layout-scale, 1));
+  width: var(--pack-carousel-arrow-size);
+  height: var(--pack-carousel-arrow-size);
   border: 1px solid #a8bff177;
   border-radius: 50%;
   color: #e3edff;
@@ -179,6 +213,13 @@
   transition:
     background-color 160ms,
     border-color 160ms;
+}
+.yk-pack-grid:has(
+    :is(.yk-pack-carousel-slide:not([inert]), .yk-decision-panel)
+      :is(.yk-pack-info[aria-expanded="true"], .yk-sunset-pack-info[open])
+  )
+  .yk-pack-carousel-arrow {
+  visibility: hidden;
 }
 .yk-pack-carousel-arrow:hover {
   border-color: #c2d3fd;
@@ -391,7 +432,7 @@
   margin-bottom: 12px;
   scroll-margin-block: 5rem 12px;
 }
-.yk-blackout-rate-cards {
+.yk-event-lr-rate-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 12px;
@@ -403,7 +444,7 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 1023px) {
-  .yk-pack-grid[data-blackout-carousel] {
+  .yk-pack-grid:is([data-blackout-carousel], [data-christmas-carousel]) {
     position: relative;
     inset-block-start: 10px;
   }
@@ -415,7 +456,9 @@
     );
   }
   /* Keep the stacked Decision Pack below the Regular Pack's batch controls. */
-  .yk-pack-grid[data-blackout-carousel] .yk-pack-carousel-slot .yk-pack-body {
+  .yk-pack-grid:is([data-blackout-carousel], [data-christmas-carousel])
+    .yk-pack-carousel-slot
+    .yk-pack-body {
     min-block-size: 17rem;
   }
 }
@@ -436,7 +479,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .yk-pack-carousel-slot:has([data-pack-theme="blackout"]) > .yk-pack-panel {
+  .yk-pack-carousel-slide:not([inert]) > [data-pack-theme="blackout"] {
     animation: yk-blackout-slide-in 220ms var(--ease-standard) both;
   }
 }

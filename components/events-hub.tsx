@@ -27,13 +27,35 @@ import {
   GtaSunsetHubCard,
   useGtaSunsetEvent
 } from "@/components/gta-sunset-event";
+import {
+  ChristmasEventHubCard,
+  ChristmasHomeBanner
+} from "@/components/christmas-promo";
+import { useChristmasEvent } from "@/lib/data/christmas-event";
+import {
+  christmasEnabled,
+  christmasPreview,
+  christmasSchedule,
+  getChristmasPhase
+} from "@/lib/data/christmas-season";
 import "@/styles/events.css";
 
 export function EventsHub({ home = false }: { home?: boolean }) {
   const t = useTranslations("events"),
     tm = useTranslations("mysteryAuction"),
     tr = useTranslations("referralEvent");
+  const { event: christmasEvent } = useChristmasEvent(christmasPreview);
   const { event, now, failed } = useMysteryAuctionEvent();
+  const schedule = christmasEvent ?? christmasSchedule;
+  const christmasStatus = christmasEnabled
+    ? getChristmasPhase(now, schedule)
+    : undefined;
+  const christmasDeadline =
+    christmasStatus === "upcoming"
+      ? schedule.startsAt
+      : christmasStatus === "live"
+        ? schedule.endsAt
+        : undefined;
   const [filter, setFilter] = useState<"all" | "live" | "upcoming">("all");
   const auction = event?.auction,
     live = auction?.status === "active";
@@ -70,6 +92,9 @@ export function EventsHub({ home = false }: { home?: boolean }) {
     (home
       ? referralStatus === "live"
       : filter === "all" || filter === referralStatus);
+  const christmasVisible =
+    Boolean(christmasStatus) &&
+    (filter === "all" || filter === christmasStatus);
   const deadline = live ? auction.endsAt : event?.nextStartsAt;
   const counts = {
     all:
@@ -77,86 +102,102 @@ export function EventsHub({ home = false }: { home?: boolean }) {
       Number(!!referral.event) +
       Number(!!blackMarketTiming) +
       Number(sunsetListed) +
-      Number(!!blackout.event),
+      Number(!!blackout.event) +
+      Number(christmasEnabled),
     live:
       Number(!!live) +
       Number(referralStatus === "live") +
       Number(blackMarketLive) +
       Number(sunsetListed && sunset.status === "live") +
-      Number(blackout.status === "live"),
+      Number(blackout.status === "live") +
+      Number(christmasStatus === "live"),
     upcoming:
       Number(status === "upcoming") +
       Number(referralStatus === "upcoming") +
       Number(blackMarketTiming?.status === "upcoming") +
       Number(sunsetListed && sunset.status === "upcoming") +
-      Number(blackout.status === "upcoming")
+      Number(blackout.status === "upcoming") +
+      Number(christmasStatus === "upcoming")
   };
-  if (home && !visible && !referralVisible && !blackMarketVisible) return null;
-  if (home)
+  if (home) {
+    const homeEvents = [
+      ...(blackMarketLive
+        ? [
+            {
+              kind: "black-market",
+              href: "/black-market",
+              title: t("blackMarket"),
+              end: blackMarketTiming.deadline,
+              clock: blackMarket.now,
+              image: "/assets/events/mystery-card.png"
+            }
+          ]
+        : []),
+      ...(live && auction
+        ? [
+            {
+              kind: "mystery",
+              href: `/market/${auction.id}`,
+              title: tm("title"),
+              end: auction.endsAt,
+              clock: now,
+              image: "/assets/events/mystery-card.png"
+            }
+          ]
+        : []),
+      ...(referralVisible && referral.event
+        ? [
+            {
+              kind: "referral",
+              href: "/referral-event",
+              title: tr("title"),
+              end: referral.event.endsAt,
+              clock: referral.now,
+              image: "/assets/events/referral-event.png"
+            }
+          ]
+        : [])
+    ];
     return (
-      <section className="yk-home-events-strip" aria-label={t("title")}>
-        {[
-          ...(blackMarketLive
-            ? [
-                {
-                  kind: "black-market",
-                  href: "/black-market",
-                  title: t("blackMarket"),
-                  end: blackMarketTiming.deadline,
-                  clock: blackMarket.now,
-                  image: "/assets/events/mystery-card.png"
-                }
-              ]
-            : []),
-          ...(live && auction
-            ? [
-                {
-                  kind: "mystery",
-                  href: `/market/${auction.id}`,
-                  title: tm("title"),
-                  end: auction.endsAt,
-                  clock: now,
-                  image: "/assets/events/mystery-card.png"
-                }
-              ]
-            : []),
-          ...(referralVisible && referral.event
-            ? [
-                {
-                  kind: "referral",
-                  href: "/referral-event",
-                  title: tr("title"),
-                  end: referral.event.endsAt,
-                  clock: referral.now,
-                  image: "/assets/events/referral-event.png"
-                }
-              ]
-            : [])
-        ].map(item => (
-          <Link key={item.kind} href={item.href} data-event={item.kind}>
-            <span className="yk-home-events-thumb">
-              <Image src={item.image} alt="" fill sizes="72px" />
-            </span>
-            <span className="yk-home-events-copy">
-              <strong>{item.title}</strong>
-              <span className="yk-home-events-time">
-                <span className="sr-only">{t("endsIn")}</span>
-                <EventBannerClockIcon />
-                <EventBannerCountdown end={item.end} now={item.clock} />
-              </span>
-            </span>
-            <span className="yk-home-events-live">{t("live")}</span>
-            <EventBannerArrow />
-          </Link>
-        ))}
-      </section>
+      <>
+        {christmasStatus === "live" && (
+          <ChristmasHomeBanner deadline={schedule.endsAt} now={now} />
+        )}
+        {homeEvents.length > 0 && (
+          <section className="yk-home-events-strip" aria-label={t("title")}>
+            {homeEvents.map(item => (
+              <Link key={item.kind} href={item.href} data-event={item.kind}>
+                <span className="yk-home-events-thumb" aria-hidden="true">
+                  <Image src={item.image} alt="" fill sizes="72px" />
+                </span>
+                <span className="yk-home-events-copy">
+                  <strong>{item.title}</strong>
+                  {item.end && (
+                    <span className="yk-home-events-time">
+                      <span className="sr-only">{t("endsIn")}</span>
+                      <EventBannerClockIcon />
+                      <EventBannerCountdown end={item.end} now={item.clock} />
+                    </span>
+                  )}
+                </span>
+                <span className="yk-home-events-status" data-status="live">
+                  {t("live")}
+                </span>
+                <EventBannerArrow />
+              </Link>
+            ))}
+          </section>
+        )}
+      </>
     );
+  }
   const hasEvents =
     visible ||
     referralVisible ||
     blackMarketVisible ||
     sunsetVisible ||
-    blackoutVisible;
+    blackoutVisible ||
+    christmasVisible;
   return (
     <div className={`yk-events-hub${home ? " yk-home-events" : ""}`}>
       {!home && (
@@ -191,25 +232,11 @@ export function EventsHub({ home = false }: { home?: boolean }) {
         </h2>
         {hasEvents ? (
           <ul className="yk-events-grid">
-            {blackoutVisible && blackout.event && blackout.status && (
-              <GtaSunsetHubCard
-                edition="blackout"
-                event={blackout.event}
-                now={blackout.now}
-                status={blackout.status}
-              />
-            )}
-            {sunsetVisible && sunset.event && sunset.status && (
-              <GtaSunsetHubCard
-                event={sunset.event}
-                now={sunset.now}
-                status={sunset.status}
-              />
-            )}
-            {blackMarketVisible && (
-              <BlackMarketHubCard
-                event={blackMarket.event ?? null}
-                now={blackMarket.now}
+            {christmasVisible && christmasStatus && (
+              <ChristmasEventHubCard
+                status={christmasStatus}
+                deadline={christmasDeadline}
+                now={now}
               />
             )}
             {visible && (
@@ -273,6 +300,27 @@ export function EventsHub({ home = false }: { home?: boolean }) {
             )}
             {referralVisible && referral.event && (
               <ReferralEventHubCard event={referral.event} now={referral.now} />
+            )}
+            {blackMarketVisible && (
+              <BlackMarketHubCard
+                event={blackMarket.event ?? null}
+                now={blackMarket.now}
+              />
+            )}
+            {blackoutVisible && blackout.event && blackout.status && (
+              <GtaSunsetHubCard
+                edition="blackout"
+                event={blackout.event}
+                now={blackout.now}
+                status={blackout.status}
+              />
+            )}
+            {sunsetVisible && sunset.event && sunset.status && (
+              <GtaSunsetHubCard
+                event={sunset.event}
+                now={sunset.now}
+                status={sunset.status}
+              />
             )}
           </ul>
         ) : (

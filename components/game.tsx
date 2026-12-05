@@ -37,6 +37,7 @@ import {
   openDecisionPack,
   openSunsetBooster,
   openBlackoutBooster,
+  openChristmasBoosters,
   setPaniniAlbumFavorite,
   setCardCustomImage,
   setCollectionCardLocked,
@@ -733,6 +734,20 @@ export function Game({
                 ? undefined
                 : packDay =>
                     openPack("sunset", () => openSunsetBooster(packDay))
+            }
+            onOpenChristmas={packs =>
+              openPack("christmas", () => openChristmasBoosters(packs))
+            }
+            onOpenGold={
+              previewData
+                ? undefined
+                : () => openPack("gold", () => openBooster("gold"))
+            }
+            onOpenTreeSsr={
+              previewData
+                ? undefined
+                : treeSsrCount =>
+                    openPack("tree-ssr", () => openBooster({ treeSsrCount }))
             }
             onOpenBlackout={
               blackoutPreviewEnabled

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "christmas-asta",
+    "name": "Asta (Christmas)",
+    "anime": "Black Clover",
+    "image": "/assets/events/christmas/cards/asta.webp",
+    "baseId": "123285",
+    "rarity": "LR",
+    "category": "ANIME/MANGA",
+    "baseSource": "anilist"
+  },
+  {
+    "id": "christmas-karina",
+    "name": "Karina (Christmas)",
+    "anime": "KPOP",
+    "image": "/assets/events/christmas/cards/karina.webp",
+    "baseId": "manual-e31e3a1afec83b220c464964",
+    "rarity": "LR",
+    "category": "ARTIST",
+    "baseSource": "manual"
+  },
+  {
+    "id": "christmas-jon-snow",
+    "name": "Jon Snow (Christmas)",
+    "anime": "GAME OF THRONES",
+    "image": "/assets/events/christmas/cards/jon-snow.webp",
+    "baseId": "manual-0d402a86a7a8037f976eabc5",
+    "rarity": "LR",
+    "category": "SERIE",
+    "baseSource": "manual"
+  },
+  {
+    "id": "christmas-shoto-todoroki",
+    "name": "Shoto Todoroki (Christmas)",
+    "anime": "My Hero Academia",
+    "image": "/assets/events/christmas/cards/shoto-todoroki.webp",
+    "baseId": "89220",
+    "rarity": "LR",
+    "category": "ANIME/MANGA",
+    "baseSource": "anilist"
+  },
+  {
+    "id": "christmas-shawn-frost",
+    "name": "Shawn Frost (Christmas)",
+    "anime": "INAZUMA ELEVEN",
+    "image": "/assets/events/christmas/cards/shawn-frost.webp",
+    "baseId": "manual-3a50c0f75d0f4f0b79bf5d11",
+    "rarity": "LR",
+    "category": "VIDEO GAMES",
+    "baseSource": "manual"
+  },
+  {
+    "id": "christmas-erza-scarlet",
+    "name": "Erza Scarlet (Christmas)",
+    "anime": "Fairy Tail",
+    "image": "/assets/events/christmas/cards/erza-scarlet.webp",
+    "baseId": "5189",
+    "rarity": "LR",
+    "category": "ANIME/MANGA",
+    "baseSource": "anilist"
+  },
+  {
+    "id": "christmas-batman",
+    "name": "Batman (Christmas)",
+    "anime": "DC Comics",
+    "image": "/assets/events/christmas/cards/batman.webp",
+    "baseId": "manual-e9973f59413f0ca1afb07ebf",
+    "rarity": "LR",
+    "category": "COMICS",
+    "baseSource": "manual"
+  },
+  {
+    "id": "christmas-shanks",
+    "name": "Shanks (Christmas)",
+    "anime": "One Piece",
+    "image": "/assets/events/christmas/cards/shanks.webp",
+    "baseId": "727",
+    "rarity": "LR",
+    "category": "ANIME/MANGA",
+    "baseSource": "anilist"
+  },
+  {
+    "id": "christmas-nezuko",
+    "name": "Nezuko Kamado (Christmas)",
+    "anime": "Demon Slayer: Kimetsu no Yaiba",
+    "image": "/assets/events/christmas/cards/nezuko.webp",
+    "baseId": "127518",
+    "rarity": "LR",
+    "category": "ANIME/MANGA",
+    "baseSource": "anilist"
+  },
+  {
+    "id": "christmas-makima",
+    "name": "Makima (Christmas)",
+    "anime": "Chainsaw Man",
+    "image": "/assets/events/christmas/cards/makima.webp",
+    "baseId": "manual-09c5e948958f2bc74fb98f95",
+    "rarity": "LR",
+    "category": "ANIME/MANGA",
+    "baseSource": "manual"
+  }
+]

@@ -3,6 +3,14 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { CardShowcaseScene } from "@/lib/ui/card-cosmetics";
+import {
+  attachChristmasSnow,
+  CHRISTMAS_SNOW_POSTER,
+  CHRISTMAS_SNOW_VIDEO,
+  setChristmasSnowSpeed,
+  SNOW_CANVAS_HEIGHT,
+  SNOW_CANVAS_WIDTH
+} from "@/lib/ui/christmas-snow-video";
 import { CardRain } from "@/components/card-rain";
 import "@/styles/card-showcase-effect.css";
 
@@ -58,12 +66,92 @@ const sparkleGlints = [
   { x: 9, y: 80, size: 4.7, delay: -2.9 }
 ];
 
-export function CardShowcaseEffect({ scene }: { scene: CardShowcaseScene }) {
+export type ChristmasEffectMotion = "full" | "grid";
+
+function ChristmasSnowMotion({ mode }: { mode: ChristmasEffectMotion }) {
+  const marker = useRef<HTMLSpanElement>(null);
+  const [moving, setMoving] = useState(false);
+
+  useEffect(() => {
+    const node = marker.current;
+    if (!node) return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    const update = () =>
+      setMoving(visible && !document.hidden && !preference.matches);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    });
+    observer.observe(node);
+    preference.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer.disconnect();
+      preference.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+
+  return (
+    <span ref={marker} className="yk-card-christmas-motion">
+      <span className="yk-card-christmas-snow">
+        {moving && mode === "full" && (
+          <video
+            ref={setChristmasSnowSpeed}
+            className="yk-card-christmas-snow-video"
+            src={CHRISTMAS_SNOW_VIDEO}
+            poster={CHRISTMAS_SNOW_POSTER}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+          />
+        )}
+        {moving && mode === "grid" && (
+          <canvas
+            ref={attachChristmasSnow}
+            className="yk-card-christmas-snow-video"
+            width={SNOW_CANVAS_WIDTH}
+            height={SNOW_CANVAS_HEIGHT}
+          />
+        )}
+      </span>
+      {moving && mode === "full" && <span className="yk-card-christmas-star" />}
+    </span>
+  );
+}
+
+export function CardShowcaseEffect({
+  scene,
+  christmasMotion = "grid"
+}: {
+  scene: CardShowcaseScene | "christmas";
+  christmasMotion?: ChristmasEffectMotion;
+}) {
+  if (scene !== "christmas") return <ShowcaseEffect scene={scene} />;
+  return (
+    <div
+      className="yk-card-showcase-effect"
+      data-card-scene="christmas"
+      aria-hidden="true"
+    >
+      <ChristmasSnowMotion mode={christmasMotion} />
+    </div>
+  );
+}
+
+function ShowcaseEffect({ scene }: { scene: CardShowcaseScene }) {
   const layer = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (!layer.current) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const frame = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(frame);
+    }
     const observer = new IntersectionObserver(([entry]) => {
       setVisible(entry.isIntersecting);
     });

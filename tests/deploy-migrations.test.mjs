@@ -460,11 +460,25 @@ test("drift detects changed, missing and extra cron jobs", async t => {
     database: "postgres",
     active: true
   });
+  const christmasJobs = new Map([
+    ["finalize-christmas-tree@postgres", "public.finalize_christmas_tree()"],
+    ["publish-christmas-cards@postgres", "public.publish_christmas_cards()"]
+  ]);
+  for (const [name, routine] of christmasJobs) {
+    assert.deepEqual(jobs.find(job => job.name === name)?.value, {
+      schedule: "* * * * *",
+      command: `select ${routine}`,
+      username: "postgres",
+      database: "postgres",
+      active: true
+    });
+  }
   const existingJobs = jobs.filter(
     job =>
       job !== blackoutJob &&
       !anticheatJobs.has(job.name) &&
-      !blackMarketJobs.has(job.name)
+      !blackMarketJobs.has(job.name) &&
+      !christmasJobs.has(job.name)
   );
   assert.deepEqual(
     jobs.filter(job => anticheatJobs.has(job.name)).map(job => job.name),
