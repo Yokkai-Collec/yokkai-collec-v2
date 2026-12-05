@@ -117,8 +117,52 @@ const maintenancePage = (locale: "en" | "fr") => {
 </html>`;
 };
 
+function isChristmasAsset(pathname: string) {
+  return (
+    pathname.startsWith("/assets/events/christmas/") ||
+    pathname.startsWith("/assets/card-effects/christmas-")
+  );
+}
+
+function isUnreleasedChristmasAsset(pathname: string) {
+  return (
+    isChristmasAsset(pathname) &&
+    pathname !== "/assets/events/christmas/community-tree.webp"
+  );
+}
+
+function isChristmasImage(request: NextRequest) {
+  const image = request.nextUrl.searchParams.get("url");
+  if (!image?.startsWith("/")) return false;
+  try {
+    return isUnreleasedChristmasAsset(
+      decodeURIComponent(new URL(image, request.url).pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  const optimizedImage = pathname === "/_next/image";
+  const christmasAsset = isChristmasAsset(pathname);
+  if (
+    pathname === "/events/christmas" ||
+    isUnreleasedChristmasAsset(pathname) ||
+    (optimizedImage && isChristmasImage(request))
+  ) {
+    const { christmasContentAvailable } =
+      await import("@/lib/data/christmas-season");
+    if (!christmasContentAvailable()) {
+      return new Response(null, {
+        status: 404,
+        headers: { "Cache-Control": "no-store" }
+      });
+    }
+  }
+  if (optimizedImage || christmasAsset) return NextResponse.next();
+
   const enabled = i18nEnabled();
   const savedLocale = enabled
     ? parseLocaleCookie(request.cookies.get(LOCALE_COOKIE)?.value)
@@ -240,6 +284,11 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/_next/image",
+    "/assets/events/christmas/:path*",
+    "/assets/card-effects/christmas-garland.webp",
+    "/assets/card-effects/christmas-snow-still.webp",
+    "/assets/card-effects/christmas-snow.mp4",
     "/design-system/:path*",
     "/((?!_next/static|_next/image|favicon.ico|fonts/.*\\.(?:woff2?|ttf|otf)$|assets/sfx/.*\\.mp3$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"
   ]

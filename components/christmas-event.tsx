@@ -20,7 +20,6 @@ import {
   cosmeticNameId
 } from "@/lib/ui/card-cosmetics";
 import { getCardCosmeticPreview } from "@/lib/ui/card-cosmetic-preview";
-import data from "@/data/christmas-cards.json";
 import type { Card } from "@/lib/data/cards";
 import { createClient } from "@/utils/supabase/client";
 import {
@@ -28,7 +27,6 @@ import {
   christmasBackUrl,
   christmasPacksUrl,
   goldPackUrl,
-  christmasPreview,
   verifyChristmasDiscordUrl,
   useChristmasEvent,
   type ChristmasReward
@@ -41,8 +39,6 @@ import {
 } from "@/lib/ui/booster-opening-document";
 import "@/styles/blackout-shop.css";
 import "@/styles/christmas.css";
-
-const cards = data as Card[];
 
 async function resolveChristmasCardId(card: Card) {
   const { data: row, error } = await createClient()
@@ -190,7 +186,13 @@ function subscribeToHash(callback: () => void) {
   return () => window.removeEventListener("hashchange", callback);
 }
 
-export function ChristmasEvent({ tab }: { tab?: string }) {
+export function ChristmasEvent({
+  tab,
+  cards
+}: {
+  tab?: string;
+  cards: Card[];
+}) {
   const events = useTranslations("events");
   const legacyTreeLink = useSyncExternalStore(
     subscribeToHash,
@@ -202,10 +204,7 @@ export function ChristmasEvent({ tab }: { tab?: string }) {
   const catalogue = useTranslations("catalogueUi");
   const shop = useTranslations("cosmeticShop");
   const format = useFormatter();
-  const { event, setEvent, failed, reload } = useChristmasEvent(
-    christmasPreview,
-    showTree
-  );
+  const { event, setEvent, failed, reload } = useChristmasEvent(true, showTree);
   const [pending, setPending] = useState("");
   const [selectedCard, setSelectedCard] = useState<Card | null>(null);
   const [notice, setNotice] = useState<{

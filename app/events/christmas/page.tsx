@@ -6,8 +6,12 @@ import { ChristmasEvent } from "@/components/christmas-event";
 import { SiteFooter } from "@/components/site-footer";
 import { Topbar } from "@/components/topbar";
 import { getCurrentUser } from "@/lib/auth/session";
+import cards from "@/data/christmas-cards.json";
+import type { Card } from "@/lib/data/cards";
+import { christmasContentAvailable } from "@/lib/data/christmas-season";
 
 export async function generateMetadata(): Promise<Metadata> {
+  if (!christmasContentAvailable()) return {};
   const t = await getTranslations("christmas");
   return { title: t("title"), description: t("description") };
 }
@@ -17,13 +21,16 @@ export default async function ChristmasPage({
 }: {
   searchParams: Promise<{ tab?: string | string[] }>;
 }) {
-  if (process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW !== "true") notFound();
+  if (!christmasContentAvailable()) notFound();
   if (!(await getCurrentUser())) redirect("/login?next=/events/christmas");
   const { tab } = await searchParams;
   return (
     <div className="flex min-h-dvh flex-col">
       <Topbar view="events" account={<AccountMenu />} />
-      <ChristmasEvent tab={typeof tab === "string" ? tab : undefined} />
+      <ChristmasEvent
+        tab={typeof tab === "string" ? tab : undefined}
+        cards={cards as Card[]}
+      />
       <SiteFooter />
     </div>
   );

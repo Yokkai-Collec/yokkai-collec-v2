@@ -2,8 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { YokaiCard } from "@/components/yokai-card";
-import christmasCards from "@/data/christmas-cards.json";
-import type { Card } from "@/lib/data/cards";
+import { useChristmasRoster } from "@/lib/data/christmas-event";
 import {
   EventBannerArt,
   EventBannerArrow,
@@ -15,10 +14,6 @@ import {
   CHRISTMAS_BOOSTER_FILTER,
   CHRISTMAS_BOOSTER_IMAGE
 } from "@/lib/ui/booster-opening-document";
-
-const christmasHomeCards = (christmasCards as Card[]).filter(card =>
-  ["christmas-asta", "christmas-karina", "christmas-shanks"].includes(card.id)
-);
 
 function ChristmasEventArtwork({ home = false }: { home?: boolean }) {
   return (
@@ -49,16 +44,17 @@ function ChristmasEventArtwork({ home = false }: { home?: boolean }) {
 }
 
 export function ChristmasHomeBanner({
-  status,
   deadline,
   now
 }: {
-  status?: "upcoming" | "live" | "ended";
-  deadline?: string;
+  deadline: string;
   now?: number;
 }) {
   const t = useTranslations("christmas");
   const events = useTranslations("events");
+  const christmasHomeCards = useChristmasRoster(true).filter(card =>
+    ["christmas-asta", "christmas-karina", "christmas-shanks"].includes(card.id)
+  );
   return (
     <Link
       href="/events/christmas"
@@ -85,15 +81,11 @@ export function ChristmasHomeBanner({
       </div>
       <span className="yk-home-christmas-details">
         <span className="yk-home-sunset-action">{t("homeOpen")}</span>
-        {deadline && status && status !== "ended" && (
-          <span className="yk-home-sunset-time">
-            <span className="sr-only">
-              {status === "upcoming" ? t("startsIn") : events("endsIn")}
-            </span>
-            <EventBannerClockIcon />
-            <EventBannerCountdown end={deadline} now={now} />
-          </span>
-        )}
+        <span className="yk-home-sunset-time">
+          <span className="sr-only">{events("endsIn")}</span>
+          <EventBannerClockIcon />
+          <EventBannerCountdown end={deadline} now={now} />
+        </span>
       </span>
       <EventBannerArrow />
     </Link>
@@ -105,16 +97,20 @@ export function ChristmasEventHubCard({
   deadline,
   now
 }: {
-  status?: "upcoming" | "live" | "ended";
+  status: "upcoming" | "live" | "ended";
   deadline?: string;
   now?: number;
 }) {
   const t = useTranslations("christmas");
   const events = useTranslations("events");
+  const upcoming = status === "upcoming";
 
   return (
-    <li className="yk-event-card" data-event="christmas">
-      <EventBannerFrame href="/events/christmas" label={t("title")}>
+    <li className="yk-event-card" data-event="christmas" data-phase={status}>
+      <EventBannerFrame
+        href={upcoming ? undefined : "/events/christmas"}
+        label={t("title")}
+      >
         <div className="yk-event-banner-content">
           <span className="yk-event-frequency">{t("limitedEvent")}</span>
           <h3>{t("title")}</h3>
@@ -125,18 +121,21 @@ export function ChristmasEventHubCard({
         </EventBannerArt>
         <div className="yk-event-banner-footer">
           <span className="yk-event-status" data-status={status}>
-            {events(status ?? "loadingShort")}
+            {events(status)}
           </span>
-          {deadline && status && status !== "ended" && (
+          {deadline && (
             <>
               <span className="yk-event-banner-separator" aria-hidden="true" />
               <span className="yk-event-banner-time">
+                <span className="sr-only">
+                  {upcoming ? t("startsIn") : events("endsIn")}
+                </span>
                 <EventBannerClockIcon />
                 <EventBannerCountdown end={deadline} now={now} />
               </span>
             </>
           )}
-          <EventBannerArrow />
+          {!upcoming && <EventBannerArrow />}
         </div>
       </EventBannerFrame>
     </li>

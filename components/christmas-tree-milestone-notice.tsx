@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Modal } from "@/components/ui";
-import { christmasTreeUrl } from "@/lib/data/christmas-event";
+import {
+  christmasTreeUrl,
+  useChristmasContentAvailable
+} from "@/lib/data/christmas-event";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
 import { createClient } from "@/utils/supabase/client";
 import "@/styles/christmas-tree-notice.css";
@@ -27,18 +30,20 @@ function hasOtherOpenDialog() {
 }
 
 export function ChristmasTreeMilestoneNotice() {
+  const available = useChristmasContentAvailable();
   const [userId, setUserId] = useState<string>();
 
   useEffect(() => {
+    if (!available) return;
     const {
       data: { subscription }
     } = createClient().auth.onAuthStateChange((_event, session) =>
       setUserId(session?.user.id)
     );
     return () => subscription.unsubscribe();
-  }, []);
+  }, [available]);
 
-  return userId ? <PendingTreeMilestones key={userId} /> : null;
+  return available && userId ? <PendingTreeMilestones key={userId} /> : null;
 }
 
 function PendingTreeMilestones() {

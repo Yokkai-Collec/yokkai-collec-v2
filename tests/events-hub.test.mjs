@@ -20,6 +20,13 @@ test("the events hub lists the real event, filters its status, and keeps results
   const source = transpileComponent("components/events-hub.tsx");
   const blackMarketSource = transpileComponent("components/black-market.tsx");
   const christmasSource = transpileComponent("components/christmas-promo.tsx");
+  const season = {};
+  vm.runInNewContext(transpileComponent("lib/data/christmas-season.ts"), {
+    exports: season,
+    process: {
+      env: { NODE_ENV: "production", NEXT_PUBLIC_CHRISTMAS_PREVIEW: "true" }
+    }
+  });
   for (const locale of ["en", "fr"]) {
     const messages = JSON.parse(
       readFileSync(`messages/${locale}.json`, "utf8")
@@ -34,7 +41,6 @@ test("the events hub lists the real event, filters its status, and keeps results
     const blackMarketExports = {};
     const christmasExports = {};
     let christmasEnabled = false;
-    let christmasEvent;
     const dependencies = {
       require: name => {
         if (name === "react/jsx-runtime") return jsx;
@@ -46,12 +52,6 @@ test("the events hub lists the real event, filters its status, and keeps results
           };
         if (name === "next/link") return { default: "a" };
         if (name === "next/image") return { default: () => null };
-        if (name === "@/data/christmas-cards.json")
-          return {
-            default: [
-              { id: "christmas-asta", name: "Asta (Christmas)", rarity: "LR" }
-            ]
-          };
         if (name === "next/dynamic") return { default: () => () => null };
         if (name === "@/utils/supabase/client") return {};
         if (name.endsWith("/event-banner"))
@@ -79,14 +79,19 @@ test("the events hub lists the real event, filters its status, and keeps results
           };
         if (name.endsWith("/christmas-promo")) return christmasExports;
         if (name.endsWith("/booster-opening-document")) return {};
+        if (name.endsWith("/christmas-season"))
+          return {
+            ...season,
+            get christmasEnabled() {
+              return christmasEnabled;
+            }
+          };
         if (name.endsWith("/christmas-event"))
           return {
-            get christmasPreview() {
-              return christmasEnabled;
-            },
-            useChristmasEvent: enabled => ({
-              event: enabled ? christmasEvent : null
-            })
+            useChristmasEvent: () => ({ event: null }),
+            useChristmasRoster: () => [
+              { id: "christmas-asta", name: "Asta (Christmas)", rarity: "LR" }
+            ]
           };
         if (name.endsWith("/referral-event"))
           return {
@@ -288,7 +293,7 @@ test("the events hub lists the real event, filters its status, and keeps results
     const before = render();
     assert.match(
       before,
-      /<ul class="yk-events-grid"><li[^>]+><a href="\/boosters#gta-sunset"/
+      /href="\/black-market".*?<li[^>]+><a href="\/boosters#gta-sunset"/
     );
     assert.doesNotMatch(before, /href="\/events\/black-friday"/);
     assert.match(before, /aria-pressed="true"[^>]*>[^<]+<span>4<\/span>/);
@@ -298,7 +303,7 @@ test("the events hub lists the real event, filters its status, and keeps results
     const after = render();
     assert.match(
       after,
-      /<ul class="yk-events-grid"><li[^>]+><a href="\/events\/black-friday"/
+      /href="\/black-market".*?<li[^>]+><a href="\/events\/black-friday"/
     );
     assert.doesNotMatch(after, /href="\/boosters#gta-sunset"/);
     assert.match(after, /aria-pressed="true"[^>]*>[^<]+<span>4<\/span>/);
@@ -306,30 +311,38 @@ test("the events hub lists the real event, filters its status, and keeps results
     assert.match(render(), /href="\/events\/black-friday"/);
 
     christmasEnabled = true;
-    christmasEvent = {
-      startsAt: "2099-12-01T00:00:00Z",
-      endsAt: "2099-12-07T00:00:00Z"
-    };
-    assert.doesNotMatch(render(), /data-event="christmas"/);
-    filter = "upcoming";
+    const opening = Date.parse("2026-12-10T19:00:00Z");
+    state.now = opening - 1;
+    state.event.auction = auction;
+    blackMarket.event = { auctions: [], idleStatus: "soon" };
+    filter = "all";
     assert.match(
       render(),
-      /data-event="christmas"><a href="\/events\/christmas"/
+      /<ul class="yk-events-grid"><li[^>]+data-event="christmas".*?href="\/market\/auction".*?href="\/referral-event".*?href="\/black-market"/
     );
+    filter = "live";
+    assert.doesNotMatch(render(), /data-event="christmas"/);
+    filter = "upcoming";
+    const upcoming = render();
+    assert.match(upcoming, /data-event="christmas" data-phase="upcoming"><div/);
+    assert.match(
+      upcoming,
+      /data-event="christmas".*?yk-event-banner-time.*?01:00:00/
+    );
+    assert.doesNotMatch(upcoming, /href="\/events\/christmas"/);
+    assert.ok(upcoming.includes(messages.christmas.hubDescription));
+    assert.doesNotMatch(upcoming, /Asta \(Christmas\)/);
     assert.ok(
       render().includes(
         'data-status="upcoming">' + messages.events.upcoming + "</span>"
       )
     );
-    const upcomingHome = home();
-    assert.match(
-      upcomingHome,
-      /href="\/events\/christmas" class="yk-home-sunset-banner" data-pack-theme="christmas"/
+    assert.doesNotMatch(
+      home(),
+      /href="\/events\/christmas"|Asta \(Christmas\)/
     );
-    assert.doesNotMatch(upcomingHome, /data-event="christmas"/);
-    assert.match(upcomingHome, /alt="Asta \(Christmas\)"[^>]*data-rarity="LR"/);
-    assert.ok(upcomingHome.includes(messages.christmas.startsIn));
-    state.now = Date.parse("2099-12-03T00:00:00Z");
+    state.now = opening;
+    assert.match(home(), /alt="Asta \(Christmas\)"[^>]*data-rarity="LR"/);
     assert.ok(home().includes(messages.events.endsIn));
     assert.match(home(), /yk-home-christmas-details.*?01:00:00/);
     assert.doesNotMatch(render(), /data-event="christmas"/);
@@ -337,10 +350,10 @@ test("the events hub lists the real event, filters its status, and keeps results
     const liveChristmas = render();
     assert.match(
       liveChristmas,
-      /data-event="christmas"><a href="\/events\/christmas"/
+      /data-event="christmas" data-phase="live"><a href="\/events\/christmas"/
     );
     assert.match(liveChristmas, /yk-event-banner-footer.*?01:00:00/);
-    state.now = Date.parse("2099-12-08T00:00:00Z");
+    state.now = Date.parse("2026-12-25T19:00:00Z");
     assert.doesNotMatch(render(), /data-event="christmas"/);
     filter = "all";
     assert.ok(

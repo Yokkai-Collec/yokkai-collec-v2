@@ -31,32 +31,30 @@ import {
   ChristmasEventHubCard,
   ChristmasHomeBanner
 } from "@/components/christmas-promo";
+import { useChristmasEvent } from "@/lib/data/christmas-event";
 import {
+  christmasEnabled,
   christmasPreview,
-  useChristmasEvent
-} from "@/lib/data/christmas-event";
+  christmasSchedule,
+  getChristmasPhase
+} from "@/lib/data/christmas-season";
 import "@/styles/events.css";
 
 export function EventsHub({ home = false }: { home?: boolean }) {
   const t = useTranslations("events"),
     tm = useTranslations("mysteryAuction"),
     tr = useTranslations("referralEvent");
-  const christmas = christmasPreview;
-  const { event: christmasEvent } = useChristmasEvent(christmas);
+  const { event: christmasEvent } = useChristmasEvent(christmasPreview);
   const { event, now, failed } = useMysteryAuctionEvent();
-  const christmasStatus =
-    christmas && christmasEvent && now !== undefined
-      ? now < Date.parse(christmasEvent.startsAt)
-        ? "upcoming"
-        : now < Date.parse(christmasEvent.endsAt)
-          ? "live"
-          : "ended"
-      : undefined;
+  const schedule = christmasEvent ?? christmasSchedule;
+  const christmasStatus = christmasEnabled
+    ? getChristmasPhase(now, schedule)
+    : undefined;
   const christmasDeadline =
     christmasStatus === "upcoming"
-      ? christmasEvent?.startsAt
+      ? schedule.startsAt
       : christmasStatus === "live"
-        ? christmasEvent?.endsAt
+        ? schedule.endsAt
         : undefined;
   const [filter, setFilter] = useState<"all" | "live" | "upcoming">("all");
   const auction = event?.auction,
@@ -95,7 +93,8 @@ export function EventsHub({ home = false }: { home?: boolean }) {
       ? referralStatus === "live"
       : filter === "all" || filter === referralStatus);
   const christmasVisible =
-    christmas && (filter === "all" || filter === christmasStatus);
+    Boolean(christmasStatus) &&
+    (filter === "all" || filter === christmasStatus);
   const deadline = live ? auction.endsAt : event?.nextStartsAt;
   const counts = {
     all:
@@ -104,7 +103,7 @@ export function EventsHub({ home = false }: { home?: boolean }) {
       Number(!!blackMarketTiming) +
       Number(sunsetListed) +
       Number(!!blackout.event) +
-      Number(christmas),
+      Number(christmasEnabled),
     live:
       Number(!!live) +
       Number(referralStatus === "live") +
@@ -161,12 +160,8 @@ export function EventsHub({ home = false }: { home?: boolean }) {
     ];
     return (
       <>
-        {christmas && (
-          <ChristmasHomeBanner
-            status={christmasStatus}
-            deadline={christmasDeadline}
-            now={now}
-          />
+        {christmasStatus === "live" && (
+          <ChristmasHomeBanner deadline={schedule.endsAt} now={now} />
         )}
         {homeEvents.length > 0 && (
           <section className="yk-home-events-strip" aria-label={t("title")}>
@@ -237,32 +232,11 @@ export function EventsHub({ home = false }: { home?: boolean }) {
         </h2>
         {hasEvents ? (
           <ul className="yk-events-grid">
-            {christmasVisible && (
+            {christmasVisible && christmasStatus && (
               <ChristmasEventHubCard
                 status={christmasStatus}
                 deadline={christmasDeadline}
                 now={now}
-              />
-            )}
-            {blackoutVisible && blackout.event && blackout.status && (
-              <GtaSunsetHubCard
-                edition="blackout"
-                event={blackout.event}
-                now={blackout.now}
-                status={blackout.status}
-              />
-            )}
-            {sunsetVisible && sunset.event && sunset.status && (
-              <GtaSunsetHubCard
-                event={sunset.event}
-                now={sunset.now}
-                status={sunset.status}
-              />
-            )}
-            {blackMarketVisible && (
-              <BlackMarketHubCard
-                event={blackMarket.event ?? null}
-                now={blackMarket.now}
               />
             )}
             {visible && (
@@ -326,6 +300,27 @@ export function EventsHub({ home = false }: { home?: boolean }) {
             )}
             {referralVisible && referral.event && (
               <ReferralEventHubCard event={referral.event} now={referral.now} />
+            )}
+            {blackMarketVisible && (
+              <BlackMarketHubCard
+                event={blackMarket.event ?? null}
+                now={blackMarket.now}
+              />
+            )}
+            {blackoutVisible && blackout.event && blackout.status && (
+              <GtaSunsetHubCard
+                edition="blackout"
+                event={blackout.event}
+                now={blackout.now}
+                status={blackout.status}
+              />
+            )}
+            {sunsetVisible && sunset.event && sunset.status && (
+              <GtaSunsetHubCard
+                event={sunset.event}
+                now={sunset.now}
+                status={sunset.status}
+              />
             )}
           </ul>
         ) : (

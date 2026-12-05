@@ -49,12 +49,12 @@ import {
 } from "@/lib/ui/booster-opening-document";
 import {
   christmasAction,
-  christmasCards,
   christmasEventUrl,
-  christmasPreview,
   goldPackHash,
   treeSsrPackHash,
+  useChristmasContentAvailable,
   useChristmasEvent,
+  useChristmasRoster,
   type ChristmasPackKind,
   type TreeSsrCount
 } from "@/lib/data/christmas-event";
@@ -1681,7 +1681,9 @@ export function Boosters({
     finishOpening.current?.();
   }, []);
   const tChristmas = useTranslations("christmas");
-  const christmas = useChristmasEvent(christmasPreview && !!(onOpenChristmas || onOpenGold || onOpenTreeSsr));
+  const christmasAvailable = useChristmasContentAvailable();
+  const christmas = useChristmasEvent(christmasAvailable && !!(onOpenChristmas || onOpenGold || onOpenTreeSsr));
+  const christmasCards = useChristmasRoster(christmasAvailable && !!onOpenChristmas);
   const goldCount = christmas.event?.goldPacks ?? 0;
   const treeSsrPacks = christmas.event?.treeSsrPacks ?? [];
   const treeSsrChoiceName = useId();
@@ -1780,12 +1782,12 @@ export function Boosters({
   const carouselPacks: CarouselPack[] = ["regular"];
   if (hasSunset) carouselPacks.push("sunset");
   if (hasBlackout) carouselPacks.push("blackout");
-  const hasChristmas = christmasPreview && !!onOpenChristmas;
+  const hasChristmas = christmasAvailable && !!onOpenChristmas;
   if (hasChristmas) carouselPacks.push("christmas");
   const hasGold =
-    christmasPreview && !!onOpenGold && (goldCount > 0 || linkedPack === "gold");
+    christmasAvailable && !!onOpenGold && (goldCount > 0 || linkedPack === "gold");
   if (hasGold) carouselPacks.push("gold");
-  const hasTreeSsr = christmasPreview && !!onOpenTreeSsr && treeSsrPacks.length > 0;
+  const hasTreeSsr = christmasAvailable && !!onOpenTreeSsr && treeSsrPacks.length > 0;
   const christmasLoaded = christmas.event !== null;
   useEffect(() => {
     if (christmasLoaded && linkedPack === "tree-ssr" && !hasTreeSsr) {
@@ -1881,7 +1883,7 @@ export function Boosters({
                   <p>{tChristmas("dropRates.tree")}</p>
                 ) : christmasPack?.kind === "advent" ? (
                   <p>{tChristmas("packGuarantees.advent")}</p>
-                ) : christmasLrRate != null ? (
+                ) : christmasLrRate != null && christmasCards.length > 0 ? (
                   <EventBoosterLrRates
                     cards={christmasCards}
                     rate={christmasLrRate}
@@ -1890,7 +1892,7 @@ export function Boosters({
                     rosterLabel={tChristmas("roster")}
                   />
                 ) : (
-                  <p>{tp(christmas.failed || christmas.event ? "unavailable" : "loading")}</p>
+                  <p>{tp(christmas.failed ? "unavailable" : "loading")}</p>
                 )}
               </>
             ) : (

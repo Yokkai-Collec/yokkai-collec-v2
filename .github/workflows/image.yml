@@ -89,7 +89,7 @@ jobs:
             NEXT_PUBLIC_AUTH_SUPPORT_URL=${{ vars.NEXT_PUBLIC_AUTH_SUPPORT_URL }}
             NEXT_PUBLIC_STABLE_BINDERS_ENABLED=${{ vars.NEXT_PUBLIC_STABLE_BINDERS_ENABLED }}
             NEXT_PUBLIC_I18N_ENABLED=${{ vars.NEXT_PUBLIC_I18N_ENABLED }}
-            NEXT_PUBLIC_CHRISTMAS_PREVIEW=${{ vars.NEXT_PUBLIC_CHRISTMAS_PREVIEW || 'false' }}
+            NEXT_PUBLIC_CHRISTMAS_PREVIEW=true
             CSP_ENFORCE=${{ vars.CSP_ENFORCE }}
 
       # Optional until Coolify is switched to the image: without both secrets

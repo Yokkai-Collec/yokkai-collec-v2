@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { publishPlayerSnapshotInvalidation } from "@/lib/data/player-state";
-
-export { default as christmasCards } from "@/data/christmas-cards.json";
-
-export const christmasPreview = process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW === "true";
+import type { Card } from "@/lib/data/cards";
+import {
+  christmasContentAvailable,
+  christmasEnabled,
+  christmasSchedule
+} from "@/lib/data/christmas-season";
 export const christmasEventUrl = "/events/christmas";
 export const christmasTreeUrl = `${christmasEventUrl}?tab=tree`;
 export const christmasPacksUrl = "/boosters#christmas";
@@ -15,6 +17,42 @@ export type TreeSsrCount = 1 | 2;
 export const christmasBackUrl = "/shop?cosmetic=christmas_star";
 export const christmasTreeGiftUrl = "/shop?gift=christmas-tree";
 export const verifyChristmasDiscordUrl = "/?discord-reward=claim";
+
+export function useChristmasContentAvailable() {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    if (!christmasEnabled) return;
+    let timer: number;
+    function check() {
+      const now = Date.now();
+      const started = christmasContentAvailable(now);
+      setAvailable(started);
+      const remaining = Date.parse(christmasSchedule.startsAt) - now;
+      if (!started && remaining > 0)
+        timer = window.setTimeout(check, Math.min(remaining, 86_400_000));
+    }
+    check();
+    return () => window.clearTimeout(timer);
+  }, []);
+  return available;
+}
+
+export function useChristmasRoster(enabled: boolean) {
+  const [cards, setCards] = useState<Card[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    fetch("/api/christmas/roster", { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) return;
+        const roster: Card[] = await response.json();
+        if (!controller.signal.aborted) setCards(roster);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [enabled]);
+  return cards;
+}
 
 export type ChristmasReward =
   | {
@@ -61,7 +99,7 @@ export async function christmasAction(action: "buy" | "donate" | "gift", value: 
   return data as ChristmasState;
 }
 
-export function useChristmasEvent(enabled = christmasPreview, deliverTreeRewards = false) {
+export function useChristmasEvent(enabled: boolean, deliverTreeRewards = false) {
   const [event, updateEvent] = useState<ChristmasState | null>(null);
   const revision = useRef(0);
   const acknowledging = useRef(false);

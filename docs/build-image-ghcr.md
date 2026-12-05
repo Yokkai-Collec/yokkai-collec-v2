@@ -29,20 +29,20 @@ Ces valeurs sont **intégrées dans l'image à la compilation** et visibles par 
 navigateur : ce ne sont pas des secrets. Reprendre exactement les valeurs
 actuelles de Coolify.
 
-| Variable                               | Obligatoire                       |
-| -------------------------------------- | --------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | oui                               |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | oui                               |
-| `NEXT_PUBLIC_SITE_URL`                 | oui                               |
-| `NEXT_PUBLIC_CONTACT_EMAIL`            | si utilisée                       |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`         | si utilisée                       |
-| `NEXT_PUBLIC_GIPHY_API_KEY`            | si utilisée                       |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`       | si utilisée                       |
-| `NEXT_PUBLIC_AUTH_SUPPORT_URL`         | si utilisée                       |
-| `NEXT_PUBLIC_STABLE_BINDERS_ENABLED`   | si utilisée                       |
-| `NEXT_PUBLIC_I18N_ENABLED`             | si utilisée                       |
-| `NEXT_PUBLIC_CHRISTMAS_PREVIEW`        | `true` pour activer Noël au build |
-| `CSP_ENFORCE`                          | si utilisée                       |
+| Variable                               | Obligatoire                                                  |
+| -------------------------------------- | ------------------------------------------------------------ |
+| `NEXT_PUBLIC_SUPABASE_URL`             | oui                                                          |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | oui                                                          |
+| `NEXT_PUBLIC_SITE_URL`                 | oui                                                          |
+| `NEXT_PUBLIC_CONTACT_EMAIL`            | si utilisée                                                  |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`         | si utilisée                                                  |
+| `NEXT_PUBLIC_GIPHY_API_KEY`            | si utilisée                                                  |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`       | si utilisée                                                  |
+| `NEXT_PUBLIC_AUTH_SUPPORT_URL`         | si utilisée                                                  |
+| `NEXT_PUBLIC_STABLE_BINDERS_ENABLED`   | si utilisée                                                  |
+| `NEXT_PUBLIC_I18N_ENABLED`             | si utilisée                                                  |
+| `NEXT_PUBLIC_CHRISTMAS_PREVIEW`        | `true` dans le workflow, ouverture sur le calendrier serveur |
+| `CSP_ENFORCE`                          | si utilisée                                                  |
 
 Les secrets serveur (clé secrète Supabase, clé privée VAPID, Stripe,
 `PUSH_DISPATCH_SECRET`, GIPHY serveur, Discord…) **restent uniquement dans

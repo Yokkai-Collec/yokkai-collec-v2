@@ -80,6 +80,7 @@ function hooks() {
         return (refs[refIndex++] ??= { current: initial });
       },
       useEffect() {},
+      useId: () => "booster-id",
       useCallback: fn => fn,
       useSyncExternalStore: (_subscribe, _snapshot, serverSnapshot) =>
         serverSnapshot()
@@ -185,7 +186,9 @@ function boostersHarness(available = 10) {
       "@/components/ambient-glow": { AmbientGlow: "AmbientGlow" },
       "@/components/christmas-pack-purchase": {},
       "@/lib/data/christmas-event": {
-        useChristmasEvent: () => ({ event: null })
+        useChristmasContentAvailable: () => false,
+        useChristmasEvent: () => ({ event: null }),
+        useChristmasRoster: () => []
       },
       "@/lib/ui/booster-opening-document": {},
       "@/styles/christmas.css": {},

@@ -42,21 +42,23 @@ function load(file, mocks = {}, globals = {}) {
               },
               { process: globals.process ?? process }
             )
-          : name === "@/lib/ui/license-name"
-            ? licenseName
-            : name === "next-intl"
-              ? intl
-              : name === "next-intl/server"
-                ? intlServer
-                : name === "@/i18n/game-messages"
-                  ? gameMessages
-                  : name === "@/lib/ui/card-rarity-label"
-                    ? cardRarityLabels
-                    : name in mocks
-                      ? mocks[name]
-                      : name.endsWith(".css")
-                        ? {}
-                        : require(name)
+          : name === "@/lib/data/christmas-season"
+            ? load("lib/data/christmas-season.ts", {}, { process, ...globals })
+            : name === "@/lib/ui/license-name"
+              ? licenseName
+              : name === "next-intl"
+                ? intl
+                : name === "next-intl/server"
+                  ? intlServer
+                  : name === "@/i18n/game-messages"
+                    ? gameMessages
+                    : name === "@/lib/ui/card-rarity-label"
+                      ? cardRarityLabels
+                      : name in mocks
+                        ? mocks[name]
+                        : name.endsWith(".css")
+                          ? {}
+                          : require(name)
     }
   );
   return exports;
@@ -389,6 +391,7 @@ test("production route bounds requests and serves one fixed inert template, neve
     "kind=../../secret",
     "kind=LR",
     "kind=blackout",
+    "kind=christmas",
     "kind=gold",
     "kind=tree-ssr",
     "",
@@ -427,6 +430,12 @@ test("production route bounds requests and serves one fixed inert template, neve
   assert.equal((await GET(blackoutRequest())).status, 200);
   now = Date.parse("2026-11-30T21:00:00+01:00");
   assert.equal((await GET(blackoutRequest())).status, 400);
+  const christmasRequest = () =>
+    new Request("https://yokkai-collec.com/api/booster-opening?kind=christmas");
+  now = Date.parse("2026-12-10T18:59:59.999Z");
+  assert.equal((await GET(christmasRequest())).status, 400);
+  now++;
+  assert.equal((await GET(christmasRequest())).status, 200);
   assert.equal(reads, 1);
 });
 
@@ -636,7 +645,9 @@ test("live Boosters locks double clicks, permits keyboard skip and cannot reveal
       "next/image": { default: "Image" },
       "@/lib/ui/booster-opening-document": {},
       "@/lib/data/christmas-event": {
-        useChristmasEvent: () => ({ event: null })
+        useChristmasContentAvailable: () => false,
+        useChristmasEvent: () => ({ event: null }),
+        useChristmasRoster: () => []
       },
       "@/components/ambient-glow": { AmbientGlow: "AmbientGlow" },
       "@/components/christmas-pack-purchase": {

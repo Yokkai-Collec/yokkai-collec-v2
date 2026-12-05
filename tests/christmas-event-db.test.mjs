@@ -23,8 +23,23 @@ test("Christmas hides Advent gifts, grants each reward once and reserves guarant
     begin;
     update public.christmas_event
     set starts_on = current_date + 2, ends_on = current_date + 17;
+    select set_config('request.jwt.claim.sub', '09110000-0000-4000-8000-000000000001', true);
     select public.publish_christmas_cards();
   `);
+  assert.deepEqual(
+    (
+      await db.query(
+        "select public.get_christmas_event() as event, public.get_christmas_tree() as tree"
+      )
+    ).rows,
+    [{ event: null, tree: null }]
+  );
+  await db.exec("savepoint prelaunch_chat");
+  await assert.rejects(
+    db.exec("select public.get_christmas_tree_chat()"),
+    /CHRISTMAS_CLOSED/
+  );
+  await db.exec("rollback to prelaunch_chat");
   assert.equal(
     (
       await db.query(

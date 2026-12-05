@@ -6,6 +6,7 @@ import {
   blackFridayTerms
 } from "@/lib/data/blackout-preview";
 import { boosterOpeningDocument } from "@/lib/ui/booster-opening-document";
+import { christmasContentAvailable } from "@/lib/data/christmas-season";
 
 export const runtime = "nodejs";
 let asset: Promise<string> | undefined;
@@ -29,8 +30,7 @@ export async function GET(request: Request) {
     blackoutPreviewEnabled ||
     (now >= Date.parse(blackFridayTerms.startsAt) &&
       now < Date.parse(blackFridayTerms.endsAt));
-  const christmasAvailable =
-    process.env.NEXT_PUBLIC_CHRISTMAS_PREVIEW === "true";
+  const christmasAvailable = christmasContentAvailable(now);
   if (
     kind !== "regular" &&
     kind !== "decision" &&

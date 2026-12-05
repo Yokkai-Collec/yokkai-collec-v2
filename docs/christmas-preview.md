@@ -1,8 +1,8 @@
 # Démo Noël
 
-L’aperçu utilise Supabase local. `NEXT_PUBLIC_CHRISTMAS_PREVIEW=true` affiche le bandeau, la page `/events/christmas` et le booster `/boosters#christmas`.
+L’aperçu utilise Supabase local. En mode développement, `NEXT_PUBLIC_CHRISTMAS_PREVIEW=true` active la démo et ses dates définies en base. Retirer la variable pour vérifier le compte à rebours et le verrou avant le 10 décembre 2026 à 20 h, heure de Paris. Le build de production utilise toujours le calendrier réel.
 
-1. Appliquer les migrations en attente dans l’ordre jusqu’à `20261204200000_christmas_discord_reward_eligibility.sql` au Supabase de développement.
+1. Appliquer les migrations Noël en attente dans l’ordre au Supabase de développement.
 2. Appliquer `supabase/recipes/christmas_preview.sql` à la même base. La recette publie les dix éditions LR, ouvre les quinze cases dès la première visite et conserve l’avancement des joueurs lors d’une relance.
 3. Démarrer l’application avec `npm run dev -- --hostname 127.0.0.1 --port 3141` et se connecter avec un compte local. Si `node_modules` est une jonction Windows, ajouter `--webpack`.
 
