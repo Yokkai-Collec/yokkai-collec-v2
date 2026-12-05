@@ -155,7 +155,7 @@ export const AUTH_MARQUEE_CARDS = [
     id: "ca04b370-f356-4015-9a4a-0f33e2cf9ea0",
     name: "KIM DOKJA",
     rarity: "LR",
-    category: "MANWHA",
+    category: "MANHWA",
     anime: "Omniscient Reader's Viewpoint",
     image:
       "https://api.yokkai-collec.com/storage/v1/object/public/card-images/ee7205210e4d636fb752a8f47c5f6d5314c7164011e6128ce1ed54181a497d07"

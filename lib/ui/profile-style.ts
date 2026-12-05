@@ -348,6 +348,7 @@ export const PROFILE_WIDGET_LABELS: Record<string, string> = {
   ARTIST: "favoriteartists",
   VOCALOID: "favoriteVocaloids",
   MANWHA: "favoritemanhwa",
+  MANHWA: "favoritemanhwa",
   SPORT: "favoritesports",
   "DISNEY CHANNEL": "disneyChannel",
   MEME: "favoritememes",

@@ -19,7 +19,7 @@ const responsiveCategories = [
   "INTERNET PERSONALITY",
   "KPOP",
   "MANGA",
-  "MANWHA",
+  "MANHWA",
   "MEME",
   "NOVEL",
   "SAGA",

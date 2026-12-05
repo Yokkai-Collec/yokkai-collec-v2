@@ -109,7 +109,7 @@ const licenses: Record<string, string[]> = {
   "DISNEY CHANNEL": ["DISNEY CHANNEL"],
   SPORT: ["NBA", "Football"],
   SERIE: ["Breaking Bad", "Stranger Things"],
-  MANWHA: ["Solo Leveling", "Omniscient Reader"],
+  MANHWA: ["Solo Leveling", "Omniscient Reader"],
   ESPORT: ["League of Legends", "Valorant"],
   "INTERNET PERSONALITY": ["MrBeast", "Logan Paul"]
 };
