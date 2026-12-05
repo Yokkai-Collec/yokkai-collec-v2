@@ -140,7 +140,9 @@ export function boosterOpeningDocument(
       ? "/assets/events/blackout/opening-nebula.webp"
       : christmas
         ? CHRISTMAS_SUMMON_BACKGROUND
-        : `/assets/${gold || treeSsr ? "regular" : kind}-opening-nebula.webp`;
+        : gold || treeSsr
+          ? "/assets/regular-opening-nebula.webp"
+          : `/assets/${kind}-opening-nebula.webp`;
   if (
     !source.includes('data-yokkai-opening="tear-and-fan"') ||
     !source.includes("window.setYokkaiBooster = setYokkaiBooster;")

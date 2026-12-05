@@ -89,6 +89,11 @@ function harness(locale = "en") {
       "@/lib/ui/card-rarity-label": { cardRarityLabel: r => r },
       "next/link": { default: () => null },
       "next/dynamic": { default: () => () => null },
+      "next/image": { default: () => null },
+      "@/components/christmas-pack-purchase": {},
+      "@/lib/ui/booster-opening-document": {},
+      "@/lib/data/christmas-event": {},
+      "@/styles/christmas.css": {},
       "@/components/referral-reminder": { ReferralReminder: () => null },
       "@/components/ambient-glow": { AmbientGlow: () => null },
       "@/components/gta-sunset-event": {

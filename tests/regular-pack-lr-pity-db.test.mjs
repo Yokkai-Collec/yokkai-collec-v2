@@ -33,7 +33,7 @@ test("Regular Pack LR pity is authoritative, per player and per pack", async t =
   // selection, stored copies, counters and inventory changes still run normally.
   const [{ definition }] = (
     await db.query(
-      "select pg_get_functiondef('public.open_regular_pack()'::regprocedure) definition"
+      "select pg_get_functiondef('public.open_regular_pack_for_kind(boolean,integer)'::regprocedure) definition"
     )
   ).rows;
   assert.match(definition, /roll:=random\(\);/);

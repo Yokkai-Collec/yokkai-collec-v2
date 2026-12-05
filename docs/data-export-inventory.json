@@ -38,6 +38,37 @@
     "sections": ["collection_covers"],
     "note": "Own personal binder/folder cover targets, validated uploaded media URLs and update dates."
   },
+  "public.christmas_event": {
+    "excluded": "Global Christmas schedule and community totals with no player rows."
+  },
+  "public.christmas_advent_claims": {
+    "sections": ["christmas_advent_claims"],
+    "note": "Own claimed Advent days."
+  },
+  "public.christmas_packs": {
+    "sections": ["christmas_packs"],
+    "note": "Own event pack receipts and opening status. Card inventory exports separately."
+  },
+  "public.christmas_tree_contributions": {
+    "sections": ["christmas_tree_contributions"],
+    "note": "Own community tree donations."
+  },
+  "public.christmas_tree_messages": {
+    "sections": ["christmas_tree_messages"],
+    "note": "Own community tree messages and GIF links."
+  },
+  "public.christmas_tree_milestone_claims": {
+    "sections": ["christmas_tree_milestone_claims"],
+    "note": "Own claimed milestones and shop gift choice."
+  },
+  "public.christmas_tree_reward_receipts": {
+    "sections": ["christmas_tree_reward_receipts"],
+    "note": "Own acknowledged tree milestones."
+  },
+  "public.christmas_tree_standings": {
+    "sections": ["christmas_tree_standing"],
+    "note": "Only the requesting player's final standing."
+  },
   "auth.identities": {
     "sections": ["login_providers"],
     "note": "Own provider names and dates; no provider identifiers or identity JSON."

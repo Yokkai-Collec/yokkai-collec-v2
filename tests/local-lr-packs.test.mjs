@@ -114,6 +114,7 @@ function stateHooks() {
         ];
       },
       useEffect: () => {},
+      useId: () => "booster-id",
       useCallback: fn => fn,
       useSyncExternalStore: (_subscribe, _snapshot, serverSnapshot) =>
         serverSnapshot(),
@@ -181,6 +182,14 @@ function boostersMocks(react) {
     react,
     "next/dynamic": { default: () => "LazyPreview" },
     "next/link": { default: "Link" },
+    "next/image": { default: "Image" },
+    "@/components/christmas-pack-purchase": {},
+    "@/lib/ui/booster-opening-document": {},
+    "@/lib/data/christmas-event": {
+      useChristmasContentAvailable: () => false,
+      useChristmasEvent: () => ({ event: null }),
+      useChristmasRoster: () => []
+    },
     "@/components/ambient-glow": { AmbientGlow: "AmbientGlow" },
     "@/components/gta-sunset-event": {
       useGtaSunsetEvent: () => ({ event: null })
