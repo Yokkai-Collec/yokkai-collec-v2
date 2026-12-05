@@ -5,6 +5,10 @@ export type ImportedCard = Record<string, string | number | null> & {
 };
 
 export function deriveSourceId(row: Record<string, string>): string;
+export function resolveLegacyManualCardIds(
+  client: unknown,
+  cards: ImportedCard[]
+): Promise<void>;
 export function imageUrlFromCsvRow(row: Record<string, string>): string;
 export function splitFranchises(value: string): string[];
 export function validateCard(row: Record<string, string | null>): ImportedCard;

@@ -133,7 +133,22 @@ function fakeClient({ uploadError, dbError, buckets = [], schemaError } = {}) {
       assert.equal(table, "cards");
       return {
         select() {
-          return { limit: async () => ({ error: schemaError }) };
+          return {
+            limit: async () => ({ error: schemaError }),
+            eq: (column, source) => ({
+              in: async (idColumn, ids) => {
+                assert.equal(column, "source");
+                assert.equal(idColumn, "source_id");
+                return {
+                  data: [...cards.values()].filter(
+                    card =>
+                      card.source === source && ids.includes(card.source_id)
+                  ),
+                  error: null
+                };
+              }
+            })
+          };
         },
         async upsert(rows, options) {
           assert.equal(options.onConflict, "source,source_id");
@@ -188,6 +203,44 @@ function fakeClient({ uploadError, dbError, buckets = [], schemaError } = {}) {
     }
   };
 }
+
+test("manual imports separate homonyms and reuse the matching legacy identity", async () => {
+  const client = fakeClient();
+  const legacyId = "manual-7aa61af4ef52a26ed4bece2a";
+  const wolf = {
+    ...row(),
+    source: "manual",
+    source_id: "",
+    nom: "Wolf",
+    categorie: "VIDEO GAMES",
+    franchise: "Minecraft"
+  };
+  client.cards.set(JSON.stringify(["manual", legacyId]), {
+    ...wolf,
+    source_id: legacyId,
+    id: "minecraft-uuid"
+  });
+  const writtenIds = [];
+  const options = {
+    rows: [wolf, { ...wolf, franchise: "S.T.A.L.K.E.R." }],
+    client,
+    fetchImage: image,
+    log: silent,
+    onWritten: async (_records, cards) =>
+      writtenIds.push(...cards.map(card => card.source_id))
+  };
+  assert.equal((await importCards(options)).imported, 2);
+  assert.equal((await importCards(options)).imported, 2);
+  assert.equal(client.cards.size, 2);
+  assert.equal(client.uploads.size, 2);
+  assert.equal(writtenIds[0], legacyId);
+  assert.notEqual(writtenIds[1], legacyId);
+  assert.deepEqual(writtenIds.slice(2), writtenIds.slice(0, 2));
+  assert.equal(
+    client.cards.get(JSON.stringify(["manual", legacyId])).id,
+    "minecraft-uuid"
+  );
+});
 
 test("announced imports share one identity across chunks and finalise even after partial failure", async () => {
   for (const failure of [false, true]) {
