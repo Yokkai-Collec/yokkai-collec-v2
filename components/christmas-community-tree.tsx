@@ -13,7 +13,7 @@ import {
   AuctionChatPanel,
   type AuctionChatAdapter
 } from "@/components/community-views";
-import { Karas } from "@/components/ui";
+import { Button, Karas } from "@/components/ui";
 import {
   christmasTreeGiftUrl,
   verifyChristmasDiscordUrl,
@@ -179,8 +179,7 @@ function TreeChatPanel({
           locked: t("chatLocked"),
           lockedAction: contributed === 0 && (
             <a
-              className="yk-christmas-button yk-tree-chat-donate"
-              data-variant="secondary"
+              className="yk-button yk-button-primary yk-tree-chat-donate"
               href="#christmas-donation"
             >
               {t("donateLink")}
@@ -538,13 +537,13 @@ export function ChristmasCommunityTree({
                               }
                             />
                           </label>
-                          <button
+                          <Button
                             type="submit"
                             className="yk-tree-donate-button"
                             disabled={!canDonate}
                           >
                             {christmas("donate")}
-                          </button>
+                          </Button>
                         </div>
                         {insufficient && (
                           <p
