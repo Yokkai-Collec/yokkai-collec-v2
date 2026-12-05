@@ -533,17 +533,29 @@
 .yk-home-pull-name .yk-styled-player-name {
   display: flex;
   flex-wrap: nowrap;
+  gap: 3px;
   min-width: 0;
 }
 .yk-home-pull-name .yk-style-name {
+  font-size: inherit;
+  font-size-adjust: cap-height 0.73;
+  line-height: inherit;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
 }
-.yk-home-pull-name[data-name-font="comic"] .yk-style-name {
-  font-size: 14px;
-  line-height: 1.18;
+.yk-home-pull-name[data-name-font="signature"] .yk-style-name {
+  font-size-adjust: 0.54;
+  line-height: 20px;
+  padding-inline: 1px 2px;
+}
+.yk-home-pull-name[data-name-font="gothic"] .yk-style-name {
+  font-size-adjust: none;
+}
+.yk-home-pull-name .yk-profile-pro-badge {
+  width: 13px;
+  height: 13px;
 }
 .yk-home-pull-name .yk-style-cosmetic-badge {
   display: none;

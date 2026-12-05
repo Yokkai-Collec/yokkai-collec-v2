@@ -665,7 +665,20 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
 }
 .yk-profile-name-row h2 {
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1;
+  container-type: inline-size;
+}
+.yk-profile-name-row .yk-styled-player-name > .yk-style-name {
+  line-height: inherit;
+  font-size-adjust: cap-height 0.73;
+  font-size: clamp(0.7em, calc(100cqi / var(--arcade-name-length, 1)), 1em);
+}
+.yk-profile-name-row h2[data-name-font="signature"] .yk-style-name {
+  font-size-adjust: 0.54;
+  line-height: 1.35;
+}
+.yk-profile-name-row h2[data-name-font="gothic"] .yk-style-name {
+  font-size-adjust: none;
 }
 .yk-profile-friend-status {
   display: inline-flex;
@@ -1405,7 +1418,7 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
   font-size: 9px;
 }
 .yk-profile-hub:not([data-profile-compact]) .yk-profile-name-row h2 {
-  font-size: clamp(24px, 3vw, 34px);
+  font-size: clamp(24px, 3vw, 32px);
   margin-block: 6px;
   line-height: 1.2;
 }
@@ -1554,6 +1567,13 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
   }
 }
 @media (max-width: 639px) {
+  .yk-profile-name-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .yk-profile-name-row h2 {
+    flex-basis: 100%;
+  }
   .yk-profile-hub:not([data-profile-compact]) .yk-profile-identity-content {
     padding: 18px;
   }
@@ -2053,7 +2073,7 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
   .yk-profile-hub:not([data-profile-compact]):has(> .yk-profile-recent)
     .yk-profile-name-row
     h2 {
-    font-size: clamp(32px, 3vw, 42px);
+    font-size: 32px;
     line-height: 1.15;
     overflow-wrap: anywhere;
   }
