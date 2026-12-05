@@ -458,8 +458,11 @@ begin
   select id into strict tree_pack from public.christmas_packs where user_id=bob and kind='tree';
   result:=public.open_christmas_booster(tree_pack);
   assert jsonb_array_length(result)=3 and result=public.open_christmas_booster(tree_pack);
-  assert exists(select 1 from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
+  assert (select count(*)=1 from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
     where c.rarete_base='LR' and c.event_only and c.source_id ~ '^(gta-sunset|blackout|christmas)-');
+  assert (select count(distinct c.id)=2 from jsonb_array_elements(result) r
+    join public.cards c on c.id=(r->>'id')::uuid
+    where not c.event_only and c.rarete_base in ('C','R','SR'));
   select karas_balance into before_balance from public.user_profiles where user_id=bob;
   perform public.buy_card_cosmetic('christmas_star',2500,1,gen_random_uuid());
   assert (select karas_balance=before_balance-2500 from public.user_profiles where user_id=bob);
