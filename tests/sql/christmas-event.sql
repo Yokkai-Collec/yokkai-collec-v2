@@ -458,8 +458,11 @@ begin
   select id into strict tree_pack from public.christmas_packs where user_id=bob and kind='tree';
   result:=public.open_christmas_booster(tree_pack);
   assert jsonb_array_length(result)=3 and result=public.open_christmas_booster(tree_pack);
-  assert exists(select 1 from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
+  assert (select count(*)=1 from jsonb_array_elements(result) r join public.cards c on c.id=(r->>'id')::uuid
     where c.rarete_base='LR' and c.event_only and c.source_id ~ '^(gta-sunset|blackout|christmas)-');
+  assert (select count(distinct c.id)=2 from jsonb_array_elements(result) r
+    join public.cards c on c.id=(r->>'id')::uuid
+    where not c.event_only and c.rarete_base in ('C','R','SR'));
   select karas_balance into before_balance from public.user_profiles where user_id=bob;
   perform public.buy_card_cosmetic('christmas_star',2500,1,gen_random_uuid());
   assert (select karas_balance=before_balance-2500 from public.user_profiles where user_id=bob);
@@ -491,7 +494,30 @@ begin
   exception when raise_exception then assert sqlerrm='COSMETIC_ALREADY_OWNED',sqlerrm; end;
   assert 'violet_mist' = any(public.get_christmas_tree_shop_gift_offers());
   perform public.claim_christmas_tree_shop_gift('violet_mist');
+
+  perform set_config('request.jwt.claim.sub',new_player::text,true);
+  update public.user_profiles set karas_balance=1 where user_id=new_player;
+  perform public.christmas_event_action('donate',1,gen_random_uuid());
+  assert (public.get_christmas_event()->>'contributed')::int > 0;
+  assert public.sync_christmas_tree_rewards()->'event'->>'treeRewardClaimed'='false';
+  begin
+    perform public.christmas_event_action('tree',0,gen_random_uuid());
+    raise exception 'Unverified donor got the guaranteed LR';
+  exception when raise_exception then assert sqlerrm='CHRISTMAS_DISCORD_REQUIRED',sqlerrm; end;
+
+  perform set_config('request.jwt.claim.sub',viewer::text,true);
   insert into public.discord_reward_claims(user_id,discord_id) values(viewer,'100000000000000003');
+  sync_state := public.sync_christmas_tree_rewards();
+  assert sync_state->>'delivered'='true';
+  assert sync_state->'event'->'treeMilestonesToReveal'='[50,75]'::jsonb;
+  assert sync_state->'event'->>'treeRewardClaimed'='false';
+  begin
+    perform public.christmas_event_action('tree',0,gen_random_uuid());
+    raise exception 'Verified player without a donation got the guaranteed LR';
+  exception when raise_exception then assert sqlerrm='CHRISTMAS_TREE_DONATION_REQUIRED',sqlerrm; end;
+
+  update public.user_profiles set karas_balance=1 where user_id=viewer;
+  perform public.christmas_event_action('donate',1,gen_random_uuid());
   sync_state := public.sync_christmas_tree_rewards();
   assert sync_state->>'delivered'='true';
   assert sync_state->'event'->'treeMilestonesToReveal'='[50,75,100]'::jsonb;

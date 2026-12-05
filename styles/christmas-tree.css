@@ -488,9 +488,14 @@
 .yk-tree-reward-name {
   overflow-wrap: anywhere;
 }
-.yk-tree-reward-status {
+.yk-tree-reward-status,
+.yk-tree-reward-eligibility {
   color: #e3c9d4;
   font-size: 0.72rem;
+}
+.yk-tree-reward-eligibility {
+  margin: 3px 0;
+  line-height: 1.4;
 }
 .yk-tree-reward-status[data-delivered="true"] {
   color: #ffe3a7;

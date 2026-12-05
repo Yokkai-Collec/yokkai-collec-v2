@@ -12,7 +12,7 @@
       "label": "View Christmas Booster drop rates",
       "lrChancePerPack": "Any Christmas LR per pack",
       "lrChanceForOneCard": "A specific LR per pack",
-      "tree": "1 guaranteed event LR. Sunset, Blackout and Christmas have an equal chance."
+      "tree": "1 guaranteed event LR and 2 regular C, R or SR cards. Sunset, Blackout and Christmas each have a 1 in 3 chance for the LR."
     },
     "switchPack": "Switch to the Christmas Booster",
     "startsIn": "Starts in",
@@ -89,6 +89,8 @@
       "milestoneSSR": "Tree Booster · 1 guaranteed SSR",
       "milestoneDoubleSSR": "Tree Booster · 2 distinct guaranteed SSR cards",
       "milestoneLR": "Booster · Guaranteed event LR",
+      "milestoneLREligibility": "Donate to the tree and verify your Discord to receive the 100% booster.",
+      "donationRequired": "Donation required",
       "milestoneReached": "The tree reached {progress}!",
       "noticeMilestones": "Milestones reached",
       "noticeDescription": "The community unlocked new rewards. Visit the Christmas tree to see them.",

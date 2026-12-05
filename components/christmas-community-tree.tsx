@@ -436,6 +436,8 @@ export function ChristmasCommunityTree({
                         const reward = milestoneRewards[index];
                         const verifyDiscord =
                           milestone > 25 && event.discordVerified === false;
+                        const needsDonation =
+                          milestone === 100 && contributed <= 0;
                         return (
                           <li
                             key={milestone}
@@ -468,15 +470,20 @@ export function ChristmasCommunityTree({
                                   ? t("rewardDelivered")
                                   : reached && !active
                                     ? t("milestoneClosed")
-                                    : reached && !verifyDiscord
-                                      ? t("rewardDelivering")
-                                      : christmas("locked")}
+                                    : reached && needsDonation
+                                      ? t("donationRequired")
+                                      : reached && !verifyDiscord
+                                        ? t("rewardDelivering")
+                                        : christmas("locked")}
                               </span>
                             )}
                           </li>
                         );
                       })}
                     </ol>
+                    <p className="yk-tree-reward-eligibility">
+                      {t("milestoneLREligibility")}
+                    </p>
                     {active &&
                       event.discordVerified === false &&
                       event.total * 2 >= event.goal && (
