@@ -418,8 +418,25 @@
   color: #fff4f8;
   font-size: 1rem;
 }
-.yk-tree-donate-button {
+.yk-button.yk-tree-donate-button {
   min-height: 48px;
+  border-color: #e9c78e;
+  border-radius: 9px;
+  background: #fff1d2;
+  color: #381623;
+  white-space: nowrap;
+}
+.yk-button.yk-tree-donate-button:hover:enabled {
+  border-color: #ffe3a7;
+  background: #fff7e7;
+}
+.yk-button.yk-tree-donate-button:active:enabled {
+  background: #f3dfb8;
+}
+.yk-button.yk-tree-donate-button:disabled {
+  border-color: #805567;
+  background: #2e1822;
+  color: #c9a9b5;
 }
 .yk-tree-reward {
   display: grid;
@@ -693,8 +710,7 @@
   flex: 1;
 }
 .yk-tree-chat,
-.yk-tree-activity,
-.yk-tree-donate-button {
+.yk-tree-activity {
   --color-veil: #633b4b;
   --color-veil-strong: #ad6f86;
   --color-elevated: #391e2a;
