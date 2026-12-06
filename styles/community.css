@@ -1637,16 +1637,13 @@
     grid-row: 2;
     grid-column: 1;
     align-self: start;
-    height: clamp(17rem, 62dvh, 36rem);
+    height: auto;
     max-height: none;
-    overflow: hidden;
+    overflow: visible;
   }
   .yk-catalogue-filter-scroll {
-    position: absolute;
-    inset: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-gutter: stable;
+    position: static;
+    overflow: visible;
   }
   .yk-catalogue-filter-content {
     display: flow-root;
