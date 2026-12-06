@@ -1636,13 +1636,10 @@
     top: auto;
     grid-row: 2;
     grid-column: 1;
-    align-self: stretch;
+    align-self: start;
+    height: clamp(17rem, 62dvh, 36rem);
     max-height: none;
     overflow: hidden;
-  }
-  .yk-catalogue-layout:not(:has(.yk-catalogue-grid > li))
-    > .yk-collection-sidebar {
-    min-height: min(17rem, 40dvh);
   }
   .yk-catalogue-filter-scroll {
     position: absolute;
