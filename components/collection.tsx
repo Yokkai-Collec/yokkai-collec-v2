@@ -1064,6 +1064,14 @@ export function CollectionView({
     setViewMode("grid");
     changeCosmeticFilter({ id, equippedOnly: true });
   }
+  function binderPageCopies() {
+    const ids = new Set(
+      paniniCards.items.filter(card => card.owned).map(card => card.id)
+    );
+    return (remote ? remote.ownedCopies : cards).filter(card =>
+      ids.has(card.id)
+    );
+  }
   function toggleGroup(groupCards: CollectedCard[]) {
     setSelection(current => {
       const next = new Set(current);
@@ -2715,12 +2723,18 @@ export function CollectionView({
                   }
                   onAll={() =>
                     // Adds the current page only; other pages keep their picks.
+                    // In binders the grid is hidden: take the copies of the
+                    // binder page shown, not the grid's first cards.
                     setSelection(
                       current =>
                         new Set([
                           ...current,
-                          ...visibleGroups
-                            .flatMap(group => group.cards)
+                          ...(viewMode === "panini"
+                            ? selectedLicense
+                              ? binderPageCopies()
+                              : []
+                            : visibleGroups.flatMap(group => group.cards)
+                          )
                             .filter(
                               c =>
                                 !c.locked && !presentation[c.instanceId]?.frozen

@@ -4149,6 +4149,11 @@ test("« All » de la collection ajoute la page courante sans effacer les autres
   assert.match(onAll, /\.\.\.current,/);
   assert.match(onAll, /visibleGroups\.flatMap/);
   assert.doesNotMatch(onAll, /\bgroups\.flatMap/);
+  // Dans un classeur, la grille est cachée : « All » prend la page du classeur.
+  assert.match(
+    onAll,
+    /viewMode==="panini"\?selectedLicense\?binderPageCopies\(\):\[\]/
+  );
 });
 
 test("LR Infinity Shiny displays both variant markers", () => {
