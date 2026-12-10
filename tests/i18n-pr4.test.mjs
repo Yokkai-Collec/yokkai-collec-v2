@@ -279,7 +279,8 @@ const golden = {
   "components/trades.tsx":
     "7d40dec00e9e3094ee74a289d6a384f83309d229059713774318c8f9f2680e3e",
   "components/collection.tsx":
-    "2bc69fe3dff9dc2b43bd09ccd568261bdd195f7cc6a6a6d29aefe45e12427e16",
+    // Binder selection now uses the same flat CardShell as the collection.
+    "d81314e92f0b5ca7f146e651e069d02038ccf845c5f694073cf47aa69e930b9d",
   "components/conversation-trade.tsx":
     "2a52f8358cd939dafe6bc0fce9429c43005751db37fd7bd64baa550ab593a549",
   "lib/data/market.ts":

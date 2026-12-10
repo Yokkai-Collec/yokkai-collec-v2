@@ -140,6 +140,13 @@ function load(relative) {
         if (name === "@/components/locale-controls")
           return { LocaleSelector: () => null };
         if (name.endsWith(".css")) return {};
+        if (name === "@/app/binder-release-announcement/actions")
+          return {
+            acknowledgeBinderRelease: async () =>
+              assert.fail(
+                "A server render must not acknowledge the announcement"
+              )
+          };
         if (name === "@/lib/data/cards")
           return {
             getAllCards() {
@@ -807,9 +814,11 @@ test("la destruction multiple est active et transmet tous les exemplaires sélec
   const game = readFileSync(path.join(root, "components/game.tsx"), "utf8");
   assert.match(
     normalizeWhitespace(collection),
-    normalizeWhitespace(
-      /onDiscardMany\(selectedCards\.map\(card => card\.instanceId\)\)/
-    )
+    normalizeWhitespace(/onDiscardMany\(ids\)/)
+  );
+  assert.match(
+    normalizeWhitespace(collection),
+    /constids=selectedCards\.map\(card=>card\.instanceId\)/
   );
   assert.match(
     normalizeWhitespace(controls),
@@ -820,7 +829,9 @@ test("la destruction multiple est active et transmet tous les exemplaires sélec
   assert.match(normalizeWhitespace(controls), /destroying=busy/);
   assert.match(
     normalizeWhitespace(collection),
-    normalizeWhitespace(/busy=\{bulkBusy\}destroying=\{bulkDiscardBusy\}/)
+    normalizeWhitespace(
+      /busy=\{bulkBusy\}selectingAll=\{selectAllBusy\}destroying=\{bulkDiscardBusy\}/
+    )
   );
   assert.doesNotMatch(
     normalizeWhitespace(collection),
@@ -1771,7 +1782,7 @@ test("la destruction groupée demande une confirmation chiffrée", () => {
   );
   assert.match(
     normalizeWhitespace(source),
-    normalizeWhitespace(/selectedValue\?\?"…"/)
+    normalizeWhitespace(/format\.number\(selectedValue\?\?0\)/)
   );
 });
 
@@ -2547,13 +2558,21 @@ test("les cartes verrouillees sont exclues des actions sensibles", () => {
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /filter\(card=>!card\.locked&&!presentation\[card\.instanceId\]\?\.frozen\)/
+      /selectableCopies\(sourceCards\.filter\(c=>selection\.has\(c\.instanceId\)\),id=>!!presentation\[id\]\?\.frozen\)/
     )
   );
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /filter\(c=>!c\.locked&&!presentation\[c\.instanceId\]\?\.frozen\)/
+      /selectableCopies\(all,id=>!!presentation\[id\]\?\.frozen\)/
+    )
+  );
+  assert.match(
+    normalizeWhitespace(
+      readFileSync(path.join(root, "lib/ui/collection-selection.ts"), "utf8")
+    ),
+    normalizeWhitespace(
+      /copy=>!copy\.locked&&!copy\.frozen&&!isFrozen\(copy\.instanceId\)/
     )
   );
   assert.match(
@@ -4141,19 +4160,98 @@ test("le bouton son du topbar reste visible sur mobile", () => {
   assert.equal(englishMessages.topbar.disableSound, "Disable sound");
 });
 
-test("« All » de la collection ajoute la page courante sans effacer les autres pages", () => {
+test("l'annonce des classeurs explique la sélection, le verrouillage et le récapitulatif", () => {
+  const { BinderReleaseAnnouncement } = load(
+    "components/binder-release-announcement.tsx"
+  );
+  const html = render(BinderReleaseAnnouncement, { open: true, onClose() {} });
+  assert.match(html, /Select the whole binder/);
+  assert.match(html, /Protect your cards/);
+  assert.match(html, /Review before destroying/);
+  assert.match(html, /href="\/collection\?view=binders"/);
+  assert.doesNotMatch(html, /binderReleaseAnnouncement\./);
+});
+
+test("le récapitulatif de destruction affiche chaque exemplaire, même les doublons, avec une croix", () => {
+  const { CollectionDiscardReview } = load(
+    "components/collection-discard-review.tsx"
+  );
+  const copies = ["copy-a", "copy-b"].map(instanceId => ({
+    ...card,
+    id: "same-card",
+    instanceId,
+    name: "Satoru Gojo",
+    obtainedAt: "2026-12-10"
+  }));
+  const html = render(CollectionDiscardReview, {
+    cards: copies,
+    disabled: false,
+    onRemove() {}
+  });
+  assert.equal((html.match(/data-copy-id=/g) ?? []).length, 2);
+  assert.equal(
+    (html.match(/class="yk-discard-review-remove"/g) ?? []).length,
+    2
+  );
+  assert.equal(
+    (
+      html.match(
+        /aria-label="Keep Satoru Gojo: remove this copy from destruction"/g
+      ) ?? []
+    ).length,
+    2
+  );
+  const busy = render(CollectionDiscardReview, {
+    cards: copies,
+    disabled: true,
+    onRemove() {}
+  });
+  assert.equal(
+    (busy.match(/class="yk-discard-review-remove" disabled=""/g) ?? []).length,
+    2
+  );
+  const empty = render(CollectionDiscardReview, {
+    cards: [],
+    disabled: false,
+    onRemove() {}
+  });
+  assert.match(empty, /No cards left to destroy/);
+  assert.doesNotMatch(empty, /yk-discard-review-remove/);
+});
+
+test("le récapitulatif de 100 000 exemplaires ne monte que 60 cartes à la fois", () => {
+  const { CollectionDiscardReview } = load(
+    "components/collection-discard-review.tsx"
+  );
+  const cards = Array.from({ length: 100000 }, (_, i) => ({
+    ...card,
+    instanceId: `scale-${i}`,
+    obtainedAt: "2026-12-10"
+  }));
+  const html = render(CollectionDiscardReview, {
+    cards,
+    disabled: false,
+    onRemove() {}
+  });
+  assert.equal((html.match(/data-copy-id=/g) ?? []).length, 60);
+  assert.match(html, /Last page/);
+  assert.ok(html.length < 500000);
+});
+
+test("« All » de la collection charge toutes les pages sans effacer les autres sélections", () => {
   const collection = normalizeWhitespace(
     readFileSync(path.join(root, "components/collection.tsx"), "utf8")
   );
-  const onAll = collection.match(/onAll=\{\(\)=>.*?onNone=/)?.[0] ?? "";
-  assert.match(onAll, /\.\.\.current,/);
-  assert.match(onAll, /visibleGroups\.flatMap/);
-  assert.doesNotMatch(onAll, /\bgroups\.flatMap/);
-  // Dans un classeur, la grille est cachée : « All » prend la page du classeur.
-  assert.match(
-    onAll,
-    /viewMode==="panini"\?selectedLicense\?binderPageCopies\(\):\[\]/
+  assert.match(collection, /onAll=\{\(\)=>voidselectAll\(\)\}/);
+  const selectAll = collection.slice(
+    collection.indexOf("asyncfunctionselectAll()"),
+    collection.indexOf("functiontoggleGroup(")
   );
+  assert.match(selectAll, /loadCollectionSelection\(activePages\.adapter/);
+  assert.match(selectAll, /loadBinderSelection\(/);
+  assert.match(selectAll, /ownedOnly:true/);
+  assert.match(selectAll, /\.\.\.current,/);
+  assert.doesNotMatch(selectAll, /visibleGroups|binderPageCopies/);
 });
 
 test("LR Infinity Shiny displays both variant markers", () => {

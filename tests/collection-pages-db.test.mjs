@@ -265,6 +265,12 @@ test("collection pages match the client's filters, order, grouping and counters"
   for (const sort of ["rarity", "recent", "oldest", "name"])
     for (const extra of filters) {
       const args = { ...empty, ...extra, sort };
+      const compact = (
+        await db.query(
+          "select public.get_collection_selection($1::jsonb) result",
+          [JSON.stringify(args)]
+        )
+      ).rows[0].result;
       // Plain arrays: values built in the vm realm have another Array prototype.
       const expected = JSON.parse(
         JSON.stringify(
@@ -288,6 +294,20 @@ test("collection pages match the client's filters, order, grouping and counters"
         after = result.next;
       }
       const label = `${sort} ${JSON.stringify(extra)}`;
+      assert.deepEqual(
+        compact.groups
+          .map(group => group.copies.map(copy => copy[0]))
+          .flat()
+          .sort(),
+        expected.flatMap(group => group[1]).sort(),
+        `compact ${label}`
+      );
+      const firstCompact = compact.groups[0];
+      if (firstCompact) {
+        assert.ok(firstCompact.card.id);
+        assert.equal(firstCompact.card.instanceId, undefined);
+        assert.ok(firstCompact.copies.every(tuple => tuple.length === 10));
+      }
       assert.deepEqual(
         seen.map(group => [
           group.key,
@@ -385,8 +405,7 @@ test("collection pages match the client's filters, order, grouping and counters"
       group.key
     );
 
-  // Binder view: the first owned copy per card in getUserCollection's order,
-  // and copies per license with the client's special categories rule.
+  // Binder view: every copy, retaining the original first-copy order.
   const rank = { C: 0, R: 1, SR: 2, SSR: 3, LR: 4 };
   const ordered = [...client].sort(
     (a, b) =>
@@ -403,13 +422,24 @@ test("collection pages match the client's filters, order, grouping and counters"
     ])
   ).rows[0].c;
   assert.deepEqual(
-    Object.fromEntries(owned.map(copy => [copy.id, copy.instanceId])),
+    Object.fromEntries(
+      [...firstOwned.keys()]
+        .filter(id => cards.slice(0, 12).includes(id))
+        .map(id => [id, owned.find(copy => copy.id === id)?.instanceId])
+    ),
     Object.fromEntries(
       cards
         .slice(0, 12)
         .filter(id => firstOwned.has(id))
         .map(id => [id, firstOwned.get(id)])
     )
+  );
+  assert.deepEqual(
+    owned.map(copy => copy.instanceId).sort(),
+    client
+      .filter(copy => cards.slice(0, 12).includes(copy.id))
+      .map(copy => copy.instanceId)
+      .sort()
   );
   for (const license of ["saga 2", "saga 3", "GAMES", "Comics", "nothing"])
     assert.equal(

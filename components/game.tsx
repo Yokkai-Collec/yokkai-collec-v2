@@ -542,9 +542,12 @@ export function Game({
     setFolders(await getFolders());
   }
   async function moveCards(instanceIds: string[], folderId: string | null) {
-    await moveCardsToFolder(instanceIds, folderId);
-    await reloadCollection();
-    setFolders(await getFolders());
+    try {
+      await moveCardsToFolder(instanceIds, folderId);
+    } finally {
+      await reloadCollection();
+      setFolders(await getFolders());
+    }
   }
   async function lockCard(instanceId: string, locked: boolean) {
     if (previewData)
@@ -553,8 +556,11 @@ export function Game({
     await reloadCollection();
   }
   async function lockCards(instanceIds: string[]) {
-    await lockCollectionCards(instanceIds);
-    await reloadCollection();
+    try {
+      await lockCollectionCards(instanceIds);
+    } finally {
+      await reloadCollection();
+    }
   }
   async function auctionCard(
     instanceId: string,

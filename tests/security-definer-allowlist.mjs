@@ -1,5 +1,8 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
+  "public.record_referral_pack_card_removals()", // Statement trigger only; records one removal per deleted copy.
+  "public.queue_deleted_banner_checks()", // Statement trigger only; queues affected banner owners.
+  "public.finish_deleted_banner_check()", // Deferred trigger only; rechecks final ownership before clearing a banner.
   "public.publish_blackout_cards()", // Only the cron owner publishes cards in the event window.
   "public.track_black_market_ban()", // Trigger-only permanent ban clock; private Auth history.
   "public.recover_black_market_cards(uuid, uuid)", // Private 14-day recovery shared only by the owner cron worker.
@@ -482,7 +485,9 @@ const allowlist = {
     ["authenticated"], // Read-only page of the caller's own collection groups (auth.uid()), bounded page size and validated sort.
   "public.get_collection_counts()": ["authenticated"], // Read-only distinct-group counters of the caller's own collection (auth.uid()).
   "public.get_collection_group_copies(text)": ["authenticated"], // Read-only copies of one group of the caller's own collection (auth.uid()), validated key.
-  "public.get_collection_owned_copies(uuid[])": ["authenticated"], // Read-only first owned copy per card for at most 100 cards of the caller's own collection.
+  "public.get_collection_owned_copies(uuid[])": ["authenticated"], // Read-only all owned copies for at most 100 catalogue cards; caller's own collection only.
+  "public.get_collection_selection(jsonb, text)": ["authenticated"], // Compact read of auth.uid()'s filtered collection/binder; no player-id argument.
+  "public.discard_collection_selection(uuid[])": ["authenticated"], // Atomic destruction of at most 100,000 owned, eligible copies; same guards and credit as the existing endpoint.
   "public.get_collection_license_copies(text)": ["authenticated"], // Read-only count of the caller's own copies in one license.
   "public.consume_gif_verification(text)": ["authenticated"], // Ban check first, then the caller's own durable GIF verification quota (20/min, 200/day); returns only a public GIPHY rating.
   "public.report_card(uuid, text)": ["authenticated"], // Creates a validated catalogue-card report under the current player's identity.

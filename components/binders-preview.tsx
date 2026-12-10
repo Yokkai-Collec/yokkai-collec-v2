@@ -145,6 +145,9 @@ export function BindersPreview({ mode }: { mode: string }) {
   const [decision, setDecision] = useState(false),
     [kept, setKept] = useState<string>();
   const [soldAll, setSoldAll] = useState(false);
+  const [lockedCopies, setLockedCopies] = useState(
+    new Set(["preview-copy-3", "preview-copy-1"])
+  );
   return (
     <main
       className={mode === "home" ? "yk-home-main" : "yk-game-main"}
@@ -248,11 +251,25 @@ export function BindersPreview({ mode }: { mode: string }) {
           cards={
             isEventPreview
               ? eventPreviewCards.filter(card => card.owned)
-              : cards
+              : cards.map(card => ({
+                  ...card,
+                  locked: lockedCopies.has(card.instanceId)
+                }))
           }
           categories={["ANIME/MANGA"]}
           previewOnly
           folders={[]}
+          onLockCards={async ids => {
+            setLockedCopies(current => new Set([...current, ...ids]));
+          }}
+          onSetLocked={async (id, locked) => {
+            setLockedCopies(current => {
+              const next = new Set(current);
+              if (locked) next.add(id);
+              else next.delete(id);
+              return next;
+            });
+          }}
           loadPaniniAlbums={async options => {
             const items = previewAlbums
               .map(a => ({
@@ -298,10 +315,14 @@ export function BindersPreview({ mode }: { mode: string }) {
                   })
               : cards
                   .filter(c => c.binders?.some(b => b.key === a.binderKey))
+                  .filter(
+                    (card, index, matches) =>
+                      matches.findIndex(copy => copy.id === card.id) === index
+                  )
                   .map(c => ({ ...c, owned: true }));
             return {
               items,
-              total: isEventPreview ? items.length : a.total,
+              total: items.length,
               binderTotal: a.total,
               binderOwned: a.owned
             };

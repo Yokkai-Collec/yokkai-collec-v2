@@ -57,6 +57,7 @@ import {
 } from "@/lib/ui/card-cosmetics";
 import { CardShell } from "@/components/card-shell";
 import { CollectionLoading } from "@/components/collection-loading";
+import { CollectionDiscardReview } from "@/components/collection-discard-review";
 import { CardShareButton, MyCardShares } from "@/components/card-sharing";
 import { CardReportButton } from "@/components/card-report-button";
 import { CatalogueCardModal } from "@/components/catalogue-card-modal";
@@ -73,6 +74,14 @@ import {
 } from "@/lib/ui/collection-sort";
 import { toggleFilterValue } from "@/lib/ui/card-search";
 import { filterCollection } from "@/lib/ui/collection-filter";
+import {
+  loadBinderSelection,
+  loadBinderDuplicates,
+  type BinderDuplicates,
+  loadCollectionSelection,
+  selectableCopies
+} from "@/lib/ui/collection-selection";
+import type { ServerCopy } from "@/lib/data/collection-pages";
 import {
   useCollectionGroupCopies,
   useCollectionPages,
@@ -497,7 +506,13 @@ export function CollectionView({
   const [bulkFolderError, setBulkFolderError] = useState("");
   const [bulkLockBusy, setBulkLockBusy] = useState(false);
   const [bulkLockError, setBulkLockError] = useState("");
-  const bulkBusy = bulkLockBusy || bulkFolderBusy || bulkDiscardBusy;
+  const [selectionLoad, setSelectionLoad] = useState<{
+    scope: string;
+    busy: boolean;
+    error?: string;
+  } | null>(null);
+  const selectionRequest = useRef(0);
+  const selectionLifetime = useRef({ active: true });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "panini">("grid");
   const [selectedLicense, setSelectedLicense] = useState<string | null>(null);
@@ -566,6 +581,15 @@ export function CollectionView({
   });
   const [paniniBusy, setPaniniBusy] = useState(false);
   const [paniniError, setPaniniError] = useState("");
+  const [binderDuplicateSnapshot, setBinderDuplicateSnapshot] = useState<{
+    key: string;
+    result: BinderDuplicates;
+  } | null>(null);
+  const binderDuplicateCache = useRef<{
+    key: string;
+    cards: CollectedCard[];
+    result: BinderDuplicates;
+  } | null>(null);
   const [favoriteError, setFavoriteError] = useState("");
   const [paniniAlbumRefresh, setPaniniAlbumRefresh] = useState(0);
   const [favoriteLicenseBusy, setFavoriteLicenseBusy] = useState<string | null>(
@@ -577,6 +601,50 @@ export function CollectionView({
     ...pages,
     version: pages.version + cosmeticPageRevision
   };
+  const pagesAdapter = activePages?.adapter;
+  const binderDuplicateKey = JSON.stringify([
+    activePages?.version,
+    selectedLicense,
+    query,
+    category,
+    rarity,
+    sort
+  ]);
+  const currentBinderDuplicates =
+    viewMode === "panini" &&
+    duplicatesOnly &&
+    binderDuplicateSnapshot?.key === binderDuplicateKey
+      ? binderDuplicateSnapshot.result
+      : null;
+  const selectionScope = JSON.stringify([
+    activePages?.version,
+    selecting,
+    viewMode,
+    selectedLicense,
+    query,
+    category,
+    rarity,
+    shinyOnly,
+    folder,
+    auctionOnly,
+    lockedOnly,
+    duplicatesOnly,
+    cosmeticFilter,
+    sort
+  ]);
+  useEffect(() => {
+    const lifetime = { active: true };
+    selectionLifetime.current = lifetime;
+    return () => {
+      lifetime.active = false;
+    };
+  }, [selectionScope]);
+  const selectAllBusy =
+    selectionLoad?.scope === selectionScope && selectionLoad.busy;
+  const selectAllError =
+    selectionLoad?.scope === selectionScope ? selectionLoad.error : "";
+  const bulkBusy =
+    selectAllBusy || bulkLockBusy || bulkFolderBusy || bulkDiscardBusy;
   const remote = useCollectionPages(activePages, {
     filters: {
       query,
@@ -596,27 +664,28 @@ export function CollectionView({
       viewMode === "panini" ? paniniCards.items.map(card => card.id) : [],
     license: viewMode === "panini" ? selectedLicense : null
   });
-  const seenCards = useMemo(
-    () =>
-      remote
-        ? [
-            ...remote.known.values(),
-            ...(pinned && !remote.known.has(pinned.instanceId) ? [pinned] : [])
-          ]
-        : cards,
-    [remote, pinned, cards]
-  );
+  const knownCopies = remote?.known;
+  const serverPagesEnabled = !!remote;
+  const seenCards = useMemo(() => {
+    if (!knownCopies) return cards;
+    const known = new Map<string, CollectedCard>(knownCopies);
+    for (const copy of currentBinderDuplicates?.copies ?? [])
+      known.set(copy.instanceId, copy);
+    if (pinned && !known.has(pinned.instanceId))
+      known.set(pinned.instanceId, pinned);
+    return [...known.values()];
+  }, [knownCopies, pinned, cards, currentBinderDuplicates]);
   const selected = seenCards.find(c => c.instanceId === selectedId);
   const groupCopies = useCollectionGroupCopies(
     activePages,
     pages && selected ? collectionGroupKey(selected) : null
   );
   const sourceCards = useMemo(() => {
-    if (!remote) return cards;
+    if (!serverPagesEnabled) return cards;
     const byId = new Map(seenCards.map(card => [card.instanceId, card]));
     for (const copy of groupCopies) byId.set(copy.instanceId, copy);
     return [...byId.values()];
-  }, [remote, cards, seenCards, groupCopies]);
+  }, [serverPagesEnabled, cards, seenCards, groupCopies]);
   const selectedMeta = selected ? presentation[selected.instanceId] : undefined;
   const isChristmasEffectDisabled = (card: CollectedCard) =>
     cardCosmetics?.christmasDisabled?.includes(card.instanceId) ??
@@ -761,13 +830,19 @@ export function CollectionView({
     : loading && ownedCopies === 0;
   const paniniAlbumPageCount = Math.max(1, Math.ceil(paniniAlbums.total / 72));
   const activePaniniAlbumPage = Math.min(paniniAlbumPage, paniniAlbumPageCount);
-  const ownedByCardId = useMemo(() => {
-    const owned = new Map<string, CollectedCard>();
-    for (const card of remote ? remote.ownedCopies : cards) {
-      if (!owned.has(card.id)) owned.set(card.id, card);
+  const ownedCopiesByCardId = useMemo(() => {
+    const owned = new Map<string, CollectedCard[]>();
+    for (const card of viewMode === "panini" && duplicatesOnly
+      ? (currentBinderDuplicates?.copies ?? [])
+      : remote
+        ? remote.ownedCopies
+        : cards) {
+      const copies = owned.get(card.id) ?? [];
+      copies.push(card);
+      owned.set(card.id, copies);
     }
     return owned;
-  }, [cards, remote]);
+  }, [cards, remote, currentBinderDuplicates, duplicatesOnly, viewMode]);
   const selectedLicenseOwned = remote
     ? remote.licenseCopies
     : selectedLicense
@@ -901,7 +976,7 @@ export function CollectionView({
       () => {
         setPaniniBusy(true);
         setPaniniError("");
-        void loadPaniniAlbumCards({
+        const options = {
           license: selectedLicense,
           query,
           category,
@@ -910,7 +985,64 @@ export function CollectionView({
           page: activePaniniPage,
           pageSize: paniniPageSize,
           sort
-        })
+        };
+        const request = duplicatesOnly
+          ? (async () => {
+              const cached = binderDuplicateCache.current;
+              const result =
+                cached?.key === binderDuplicateKey &&
+                (pagesAdapter || cached.cards === cards)
+                  ? cached.result
+                  : await loadBinderDuplicates(
+                      (page, pageSize) =>
+                        loadPaniniAlbumCards({
+                          ...options,
+                          ownedOnly: true,
+                          page,
+                          pageSize
+                        }),
+                      ids =>
+                        pagesAdapter
+                          ? pagesAdapter.ownedCopies(ids)
+                          : Promise.resolve(
+                              cards.filter(card => ids.includes(card.id))
+                            ),
+                      () => active,
+                      pagesAdapter?.selection
+                        ? () =>
+                            pagesAdapter.selection!(
+                              {
+                                query,
+                                category,
+                                rarity,
+                                shinyOnly: false,
+                                folder: "",
+                                auctionOnly: false,
+                                lockedOnly: false,
+                                duplicatesOnly: true,
+                                sort
+                              },
+                              selectedLicense
+                            )
+                        : undefined
+                    );
+              if (!active) return result.page;
+              binderDuplicateCache.current = {
+                key: binderDuplicateKey,
+                cards,
+                result
+              };
+              setBinderDuplicateSnapshot({ key: binderDuplicateKey, result });
+              return {
+                ...result.page,
+                items: result.page.items.slice(
+                  (activePaniniPage - 1) * paniniPageSize,
+                  activePaniniPage * paniniPageSize
+                )
+              };
+            })()
+          : loadPaniniAlbumCards(options);
+        void request
           .then(
             result => {
               if (active) setPaniniCards(result);
@@ -935,6 +1067,10 @@ export function CollectionView({
       window.clearTimeout(timer);
     };
   }, [
+    pagesAdapter,
+    binderDuplicateKey,
+    cards,
+    duplicatesOnly,
     activePaniniPage,
     category,
     hideMissingCards,
@@ -951,11 +1087,13 @@ export function CollectionView({
   const visibleGroups = remote
     ? shownGroups.slice(0, pageSize)
     : groups.slice((activePage - 1) * pageSize, activePage * pageSize);
-  const selectedCards = sourceCards.filter(
-    c =>
-      selection.has(c.instanceId) &&
-      !c.locked &&
-      !presentation[c.instanceId]?.frozen
+  const selectedCards = useMemo(
+    () =>
+      selectableCopies(
+        sourceCards.filter(c => selection.has(c.instanceId)),
+        id => !!presentation[id]?.frozen
+      ),
+    [sourceCards, selection, presentation]
   );
   const selectedGroup = selected
     ? groupCollection(
@@ -1020,16 +1158,19 @@ export function CollectionView({
   const evolutionImageSource = evolutionImageCards[0];
   const evolvableCopies = evolvableCards.length;
   const evolutionRequired = selected?.rarity === "LR" ? 3 : 5;
-  const selectedValue =
-    selectedCards.length > 0
-      ? selectedCards.reduce(
-          (sum, card) =>
-            sum +
-            (presentation[card.instanceId]?.destructionValue ??
-              DESTRUCTION_KARAS[card.rarity]),
-          0
-        )
-      : undefined;
+  const selectedValue = useMemo(
+    () =>
+      selectedCards.length > 0
+        ? selectedCards.reduce(
+            (sum, card) =>
+              sum +
+              (presentation[card.instanceId]?.destructionValue ??
+                DESTRUCTION_KARAS[card.rarity]),
+            0
+          )
+        : undefined,
+    [selectedCards, presentation]
+  );
   function closeDetail() {
     setCustomizing(false);
     setCosmeticPreview(undefined);
@@ -1064,19 +1205,118 @@ export function CollectionView({
     setViewMode("grid");
     changeCosmeticFilter({ id, equippedOnly: true });
   }
-  function binderPageCopies() {
-    const ids = new Set(
-      paniniCards.items.filter(card => card.owned).map(card => card.id)
-    );
-    return (remote ? remote.ownedCopies : cards).filter(card =>
-      ids.has(card.id)
-    );
+  async function selectAll() {
+    if (bulkBusy) return;
+    const request = ++selectionRequest.current;
+    const lifetime = selectionLifetime.current;
+    const active = () =>
+      lifetime.active && selectionRequest.current === request;
+    setSelectionLoad({ scope: selectionScope, busy: true });
+    try {
+      let all: CollectedCard[];
+      if (viewMode === "panini") {
+        if (!selectedLicense || !loadPaniniAlbumCards) return;
+        const loadPage = (page: number, pageSize: number) =>
+          loadPaniniAlbumCards({
+            license: selectedLicense,
+            query,
+            category,
+            rarity,
+            ownedOnly: true,
+            page,
+            pageSize,
+            sort
+          });
+        const loadCopies = (ids: string[]) =>
+          activePages
+            ? activePages.adapter.ownedCopies(ids)
+            : Promise.resolve(cards.filter(card => ids.includes(card.id)));
+        if (duplicatesOnly) {
+          all = (
+            currentBinderDuplicates ??
+            (await loadBinderDuplicates(
+              loadPage,
+              loadCopies,
+              active,
+              pagesAdapter?.selection
+                ? () =>
+                    pagesAdapter.selection!(
+                      {
+                        query,
+                        category,
+                        rarity,
+                        shinyOnly: false,
+                        folder: "",
+                        auctionOnly: false,
+                        lockedOnly: false,
+                        duplicatesOnly: true,
+                        sort
+                      },
+                      selectedLicense
+                    )
+                : undefined
+            ))
+          ).copies;
+        } else
+          all =
+            (await pagesAdapter?.selection?.(
+              {
+                query,
+                category,
+                rarity,
+                shinyOnly: false,
+                folder: "",
+                auctionOnly: false,
+                lockedOnly: false,
+                sort
+              },
+              selectedLicense
+            )) ?? (await loadBinderSelection(loadPage, loadCopies, active));
+      } else {
+        all = activePages
+          ? await loadCollectionSelection(
+              activePages.adapter,
+              {
+                query,
+                category,
+                rarity,
+                shinyOnly,
+                folder,
+                auctionOnly,
+                lockedOnly,
+                duplicatesOnly,
+                cosmetic: cosmeticFilter,
+                sort
+              },
+              active
+            )
+          : filtered;
+      }
+      if (!active()) return;
+      if (remote) remote.rememberCopies(all as ServerCopy[]);
+      const eligible = selectableCopies(all, id => !!presentation[id]?.frozen);
+      setSelection(
+        current =>
+          new Set([...current, ...eligible.map(card => card.instanceId)])
+      );
+    } catch {
+      if (active())
+        setSelectionLoad({
+          scope: selectionScope,
+          busy: false,
+          error: "collectionUi.couldntSelectAllCards"
+        });
+    } finally {
+      if (active())
+        setSelectionLoad(current => current && { ...current, busy: false });
+    }
   }
   function toggleGroup(groupCards: CollectedCard[]) {
     setSelection(current => {
       const next = new Set(current);
-      const eligible = groupCards.filter(
-        card => !card.locked && !presentation[card.instanceId]?.frozen
+      const eligible = selectableCopies(
+        groupCards,
+        id => !!presentation[id]?.frozen
       );
       const all =
         eligible.length > 0 &&
@@ -1267,8 +1507,9 @@ export function CollectionView({
     if (!onDiscardMany || !selectedCards.length || bulkBusy) return;
     setBulkDiscardBusy(true);
     setBulkDiscardError("");
+    const ids = selectedCards.map(card => card.instanceId);
     try {
-      await onDiscardMany(selectedCards.map(card => card.instanceId));
+      await onDiscardMany(ids);
       setBulkDiscardConfirm(false);
       setSelection(new Set());
       setSelecting(false);
@@ -1412,7 +1653,7 @@ export function CollectionView({
         <span>{tc("shinyEvolved")}</span>
         <i />
       </button>
-      {viewMode !== "panini" && (
+      {(viewMode !== "panini" || !!selectedLicense) && (
         <button
           type="button"
           role="switch"
@@ -1420,7 +1661,10 @@ export function CollectionView({
           aria-checked={duplicatesOnly}
           onClick={() => {
             setDuplicatesOnly(current => !current);
+            setSelection(new Set());
+            setPaniniCards({ items: [], total: 0 });
             setPage(1);
+            setPaniniPage(1);
           }}
         >
           <span>{tc("duplicatesOnly")}</span>
@@ -2078,19 +2322,56 @@ export function CollectionView({
                         })}
                       >
                         {paniniCards.items.flatMap((card, index) => {
-                          const owned = ownedByCardId.get(card.id);
+                          const copies = ownedCopiesByCardId.get(card.id) ?? [];
+                          const owned = copies[0];
+                          const eligible = selectableCopies(
+                            copies,
+                            id => !!presentation[id]?.frozen
+                          );
+                          const checked =
+                            eligible.length > 0 &&
+                            eligible.every(copy =>
+                              selection.has(copy.instanceId)
+                            );
+                          const partial =
+                            !checked &&
+                            eligible.some(copy =>
+                              selection.has(copy.instanceId)
+                            );
+                          const lockedCount = copies.filter(
+                            copy => copy.locked
+                          ).length;
+                          const lockLabel = tc("binderLockState", {
+                            locked: lockedCount,
+                            total: copies.length
+                          });
                           const slot = (
                             <li key={card.id}>
                               {owned ? (
                                 <button
                                   type="button"
-                                  className="yk-panini-owned"
-                                  onClick={() => viewCopy(owned)}
-                                  aria-label={tc("viewCard", {
-                                    name: owned.name
+                                  className={`yk-panini-owned ${selecting && (checked || partial) ? "yk-selected-card" : ""}`}
+                                  disabled={
+                                    selecting &&
+                                    (bulkBusy || eligible.length === 0)
+                                  }
+                                  onClick={() =>
+                                    selecting
+                                      ? toggleGroup(copies)
+                                      : viewCopy(owned)
+                                  }
+                                  aria-pressed={selecting ? checked : undefined}
+                                  aria-haspopup={
+                                    selecting ? undefined : "dialog"
+                                  }
+                                  aria-label={tc("groupAria", {
+                                    action: selecting ? "select" : "view",
+                                    name: owned.name,
+                                    rarity: owned.rarity,
+                                    count: copies.length
                                   })}
                                 >
-                                  <CardShell>
+                                  <CardShell interactive={false}>
                                     <YokaiCard
                                       {...owned}
                                       christmasEffectDisabled={isChristmasEffectDisabled(
@@ -2101,6 +2382,28 @@ export function CollectionView({
                                       imageSizes={COLLECTION_CARD_IMAGE_SIZES}
                                     />
                                   </CardShell>
+                                  {selecting && eligible.length > 0 && (
+                                    <span
+                                      aria-hidden="true"
+                                      className={`yk-selection-check ${checked || partial ? "yk-checked" : ""}`}
+                                    >
+                                      {checked ? "✓" : partial ? "−" : ""}
+                                    </span>
+                                  )}
+                                  {lockedCount > 0 && (
+                                    <span
+                                      className="yk-binder-lock-state"
+                                      aria-label={lockLabel}
+                                      title={lockLabel}
+                                    >
+                                      <ProtectedIcon size={16} />
+                                      {copies.length > 1 && (
+                                        <span>
+                                          {lockedCount}/{copies.length}
+                                        </span>
+                                      )}
+                                    </span>
+                                  )}
                                 </button>
                               ) : (
                                 <button
@@ -2514,9 +2817,9 @@ export function CollectionView({
                   {visibleGroups.map(group => {
                     const card = group.representative;
                     const meta = presentation[card.instanceId];
-                    const eligible = group.cards.filter(
-                      copy =>
-                        !copy.locked && !presentation[copy.instanceId]?.frozen
+                    const eligible = selectableCopies(
+                      group.cards,
+                      id => !!presentation[id]?.frozen
                     );
                     const checked =
                       eligible.length > 0 &&
@@ -2668,8 +2971,14 @@ export function CollectionView({
                   count={selectedCards.length}
                   value={selectedValue}
                   busy={bulkBusy}
+                  selectingAll={selectAllBusy}
                   destroying={bulkDiscardBusy}
-                  error={bulkLockError || bulkFolderError || bulkDiscardError}
+                  error={
+                    selectAllError ||
+                    bulkLockError ||
+                    bulkFolderError ||
+                    bulkDiscardError
+                  }
                   actions={
                     <>
                       {onLockCards && (
@@ -2721,28 +3030,7 @@ export function CollectionView({
                       )}
                     </>
                   }
-                  onAll={() =>
-                    // Adds the current page only; other pages keep their picks.
-                    // In binders the grid is hidden: take the copies of the
-                    // binder page shown, not the grid's first cards.
-                    setSelection(
-                      current =>
-                        new Set([
-                          ...current,
-                          ...(viewMode === "panini"
-                            ? selectedLicense
-                              ? binderPageCopies()
-                              : []
-                            : visibleGroups.flatMap(group => group.cards)
-                          )
-                            .filter(
-                              c =>
-                                !c.locked && !presentation[c.instanceId]?.frozen
-                            )
-                            .map(c => c.instanceId)
-                        ])
-                    )
-                  }
+                  onAll={() => void selectAll()}
                   onNone={() => setSelection(new Set())}
                   onDestroy={() => {
                     setBulkLockError("");
@@ -3441,8 +3729,13 @@ export function CollectionView({
             if (!bulkDiscardBusy) setBulkDiscardConfirm(false);
           }}
           title={tc("destroySelectedCards")}
+          className="yk-discard-review-modal"
         >
-          <p className="text-sm leading-6 text-ink-2">
+          <p
+            className="yk-discard-review-summary text-sm leading-6 text-ink-2"
+            aria-live="polite"
+            aria-atomic="true"
+          >
             {tc("destroy")}{" "}
             <strong className="text-ink">
               {format.number(selectedCards.length)}{" "}
@@ -3455,17 +3748,35 @@ export function CollectionView({
                   })}
             </strong>{" "}
             {tc("for")}{" "}
-            <strong className="text-karas">{selectedValue ?? "…"} Karas</strong>{" "}
+            <strong className="text-karas">
+              {format.number(selectedValue ?? 0)} Karas
+            </strong>{" "}
             {tc("thisCantBeUndone")}
           </p>
+          <CollectionDiscardReview
+            cards={selectedCards}
+            cosmetics={cardCosmetics?.equipped}
+            christmasDisabled={cardCosmetics?.christmasDisabled}
+            disabled={bulkDiscardBusy}
+            onRemove={instanceId => {
+              if (bulkDiscardBusy) return;
+              setSelection(current => {
+                const next = new Set(current);
+                next.delete(instanceId);
+                return next;
+              });
+              setBulkDiscardError("");
+            }}
+          />
           {bulkDiscardError && (
             <p role="alert" className="mt-4 text-sm text-danger">
               {tError(gameErrorKey(bulkDiscardError))}
             </p>
           )}
-          <div className="mt-6 flex justify-end gap-3">
+          <div className="yk-discard-review-actions">
             <Button
               variant="secondary"
+              data-discard-cancel
               disabled={bulkDiscardBusy}
               onClick={() => setBulkDiscardConfirm(false)}
             >
@@ -3473,7 +3784,11 @@ export function CollectionView({
             </Button>
             <Button
               variant="danger"
-              disabled={bulkDiscardBusy || selectedValue == null}
+              disabled={
+                bulkDiscardBusy ||
+                !selectedCards.length ||
+                selectedValue == null
+              }
               onClick={() => void discardSelection()}
             >
               {bulkDiscardBusy ? tc("destroying") : tc("confirmDestruction")}

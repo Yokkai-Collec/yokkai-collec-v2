@@ -637,9 +637,27 @@
   font-weight: 700;
 }
 .yk-panini-owned {
+  position: relative;
   display: block;
   width: 100%;
   border-radius: var(--radius-card);
+}
+.yk-binder-lock-state {
+  position: absolute;
+  z-index: 10;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--color-veil-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-night);
+  color: var(--color-accent-gold);
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
 }
 .yk-panini-missing {
   position: relative;
@@ -657,6 +675,10 @@
 .yk-panini-missing-card {
   filter: grayscale(1) brightness(0.56) contrast(0.92);
   opacity: 0.82;
+}
+/* A missing card stays flat so its top cannot leave the rounded overflow mask. */
+.yk-panini-missing .yk-card-shell-static:hover .yk-card-shell-plane {
+  transform: none;
 }
 .yk-panini-pagination {
   margin-top: calc(var(--spacing) * 6);
@@ -704,6 +726,108 @@
 .yk-selected-card {
   outline: 2px solid var(--color-accent-gold);
   outline-offset: calc(var(--spacing) * 1);
+}
+.yk-modal.yk-discard-review-modal {
+  width: min(960px, calc(100% - 24px));
+  padding: clamp(16px, 3vw, 28px);
+}
+.yk-discard-review-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.yk-discard-review-modal > :not(.yk-discard-review) {
+  flex-shrink: 0;
+}
+.yk-discard-review {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 12px;
+}
+.yk-discard-review-help {
+  flex-shrink: 0;
+  margin-bottom: 12px;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+.yk-discard-review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 110px), 1fr));
+  align-content: start;
+  gap: 20px 16px;
+  min-height: 0;
+  max-height: 52dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid var(--color-veil);
+  border-radius: var(--radius-panel);
+  background: var(--color-night);
+  scrollbar-gutter: stable;
+}
+.yk-discard-review-grid > li {
+  position: relative;
+  min-width: 0;
+}
+.yk-discard-review-pagination {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+.yk-discard-review-remove {
+  position: absolute;
+  z-index: 10;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border: 1px solid var(--color-veil-strong);
+  border-radius: 50%;
+  background: var(--color-void);
+  color: var(--color-ink);
+  box-shadow: 0 2px 8px #0006;
+  cursor: pointer;
+}
+.yk-discard-review-remove:hover:not(:disabled) {
+  color: var(--color-danger-ink);
+  border-color: currentColor;
+}
+.yk-discard-review-remove:focus-visible {
+  outline: 2px solid var(--color-accent-gold);
+  outline-offset: 3px;
+}
+.yk-discard-review-remove:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.yk-discard-review-remove svg {
+  width: 20px;
+  height: 20px;
+}
+.yk-discard-review-empty {
+  padding: 24px 12px;
+  color: var(--color-ink-2);
+  text-align: center;
+}
+.yk-discard-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+@media (max-width: 480px) {
+  .yk-discard-review-actions .yk-button {
+    flex: 1 1 100%;
+  }
+  .yk-discard-review-remove {
+    width: 40px;
+    height: 40px;
+  }
 }
 .yk-selection-check {
   position: absolute;
