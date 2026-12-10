@@ -53,7 +53,32 @@ test("Christmas packs retain original ownership and repair only untransferred pu
     "update public.user_cards set date_obtention=date_obtention+interval '1 second' where id=$1",
     [transferred.instanceId]
   );
+  await db.query(
+    "insert into public.auctions(card_instance_id,seller_id,starting_price,duration_minutes,ends_at,current_price) values($1,$2,10,60,now()+interval '1 hour',10)",
+    [lr.instanceId, player]
+  );
+  const auctionBefore = (
+    await db.query(
+      "select to_jsonb(a) value from public.auctions a where card_instance_id=$1",
+      [lr.instanceId]
+    )
+  ).rows[0].value;
   await db.exec(readFileSync(new URL(change, directory), "utf8"));
+  assert.deepEqual(
+    (
+      await db.query(
+        "select to_jsonb(a) value from public.auctions a where card_instance_id=$1",
+        [lr.instanceId]
+      )
+    ).rows[0].value,
+    auctionBefore
+  );
+  await assert.rejects(
+    db.query("update public.user_cards set is_first_owner=false where id=$1", [
+      lr.instanceId
+    ]),
+    /CARD_FROZEN/
+  );
   assert.ok((await pulls()).some(card => card.instanceId === lr.instanceId));
   assert.equal(
     (
