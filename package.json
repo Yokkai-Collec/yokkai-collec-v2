@@ -19,6 +19,7 @@
     "admin:grant": "node --env-file-if-exists=.env.local scripts/grant-admin.mjs",
     "import:cards": "node --env-file-if-exists=.env.local scripts/import-cards.mjs",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
+    "test:shard": "node --test --test-concurrency=2",
     "verify": "node scripts/verify.mjs",
     "verify:quick": "node scripts/ci.mjs --quick"
   },
