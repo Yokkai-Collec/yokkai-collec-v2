@@ -118,7 +118,16 @@ const DESTRUCTION_KARAS: Record<Rarity, number> = {
 const COLLECTION_CARD_IMAGE_SIZES =
   "(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 190px";
 
-function ProtectedIcon({ size = 14 }: { size?: number }) {
+function ProtectedIcon({
+  size = 14,
+  unlocked = false
+}: {
+  size?: number;
+  unlocked?: boolean;
+}) {
+  const shackle = unlocked
+    ? "M8 10V7a4 4 0 0 1 8 0"
+    : "M8 10V7a4 4 0 0 1 8 0v3";
   return (
     <svg
       aria-hidden="true"
@@ -131,12 +140,12 @@ function ProtectedIcon({ size = 14 }: { size?: number }) {
     >
       <g stroke="rgba(2,0,15,.95)" strokeWidth="5">
         <rect x="5" y="10" width="14" height="11" rx="2" />
-        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        <path d={shackle} />
         <path d="M12 14v3" />
       </g>
       <g stroke="currentColor" strokeWidth="2">
         <rect x="5" y="10" width="14" height="11" rx="2" />
-        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        <path d={shackle} />
         <path d="M12 14v3" />
       </g>
     </svg>
@@ -761,10 +770,12 @@ export function CollectionView({
     : loading && ownedCopies === 0;
   const paniniAlbumPageCount = Math.max(1, Math.ceil(paniniAlbums.total / 72));
   const activePaniniAlbumPage = Math.min(paniniAlbumPage, paniniAlbumPageCount);
-  const ownedByCardId = useMemo(() => {
-    const owned = new Map<string, CollectedCard>();
+  const ownedCopiesByCardId = useMemo(() => {
+    const owned = new Map<string, CollectedCard[]>();
     for (const card of remote ? remote.ownedCopies : cards) {
-      if (!owned.has(card.id)) owned.set(card.id, card);
+      const copies = owned.get(card.id) ?? [];
+      copies.push(card);
+      owned.set(card.id, copies);
     }
     return owned;
   }, [cards, remote]);
@@ -2078,19 +2089,57 @@ export function CollectionView({
                         })}
                       >
                         {paniniCards.items.flatMap((card, index) => {
-                          const owned = ownedByCardId.get(card.id);
+                          const copies = ownedCopiesByCardId.get(card.id) ?? [];
+                          const owned = copies[0];
+                          const eligible = copies.filter(
+                            copy =>
+                              !copy.locked &&
+                              !presentation[copy.instanceId]?.frozen
+                          );
+                          const checked =
+                            eligible.length > 0 &&
+                            eligible.every(copy =>
+                              selection.has(copy.instanceId)
+                            );
+                          const partial =
+                            !checked &&
+                            eligible.some(copy =>
+                              selection.has(copy.instanceId)
+                            );
+                          const lockedCount = copies.filter(
+                            copy => copy.locked
+                          ).length;
+                          const lockLabel = tc("binderLockState", {
+                            locked: lockedCount,
+                            total: copies.length
+                          });
                           const slot = (
                             <li key={card.id}>
                               {owned ? (
                                 <button
                                   type="button"
-                                  className="yk-panini-owned"
-                                  onClick={() => viewCopy(owned)}
-                                  aria-label={tc("viewCard", {
-                                    name: owned.name
+                                  className={`yk-panini-owned ${selecting && (checked || partial) ? "yk-selected-card" : ""}`}
+                                  disabled={
+                                    selecting &&
+                                    (bulkBusy || eligible.length === 0)
+                                  }
+                                  onClick={() =>
+                                    selecting
+                                      ? toggleGroup(copies)
+                                      : viewCopy(owned)
+                                  }
+                                  aria-pressed={selecting ? checked : undefined}
+                                  aria-haspopup={
+                                    selecting ? undefined : "dialog"
+                                  }
+                                  aria-label={tc("groupAria", {
+                                    action: selecting ? "select" : "view",
+                                    name: owned.name,
+                                    rarity: owned.rarity,
+                                    count: copies.length
                                   })}
                                 >
-                                  <CardShell>
+                                  <CardShell interactive={false}>
                                     <YokaiCard
                                       {...owned}
                                       christmasEffectDisabled={isChristmasEffectDisabled(
@@ -2101,6 +2150,29 @@ export function CollectionView({
                                       imageSizes={COLLECTION_CARD_IMAGE_SIZES}
                                     />
                                   </CardShell>
+                                  {selecting && eligible.length > 0 && (
+                                    <span
+                                      aria-hidden="true"
+                                      className={`yk-selection-check ${checked || partial ? "yk-checked" : ""}`}
+                                    >
+                                      {checked ? "✓" : partial ? "−" : ""}
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`yk-binder-lock-state ${lockedCount ? "is-locked" : "is-unlocked"}`}
+                                    aria-label={lockLabel}
+                                    title={lockLabel}
+                                  >
+                                    <ProtectedIcon
+                                      size={16}
+                                      unlocked={lockedCount === 0}
+                                    />
+                                    {copies.length > 1 && (
+                                      <span>
+                                        {lockedCount}/{copies.length}
+                                      </span>
+                                    )}
+                                  </span>
                                 </button>
                               ) : (
                                 <button

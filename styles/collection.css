@@ -637,9 +637,30 @@
   font-weight: 700;
 }
 .yk-panini-owned {
+  position: relative;
   display: block;
   width: 100%;
   border-radius: var(--radius-card);
+}
+.yk-binder-lock-state {
+  position: absolute;
+  z-index: 10;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--color-veil-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-night);
+  color: var(--color-ink-2);
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.yk-binder-lock-state.is-locked {
+  color: var(--color-accent-gold);
 }
 .yk-panini-missing {
   position: relative;

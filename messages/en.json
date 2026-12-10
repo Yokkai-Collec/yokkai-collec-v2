@@ -806,6 +806,7 @@
     "countPluralOneCopyOtherCopies": "{count, plural, one {copy} other {copies}}",
     "new": "NEW",
     "protectedCard": "Protected card",
+    "binderLockState": "{locked, plural, one {# copy locked} other {# copies locked}} out of {total}",
     "inAuction": " in auction",
     "firstOwner": "First owner",
     "destinationFolder": "Destination folder",

@@ -806,6 +806,7 @@
     "countPluralOneCopyOtherCopies": "{count, plural, one {exemplaire} other {exemplaires}}",
     "new": "NOUVELLE",
     "protectedCard": "Carte protégée",
+    "binderLockState": "{locked, plural, one {# exemplaire verrouillé} other {# exemplaires verrouillés}} sur {total}",
     "inAuction": " en vente",
     "firstOwner": "Premier propriétaire",
     "destinationFolder": "Dossier de destination",
