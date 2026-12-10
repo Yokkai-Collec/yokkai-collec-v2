@@ -16,6 +16,11 @@ begin
 end;
 $$;
 
+-- ALTER TABLE holds a SHARE ROW EXCLUSIVE lock until commit, blocking concurrent
+-- writes while this metadata-only repair temporarily suspends the auction guard.
+-- Restore it in this transaction; any failure rolls back both trigger changes.
+alter table public.user_cards disable trigger user_cards_prevent_frozen_change;
+
 -- Repair only copies still held by the opener at their original acquisition time.
 -- Trades and auction settlements change date_obtention, including round trips.
 update public.user_cards uc
@@ -27,6 +32,10 @@ where uc.id = (opened->>'instanceId')::uuid
   and uc.user_id = pack.user_id
   and uc.date_obtention = (opened->>'obtainedAt')::timestamptz
   and not uc.is_first_owner and not uc.is_evolved;
+
+-- Flush deferred ownership/banner checks before changing the trigger state.
+set constraints all immediate;
+alter table public.user_cards enable trigger user_cards_prevent_frozen_change;
 
 notify pgrst, 'reload schema';
 commit;
