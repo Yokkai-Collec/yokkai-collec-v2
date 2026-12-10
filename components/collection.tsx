@@ -57,6 +57,7 @@ import {
 } from "@/lib/ui/card-cosmetics";
 import { CardShell } from "@/components/card-shell";
 import { CollectionLoading } from "@/components/collection-loading";
+import { CollectionDiscardReview } from "@/components/collection-discard-review";
 import { CardShareButton, MyCardShares } from "@/components/card-sharing";
 import { CardReportButton } from "@/components/card-report-button";
 import { CatalogueCardModal } from "@/components/catalogue-card-modal";
@@ -3587,8 +3588,13 @@ export function CollectionView({
             if (!bulkDiscardBusy) setBulkDiscardConfirm(false);
           }}
           title={tc("destroySelectedCards")}
+          className="yk-discard-review-modal"
         >
-          <p className="text-sm leading-6 text-ink-2">
+          <p
+            className="yk-discard-review-summary text-sm leading-6 text-ink-2"
+            aria-live="polite"
+            aria-atomic="true"
+          >
             {tc("destroy")}{" "}
             <strong className="text-ink">
               {format.number(selectedCards.length)}{" "}
@@ -3601,17 +3607,38 @@ export function CollectionView({
                   })}
             </strong>{" "}
             {tc("for")}{" "}
-            <strong className="text-karas">{selectedValue ?? "…"} Karas</strong>{" "}
+            <strong className="text-karas">
+              {format.number(selectedValue ?? 0)} Karas
+            </strong>{" "}
             {tc("thisCantBeUndone")}
           </p>
+          <CollectionDiscardReview
+            cards={selectedCards.map(card => ({
+              ...card,
+              cosmetics:
+                cardCosmetics?.equipped[card.instanceId] ?? card.cosmetics,
+              christmasEffectDisabled: isChristmasEffectDisabled(card)
+            }))}
+            disabled={bulkDiscardBusy}
+            onRemove={instanceId => {
+              if (bulkDiscardBusy) return;
+              setSelection(current => {
+                const next = new Set(current);
+                next.delete(instanceId);
+                return next;
+              });
+              setBulkDiscardError("");
+            }}
+          />
           {bulkDiscardError && (
             <p role="alert" className="mt-4 text-sm text-danger">
               {tError(gameErrorKey(bulkDiscardError))}
             </p>
           )}
-          <div className="mt-6 flex justify-end gap-3">
+          <div className="yk-discard-review-actions">
             <Button
               variant="secondary"
+              data-discard-cancel
               disabled={bulkDiscardBusy}
               onClick={() => setBulkDiscardConfirm(false)}
             >
@@ -3619,7 +3646,11 @@ export function CollectionView({
             </Button>
             <Button
               variant="danger"
-              disabled={bulkDiscardBusy || selectedValue == null}
+              disabled={
+                bulkDiscardBusy ||
+                !selectedCards.length ||
+                selectedValue == null
+              }
               onClick={() => void discardSelection()}
             >
               {bulkDiscardBusy ? tc("destroying") : tc("confirmDestruction")}

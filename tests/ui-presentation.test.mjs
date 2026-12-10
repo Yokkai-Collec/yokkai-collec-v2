@@ -4141,6 +4141,53 @@ test("le bouton son du topbar reste visible sur mobile", () => {
   assert.equal(englishMessages.topbar.disableSound, "Disable sound");
 });
 
+test("le récapitulatif de destruction affiche chaque exemplaire, même les doublons, avec une croix", () => {
+  const { CollectionDiscardReview } = load(
+    "components/collection-discard-review.tsx"
+  );
+  const copies = ["copy-a", "copy-b"].map(instanceId => ({
+    ...card,
+    id: "same-card",
+    instanceId,
+    name: "Satoru Gojo",
+    obtainedAt: "2026-12-10"
+  }));
+  const html = render(CollectionDiscardReview, {
+    cards: copies,
+    disabled: false,
+    onRemove() {}
+  });
+  assert.equal((html.match(/data-copy-id=/g) ?? []).length, 2);
+  assert.equal(
+    (html.match(/class="yk-discard-review-remove"/g) ?? []).length,
+    2
+  );
+  assert.equal(
+    (
+      html.match(
+        /aria-label="Keep Satoru Gojo: remove this copy from destruction"/g
+      ) ?? []
+    ).length,
+    2
+  );
+  const busy = render(CollectionDiscardReview, {
+    cards: copies,
+    disabled: true,
+    onRemove() {}
+  });
+  assert.equal(
+    (busy.match(/class="yk-discard-review-remove" disabled=""/g) ?? []).length,
+    2
+  );
+  const empty = render(CollectionDiscardReview, {
+    cards: [],
+    disabled: false,
+    onRemove() {}
+  });
+  assert.match(empty, /No cards left to destroy/);
+  assert.doesNotMatch(empty, /yk-discard-review-remove/);
+});
+
 test("« All » de la collection charge toutes les pages sans effacer les autres sélections", () => {
   const collection = normalizeWhitespace(
     readFileSync(path.join(root, "components/collection.tsx"), "utf8")
