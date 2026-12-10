@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { replayMigrations } from "../scripts/replay-migrations.mjs";
+import { replayCatalogueFixtures } from "./helpers/replay-catalogue-fixtures.mjs";
 import { anilistEvidenceDigest } from "../scripts/anilist-import-provenance.mjs";
 
 test("stable binders preserve sources and protected cards across RPCs, preferences, imports and rollback", async t => {
-  const { db } = await replayMigrations();
+  const { db } = await replayCatalogueFixtures();
   t.after(() => db.close());
   await db.exec(
     readFileSync(

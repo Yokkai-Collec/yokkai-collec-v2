@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { replayMigrations } from "../scripts/replay-migrations.mjs";
+import { replayCatalogueFixtures } from "./helpers/replay-catalogue-fixtures.mjs";
 import { transactionBody } from "../scripts/plan-deploy-migrations.mjs";
 import { prepareSmallAnimeBinderMerges } from "../scripts/prepare-small-anime-binder-merges.mjs";
 
@@ -60,7 +60,7 @@ test("the complete reviewed manifest generates its exact offline recipe and excl
 });
 
 async function fixture(t) {
-  const { db } = await replayMigrations();
+  const { db } = await replayCatalogueFixtures();
   t.after(() => db.close());
   const reviewed = structuredClone(manifest);
   await db.query(
