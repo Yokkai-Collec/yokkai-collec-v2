@@ -827,7 +827,9 @@ test("la destruction multiple est active et transmet tous les exemplaires sélec
   assert.match(normalizeWhitespace(controls), /destroying=busy/);
   assert.match(
     normalizeWhitespace(collection),
-    normalizeWhitespace(/busy=\{bulkBusy\}destroying=\{bulkDiscardBusy\}/)
+    normalizeWhitespace(
+      /busy=\{bulkBusy\}selectingAll=\{selectAllBusy\}destroying=\{bulkDiscardBusy\}/
+    )
   );
   assert.doesNotMatch(
     normalizeWhitespace(collection),
