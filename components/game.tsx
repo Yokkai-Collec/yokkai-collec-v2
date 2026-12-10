@@ -90,6 +90,9 @@ export const gameReads = {
   getActiveAuctionCards: () => getActiveAuctionCards(true)
 };
 type Info = Awaited<ReturnType<typeof getGameInfo>>;
+// Server-paged collection data is owned by CollectionView. Preserve this
+// placeholder's identity across unrelated Game updates (balance, auctions).
+const EMPTY_COLLECTION: CollectedCard[] = [];
 export function Game({
   view,
   account,
@@ -291,8 +294,9 @@ export function Game({
     };
   }, [collection, collectionReady, view, previewData]);
   useEffect(() => {
+    if (view !== "packs") return;
     return startVisiblePolling(() => setNow(Date.now()), 1000);
-  }, []);
+  }, [view]);
   const loadWishlist = useCallback(() => {
     void getWishlist().then(
       cards => setWishlist(new Set(cards.map(card => card.id))),
@@ -789,7 +793,7 @@ export function Game({
         {view === "collection" && (
           <CollectionView
             pageHeading={collectionHeading}
-            cards={serverPages ? [] : renderedCollection}
+            cards={serverPages ? EMPTY_COLLECTION : renderedCollection}
             loading={
               pagesMode === "probing" || (!serverPages && !collectionReady)
             }

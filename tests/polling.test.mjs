@@ -298,10 +298,20 @@ test("visible idle Game refreshes only needed status; the countdown stays local"
           call.name === "get_license_folders" || call.name === "user_cards"
       )
     );
-    assert.equal(
-      f.updates.filter(update => update.key === 12).at(-1).value,
-      60_000
-    );
+    const countdownUpdates = f.updates.filter(update => update.key === 12);
+    if (view === "packs") {
+      assert.equal(countdownUpdates.at(-1).value, 60_000);
+    } else {
+      assert.equal(
+        countdownUpdates.length,
+        0,
+        "collection has no pack countdown updates"
+      );
+      assert.ok(
+        ![...f.timers.values()].some(timer => timer.delay === 1000),
+        "collection has no one-second timer"
+      );
+    }
     assert.ok(
       !f.updates.some(update => update.key === 7 || update.key === 8),
       "polling must not change the reveal"
