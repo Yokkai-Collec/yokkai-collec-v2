@@ -160,35 +160,38 @@ export function Game({
   // #388: the collection screen reads pages from the server once its RPC
   // answers; until the migration is applied it keeps the full load.
   const [pagesVersion, setPagesVersion] = useState(0);
-  const pagesProbe = useMemo(
-    () =>
-      view === "collection" && !previewData
-        ? liveCollectionPages.counts().then(
-            counts => (typeof counts?.copies === "number" ? counts : null),
-            () => null
-          )
-        : Promise.resolve(null),
-    [view, previewData]
-  );
+  const probePages = useMemo(() => {
+    let pending: Promise<CollectionCounts | null> | undefined;
+    return () => {
+      pending ??=
+        view === "collection" && !previewData
+          ? liveCollectionPages.counts().then(
+              counts => (typeof counts?.copies === "number" ? counts : null),
+              () => null
+            )
+          : Promise.resolve(null);
+      return pending;
+    };
+  }, [view, previewData]);
   // undefined while probing, null when the full-collection fallback is needed.
   const [initialCounts, setInitialCounts] = useState<
     CollectionCounts | null | undefined
   >(view === "collection" && !previewData ? undefined : null);
   useEffect(() => {
     let active = true;
-    void pagesProbe.then(counts => {
+    void probePages().then(counts => {
       if (active) setInitialCounts(counts);
     });
     return () => {
       active = false;
     };
-  }, [pagesProbe]);
+  }, [probePages]);
   const serverPages = !!initialCounts;
   // After a mutation: read pages again, or the full collection in fallback.
   const reloadCollection = useCallback(async () => {
-    if (await pagesProbe) setPagesVersion(current => current + 1);
+    if (await probePages()) setPagesVersion(current => current + 1);
     else setCollection(await getUserCollection(false));
-  }, [pagesProbe, setCollection]);
+  }, [probePages, setCollection]);
   const opening = useRef(false);
   const sound = useSfx();
   useEffect(() => {
@@ -234,7 +237,7 @@ export function Game({
     function background() {
       if (!active || document.hidden) return;
       backgroundStarted = true;
-      void pagesProbe.then(counts => {
+      void probePages().then(counts => {
         if (!counts && active)
           void load("collection", reads.getUserCollection, setCollection);
       });
@@ -279,7 +282,7 @@ export function Game({
       stop();
       retries.current = {};
     };
-  }, [view, reads, setCollection, pagesProbe]);
+  }, [view, reads, setCollection, probePages]);
   useEffect(() => {
     if (
       view !== "collection" ||

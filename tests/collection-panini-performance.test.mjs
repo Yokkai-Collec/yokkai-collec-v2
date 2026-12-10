@@ -37,7 +37,7 @@ test("la collection normale ne télécharge plus le catalogue complet", () => {
 test("la Collection essaie la pagination serveur avec les classeurs stables", () => {
   assert.match(
     game,
-    /const pagesProbe = useMemo\(\s*\(\) =>\s*view === "collection" && !previewData\s*\? liveCollectionPages\.counts\(\)/
+    /pending \?\?=\s*view === "collection" && !previewData\s*\? liveCollectionPages\.counts\(\)/
   );
 });
 
