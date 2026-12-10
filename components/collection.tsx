@@ -76,6 +76,8 @@ import { toggleFilterValue } from "@/lib/ui/card-search";
 import { filterCollection } from "@/lib/ui/collection-filter";
 import {
   loadBinderSelection,
+  loadBinderDuplicates,
+  type BinderDuplicates,
   loadCollectionSelection,
   selectableCopies
 } from "@/lib/ui/collection-selection";
@@ -579,6 +581,15 @@ export function CollectionView({
   });
   const [paniniBusy, setPaniniBusy] = useState(false);
   const [paniniError, setPaniniError] = useState("");
+  const [binderDuplicateSnapshot, setBinderDuplicateSnapshot] = useState<{
+    key: string;
+    result: BinderDuplicates;
+  } | null>(null);
+  const binderDuplicateCache = useRef<{
+    key: string;
+    cards: CollectedCard[];
+    result: BinderDuplicates;
+  } | null>(null);
   const [favoriteError, setFavoriteError] = useState("");
   const [paniniAlbumRefresh, setPaniniAlbumRefresh] = useState(0);
   const [favoriteLicenseBusy, setFavoriteLicenseBusy] = useState<string | null>(
@@ -590,6 +601,21 @@ export function CollectionView({
     ...pages,
     version: pages.version + cosmeticPageRevision
   };
+  const pagesAdapter = activePages?.adapter;
+  const binderDuplicateKey = JSON.stringify([
+    activePages?.version,
+    selectedLicense,
+    query,
+    category,
+    rarity,
+    sort
+  ]);
+  const currentBinderDuplicates =
+    viewMode === "panini" &&
+    duplicatesOnly &&
+    binderDuplicateSnapshot?.key === binderDuplicateKey
+      ? binderDuplicateSnapshot.result
+      : null;
   const selectionScope = JSON.stringify([
     activePages?.version,
     selecting,
@@ -638,16 +664,15 @@ export function CollectionView({
       viewMode === "panini" ? paniniCards.items.map(card => card.id) : [],
     license: viewMode === "panini" ? selectedLicense : null
   });
-  const seenCards = useMemo(
-    () =>
-      remote
-        ? [
-            ...remote.known.values(),
-            ...(pinned && !remote.known.has(pinned.instanceId) ? [pinned] : [])
-          ]
-        : cards,
-    [remote, pinned, cards]
-  );
+  const seenCards = useMemo(() => {
+    if (!remote) return cards;
+    const known = new Map<string, CollectedCard>(remote.known);
+    for (const copy of currentBinderDuplicates?.copies ?? [])
+      known.set(copy.instanceId, copy);
+    if (pinned && !known.has(pinned.instanceId))
+      known.set(pinned.instanceId, pinned);
+    return [...known.values()];
+  }, [remote, pinned, cards, currentBinderDuplicates]);
   const selected = seenCards.find(c => c.instanceId === selectedId);
   const groupCopies = useCollectionGroupCopies(
     activePages,
@@ -805,13 +830,17 @@ export function CollectionView({
   const activePaniniAlbumPage = Math.min(paniniAlbumPage, paniniAlbumPageCount);
   const ownedCopiesByCardId = useMemo(() => {
     const owned = new Map<string, CollectedCard[]>();
-    for (const card of remote ? remote.ownedCopies : cards) {
+    for (const card of viewMode === "panini" && duplicatesOnly
+      ? (currentBinderDuplicates?.copies ?? [])
+      : remote
+        ? remote.ownedCopies
+        : cards) {
       const copies = owned.get(card.id) ?? [];
       copies.push(card);
       owned.set(card.id, copies);
     }
     return owned;
-  }, [cards, remote]);
+  }, [cards, remote, currentBinderDuplicates, duplicatesOnly, viewMode]);
   const selectedLicenseOwned = remote
     ? remote.licenseCopies
     : selectedLicense
@@ -945,7 +974,7 @@ export function CollectionView({
       () => {
         setPaniniBusy(true);
         setPaniniError("");
-        void loadPaniniAlbumCards({
+        const options = {
           license: selectedLicense,
           query,
           category,
@@ -954,7 +983,47 @@ export function CollectionView({
           page: activePaniniPage,
           pageSize: paniniPageSize,
           sort
-        })
+        };
+        const request = duplicatesOnly
+          ? (async () => {
+              const cached = binderDuplicateCache.current;
+              const result =
+                cached?.key === binderDuplicateKey &&
+                (pagesAdapter || cached.cards === cards)
+                  ? cached.result
+                  : await loadBinderDuplicates(
+                      (page, pageSize) =>
+                        loadPaniniAlbumCards({
+                          ...options,
+                          ownedOnly: true,
+                          page,
+                          pageSize
+                        }),
+                      ids =>
+                        pagesAdapter
+                          ? pagesAdapter.ownedCopies(ids)
+                          : Promise.resolve(
+                              cards.filter(card => ids.includes(card.id))
+                            ),
+                      () => active
+                    );
+              if (!active) return result.page;
+              binderDuplicateCache.current = {
+                key: binderDuplicateKey,
+                cards,
+                result
+              };
+              setBinderDuplicateSnapshot({ key: binderDuplicateKey, result });
+              return {
+                ...result.page,
+                items: result.page.items.slice(
+                  (activePaniniPage - 1) * paniniPageSize,
+                  activePaniniPage * paniniPageSize
+                )
+              };
+            })()
+          : loadPaniniAlbumCards(options);
+        void request
           .then(
             result => {
               if (active) setPaniniCards(result);
@@ -979,6 +1048,10 @@ export function CollectionView({
       window.clearTimeout(timer);
     };
   }, [
+    pagesAdapter,
+    binderDuplicateKey,
+    cards,
+    duplicatesOnly,
     activePaniniPage,
     category,
     hideMissingCards,
@@ -1117,24 +1190,27 @@ export function CollectionView({
       let all: CollectedCard[];
       if (viewMode === "panini") {
         if (!selectedLicense || !loadPaniniAlbumCards) return;
-        all = await loadBinderSelection(
-          (page, pageSize) =>
-            loadPaniniAlbumCards({
-              license: selectedLicense,
-              query,
-              category,
-              rarity,
-              ownedOnly: true,
-              page,
-              pageSize,
-              sort
-            }),
-          ids =>
-            activePages
-              ? activePages.adapter.ownedCopies(ids)
-              : Promise.resolve(cards.filter(card => ids.includes(card.id))),
-          active
-        );
+        const loadPage = (page: number, pageSize: number) =>
+          loadPaniniAlbumCards({
+            license: selectedLicense,
+            query,
+            category,
+            rarity,
+            ownedOnly: true,
+            page,
+            pageSize,
+            sort
+          });
+        const loadCopies = (ids: string[]) =>
+          activePages
+            ? activePages.adapter.ownedCopies(ids)
+            : Promise.resolve(cards.filter(card => ids.includes(card.id)));
+        if (duplicatesOnly) {
+          all = (
+            currentBinderDuplicates ??
+            (await loadBinderDuplicates(loadPage, loadCopies, active))
+          ).copies;
+        } else all = await loadBinderSelection(loadPage, loadCopies, active);
       } else {
         all = activePages
           ? await loadCollectionSelection(
@@ -1515,7 +1591,7 @@ export function CollectionView({
         <span>{tc("shinyEvolved")}</span>
         <i />
       </button>
-      {viewMode !== "panini" && (
+      {(viewMode !== "panini" || !!selectedLicense) && (
         <button
           type="button"
           role="switch"
@@ -1523,7 +1599,10 @@ export function CollectionView({
           aria-checked={duplicatesOnly}
           onClick={() => {
             setDuplicatesOnly(current => !current);
+            setSelection(new Set());
+            setPaniniCards({ items: [], total: 0 });
             setPage(1);
+            setPaniniPage(1);
           }}
         >
           <span>{tc("duplicatesOnly")}</span>

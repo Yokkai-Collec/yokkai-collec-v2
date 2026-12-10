@@ -4,6 +4,7 @@ import type {
   ServerCopy
 } from "@/lib/data/collection-pages";
 import type { CollectionFilters } from "@/lib/ui/collection-filter";
+import { collectionGroupKey } from "@/lib/ui/collection-groups";
 
 const PAGE_SIZE = 60;
 const cancelled = () => new Error("SELECTION_CANCELLED");
@@ -70,4 +71,51 @@ export async function loadBinderSelection<T extends CollectedCard>(
     if (offset >= result.total) break;
   }
   return [...copies.values()];
+}
+
+export function duplicateCopies<T extends CollectedCard>(copies: T[]): T[] {
+  const counts = new Map<string, number>();
+  for (const copy of copies) {
+    const key = collectionGroupKey(copy);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return copies.filter(copy => (counts.get(collectionGroupKey(copy)) ?? 0) > 1);
+}
+
+export type BinderDuplicates = {
+  page: PaniniAlbumCardPage;
+  copies: CollectedCard[];
+};
+
+// Duplicate membership is computed from all owned copies before pagination.
+// The same catalogue card can have a duplicated normal variant and one unique
+// Shiny/Infinity variant: the unique copy must stay out of the selection.
+export async function loadBinderDuplicates(
+  loadPage: (page: number, pageSize: number) => Promise<PaniniAlbumCardPage>,
+  loadCopies: (ids: string[]) => Promise<CollectedCard[] | null>,
+  active: () => boolean
+): Promise<BinderDuplicates> {
+  const items: PaniniAlbumCardPage["items"] = [];
+  let metadata: Pick<PaniniAlbumCardPage, "binderTotal" | "binderOwned"> = {};
+  const all = await loadBinderSelection(
+    async (page, size) => {
+      const result = await loadPage(page, size);
+      items.push(...result.items);
+      if (page === 1)
+        metadata = {
+          binderTotal: result.binderTotal,
+          binderOwned: result.binderOwned
+        };
+      return result;
+    },
+    loadCopies,
+    active
+  );
+  const copies = duplicateCopies(all);
+  const ids = new Set(copies.map(copy => copy.id));
+  const matching = items.filter(card => ids.has(card.id));
+  return {
+    page: { ...metadata, items: matching, total: matching.length },
+    copies
+  };
 }

@@ -4,7 +4,29 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 
-const context = { exports: {} };
+const groups = { exports: {} };
+vm.runInNewContext(
+  ts.transpileModule(
+    readFileSync(
+      new URL("../lib/ui/collection-groups.ts", import.meta.url),
+      "utf8"
+    ),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2020
+      }
+    }
+  ).outputText,
+  groups
+);
+const context = {
+  exports: {},
+  require: name => {
+    assert.equal(name, "@/lib/ui/collection-groups");
+    return groups.exports;
+  }
+};
 vm.runInNewContext(
   ts.transpileModule(
     readFileSync(
@@ -20,14 +42,91 @@ vm.runInNewContext(
   ).outputText,
   context
 );
-const { loadCollectionSelection, loadBinderSelection, selectableCopies } =
-  context.exports;
+const {
+  loadCollectionSelection,
+  loadBinderSelection,
+  loadBinderDuplicates,
+  duplicateCopies,
+  selectableCopies
+} = context.exports;
 const copy = (i, extra = {}) => ({
   id: `card-${i}`,
   instanceId: `copy-${i}`,
   ...extra
 });
 const active = () => true;
+
+test("Binder duplicates span every page, exclude unique variants and retain whole-binder counters", async () => {
+  const catalogue = Array.from({ length: 73 }, (_, i) => ({
+    id: `card-${i}`,
+    owned: true
+  }));
+  const make = (i, suffix, extra = {}) => ({
+    ...copy(i),
+    rarity: "SSR",
+    instanceId: `${i}-${suffix}`,
+    ...extra
+  });
+  const calls = [];
+  const result = await loadBinderDuplicates(
+    async (page, size) => {
+      calls.push(page);
+      return {
+        items: catalogue.slice((page - 1) * size, page * size),
+        total: catalogue.length,
+        binderTotal: 500,
+        binderOwned: 73
+      };
+    },
+    async ids =>
+      ids.flatMap(id => {
+        const i = Number(id.split("-")[1]);
+        if (i === 1)
+          return [
+            make(i, "a"),
+            make(i, "b"),
+            make(i, "unique-shiny", { shiny: true })
+          ];
+        if (i === 65) return [make(i, "a"), make(i, "b")];
+        if (i === 3)
+          return [make(i, "locked", { locked: true }), make(i, "free")];
+        if (i === 4)
+          return [
+            make(i, "normal"),
+            make(i, "unique-infinity", { isEvolved: true })
+          ];
+        if (i === 5)
+          return [
+            make(i, "a", { rarity: "LR" }),
+            make(i, "b", { rarity: "LR", shiny: true })
+          ];
+        return [make(i, "only")];
+      }),
+    active
+  );
+  assert.deepEqual(calls, [1, 2]);
+  assert.deepEqual(
+    Array.from(result.page.items, card => card.id),
+    ["card-1", "card-3", "card-5", "card-65"]
+  );
+  assert.equal(result.page.total, 4);
+  assert.equal(result.page.binderTotal, 500);
+  assert.equal(result.page.binderOwned, 73);
+  assert.equal(result.copies.length, 8);
+  assert.ok(result.copies.every(copy => !copy.instanceId.includes("unique")));
+  assert.equal(selectableCopies(result.copies, () => false).length, 7);
+});
+
+test("Distinct variants alone never count as duplicates", () => {
+  assert.equal(
+    duplicateCopies([
+      { ...copy(1), rarity: "SSR" },
+      { ...copy(1), rarity: "SSR", instanceId: "shiny", shiny: true },
+      { ...copy(1), rarity: "SSR", instanceId: "infinity", isEvolved: true }
+    ]).length,
+    0
+  );
+});
 
 test("All reads every filtered collection page and every duplicate copy, with bounded requests", async () => {
   const groups = Array.from({ length: 137 }, (_, i) => ({
