@@ -676,6 +676,10 @@
   filter: grayscale(1) brightness(0.56) contrast(0.92);
   opacity: 0.82;
 }
+/* A missing card stays flat so its top cannot leave the rounded overflow mask. */
+.yk-panini-missing .yk-card-shell-static:hover .yk-card-shell-plane {
+  transform: none;
+}
 .yk-panini-pagination {
   margin-top: calc(var(--spacing) * 6);
 }

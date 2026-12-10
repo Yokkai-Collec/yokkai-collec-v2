@@ -171,6 +171,7 @@ export function useCollectionPages(
       ? pick(licenseCopies, `${version}|${license}`, 0)
       : 0,
     known,
+    rememberCopies: remember,
     loading: !current && !pick(failure, pageKey, ""),
     error: pick(failure, pageKey, "")
   };

@@ -74,6 +74,12 @@ import {
 import { toggleFilterValue } from "@/lib/ui/card-search";
 import { filterCollection } from "@/lib/ui/collection-filter";
 import {
+  loadBinderSelection,
+  loadCollectionSelection,
+  selectableCopies
+} from "@/lib/ui/collection-selection";
+import type { ServerCopy } from "@/lib/data/collection-pages";
+import {
   useCollectionGroupCopies,
   useCollectionPages,
   type CollectionPagesSource
@@ -497,7 +503,13 @@ export function CollectionView({
   const [bulkFolderError, setBulkFolderError] = useState("");
   const [bulkLockBusy, setBulkLockBusy] = useState(false);
   const [bulkLockError, setBulkLockError] = useState("");
-  const bulkBusy = bulkLockBusy || bulkFolderBusy || bulkDiscardBusy;
+  const [selectionLoad, setSelectionLoad] = useState<{
+    scope: string;
+    busy: boolean;
+    error?: string;
+  } | null>(null);
+  const selectionRequest = useRef(0);
+  const selectionLifetime = useRef({ active: true });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "panini">("grid");
   const [selectedLicense, setSelectedLicense] = useState<string | null>(null);
@@ -577,6 +589,35 @@ export function CollectionView({
     ...pages,
     version: pages.version + cosmeticPageRevision
   };
+  const selectionScope = JSON.stringify([
+    activePages?.version,
+    selecting,
+    viewMode,
+    selectedLicense,
+    query,
+    category,
+    rarity,
+    shinyOnly,
+    folder,
+    auctionOnly,
+    lockedOnly,
+    duplicatesOnly,
+    cosmeticFilter,
+    sort
+  ]);
+  useEffect(() => {
+    const lifetime = { active: true };
+    selectionLifetime.current = lifetime;
+    return () => {
+      lifetime.active = false;
+    };
+  }, [selectionScope]);
+  const selectAllBusy =
+    selectionLoad?.scope === selectionScope && selectionLoad.busy;
+  const selectAllError =
+    selectionLoad?.scope === selectionScope ? selectionLoad.error : "";
+  const bulkBusy =
+    selectAllBusy || bulkLockBusy || bulkFolderBusy || bulkDiscardBusy;
   const remote = useCollectionPages(activePages, {
     filters: {
       query,
@@ -953,11 +994,9 @@ export function CollectionView({
   const visibleGroups = remote
     ? shownGroups.slice(0, pageSize)
     : groups.slice((activePage - 1) * pageSize, activePage * pageSize);
-  const selectedCards = sourceCards.filter(
-    c =>
-      selection.has(c.instanceId) &&
-      !c.locked &&
-      !presentation[c.instanceId]?.frozen
+  const selectedCards = selectableCopies(
+    sourceCards.filter(c => selection.has(c.instanceId)),
+    id => !!presentation[id]?.frozen
   );
   const selectedGroup = selected
     ? groupCollection(
@@ -1066,19 +1105,80 @@ export function CollectionView({
     setViewMode("grid");
     changeCosmeticFilter({ id, equippedOnly: true });
   }
-  function binderPageCopies() {
-    const ids = new Set(
-      paniniCards.items.filter(card => card.owned).map(card => card.id)
-    );
-    return (remote ? remote.ownedCopies : cards).filter(card =>
-      ids.has(card.id)
-    );
+  async function selectAll() {
+    if (bulkBusy) return;
+    const request = ++selectionRequest.current;
+    const lifetime = selectionLifetime.current;
+    const active = () =>
+      lifetime.active && selectionRequest.current === request;
+    setSelectionLoad({ scope: selectionScope, busy: true });
+    try {
+      let all: CollectedCard[];
+      if (viewMode === "panini") {
+        if (!selectedLicense || !loadPaniniAlbumCards) return;
+        all = await loadBinderSelection(
+          (page, pageSize) =>
+            loadPaniniAlbumCards({
+              license: selectedLicense,
+              query,
+              category,
+              rarity,
+              ownedOnly: true,
+              page,
+              pageSize,
+              sort
+            }),
+          ids =>
+            activePages
+              ? activePages.adapter.ownedCopies(ids)
+              : Promise.resolve(cards.filter(card => ids.includes(card.id))),
+          active
+        );
+      } else {
+        all = activePages
+          ? await loadCollectionSelection(
+              activePages.adapter,
+              {
+                query,
+                category,
+                rarity,
+                shinyOnly,
+                folder,
+                auctionOnly,
+                lockedOnly,
+                duplicatesOnly,
+                cosmetic: cosmeticFilter,
+                sort
+              },
+              active
+            )
+          : filtered;
+      }
+      if (!active()) return;
+      if (remote) remote.rememberCopies(all as ServerCopy[]);
+      const eligible = selectableCopies(all, id => !!presentation[id]?.frozen);
+      setSelection(
+        current =>
+          new Set([...current, ...eligible.map(card => card.instanceId)])
+      );
+    } catch {
+      if (active())
+        setSelectionLoad({
+          scope: selectionScope,
+          busy: false,
+          error: "collectionUi.couldntSelectAllCards"
+        });
+    } finally {
+      if (active())
+        setSelectionLoad(current => current && { ...current, busy: false });
+    }
   }
   function toggleGroup(groupCards: CollectedCard[]) {
     setSelection(current => {
       const next = new Set(current);
-      const eligible = groupCards.filter(
-        card => !card.locked && !presentation[card.instanceId]?.frozen
+      const eligible = selectableCopies(
+        groupCards,
+        id => !!presentation[id]?.frozen
       );
       const all =
         eligible.length > 0 &&
@@ -2082,10 +2182,9 @@ export function CollectionView({
                         {paniniCards.items.flatMap((card, index) => {
                           const copies = ownedCopiesByCardId.get(card.id) ?? [];
                           const owned = copies[0];
-                          const eligible = copies.filter(
-                            copy =>
-                              !copy.locked &&
-                              !presentation[copy.instanceId]?.frozen
+                          const eligible = selectableCopies(
+                            copies,
+                            id => !!presentation[id]?.frozen
                           );
                           const checked =
                             eligible.length > 0 &&
@@ -2576,9 +2675,9 @@ export function CollectionView({
                   {visibleGroups.map(group => {
                     const card = group.representative;
                     const meta = presentation[card.instanceId];
-                    const eligible = group.cards.filter(
-                      copy =>
-                        !copy.locked && !presentation[copy.instanceId]?.frozen
+                    const eligible = selectableCopies(
+                      group.cards,
+                      id => !!presentation[id]?.frozen
                     );
                     const checked =
                       eligible.length > 0 &&
@@ -2730,8 +2829,14 @@ export function CollectionView({
                   count={selectedCards.length}
                   value={selectedValue}
                   busy={bulkBusy}
+                  selectingAll={selectAllBusy}
                   destroying={bulkDiscardBusy}
-                  error={bulkLockError || bulkFolderError || bulkDiscardError}
+                  error={
+                    selectAllError ||
+                    bulkLockError ||
+                    bulkFolderError ||
+                    bulkDiscardError
+                  }
                   actions={
                     <>
                       {onLockCards && (
@@ -2783,28 +2888,7 @@ export function CollectionView({
                       )}
                     </>
                   }
-                  onAll={() =>
-                    // Adds the current page only; other pages keep their picks.
-                    // In binders the grid is hidden: take the copies of the
-                    // binder page shown, not the grid's first cards.
-                    setSelection(
-                      current =>
-                        new Set([
-                          ...current,
-                          ...(viewMode === "panini"
-                            ? selectedLicense
-                              ? binderPageCopies()
-                              : []
-                            : visibleGroups.flatMap(group => group.cards)
-                          )
-                            .filter(
-                              c =>
-                                !c.locked && !presentation[c.instanceId]?.frozen
-                            )
-                            .map(c => c.instanceId)
-                        ])
-                    )
-                  }
+                  onAll={() => void selectAll()}
                   onNone={() => setSelection(new Set())}
                   onDestroy={() => {
                     setBulkLockError("");

@@ -4141,19 +4141,20 @@ test("le bouton son du topbar reste visible sur mobile", () => {
   assert.equal(englishMessages.topbar.disableSound, "Disable sound");
 });
 
-test("« All » de la collection ajoute la page courante sans effacer les autres pages", () => {
+test("« All » de la collection charge toutes les pages sans effacer les autres sélections", () => {
   const collection = normalizeWhitespace(
     readFileSync(path.join(root, "components/collection.tsx"), "utf8")
   );
-  const onAll = collection.match(/onAll=\{\(\)=>.*?onNone=/)?.[0] ?? "";
-  assert.match(onAll, /\.\.\.current,/);
-  assert.match(onAll, /visibleGroups\.flatMap/);
-  assert.doesNotMatch(onAll, /\bgroups\.flatMap/);
-  // Dans un classeur, la grille est cachée : « All » prend la page du classeur.
-  assert.match(
-    onAll,
-    /viewMode==="panini"\?selectedLicense\?binderPageCopies\(\):\[\]/
+  assert.match(collection, /onAll=\{\(\)=>voidselectAll\(\)\}/);
+  const selectAll = collection.slice(
+    collection.indexOf("asyncfunctionselectAll()"),
+    collection.indexOf("functiontoggleGroup(")
   );
+  assert.match(selectAll, /loadCollectionSelection\(activePages\.adapter/);
+  assert.match(selectAll, /loadBinderSelection\(/);
+  assert.match(selectAll, /ownedOnly:true/);
+  assert.match(selectAll, /\.\.\.current,/);
+  assert.doesNotMatch(selectAll, /visibleGroups|binderPageCopies/);
 });
 
 test("LR Infinity Shiny displays both variant markers", () => {

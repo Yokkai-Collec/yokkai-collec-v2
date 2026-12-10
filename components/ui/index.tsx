@@ -166,6 +166,7 @@ export function SelectionBar({
   count,
   value,
   busy,
+  selectingAll = false,
   destroying = busy,
   error,
   itemLabel = "carte",
@@ -178,6 +179,7 @@ export function SelectionBar({
   count: number;
   value?: number;
   busy?: boolean;
+  selectingAll?: boolean;
   destroying?: boolean;
   error?: string;
   itemLabel?: "carte" | "exemplaire";
@@ -210,7 +212,7 @@ export function SelectionBar({
         className="text-xs text-ink-2"
         onClick={onAll}
       >
-        {tu("all")}
+        {tu(selectingAll ? "selectingAll" : "all")}
       </button>
       <button
         type="button"

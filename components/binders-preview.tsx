@@ -322,7 +322,7 @@ export function BindersPreview({ mode }: { mode: string }) {
                   .map(c => ({ ...c, owned: true }));
             return {
               items,
-              total: isEventPreview ? items.length : a.total,
+              total: items.length,
               binderTotal: a.total,
               binderOwned: a.owned
             };
