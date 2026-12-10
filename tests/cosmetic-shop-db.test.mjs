@@ -107,6 +107,9 @@ test("Pro cosmetic prices are computed by the server and old purchase retries st
 test("cosmetics charge once per order, reserve one copy per card, and release copies on transfer", async t => {
   const { db } = await replayMigrations();
   t.after(() => db.close());
+  // This fixture covers the permanent shop; seasonal offers have their own test.
+  await db.exec(`update public.christmas_event
+    set starts_on=current_date+2, ends_on=current_date+17`);
   const user = randomUUID();
   const other = randomUUID();
   await db.query(
