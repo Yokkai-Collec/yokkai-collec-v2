@@ -14,7 +14,7 @@ const parse = file =>
   );
 
 test("binder reads skip the hidden grid, reuse initial counts and refresh counts after a mutation", async () => {
-  const module = { exports: {} };
+  const loadedModule = { exports: {} };
   const react = {
     useState: initial => [initial, () => {}],
     useMemo: fn => fn(),
@@ -28,7 +28,7 @@ test("binder reads skip the hidden grid, reuse initial counts and refresh counts
         target: ts.ScriptTarget.ES2022
       }
     }).outputText,
-    { exports: module.exports, require: () => react }
+    { exports: loadedModule.exports, require: () => react }
   );
   const calls = [];
   const adapter = Object.fromEntries(
@@ -43,7 +43,7 @@ test("binder reads skip the hidden grid, reuse initial counts and refresh counts
   const initialCounts = { copies: 100000 };
   function read(loadGrid, version, license) {
     calls.length = 0;
-    return module.exports.useCollectionPages(
+    return loadedModule.exports.useCollectionPages(
       { adapter, initialCounts, version },
       {
         filters: {},
