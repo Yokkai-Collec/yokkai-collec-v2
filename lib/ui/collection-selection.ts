@@ -23,6 +23,11 @@ export async function loadCollectionSelection(
   filters: CollectionFilters,
   active: () => boolean
 ): Promise<ServerCopy[]> {
+  if (adapter.selection) {
+    const result = await adapter.selection(filters);
+    if (!active()) throw cancelled();
+    if (result) return result;
+  }
   const copies = new Map<string, ServerCopy>();
   let after: string | null = null;
   let offset = 0;
@@ -93,8 +98,31 @@ export type BinderDuplicates = {
 export async function loadBinderDuplicates(
   loadPage: (page: number, pageSize: number) => Promise<PaniniAlbumCardPage>,
   loadCopies: (ids: string[]) => Promise<CollectedCard[] | null>,
-  active: () => boolean
+  active: () => boolean,
+  loadAll?: () => Promise<CollectedCard[] | null>
 ): Promise<BinderDuplicates> {
+  if (loadAll) {
+    const all = await loadAll();
+    if (!active()) throw cancelled();
+    if (all) {
+      // Retain full-binder counters even when only duplicated cards are shown.
+      const metadata = await loadPage(1, 1);
+      if (!active()) throw cancelled();
+      const copies = duplicateCopies(all);
+      const unique = new Map(
+        copies.map(card => [card.id, { ...card, owned: true }])
+      );
+      return {
+        copies,
+        page: {
+          binderTotal: metadata.binderTotal,
+          binderOwned: metadata.binderOwned,
+          items: [...unique.values()],
+          total: unique.size
+        }
+      };
+    }
+  }
   const items: PaniniAlbumCardPage["items"] = [];
   let metadata: Pick<PaniniAlbumCardPage, "binderTotal" | "binderOwned"> = {};
   const all = await loadBinderSelection(

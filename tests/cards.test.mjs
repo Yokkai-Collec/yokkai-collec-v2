@@ -106,13 +106,14 @@ function setup({
           "evolve_ssr_card",
           "discard_collection_card",
           "discard_collection_cards",
+          "discard_collection_selection",
           "discard_decision_pack_card",
           "get_pack_destruction_values",
           "set_card_custom_image"
         ].includes(name)
       )
         assert.equal(args, undefined); // Draw parameters remain server-owned.
-      calls.push({ rpc: name });
+      calls.push({ rpc: name, args });
       await rpcHook?.();
       if (rpcError) return { data: null, error: rpcError };
       if (name === "get_game_info")
@@ -201,7 +202,10 @@ function setup({
         ];
         return { data: karasBalance, error: null };
       }
-      if (name === "discard_collection_cards") {
+      if (
+        name === "discard_collection_cards" ||
+        name === "discard_collection_selection"
+      ) {
         const selected = args.p_card_instance_ids.map(instanceId => {
           const copy = collection.find(
             item => item.id === instanceId && item.user_id === user
@@ -565,6 +569,39 @@ test("destruction groupée : un seul RPC supprime tout le lot et invalide les ca
     calls.filter(call => call.rpc === "discard_collection_card").length,
     0
   );
+});
+
+test("large destruction sends the whole reviewed selection in one atomic RPC", async () => {
+  const collection = Array.from({ length: 4501 }, (_, i) => owned(i + 1));
+  const { api, calls } = setup({ collection });
+  const ids = collection.map(copy => copy.id);
+  assert.equal(await api.discardCollectionCards(ids), 4501);
+  const requests = calls.filter(
+    call => call.rpc === "discard_collection_selection"
+  );
+  assert.equal(requests.length, 1);
+  assert.deepEqual(Array.from(requests[0].args.p_card_instance_ids), ids);
+  assert.equal(
+    calls.filter(call => call.rpc === "discard_collection_cards").length,
+    0
+  );
+});
+
+test("a failed large destruction is never automatically retried", async () => {
+  const collection = Array.from({ length: 4501 }, (_, i) => owned(i + 1));
+  const { api, calls, rpcError, duringRpc } = setup({ collection });
+  duringRpc(() => {
+    if (calls.at(-1)?.rpc === "discard_collection_selection")
+      rpcError({ message: "NETWORK_FAILURE" });
+  });
+  await assert.rejects(
+    api.discardCollectionCards(collection.map(copy => copy.id))
+  );
+  assert.equal(
+    calls.filter(call => call.rpc === "discard_collection_selection").length,
+    1
+  );
+  assert.equal(collection.length, 4501);
 });
 
 test("Decision Pack sell-all uses one atomic RPC and invalidates the balance", async () => {

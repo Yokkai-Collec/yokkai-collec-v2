@@ -104,7 +104,25 @@ export async function getCollectionOwnedCopies(cardIds: string[]) {
 export const getCollectionLicenseCopies = (license: string) =>
   rpc<number>("get_collection_license_copies", { p_license: license });
 
+type CompactSelection = { groups: { card: Omit<ServerCopy, "instanceId">; copies: [string, string, string | null, string | null, boolean, boolean, boolean, boolean, boolean, boolean][] }[] };
+export async function getCollectionSelection(filters: CollectionFilters, binderKey?: string | null): Promise<ServerCopy[] | null> {
+  const result = await rpc<CompactSelection>("get_collection_selection", { p_filters: filters, p_binder_key: binderKey ?? null });
+  if (!result) return null;
+  const copies: ServerCopy[] = [];
+  for (const group of result.groups) {
+    for (const [instanceId, obtainedAt, folderId, customImageUrl, isFirstOwner, shiny, isEvolved, locked, frozen, christmasEffectDisabled] of group.copies) {
+      copies.push({ ...group.card, instanceId, obtainedAt, folderId, customImageUrl, isFirstOwner, shiny, isEvolved, locked, frozen, christmasEffectDisabled,
+        image: customImageUrl || group.card.catalogueImage || group.card.image });
+      // Yield between bounded chunks so input and paints do not wait for a
+      // six-figure collection to finish expanding its compact response.
+      if (copies.length % 2000 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+    }
+  }
+  return copies;
+}
+
 export type CollectionPagesAdapter = {
+  selection?: typeof getCollectionSelection;
   page: typeof getCollectionGroupsPage;
   counts: typeof getCollectionCounts;
   groupCopies: typeof getCollectionGroupCopies;
@@ -112,6 +130,7 @@ export type CollectionPagesAdapter = {
   licenseCopies: typeof getCollectionLicenseCopies;
 };
 export const liveCollectionPages: CollectionPagesAdapter = {
+  selection: getCollectionSelection,
   page: getCollectionGroupsPage,
   counts: getCollectionCounts,
   groupCopies: getCollectionGroupCopies,

@@ -698,10 +698,8 @@ export async function discardPackCard(instanceId: string, kind: "regular" | "dec
 export async function discardCollectionCards(instanceIds: string[]): Promise<number> {
   const id = await playerId();
   try {
-    const { data, error } = await db().rpc("discard_collection_cards", {
-      p_card_instance_ids: instanceIds
-    });
-    if (error) throw failure(error);
+    const { data,error } = await db().rpc(instanceIds.length>2000?"discard_collection_selection":"discard_collection_cards", {p_card_instance_ids:instanceIds});
+    if(error) throw failure(error);
     await assertPlayer(id);
     return data as number;
   } finally {
@@ -747,8 +745,12 @@ export async function moveCardToFolder(instanceId: string, folderId: string | nu
 
 export async function moveCardsToFolder(instanceIds: string[], folderId: string | null): Promise<void> {
   const id = await playerId();
-  const { error } = await db().rpc("move_cards_to_folder", { p_card_instance_ids: instanceIds, p_folder_id: folderId });
-  if (error) throw failure(error);
+  try {
+    for(let offset=0;offset<instanceIds.length;offset+=500) {
+      const {error}=await db().rpc("move_cards_to_folder",{p_card_instance_ids:instanceIds.slice(offset,offset+500),p_folder_id:folderId});
+      if(error) throw failure(error);
+    }
+  } finally { invalidatePlayerSnapshots(["collection"]); }
   await assertPlayer(id); cache.delete(`collection:${id}`);
     collectionPages.delete(id);
 }
@@ -760,11 +762,13 @@ export async function setCollectionCardLocked(instanceId: string, locked: boolea
 }
 
 export async function lockCollectionCards(instanceIds: string[]): Promise<void> {
-  const { error } = await db().rpc("lock_collection_cards", { p_card_instance_ids: instanceIds });
-  if (error?.message === "LOCK_SELECTION_CARD_AT_AUCTION")
-    throw new Error(error.message);
-  if (error) throw failure(error);
-  invalidatePlayerSnapshots(["collection"]);
+  try {
+    for(let offset=0;offset<instanceIds.length;offset+=2000) {
+      const {error}=await db().rpc("lock_collection_cards",{p_card_instance_ids:instanceIds.slice(offset,offset+2000)});
+      if(error?.message === "LOCK_SELECTION_CARD_AT_AUCTION") throw new Error(error.message);
+      if(error) throw failure(error);
+    }
+  } finally { invalidatePlayerSnapshots(["collection"]); }
 }
 
 // Custom art is saved by the server route only: it checks the file weight

@@ -769,6 +769,12 @@
   position: relative;
   min-width: 0;
 }
+.yk-discard-review-pagination {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
 .yk-discard-review-remove {
   position: absolute;
   z-index: 10;

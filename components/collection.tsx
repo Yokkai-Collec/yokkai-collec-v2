@@ -664,26 +664,28 @@ export function CollectionView({
       viewMode === "panini" ? paniniCards.items.map(card => card.id) : [],
     license: viewMode === "panini" ? selectedLicense : null
   });
+  const knownCopies = remote?.known;
+  const serverPagesEnabled = !!remote;
   const seenCards = useMemo(() => {
-    if (!remote) return cards;
-    const known = new Map<string, CollectedCard>(remote.known);
+    if (!knownCopies) return cards;
+    const known = new Map<string, CollectedCard>(knownCopies);
     for (const copy of currentBinderDuplicates?.copies ?? [])
       known.set(copy.instanceId, copy);
     if (pinned && !known.has(pinned.instanceId))
       known.set(pinned.instanceId, pinned);
     return [...known.values()];
-  }, [remote, pinned, cards, currentBinderDuplicates]);
+  }, [knownCopies, pinned, cards, currentBinderDuplicates]);
   const selected = seenCards.find(c => c.instanceId === selectedId);
   const groupCopies = useCollectionGroupCopies(
     activePages,
     pages && selected ? collectionGroupKey(selected) : null
   );
   const sourceCards = useMemo(() => {
-    if (!remote) return cards;
+    if (!serverPagesEnabled) return cards;
     const byId = new Map(seenCards.map(card => [card.instanceId, card]));
     for (const copy of groupCopies) byId.set(copy.instanceId, copy);
     return [...byId.values()];
-  }, [remote, cards, seenCards, groupCopies]);
+  }, [serverPagesEnabled, cards, seenCards, groupCopies]);
   const selectedMeta = selected ? presentation[selected.instanceId] : undefined;
   const isChristmasEffectDisabled = (card: CollectedCard) =>
     cardCosmetics?.christmasDisabled?.includes(card.instanceId) ??
@@ -1005,7 +1007,24 @@ export function CollectionView({
                           : Promise.resolve(
                               cards.filter(card => ids.includes(card.id))
                             ),
-                      () => active
+                      () => active,
+                      pagesAdapter?.selection
+                        ? () =>
+                            pagesAdapter.selection!(
+                              {
+                                query,
+                                category,
+                                rarity,
+                                shinyOnly: false,
+                                folder: "",
+                                auctionOnly: false,
+                                lockedOnly: false,
+                                duplicatesOnly: true,
+                                sort
+                              },
+                              selectedLicense
+                            )
+                        : undefined
                     );
               if (!active) return result.page;
               binderDuplicateCache.current = {
@@ -1068,9 +1087,13 @@ export function CollectionView({
   const visibleGroups = remote
     ? shownGroups.slice(0, pageSize)
     : groups.slice((activePage - 1) * pageSize, activePage * pageSize);
-  const selectedCards = selectableCopies(
-    sourceCards.filter(c => selection.has(c.instanceId)),
-    id => !!presentation[id]?.frozen
+  const selectedCards = useMemo(
+    () =>
+      selectableCopies(
+        sourceCards.filter(c => selection.has(c.instanceId)),
+        id => !!presentation[id]?.frozen
+      ),
+    [sourceCards, selection, presentation]
   );
   const selectedGroup = selected
     ? groupCollection(
@@ -1135,16 +1158,19 @@ export function CollectionView({
   const evolutionImageSource = evolutionImageCards[0];
   const evolvableCopies = evolvableCards.length;
   const evolutionRequired = selected?.rarity === "LR" ? 3 : 5;
-  const selectedValue =
-    selectedCards.length > 0
-      ? selectedCards.reduce(
-          (sum, card) =>
-            sum +
-            (presentation[card.instanceId]?.destructionValue ??
-              DESTRUCTION_KARAS[card.rarity]),
-          0
-        )
-      : undefined;
+  const selectedValue = useMemo(
+    () =>
+      selectedCards.length > 0
+        ? selectedCards.reduce(
+            (sum, card) =>
+              sum +
+              (presentation[card.instanceId]?.destructionValue ??
+                DESTRUCTION_KARAS[card.rarity]),
+            0
+          )
+        : undefined,
+    [selectedCards, presentation]
+  );
   function closeDetail() {
     setCustomizing(false);
     setCosmeticPreview(undefined);
@@ -1208,9 +1234,44 @@ export function CollectionView({
         if (duplicatesOnly) {
           all = (
             currentBinderDuplicates ??
-            (await loadBinderDuplicates(loadPage, loadCopies, active))
+            (await loadBinderDuplicates(
+              loadPage,
+              loadCopies,
+              active,
+              pagesAdapter?.selection
+                ? () =>
+                    pagesAdapter.selection!(
+                      {
+                        query,
+                        category,
+                        rarity,
+                        shinyOnly: false,
+                        folder: "",
+                        auctionOnly: false,
+                        lockedOnly: false,
+                        duplicatesOnly: true,
+                        sort
+                      },
+                      selectedLicense
+                    )
+                : undefined
+            ))
           ).copies;
-        } else all = await loadBinderSelection(loadPage, loadCopies, active);
+        } else
+          all =
+            (await pagesAdapter?.selection?.(
+              {
+                query,
+                category,
+                rarity,
+                shinyOnly: false,
+                folder: "",
+                auctionOnly: false,
+                lockedOnly: false,
+                sort
+              },
+              selectedLicense
+            )) ?? (await loadBinderSelection(loadPage, loadCopies, active));
       } else {
         all = activePages
           ? await loadCollectionSelection(
@@ -1446,8 +1507,9 @@ export function CollectionView({
     if (!onDiscardMany || !selectedCards.length || bulkBusy) return;
     setBulkDiscardBusy(true);
     setBulkDiscardError("");
+    const ids = selectedCards.map(card => card.instanceId);
     try {
-      await onDiscardMany(selectedCards.map(card => card.instanceId));
+      await onDiscardMany(ids);
       setBulkDiscardConfirm(false);
       setSelection(new Set());
       setSelecting(false);
@@ -3692,12 +3754,9 @@ export function CollectionView({
             {tc("thisCantBeUndone")}
           </p>
           <CollectionDiscardReview
-            cards={selectedCards.map(card => ({
-              ...card,
-              cosmetics:
-                cardCosmetics?.equipped[card.instanceId] ?? card.cosmetics,
-              christmasEffectDisabled: isChristmasEffectDisabled(card)
-            }))}
+            cards={selectedCards}
+            cosmetics={cardCosmetics?.equipped}
+            christmasDisabled={cardCosmetics?.christmasDisabled}
             disabled={bulkDiscardBusy}
             onRemove={instanceId => {
               if (bulkDiscardBusy) return;

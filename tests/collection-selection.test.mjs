@@ -56,6 +56,24 @@ const copy = (i, extra = {}) => ({
 });
 const active = () => true;
 
+test("large selection uses one compact read instead of screen-page loops", async () => {
+  let reads = 0;
+  const copies = Array.from({ length: 100000 }, (_, i) => copy(i));
+  const result = await loadCollectionSelection(
+    {
+      selection: async () => {
+        reads++;
+        return copies;
+      },
+      page: async () => assert.fail("No per-page reads for a large selection")
+    },
+    {},
+    active
+  );
+  assert.equal(result.length, 100000);
+  assert.equal(reads, 1);
+});
+
 test("Binder duplicates span every page, exclude unique variants and retain whole-binder counters", async () => {
   const catalogue = Array.from({ length: 73 }, (_, i) => ({
     id: `card-${i}`,
@@ -126,6 +144,26 @@ test("Distinct variants alone never count as duplicates", () => {
     ]).length,
     0
   );
+});
+
+test("compact binder duplicates retain full-binder counters with one metadata page", async () => {
+  let metadataReads = 0;
+  const result = await loadBinderDuplicates(
+    async (page, size) => {
+      assert.equal(page, 1);
+      assert.equal(size, 1);
+      metadataReads++;
+      return { items: [], total: 3, binderTotal: 500, binderOwned: 73 };
+    },
+    async () => assert.fail("Compact selection already contains all copies"),
+    active,
+    async () => [copy(1), copy(1, { instanceId: "second" }), copy(2)]
+  );
+  assert.equal(metadataReads, 1);
+  assert.equal(result.page.binderTotal, 500);
+  assert.equal(result.page.binderOwned, 73);
+  assert.equal(result.page.total, 1);
+  assert.equal(result.copies.length, 2);
 });
 
 test("All reads every filtered collection page and every duplicate copy, with bounded requests", async () => {

@@ -15,6 +15,7 @@ export type CollectionPagesSource = {
 
 // A value stays usable only for the request it answered.
 type Keyed<T> = { key: string; value: T };
+const EMPTY_COPIES: ServerCopy[] = [];
 function pick<T>(state: Keyed<T> | null, key: string, fallback: T) {
   return state?.key === key ? state.value : fallback;
 }
@@ -198,5 +199,5 @@ export function useCollectionGroupCopies(
       active = false;
     };
   }, [adapter, key, requestKey]);
-  return pick(copies, requestKey, []);
+  return pick(copies, requestKey, EMPTY_COPIES);
 }

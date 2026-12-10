@@ -814,9 +814,11 @@ test("la destruction multiple est active et transmet tous les exemplaires sélec
   const game = readFileSync(path.join(root, "components/game.tsx"), "utf8");
   assert.match(
     normalizeWhitespace(collection),
-    normalizeWhitespace(
-      /onDiscardMany\(selectedCards\.map\(card => card\.instanceId\)\)/
-    )
+    normalizeWhitespace(/onDiscardMany\(ids\)/)
+  );
+  assert.match(
+    normalizeWhitespace(collection),
+    /constids=selectedCards\.map\(card=>card\.instanceId\)/
   );
   assert.match(
     normalizeWhitespace(controls),
@@ -1780,7 +1782,7 @@ test("la destruction groupée demande une confirmation chiffrée", () => {
   );
   assert.match(
     normalizeWhitespace(source),
-    normalizeWhitespace(/selectedValue\?\?"…"/)
+    normalizeWhitespace(/format\.number\(selectedValue\?\?0\)/)
   );
 });
 
@@ -4207,6 +4209,25 @@ test("le récapitulatif de destruction affiche chaque exemplaire, même les doub
   });
   assert.match(empty, /No cards left to destroy/);
   assert.doesNotMatch(empty, /yk-discard-review-remove/);
+});
+
+test("le récapitulatif de 100 000 exemplaires ne monte que 60 cartes à la fois", () => {
+  const { CollectionDiscardReview } = load(
+    "components/collection-discard-review.tsx"
+  );
+  const cards = Array.from({ length: 100000 }, (_, i) => ({
+    ...card,
+    instanceId: `scale-${i}`,
+    obtainedAt: "2026-12-10"
+  }));
+  const html = render(CollectionDiscardReview, {
+    cards,
+    disabled: false,
+    onRemove() {}
+  });
+  assert.equal((html.match(/data-copy-id=/g) ?? []).length, 60);
+  assert.match(html, /Last page/);
+  assert.ok(html.length < 500000);
 });
 
 test("« All » de la collection charge toutes les pages sans effacer les autres sélections", () => {

@@ -265,6 +265,12 @@ test("collection pages match the client's filters, order, grouping and counters"
   for (const sort of ["rarity", "recent", "oldest", "name"])
     for (const extra of filters) {
       const args = { ...empty, ...extra, sort };
+      const compact = (
+        await db.query(
+          "select public.get_collection_selection($1::jsonb) result",
+          [JSON.stringify(args)]
+        )
+      ).rows[0].result;
       // Plain arrays: values built in the vm realm have another Array prototype.
       const expected = JSON.parse(
         JSON.stringify(
@@ -288,6 +294,20 @@ test("collection pages match the client's filters, order, grouping and counters"
         after = result.next;
       }
       const label = `${sort} ${JSON.stringify(extra)}`;
+      assert.deepEqual(
+        compact.groups
+          .map(group => group.copies.map(copy => copy[0]))
+          .flat()
+          .sort(),
+        expected.flatMap(group => group[1]).sort(),
+        `compact ${label}`
+      );
+      const firstCompact = compact.groups[0];
+      if (firstCompact) {
+        assert.ok(firstCompact.card.id);
+        assert.equal(firstCompact.card.instanceId, undefined);
+        assert.ok(firstCompact.copies.every(tuple => tuple.length === 10));
+      }
       assert.deepEqual(
         seen.map(group => [
           group.key,
