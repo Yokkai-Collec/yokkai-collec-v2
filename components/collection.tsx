@@ -94,7 +94,6 @@ import { addBinderToWishlist, getCardDiscovery } from "@/lib/data/wishlist";
 import {
   collectionGroupKey,
   consumableCopies,
-  consumptionPlan,
   groupCollection,
   type CollectionGroup
 } from "@/lib/ui/collection-groups";
@@ -514,14 +513,16 @@ export function CollectionView({
   const selectionRequest = useRef(0);
   const selectionLifetime = useRef({ active: true });
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"grid" | "panini">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "panini" | null>(
+    readOnly ? "grid" : null
+  );
   const [selectedLicense, setSelectedLicense] = useState<string | null>(null);
   const [linkedBinderName, setLinkedBinderName] = useState("");
   const [completedOnly, setCompletedOnly] = useState(false);
   const td = useTranslations("binderDiscovery");
   useEffect(() => {
     if (readOnly) return;
-    const sync = (initial = false) => {
+    const sync = () => {
       const p = new URLSearchParams(window.location.search);
       if (pathname === "/collection") {
         setCosmeticFilter(
@@ -534,15 +535,14 @@ export function CollectionView({
         setSelectedLicense(p.get("binder"));
         setLinkedBinderName(p.get("name") ?? "");
         setCompletedOnly(p.get("completed") === "1");
-      } else if (!initial) {
-        setViewMode(current => (current === "panini" ? "grid" : current));
+      } else {
+        setViewMode("grid");
         setSelectedLicense(null);
       }
     };
-    sync(true);
-    const onBack = () => sync();
-    window.addEventListener("popstate", onBack);
-    return () => window.removeEventListener("popstate", onBack);
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
   }, [readOnly, pathname]);
   function navigateBinder(binder?: { binderKey?: string; license: string }) {
     setCosmeticFilter(null);
@@ -660,14 +660,18 @@ export function CollectionView({
     },
     page,
     pageSize,
+    loadGrid: viewMode === "grid",
     ownedCardIds:
-      viewMode === "panini" ? paniniCards.items.map(card => card.id) : [],
+      viewMode === "panini" && !duplicatesOnly
+        ? paniniCards.items.map(card => card.id)
+        : [],
     license: viewMode === "panini" ? selectedLicense : null
   });
   const knownCopies = remote?.known;
   const serverPagesEnabled = !!remote;
   const seenCards = useMemo(() => {
     if (!knownCopies) return cards;
+    if (!currentBinderDuplicates && !pinned) return [...knownCopies.values()];
     const known = new Map<string, CollectedCard>(knownCopies);
     for (const copy of currentBinderDuplicates?.copies ?? [])
       known.set(copy.instanceId, copy);
@@ -675,13 +679,16 @@ export function CollectionView({
       known.set(pinned.instanceId, pinned);
     return [...known.values()];
   }, [knownCopies, pinned, cards, currentBinderDuplicates]);
-  const selected = seenCards.find(c => c.instanceId === selectedId);
+  const selected = selectedId
+    ? seenCards.find(c => c.instanceId === selectedId)
+    : undefined;
   const groupCopies = useCollectionGroupCopies(
     activePages,
     pages && selected ? collectionGroupKey(selected) : null
   );
   const sourceCards = useMemo(() => {
     if (!serverPagesEnabled) return cards;
+    if (!groupCopies.length) return seenCards;
     const byId = new Map(seenCards.map(card => [card.instanceId, card]));
     for (const copy of groupCopies) byId.set(copy.instanceId, copy);
     return [...byId.values()];
@@ -830,19 +837,19 @@ export function CollectionView({
     : loading && ownedCopies === 0;
   const paniniAlbumPageCount = Math.max(1, Math.ceil(paniniAlbums.total / 72));
   const activePaniniAlbumPage = Math.min(paniniAlbumPage, paniniAlbumPageCount);
+  const binderCopies = duplicatesOnly
+    ? currentBinderDuplicates?.copies
+    : (remote?.ownedCopies ?? cards);
   const ownedCopiesByCardId = useMemo(() => {
     const owned = new Map<string, CollectedCard[]>();
-    for (const card of viewMode === "panini" && duplicatesOnly
-      ? (currentBinderDuplicates?.copies ?? [])
-      : remote
-        ? remote.ownedCopies
-        : cards) {
+    if (viewMode !== "panini" || !binderCopies) return owned;
+    for (const card of binderCopies) {
       const copies = owned.get(card.id) ?? [];
       copies.push(card);
       owned.set(card.id, copies);
     }
     return owned;
-  }, [cards, remote, currentBinderDuplicates, duplicatesOnly, viewMode]);
+  }, [binderCopies, viewMode]);
   const selectedLicenseOwned = remote
     ? remote.licenseCopies
     : selectedLicense
@@ -1106,20 +1113,13 @@ export function CollectionView({
     selectedGroup?.cards.some(
       card => !!presentation[card.instanceId]?.frozen
     ) ?? false;
-  const isFrozen = (instanceId: string) =>
-    adminRemoval
-      ? false
-      : !!presentation[instanceId]?.frozen ||
-        !!sourceCards.find(card => card.instanceId === instanceId)?.locked;
+  const isFrozen = (instanceId: string, copy: CollectedCard) =>
+    adminRemoval ? false : !!presentation[instanceId]?.frozen || !!copy.locked;
   const destructibleCards = consumableCopies(
     selectedGroup?.cards ?? [],
     isFrozen
   ).slice(0, onDiscardMany ? undefined : 1);
-  const discardCards = consumptionPlan(
-    selectedGroup?.cards ?? [],
-    Math.min(discardQuantity, destructibleCards.length),
-    isFrozen
-  ).slice(0, onDiscardMany ? undefined : 1);
+  const discardCards = destructibleCards.slice(0, Math.max(0, discardQuantity));
   const discardValue = discardCards.reduce(
     (sum, card) =>
       sum +

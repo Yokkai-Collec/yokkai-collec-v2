@@ -12,6 +12,56 @@ const parse = file =>
     true,
     ts.ScriptKind.TSX
   );
+
+test("binder reads skip the hidden grid, reuse initial counts and refresh counts after a mutation", async () => {
+  const module = { exports: {} };
+  const react = {
+    useState: initial => [initial, () => {}],
+    useMemo: fn => fn(),
+    useEffect: fn => fn()
+  };
+  const source = readFileSync("lib/ui/collection-pages.ts", "utf8");
+  vm.runInNewContext(
+    ts.transpileModule(source, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022
+      }
+    }).outputText,
+    { exports: module.exports, require: () => react }
+  );
+  const calls = [];
+  const adapter = Object.fromEntries(
+    ["page", "counts", "ownedCopies", "licenseCopies"].map(name => [
+      name,
+      async () => {
+        calls.push(name);
+        return null;
+      }
+    ])
+  );
+  const initialCounts = { copies: 100000 };
+  function read(loadGrid, version, license) {
+    calls.length = 0;
+    return module.exports.useCollectionPages(
+      { adapter, initialCounts, version },
+      {
+        filters: {},
+        page: 1,
+        pageSize: 24,
+        loadGrid,
+        license,
+        ownedCardIds: license ? ["card"] : []
+      }
+    );
+  }
+  assert.equal(read(false, 0, "series:test").counts, initialCounts);
+  assert.deepEqual(calls, ["ownedCopies", "licenseCopies"]);
+  read(true, 0, null);
+  assert.deepEqual(calls, ["page"]);
+  read(false, 1, "series:test");
+  assert.deepEqual(calls, ["counts", "ownedCopies", "licenseCopies"]);
+});
 function find(ast, match) {
   let result;
   function visit(node) {

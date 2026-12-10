@@ -69,9 +69,11 @@ export function preservationOrder(cards: CollectedCard[]): CollectedCard[] {
 
 export function consumableCopies(
   cards: CollectedCard[],
-  isFrozen: (instanceId: string) => boolean
+  isFrozen: (instanceId: string, copy: CollectedCard) => boolean
 ): CollectedCard[] {
-  return preservationOrder(cards.filter(card => !isFrozen(card.instanceId)));
+  return preservationOrder(
+    cards.filter(card => !isFrozen(card.instanceId, card))
+  );
 }
 
 export function consumptionPlan(

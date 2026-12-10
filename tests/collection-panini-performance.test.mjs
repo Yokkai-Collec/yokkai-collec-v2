@@ -27,7 +27,10 @@ test("la collection normale ne télécharge plus le catalogue complet", () => {
   assert.doesNotMatch(game, /getAllCards/);
   assert.doesNotMatch(game, /getLicenseCatalogueTotals/);
   assert.match(game, /loadPaniniAlbums=\{getPaniniAlbumsPage\}/);
-  assert.match(game, /loadPaniniAlbumCards=\{getPaniniAlbumCardsPage\}/);
+  assert.match(
+    game,
+    /loadPaniniAlbumCards=\{\s*initialCounts === undefined\s*\? undefined\s*: getPaniniAlbumCardsPage\s*\}/
+  );
   assert.match(game, /onSetPaniniAlbumFavorite=\{setPaniniAlbumFavorite\}/);
 });
 

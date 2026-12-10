@@ -9,6 +9,7 @@ import type { CollectionFilters } from "@/lib/ui/collection-filter";
 
 export type CollectionPagesSource = {
   adapter: CollectionPagesAdapter;
+  initialCounts?: CollectionCounts;
   // Bumped after every mutation: pages, counters and copies are read again.
   version: number;
 };
@@ -36,18 +37,21 @@ export function useCollectionPages(
     filters,
     page,
     pageSize,
+    loadGrid,
     ownedCardIds,
     license
   }: {
     filters: CollectionFilters;
     page: number;
     pageSize: number;
+    loadGrid: boolean;
     ownedCardIds: string[];
     license: string | null;
   }
 ) {
   const adapter = source?.adapter;
   const version = source?.version ?? 0;
+  const initialCounts = version === 0 ? source?.initialCounts : undefined;
   const query = JSON.stringify({ filters, pageSize, version });
   const pageKey = `${query}|${page}`;
   const owned = ownedCardIds.join(",");
@@ -72,7 +76,7 @@ export function useCollectionPages(
     });
 
   useEffect(() => {
-    if (!adapter) return;
+    if (!adapter || !loadGrid) return;
     const table = cursors(adapter);
     const after = page > 1 ? table.get(`${query}|${page}`) : undefined;
     let active = true;
@@ -102,10 +106,10 @@ export function useCollectionPages(
     };
     // remember only depends on version, already part of query.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adapter, query, page, pageSize, pageKey]);
+  }, [adapter, query, page, pageSize, pageKey, loadGrid]);
 
   useEffect(() => {
-    if (!adapter) return;
+    if (!adapter || initialCounts) return;
     let active = true;
     void adapter.counts().then(
       next => {
@@ -116,7 +120,7 @@ export function useCollectionPages(
     return () => {
       active = false;
     };
-  }, [adapter, version]);
+  }, [adapter, version, initialCounts]);
 
   useEffect(() => {
     if (!adapter || !owned) return;
@@ -166,8 +170,16 @@ export function useCollectionPages(
     : null;
   return {
     page: current ?? latestForFilters,
-    counts: pick(counts, String(version), counts?.value ?? null),
-    ownedCopies: owned ? pick(ownedCopies, `${version}|${owned}`, []) : [],
+    counts:
+      initialCounts ??
+      pick(
+        counts,
+        String(version),
+        counts?.value ?? source?.initialCounts ?? null
+      ),
+    ownedCopies: owned
+      ? pick(ownedCopies, `${version}|${owned}`, EMPTY_COPIES)
+      : EMPTY_COPIES,
     licenseCopies: license
       ? pick(licenseCopies, `${version}|${license}`, 0)
       : 0,

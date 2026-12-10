@@ -60,7 +60,10 @@ import { requestBlackoutPreviewWallet } from "@/lib/data/blackout-preview-wallet
 import type { BoosterKind } from "@/lib/ui/booster-opening-document";
 import { releaseBoostersBackground } from "@/components/boosters-load-priority";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
-import { liveCollectionPages } from "@/lib/data/collection-pages";
+import {
+  liveCollectionPages,
+  type CollectionCounts
+} from "@/lib/data/collection-pages";
 import { SiteFooter } from "@/components/site-footer";
 import { CollectionLoading } from "@/components/collection-loading";
 
@@ -125,6 +128,19 @@ export function Game({
   const [activeAuctionCards, setActiveAuctionCards] = useState<
     ActiveAuctionCard[]
   >([]);
+  const auctionPresentation = useMemo(
+    () =>
+      Object.fromEntries(
+        activeAuctionCards.map(auction => [
+          auction.instanceId,
+          {
+            frozen: { remaining: auction.endsAt },
+            auctionId: auction.auctionId
+          }
+        ])
+      ),
+    [activeAuctionCards]
+  );
   const [folders, setFolders] = useState<Folder[]>([]);
   const [draw, setDraw] = useState<CollectedCard[]>([]);
   const [revealed, setRevealed] = useState(0);
@@ -148,29 +164,29 @@ export function Game({
     () =>
       view === "collection" && !previewData
         ? liveCollectionPages.counts().then(
-            counts => (typeof counts?.copies === "number" ? "server" : "full"),
-            () => "full" as const
+            counts => (typeof counts?.copies === "number" ? counts : null),
+            () => null
           )
-        : Promise.resolve("full" as const),
+        : Promise.resolve(null),
     [view, previewData]
   );
-  const [pagesMode, setPagesMode] = useState<"probing" | "server" | "full">(
-    view === "collection" && !previewData ? "probing" : "full"
-  );
+  // undefined while probing, null when the full-collection fallback is needed.
+  const [initialCounts, setInitialCounts] = useState<
+    CollectionCounts | null | undefined
+  >(view === "collection" && !previewData ? undefined : null);
   useEffect(() => {
     let active = true;
-    void pagesProbe.then(mode => {
-      if (active) setPagesMode(mode);
+    void pagesProbe.then(counts => {
+      if (active) setInitialCounts(counts);
     });
     return () => {
       active = false;
     };
   }, [pagesProbe]);
-  const serverPages = pagesMode === "server";
+  const serverPages = !!initialCounts;
   // After a mutation: read pages again, or the full collection in fallback.
   const reloadCollection = useCallback(async () => {
-    if ((await pagesProbe) === "server")
-      setPagesVersion(current => current + 1);
+    if (await pagesProbe) setPagesVersion(current => current + 1);
     else setCollection(await getUserCollection(false));
   }, [pagesProbe, setCollection]);
   const opening = useRef(false);
@@ -218,8 +234,8 @@ export function Game({
     function background() {
       if (!active || document.hidden) return;
       backgroundStarted = true;
-      void pagesProbe.then(mode => {
-        if (mode === "full" && active)
+      void pagesProbe.then(counts => {
+        if (!counts && active)
           void load("collection", reads.getUserCollection, setCollection);
       });
       void load("folders", reads.getFolders, setFolders);
@@ -795,28 +811,26 @@ export function Game({
             pageHeading={collectionHeading}
             cards={serverPages ? EMPTY_COLLECTION : renderedCollection}
             loading={
-              pagesMode === "probing" || (!serverPages && !collectionReady)
+              initialCounts === undefined || (!serverPages && !collectionReady)
             }
             pages={
               serverPages
-                ? { adapter: liveCollectionPages, version: pagesVersion }
+                ? {
+                    adapter: liveCollectionPages,
+                    version: pagesVersion,
+                    initialCounts
+                  }
                 : undefined
             }
             loadError={loadErrors.collection}
             onRetryLoad={() => retries.current.collection?.()}
             categories={info?.categories || []}
             loadPaniniAlbums={getPaniniAlbumsPage}
-            loadPaniniAlbumCards={getPaniniAlbumCardsPage}
+            loadPaniniAlbumCards={
+              initialCounts === undefined ? undefined : getPaniniAlbumCardsPage
+            }
             onSetPaniniAlbumFavorite={setPaniniAlbumFavorite}
-            presentation={Object.fromEntries(
-              activeAuctionCards.map(auction => [
-                auction.instanceId,
-                {
-                  frozen: { remaining: auction.endsAt },
-                  auctionId: auction.auctionId
-                }
-              ])
-            )}
+            presentation={auctionPresentation}
             folders={folders}
             onCreateFolder={addFolder}
             onDeleteFolder={removeFolder}
