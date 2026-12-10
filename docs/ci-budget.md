@@ -1,8 +1,22 @@
 # CI GitHub Actions — réactivation du 14/10/2026
 
-Le dépôt étant désormais public, la CI automatique est réactivée pour les Pull
-Requests ciblant `master` et les pushes sur `master`. Le lancement manuel reste
-disponible avec `workflow_dispatch`.
+## Adaptation au dépôt privé — 10/12/2026
+
+Le dépôt est désormais privé. Le runner standard `ubuntu-latest` dispose de
+2 CPU et 8 Go de mémoire, contre 4 CPU et 16 Go pour un dépôt public
+([référence GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)).
+Le job principal du run 48579934887 a atteint sa limite de 30 minutes pendant
+les tests, qui continuaient à produire des résultats réussis jusqu'à l'arrêt.
+
+`npm test` fixe désormais la concurrence à deux fichiers de tests, adaptée au
+runner privé, au lieu de dépendre de la valeur par défaut de Node. Le job
+`checks` dispose de 60 minutes pour terminer tests et build. Tous les fichiers
+`tests/*.test.mjs`, les assertions et les autres étapes sont conservés.
+Les contrôles PostgreSQL17 et de sécurité des migrations restent actifs.
+La durée et le coût effectifs restent à mesurer après cette adaptation.
+
+La CI automatique reste active pour les Pull Requests ciblant `master` et les
+pushes sur `master`. Le lancement manuel reste disponible avec `workflow_dispatch`.
 
 Les contrôles locaux complets sont facultatifs. Aucune PR mergée sans CI GitHub Actions verte sur la branche à jour avec origin/master. Le hook pre-push bloque uniquement les pushes directs sur master.
 

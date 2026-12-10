@@ -86,7 +86,9 @@ jobs:
     outputs:
       sql: ${{ steps.sql-changes.outputs.sql }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Private ubuntu-latest runners have 2 CPUs / 8 GB. Allow the full test
+    # suite and production build to finish without skipping any checks.
+    timeout-minutes: 60
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_dummy
