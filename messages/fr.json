@@ -713,6 +713,20 @@
     "batchDetails": "{cards, plural, one {# carte} other {# cartes}} · {packs, plural, one {# pack} other {# packs}}",
     "favoriteCollection": "Collection favorite"
   },
+  "binderReleaseAnnouncement": {
+    "update": "Nouveautés collection",
+    "title": "Tes classeurs, plus faciles à gérer",
+    "intro": "Sélectionne, protège et trie tes cartes en quelques clics.",
+    "selectionTitle": "Tout le classeur, d’un coup",
+    "selectionBody": "Tout sélectionne les exemplaires disponibles sur toutes les pages. Le filtre Doublons vérifie aussi le classeur entier.",
+    "lockTitle": "Protège tes cartes",
+    "lockBody": "Repère les cartes protégées grâce au cadenas et verrouille toute ta sélection en une fois.",
+    "reviewTitle": "Vérifie avant de détruire",
+    "reviewBody": "Retrouve chaque exemplaire sélectionné et les Karas à recevoir. Utilise sa croix pour garder une carte avant de confirmer.",
+    "protectedCards": "Les cartes verrouillées et en vente sont exclues de la sélection.",
+    "dismiss": "Compris",
+    "openBinders": "Ouvrir mes classeurs"
+  },
   "collectionUi": {
     "fusionConfirm": "Créer une {rarity} INFINITY{shiny, select, true { Shiny} other {}}",
     "shinySacrifice": "{count, plural, one {Attention : # exemplaire Shiny sera définitivement consommé.} other {Attention : # exemplaires Shiny seront définitivement consommés.}} Le résultat sera une INFINITY Shiny.",

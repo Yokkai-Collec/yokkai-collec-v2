@@ -140,6 +140,13 @@ function load(relative) {
         if (name === "@/components/locale-controls")
           return { LocaleSelector: () => null };
         if (name.endsWith(".css")) return {};
+        if (name === "@/app/binder-release-announcement/actions")
+          return {
+            acknowledgeBinderRelease: async () =>
+              assert.fail(
+                "A server render must not acknowledge the announcement"
+              )
+          };
         if (name === "@/lib/data/cards")
           return {
             getAllCards() {
@@ -4139,6 +4146,18 @@ test("le bouton son du topbar reste visible sur mobile", () => {
   const source = readFileSync(path.join(root, "components/topbar.tsx"), "utf8");
   assert.match(source, /aria-label=\{sound\.enabled \? t\("disableSound"\)/);
   assert.equal(englishMessages.topbar.disableSound, "Disable sound");
+});
+
+test("l'annonce des classeurs explique la sélection, le verrouillage et le récapitulatif", () => {
+  const { BinderReleaseAnnouncement } = load(
+    "components/binder-release-announcement.tsx"
+  );
+  const html = render(BinderReleaseAnnouncement, { open: true, onClose() {} });
+  assert.match(html, /Select the whole binder/);
+  assert.match(html, /Protect your cards/);
+  assert.match(html, /Review before destroying/);
+  assert.match(html, /href="\/collection\?view=binders"/);
+  assert.doesNotMatch(html, /binderReleaseAnnouncement\./);
 });
 
 test("le récapitulatif de destruction affiche chaque exemplaire, même les doublons, avec une croix", () => {

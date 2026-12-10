@@ -133,12 +133,87 @@ test("the shared layout offers the shop announcement once per signed-in player",
   assert.equal(withUpdatedSession.props.enabled, false);
 });
 
+test("the binder announcement is offered once per authenticated account", async () => {
+  const constants = load("lib/ui/binder-release-announcement.ts", {});
+  const BinderReleaseNotice = () => null;
+  let session = null;
+  let verifiedPlayer = null;
+  const { BinderReleaseAnnouncementGate } = load(
+    "components/binder-release-announcement-gate.tsx",
+    {
+      "@/components/binder-release-announcement": { BinderReleaseNotice },
+      "@/lib/ui/binder-release-announcement": constants,
+      "@/lib/auth/session": {
+        getCurrentUser: async () => session,
+        getVerifiedUser: async () => verifiedPlayer
+      }
+    }
+  );
+  assert.equal(await BinderReleaseAnnouncementGate(), null);
+  session = { id: "binder-player", user_metadata: {} };
+  assert.equal(await BinderReleaseAnnouncementGate(), null);
+  verifiedPlayer = {
+    ...session,
+    user_metadata: {
+      [shopReleaseAnnouncement.SHOP_RELEASE_METADATA_KEY]:
+        shopReleaseAnnouncement.SHOP_RELEASE_ID
+    }
+  };
+  const firstVisit = await BinderReleaseAnnouncementGate();
+  assert.equal(firstVisit.type, BinderReleaseNotice);
+  assert.equal(firstVisit.props.userId, "binder-player");
+  assert.equal(firstVisit.props.enabled, true);
+  verifiedPlayer.user_metadata[constants.BINDER_RELEASE_METADATA_KEY] =
+    constants.BINDER_RELEASE_ID;
+  assert.equal((await BinderReleaseAnnouncementGate()).props.enabled, false);
+  session = verifiedPlayer;
+  verifiedPlayer = null;
+  assert.equal((await BinderReleaseAnnouncementGate()).props.enabled, false);
+});
+
 test("only the current release announcement is mounted globally", () => {
   const layout = readFileSync("app/layout.tsx", "utf8");
   const dashboard = readFileSync("components/home-dashboard.tsx", "utf8");
-  assert.match(layout, /<ShopReleaseAnnouncementGate\b/);
+  assert.match(layout, /<BinderReleaseAnnouncementGate\b/);
+  assert.doesNotMatch(layout, /<ShopReleaseAnnouncementGate\b/);
+  assert.match(layout, /"binderReleaseAnnouncement"/);
   assert.doesNotMatch(layout + dashboard, /<PacksMarketReleaseNotice\b/);
   assert.doesNotMatch(layout + dashboard, /<MysteryAuctionAnnouncement\b/);
+});
+
+test("acknowledging the binder release only updates the authenticated account once", async () => {
+  const constants = load("lib/ui/binder-release-announcement.ts", {});
+  let user = null;
+  const updates = [];
+  const { acknowledgeBinderRelease } = load(
+    "app/binder-release-announcement/actions.ts",
+    {
+      "@/lib/ui/binder-release-announcement": constants,
+      "next/headers": { cookies: async () => ({}) },
+      "@/utils/supabase/server": {
+        createClient: () => ({
+          auth: {
+            getUser: async () => ({ data: { user } }),
+            updateUser: async update => {
+              updates.push(update);
+              Object.assign(user.user_metadata, update.data);
+            }
+          }
+        })
+      }
+    }
+  );
+  await acknowledgeBinderRelease();
+  assert.equal(updates.length, 0);
+  user = { id: "signed-in-player", user_metadata: {} };
+  await acknowledgeBinderRelease();
+  assert.equal(updates.length, 1);
+  assert.equal(
+    updates[0].data[constants.BINDER_RELEASE_METADATA_KEY],
+    constants.BINDER_RELEASE_ID
+  );
+  await acknowledgeBinderRelease();
+  assert.equal(updates.length, 1);
 });
 
 test("the retired compensation popup is never queried or rendered, even for an eligible player", async () => {

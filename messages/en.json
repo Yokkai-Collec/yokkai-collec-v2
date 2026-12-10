@@ -713,6 +713,20 @@
     "batchDetails": "{cards, plural, one {# card} other {# cards}} · {packs, plural, one {# pack} other {# packs}}",
     "favoriteCollection": "Favorite collection"
   },
+  "binderReleaseAnnouncement": {
+    "update": "Collection update",
+    "title": "Your binders, easier to manage",
+    "intro": "Select, protect and sort your cards in a few clicks.",
+    "selectionTitle": "Select the whole binder",
+    "selectionBody": "All selects available copies on every page. The duplicates filter also checks the entire binder.",
+    "lockTitle": "Protect your cards",
+    "lockBody": "Spot protected cards by their padlock and lock your entire selection at once.",
+    "reviewTitle": "Review before destroying",
+    "reviewBody": "See every selected copy and the Karas you will receive. Use its cross to keep a card before confirming.",
+    "protectedCards": "Locked cards and cards in auctions are excluded from selection.",
+    "dismiss": "Got it",
+    "openBinders": "Open my binders"
+  },
   "collectionUi": {
     "fusionConfirm": "Create {rarity} INFINITY{shiny, select, true { Shiny} other {}}",
     "shinySacrifice": "{count, plural, one {Warning: # Shiny copy will be permanently consumed.} other {Warning: # Shiny copies will be permanently consumed.}} The result will be INFINITY Shiny.",

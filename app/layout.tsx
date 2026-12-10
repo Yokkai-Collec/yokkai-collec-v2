@@ -20,7 +20,7 @@ import { AccountSanctionNotice } from "@/components/account-sanction-notice";
 import { PlayerWarningNotice } from "@/components/player-warning-notice";
 import { ChristmasTreeMilestoneNotice } from "@/components/christmas-tree-milestone-notice";
 import { christmasEnabled } from "@/lib/data/christmas-season";
-import { ShopReleaseAnnouncementGate } from "@/components/shop-release-announcement-gate";
+import { BinderReleaseAnnouncementGate } from "@/components/binder-release-announcement-gate";
 import { NetworkSecurityObserver } from "@/components/network-security-observer";
 import "./globals.css";
 import "../styles/ui.css";
@@ -156,6 +156,7 @@ export default async function RootLayout({
       "mysteryAnnouncement",
       "packsMarketAnnouncement",
       "shopReleaseAnnouncement",
+      "binderReleaseAnnouncement",
       "accountSanctions",
       "playerWarnings",
       "sanctionAppeals",
@@ -238,7 +239,7 @@ export default async function RootLayout({
                 <PlayerWarningNotice />
                 {christmasEnabled && <ChristmasTreeMilestoneNotice />}
                 <Suspense fallback={null}>
-                  <ShopReleaseAnnouncementGate />
+                  <BinderReleaseAnnouncementGate />
                 </Suspense>
                 <ReferralReminder />
                 <Suspense fallback={null}>
