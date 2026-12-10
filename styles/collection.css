@@ -654,13 +654,10 @@
   border: 1px solid var(--color-veil-strong);
   border-radius: var(--radius-pill);
   background: var(--color-night);
-  color: var(--color-ink-2);
+  color: var(--color-accent-gold);
   font-size: 11px;
   font-weight: 700;
   pointer-events: none;
-}
-.yk-binder-lock-state.is-locked {
-  color: var(--color-accent-gold);
 }
 .yk-panini-missing {
   position: relative;

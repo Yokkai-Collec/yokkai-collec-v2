@@ -118,16 +118,7 @@ const DESTRUCTION_KARAS: Record<Rarity, number> = {
 const COLLECTION_CARD_IMAGE_SIZES =
   "(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 190px";
 
-function ProtectedIcon({
-  size = 14,
-  unlocked = false
-}: {
-  size?: number;
-  unlocked?: boolean;
-}) {
-  const shackle = unlocked
-    ? "M8 10V7a4 4 0 0 1 8 0"
-    : "M8 10V7a4 4 0 0 1 8 0v3";
+function ProtectedIcon({ size = 14 }: { size?: number }) {
   return (
     <svg
       aria-hidden="true"
@@ -140,12 +131,12 @@ function ProtectedIcon({
     >
       <g stroke="rgba(2,0,15,.95)" strokeWidth="5">
         <rect x="5" y="10" width="14" height="11" rx="2" />
-        <path d={shackle} />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
         <path d="M12 14v3" />
       </g>
       <g stroke="currentColor" strokeWidth="2">
         <rect x="5" y="10" width="14" height="11" rx="2" />
-        <path d={shackle} />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
         <path d="M12 14v3" />
       </g>
     </svg>
@@ -2158,21 +2149,20 @@ export function CollectionView({
                                       {checked ? "✓" : partial ? "−" : ""}
                                     </span>
                                   )}
-                                  <span
-                                    className={`yk-binder-lock-state ${lockedCount ? "is-locked" : "is-unlocked"}`}
-                                    aria-label={lockLabel}
-                                    title={lockLabel}
-                                  >
-                                    <ProtectedIcon
-                                      size={16}
-                                      unlocked={lockedCount === 0}
-                                    />
-                                    {copies.length > 1 && (
-                                      <span>
-                                        {lockedCount}/{copies.length}
-                                      </span>
-                                    )}
-                                  </span>
+                                  {lockedCount > 0 && (
+                                    <span
+                                      className="yk-binder-lock-state"
+                                      aria-label={lockLabel}
+                                      title={lockLabel}
+                                    >
+                                      <ProtectedIcon size={16} />
+                                      {copies.length > 1 && (
+                                        <span>
+                                          {lockedCount}/{copies.length}
+                                        </span>
+                                      )}
+                                    </span>
+                                  )}
                                 </button>
                               ) : (
                                 <button
