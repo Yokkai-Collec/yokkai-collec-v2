@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
+import { replayCatalogueFixtures } from "./helpers/replay-catalogue-fixtures.mjs";
 const user = "10000000-0000-4000-8000-000000000088";
 test("retroactive catalogue preserves claims, hides secret conditions and unlocks existing progress", async t => {
   const { db } = await replayMigrations();
@@ -278,7 +279,7 @@ test("legacy upgrades preserve original claims and prepare exactly one player-cl
   );
 });
 test("ownership milestones survive recycling before the first catalogue visit", async t => {
-  const { db } = await replayMigrations();
+  const { db } = await replayCatalogueFixtures();
   t.after(() => db.close());
   await db.query(
     `insert into auth.users(id,raw_user_meta_data) values($1,'{"pseudo":"PeakCollector"}')`,
