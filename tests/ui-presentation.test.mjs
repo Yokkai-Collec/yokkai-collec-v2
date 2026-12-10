@@ -2558,13 +2558,21 @@ test("les cartes verrouillees sont exclues des actions sensibles", () => {
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /filter\(card=>!card\.locked&&!presentation\[card\.instanceId\]\?\.frozen\)/
+      /selectableCopies\(sourceCards\.filter\(c=>selection\.has\(c\.instanceId\)\),id=>!!presentation\[id\]\?\.frozen\)/
     )
   );
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /filter\(c=>!c\.locked&&!presentation\[c\.instanceId\]\?\.frozen\)/
+      /selectableCopies\(all,id=>!!presentation\[id\]\?\.frozen\)/
+    )
+  );
+  assert.match(
+    normalizeWhitespace(
+      readFileSync(path.join(root, "lib/ui/collection-selection.ts"), "utf8")
+    ),
+    normalizeWhitespace(
+      /copy=>!copy\.locked&&!copy\.frozen&&!isFrozen\(copy\.instanceId\)/
     )
   );
   assert.match(
