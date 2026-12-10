@@ -17,6 +17,30 @@ permissions:
   contents: read
 
 jobs:
+  test-shards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # Collect results for every shard even when another one fails.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_dummy
+      NEXT_PUBLIC_SITE_URL: https://example.invalid
+      MAINTENANCE_MODE: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Same complete glob as npm test. Node partitions it, without exclusions.
+      - name: Test shard ${{ matrix.shard }} of 4
+        run: npm run test:shard -- --test-shard=${{ matrix.shard }}/4 tests/*.test.mjs
+
   production-dependency-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -83,9 +107,13 @@ jobs:
         run: time node --test tests/migration-security.test.mjs
 
   checks:
+    # This required check succeeds only after ALL four test shards succeed.
+    needs: test-shards
+    if: ${{ !cancelled() }}
     outputs:
       sql: ${{ steps.sql-changes.outputs.sql }}
     runs-on: ubuntu-latest
+    # Tests run on four separate private runners; this job validates the build.
     timeout-minutes: 30
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
@@ -93,6 +121,11 @@ jobs:
       NEXT_PUBLIC_SITE_URL: https://example.invalid
       MAINTENANCE_MODE: "false"
     steps:
+      - name: Require all test shards to pass
+        env:
+          TEST_RESULT: ${{ needs.test-shards.result }}
+        run: test "$TEST_RESULT" = success
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -128,9 +161,6 @@ jobs:
 
       - name: Format check
         run: npm run format:check
-
-      - name: Test
-        run: npm test
 
       - name: Build
         run: npm run build

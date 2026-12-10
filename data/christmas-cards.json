@@ -50,11 +50,11 @@
     "baseSource": "manual"
   },
   {
-    "id": "christmas-erza-scarlet",
-    "name": "Erza Scarlet (Christmas)",
-    "anime": "Fairy Tail",
-    "image": "/assets/events/christmas/cards/erza-scarlet.webp",
-    "baseId": "5189",
+    "id": "christmas-hisoka",
+    "name": "Hisoka (Christmas)",
+    "anime": "Hunter x Hunter",
+    "image": "/assets/events/christmas/cards/hisoka.jpg",
+    "baseId": "31",
     "rarity": "LR",
     "category": "ANIME/MANGA",
     "baseSource": "anilist"

@@ -1,8 +1,35 @@
 # CI GitHub Actions — réactivation du 14/10/2026
 
-Le dépôt étant désormais public, la CI automatique est réactivée pour les Pull
-Requests ciblant `master` et les pushes sur `master`. Le lancement manuel reste
-disponible avec `workflow_dispatch`.
+## Adaptation au dépôt privé — 10/12/2026
+
+Le dépôt est désormais privé. Le runner standard `ubuntu-latest` dispose de
+2 CPU et 8 Go de mémoire, contre 4 CPU et 16 Go pour un dépôt public
+([référence GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)).
+Le job principal du run 48579934887 a atteint sa limite de 30 minutes pendant
+les tests, qui continuaient à produire des résultats réussis jusqu'à l'arrêt.
+
+`npm test` fixe la concurrence à deux fichiers de tests. La CI répartit le même
+glob complet `tests/*.test.mjs` sur quatre runners via le partitionnement natif
+de Node (`--test-shard=1/4` à `4/4`), avec deux fichiers à la fois sur chaque
+runner. Chaque lot dispose de 30 minutes. Aucun test, aucune assertion métier
+ni aucun rejeu de migration n'est supprimé ou remplacé par un résultat en cache.
+`fail-fast: false` permet de terminer les quatre lots même si l'un échoue.
+
+Le contrôle requis `checks` attend les quatre lots et vérifie explicitement
+leur succès : un lot en échec ne peut pas produire un contrôle requis vert
+simplement parce que le job a été ignoré. Ce job conserve lint, TypeScript,
+format, build et vérifications navigateur, avec un plafond de 30 minutes.
+Les contrôles PostgreSQL17 et de sécurité des migrations restent actifs.
+Les deux plafonds successifs sont des limites de sécurité, pas une durée cible.
+
+La latence devrait baisser grâce aux quatre machines indépendantes. Les lots
+peuvent avoir des durées différentes : Node répartit les fichiers, pas leur
+coût mesuré. Les installations répétées peuvent augmenter les minutes runner
+facturées ; aucun gain de coût ni facteur d'accélération exact n'est revendiqué.
+La durée et le coût effectifs restent à mesurer sur le premier run complet.
+
+La CI automatique reste active pour les Pull Requests ciblant `master` et les
+pushes sur `master`. Le lancement manuel reste disponible avec `workflow_dispatch`.
 
 Les contrôles locaux complets sont facultatifs. Aucune PR mergée sans CI GitHub Actions verte sur la branche à jour avec origin/master. Le hook pre-push bloque uniquement les pushes directs sur master.
 

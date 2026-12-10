@@ -116,7 +116,23 @@ test("workflow preserves cancellation, npm cache and all checks; SQL job is cond
     workflow,
     /concurrency:[\s\S]*?github\.event\.pull_request\.number \|\| github\.ref[\s\S]*?cancel-in-progress: true/
   );
-  assert.equal((workflow.match(/cache: npm/g) ?? []).length, 4);
+  assert.equal((workflow.match(/cache: npm/g) ?? []).length, 5);
+  const shards = workflow
+    .split("  test-shards:")[1]
+    .split("  production-dependency-audit:")[0];
+  assert.match(shards, /shard: \[1, 2, 3, 4\]/);
+  assert.match(shards, /fail-fast: false/);
+  assert.ok(
+    shards.includes(
+      "npm run test:shard -- --test-shard=${{ matrix.shard }}/4 tests/*.test.mjs"
+    )
+  );
+  assert.match(workflow.split("  checks:")[1], /needs: test-shards/);
+  assert.ok(
+    workflow
+      .split("  checks:")[1]
+      .includes('run: test "$TEST_RESULT" = success')
+  );
   const sql = workflow
     .split("  postgres17-auction-concurrency:")[1]
     .split("  migration-security:")[0];
@@ -133,7 +149,7 @@ test("workflow preserves cancellation, npm cache and all checks; SQL job is cond
     "npm run lint",
     "npx tsc --noEmit",
     "npm run format:check",
-    "npm test",
+    "npm run test:shard",
     "npm run build",
     "node tests/design-system-production.mjs"
   ])
