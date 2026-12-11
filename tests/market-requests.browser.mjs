@@ -884,6 +884,24 @@ async function marketRequestsBrowser(page) {
     if ((await individual.count()) !== 24)
       throw new Error("Only one 24-card pricing page should be mounted");
     const tiles = creation.locator(".yk-request-price-row");
+    const headerBack = creation.getByRole("button", {
+      name: locale === "fr" ? "Modifier la sélection" : "Edit selection",
+      exact: true
+    });
+    if (
+      (await headerBack.innerText()).trim() ||
+      (await headerBack.locator("svg").count()) !== 1 ||
+      (await creation
+        .locator(".yk-request-pricing-footer")
+        .getByRole("button", {
+          name: locale === "fr" ? "Modifier la sélection" : "Edit selection",
+          exact: true
+        })
+        .count())
+    )
+      throw new Error(
+        "Return to selection must be an accessible header icon only"
+      );
     const budget = creation.locator(".yk-request-budget");
     const budgetFooter = creation.locator(".yk-request-pricing-footer");
     const publishBudget = budgetFooter.getByRole("button", {
@@ -996,6 +1014,13 @@ async function marketRequestsBrowser(page) {
       [1920, 10]
     ]) {
       await page.setViewportSize({ width, height: 1000 });
+      const expectedPageSize = Math.ceil(24 / columns) * columns;
+      await page.waitForFunction(
+        count =>
+          document.querySelectorAll("dialog[open] .yk-request-price-row")
+            .length === count,
+        expectedPageSize
+      );
       const first = await tiles.first().boundingBox();
       for (let index = 0; index < columns; index++) {
         const tile = await tiles.nth(index).boundingBox();
@@ -1011,6 +1036,12 @@ async function marketRequestsBrowser(page) {
       }
       if ((await tiles.nth(columns).boundingBox()).y <= first.y)
         throw new Error("The next pricing card must start a new row");
+      const last = await tiles.last().boundingBox();
+      const right = await tiles.nth(columns - 1).boundingBox();
+      if (Math.abs(last.x + last.width - right.x - right.width) > 2)
+        throw new Error(
+          "Complete pricing pages must fill the last row to the right edge"
+        );
     }
     for (const width of [390, 393, 430]) {
       await page.setViewportSize({ width, height: 852 });
@@ -1120,6 +1151,11 @@ async function marketRequestsBrowser(page) {
     if (footer.y < 0 || footer.y + footer.height > 1001)
       throw new Error(
         "Publication and total must remain visible while editing a long batch"
+      );
+    const backPosition = await headerBack.boundingBox();
+    if (backPosition.y < 0 || backPosition.y + backPosition.height > 1001)
+      throw new Error(
+        "Header return must remain visible after changing pricing pages"
       );
     await publish75.click();
     await creation.waitFor({ state: "hidden" });

@@ -339,6 +339,34 @@ export function CreateRequest({
           }
         }}
         title={t("create")}
+        headerActions={
+          pricing && !card ? (
+            <button
+              type="button"
+              className="yk-request-header-back"
+              disabled={busy}
+              aria-label={t("editSelection")}
+              title={t("editSelection")}
+              onClick={() => {
+                sequence.current++;
+                setPricing(false);
+                setError("");
+              }}
+            >
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path d="M19 12H5m7-7-7 7 7 7" />
+              </svg>
+            </button>
+          ) : undefined
+        }
       >
         {pricing ? (
           <RequestPricing
@@ -347,15 +375,6 @@ export function CreateRequest({
             busy={busy}
             error={error}
             onSubmit={event => void submit(event)}
-            onBack={
-              card
-                ? undefined
-                : () => {
-                    sequence.current++;
-                    setPricing(false);
-                    setError("");
-                  }
-            }
           />
         ) : !binder ? (
           <RequestBinders

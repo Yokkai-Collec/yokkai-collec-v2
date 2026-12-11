@@ -72,21 +72,20 @@ export function RequestPricing({
   onChange,
   busy,
   error,
-  onSubmit,
-  onBack
+  onSubmit
 }: {
   drafts: RequestDraft[];
   onChange: (drafts: RequestDraft[]) => void;
   busy: boolean;
   error: string;
   onSubmit: (event: React.FormEvent) => void;
-  onBack?: () => void;
 }) {
   const t = useTranslations("marketRequests");
   const [common, setCommon] = useState("");
   const [query, setQuery] = useState("");
   const [missingOnly, setMissingOnly] = useState(false);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(24);
   const [editing, setEditing] = useState<string>();
   const [balance, setBalance] = useState<number>();
   const [balanceError, setBalanceError] = useState(false);
@@ -123,6 +122,29 @@ export function RequestPricing({
   }, [balanceAttempt]);
   const listId = useId();
   const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const grid = list.current;
+    if (!grid || drafts.length < 2) return;
+    const measure = () => {
+      const columns = getComputedStyle(grid)
+        .gridTemplateColumns.split(" ")
+        .filter(Boolean).length;
+      const next = Math.ceil(24 / Math.max(1, columns)) * Math.max(1, columns);
+      if (next !== pageSize) {
+        setPageSize(next);
+        setPage(1);
+      }
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    const frame = requestAnimationFrame(measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measure);
+    };
+  }, [drafts.length, pageSize]);
   const ready = drafts.filter(item => isRequestPrice(item.price));
   const total = ready.reduce((sum, item) => sum + Number(item.price), 0);
   const remaining = balance === undefined ? undefined : balance - total;
@@ -134,7 +156,7 @@ export function RequestPricing({
         editing === item.card.id) &&
       matchesCardSearch(query, [item.card.name, item.card.anime])
   );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / 24));
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const activePage = Math.min(page, pageCount);
   function apply(emptyOnly: boolean) {
     if (!isRequestPrice(common)) return;
@@ -231,55 +253,57 @@ export function RequestPricing({
           className={`yk-request-price-list${drafts.length > 1 ? " yk-request-price-grid" : ""}`}
           aria-label={t("selectedCards")}
         >
-          {filtered.slice((activePage - 1) * 24, activePage * 24).map(item => (
-            <div
-              key={item.card.id}
-              className={
-                drafts.length === 1
-                  ? "yk-request-sale-layout"
-                  : "yk-request-price-row"
-              }
-            >
-              <div className="yk-request-sale-art">
-                <CardShell interactive={false}>
-                  <YokaiCard
-                    {...item.card}
-                    animated={false}
-                    imageSizes="280px"
-                  />
-                </CardShell>
-              </div>
-              <div className="yk-request-price-fields">
-                <p className="yk-request-price-card-caption">
-                  <strong>{item.card.name}</strong>
-                  <span>
-                    {item.card.anime && `${item.card.anime} · `}
-                    {item.card.rarity}
-                    {item.card.shiny ? " ✧" : ""}
-                    {item.card.isEvolved ? " Evolved" : ""}
-                  </span>
-                </p>
-                <PriceField
-                  className="yk-request-individual-price"
-                  label={t("price")}
-                  ariaLabel={t("priceFor", { name: item.card.name })}
-                  value={item.price}
-                  disabled={busy}
-                  onFocus={() => setEditing(item.card.id)}
-                  onBlur={() => setEditing(undefined)}
-                  onChange={price =>
-                    onChange(
-                      drafts.map(draft =>
-                        draft.card.id === item.card.id
-                          ? { ...draft, price, key: crypto.randomUUID() }
-                          : draft
+          {filtered
+            .slice((activePage - 1) * pageSize, activePage * pageSize)
+            .map(item => (
+              <div
+                key={item.card.id}
+                className={
+                  drafts.length === 1
+                    ? "yk-request-sale-layout"
+                    : "yk-request-price-row"
+                }
+              >
+                <div className="yk-request-sale-art">
+                  <CardShell interactive={false}>
+                    <YokaiCard
+                      {...item.card}
+                      animated={false}
+                      imageSizes="280px"
+                    />
+                  </CardShell>
+                </div>
+                <div className="yk-request-price-fields">
+                  <p className="yk-request-price-card-caption">
+                    <strong>{item.card.name}</strong>
+                    <span>
+                      {item.card.anime && `${item.card.anime} · `}
+                      {item.card.rarity}
+                      {item.card.shiny ? " ✧" : ""}
+                      {item.card.isEvolved ? " Evolved" : ""}
+                    </span>
+                  </p>
+                  <PriceField
+                    className="yk-request-individual-price"
+                    label={t("price")}
+                    ariaLabel={t("priceFor", { name: item.card.name })}
+                    value={item.price}
+                    disabled={busy}
+                    onFocus={() => setEditing(item.card.id)}
+                    onBlur={() => setEditing(undefined)}
+                    onChange={price =>
+                      onChange(
+                        drafts.map(draft =>
+                          draft.card.id === item.card.id
+                            ? { ...draft, price, key: crypto.randomUUID() }
+                            : draft
+                        )
                       )
-                    )
-                  }
-                />
+                    }
+                  />
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
           {!filtered.length && <p role="status">{t("noSelectedMatch")}</p>}
         </div>
         <Pagination
@@ -339,11 +363,6 @@ export function RequestPricing({
         </div>
         {error && <p role="alert">{error}</p>}
         <div className="yk-request-price-actions">
-          {onBack && (
-            <Button variant="secondary" disabled={busy} onClick={onBack}>
-              {t("editSelection")}
-            </Button>
-          )}
           <Button
             type="submit"
             disabled={

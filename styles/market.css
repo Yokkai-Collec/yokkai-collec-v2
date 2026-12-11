@@ -314,17 +314,38 @@ html:has(.yk-market) {
 .yk-modal.yk-request-pricing-modal[open] {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: clip;
 }
 .yk-request-pricing-modal > div:first-child {
   flex-shrink: 0;
+  gap: 8px;
+}
+.yk-request-pricing-modal > div:first-child h2 {
+  min-width: 0;
+}
+.yk-request-header-back {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 1px solid var(--color-veil);
+  border-radius: 50%;
+  color: var(--color-ink-2);
+}
+.yk-request-header-back:hover:not(:disabled) {
+  background: var(--color-veil);
+}
+.yk-request-header-back:disabled {
+  opacity: 0.5;
 }
 .yk-request-pricing-form {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 .yk-request-pricing-content {
   display: grid;
