@@ -113,24 +113,57 @@ async function checkRequestPicker(page) {
       });
       // The exact catalogue id and visible edition are preserved through selection.
       await choice.click();
-      await dialog.getByText(/Hisoka \(Christmas\) · LR/i).waitFor();
-      await dialog.getByRole("spinbutton").fill("8000");
+      const another = cards.filter({
+        has: page.getByText(/^Nezuko Kamado \(Christmas\)$/i)
+      });
+      await another.click();
+      if (
+        (await choice.getAttribute("aria-pressed")) !== "true" ||
+        (await another.getAttribute("aria-pressed")) !== "true"
+      )
+        throw new Error("Selected cards must remain checked in the catalogue");
+      const toolbar = dialog.locator(".yk-request-selection-bar");
+      await toolbar
+        .getByRole("button", {
+          name: locale === "fr" ? "Définir les prix" : "Set prices",
+          exact: true
+        })
+        .click();
+      const inputs = dialog.getByRole("spinbutton");
+      if ((await inputs.count()) !== 2)
+        throw new Error("Two selected cards require two prices");
+      await inputs.nth(0).fill("8000");
+      await inputs.nth(1).fill("5500");
+      if (
+        !/13[\s ,]?500/.test(
+          await dialog.locator(".yk-request-total").innerText()
+        )
+      )
+        throw new Error("Incorrect bulk reserve total");
       await dialog.locator(".yk-request-sale-art img").first().waitFor();
       await page.screenshot({
         path: `.playwright-cli/request-price-${locale}-${width}.png`
       });
       await dialog
         .getByRole("button", {
-          name:
-            locale === "fr" ? "Choisir une autre carte" : "Choose another card",
+          name: locale === "fr" ? "Modifier la sélection" : "Edit selection",
           exact: true
         })
         .click();
       await cards.first().waitFor();
+      if ((await choice.getAttribute("aria-pressed")) !== "true")
+        throw new Error("Returning to the catalogue must retain the selection");
+      await dialog
+        .locator(".yk-request-selection-bar")
+        .getByRole("button", {
+          name: locale === "fr" ? "Vider la sélection" : "Clear selection",
+          exact: true
+        })
+        .click();
       await page.keyboard.press("Escape");
       await dialog.waitFor({ state: "hidden" });
       results.push(
-        `${locale} ${width}px: real catalogue artwork without input, exact edition selection, price, change card and Escape passed; no financial writes`
+        `${locale} ${width}px: real catalogue filters, bulk selection, exact editions, individual prices, total, selection retention and Escape passed; no financial writes`
       );
     }
   }

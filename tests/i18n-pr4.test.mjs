@@ -275,7 +275,8 @@ test("social ICU counts and interpolated player names resolve in both languages"
 // The Christmas card effect adds its owned-card setting to those previews.
 const golden = {
   "components/community-views.tsx":
-    "15f0f4c8b6b53eef826b53565d42f41acbb3386659d53b2ab723212762303880",
+    // The optional catalogue card renderer adds a conditional; default card/RPC signatures only change indentation.
+    "405356b4f38f1b0082c40276c24d5a4edd422c202feee3aa99d95d49590223b3",
   "components/trades.tsx":
     "7d40dec00e9e3094ee74a289d6a384f83309d229059713774318c8f9f2680e3e",
   "components/collection.tsx":

@@ -2215,7 +2215,7 @@ export function ProfileView({
 
 export function SearchView(
   props: {
-    onSelect?: (card: Card) => void;
+    renderCard?: (card: Card) => ReactNode;
     loadPage?: typeof getCataloguePage;
     previewCategories?: string[];
     pageHeading?: ReactNode;
@@ -2244,7 +2244,7 @@ function SearchViewFromUrl(props: Parameters<typeof SearchView>[0]) {
 
 function SearchViewContent({
   loadPage = getCataloguePage,
-  onSelect,
+  renderCard,
   initialCategory = "",
   initialQuery = "",
   previewCategories,
@@ -2538,20 +2538,28 @@ function SearchViewContent({
           >
             {results.map(card => (
               <li key={card.id}>
-                <button
-                  type="button"
-                  className="yk-catalogue-card"
-                  onClick={() => (onSelect ?? setSelected)(card)}
-                  aria-label={tv("viewCard", {
-                    name: card.name,
-                    rarity: card.rarity
-                  })}
-                  aria-haspopup="dialog"
-                >
-                  <CardShell>
-                    <YokaiCard {...card} animated={false} imageSizes="100vw" />
-                  </CardShell>
-                </button>
+                {renderCard ? (
+                  renderCard(card)
+                ) : (
+                  <button
+                    type="button"
+                    className="yk-catalogue-card"
+                    onClick={() => setSelected(card)}
+                    aria-label={tv("viewCard", {
+                      name: card.name,
+                      rarity: card.rarity
+                    })}
+                    aria-haspopup="dialog"
+                  >
+                    <CardShell>
+                      <YokaiCard
+                        {...card}
+                        animated={false}
+                        imageSizes="100vw"
+                      />
+                    </CardShell>
+                  </button>
+                )}
               </li>
             ))}
           </ul>

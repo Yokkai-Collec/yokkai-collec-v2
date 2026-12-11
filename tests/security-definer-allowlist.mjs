@@ -118,6 +118,7 @@ export const serverOnly = {
 };
 
 const allowlist = {
+  "public.create_market_requests(jsonb)": ["authenticated"], // Atomic own-request reservations using the single-request guards.
   "public.create_market_request(uuid, integer, uuid, boolean, boolean, text)": [
     "authenticated"
   ], // Own prepaid exact-card order only.

@@ -41,7 +41,11 @@ async function marketRequestsBrowser(page) {
     enabled = false,
     filledCopy = "",
     createdPrice = 0,
-    createdCard = "";
+    createdCard = "",
+    createdBatch = [],
+    batchAttempts = 0,
+    failBatch = false,
+    failedBatch;
   // Use the seeded local account so Next prefetches keep a valid server session.
   await page.unrouteAll({ behavior: "wait" });
   await page.context().clearCookies();
@@ -105,18 +109,30 @@ async function marketRequestsBrowser(page) {
       r.status = "filled";
       r.saleId = "sale-complete";
       value = { status: "filled", saleId: r.saleId };
-    } else if (name === "create_market_request") {
-      createdPrice = args.p_price;
-      createdCard = args.p_card_id;
-      items.push({
-        ...make(),
-        id: "request-created",
-        mine: true,
-        price: args.p_price,
-        net: args.p_price,
-        copies: []
-      });
-      value = "request-created";
+    } else if (name === "create_market_requests") {
+      batchAttempts++;
+      if (failBatch) {
+        failedBatch = args.p_requests;
+        return route.fulfill({
+          status: 400,
+          json: { code: "P0001", message: "INSUFFICIENT_KARAS" },
+          headers
+        });
+      }
+      createdBatch = args.p_requests;
+      createdPrice = createdBatch[0].price;
+      createdCard = createdBatch[0].card_id;
+      items.push(
+        ...createdBatch.map((draft, index) => ({
+          ...make(),
+          id: `request-created-${index}`,
+          mine: true,
+          price: draft.price,
+          net: draft.price,
+          copies: []
+        }))
+      );
+      value = createdBatch.map((_, index) => `request-created-${index}`);
     } else if (name === "cancel_market_request") {
       items.find(r => r.id === args.p_id).status = "cancelled";
       value = "cancelled";
@@ -253,7 +269,7 @@ async function marketRequestsBrowser(page) {
       name: locale === "fr" ? "Créer une demande" : "Create a request"
     });
     const choice = creation.getByRole("button", {
-      name: /^(Voir|View) Hisoka \(Christmas\)/
+      name: /^(Sélectionner|Select) Hisoka \(Christmas\)/
     });
     await choice.waitFor();
     await creation.locator(".yk-mobile-filter-trigger").click();
@@ -268,7 +284,8 @@ async function marketRequestsBrowser(page) {
       .click();
     await creation
       .getByRole("button", {
-        name: locale === "fr" ? "Voir Hisoka, SSR" : "View Hisoka, SSR",
+        name:
+          locale === "fr" ? "Sélectionner Hisoka · SSR" : "Select Hisoka · SSR",
         exact: true
       })
       .waitFor();
@@ -292,12 +309,24 @@ async function marketRequestsBrowser(page) {
     await choice.click();
     await creation
       .getByRole("button", {
-        name:
-          locale === "fr" ? "Choisir une autre carte" : "Choose another card",
+        name: locale === "fr" ? "Définir les prix" : "Set prices",
         exact: true
       })
       .click();
-    await choice.click();
+    await creation
+      .getByRole("button", {
+        name: locale === "fr" ? "Modifier la sélection" : "Edit selection",
+        exact: true
+      })
+      .click();
+    if ((await choice.getAttribute("aria-pressed")) !== "true")
+      throw new Error("Selection must survive returning from prices");
+    await creation
+      .getByRole("button", {
+        name: locale === "fr" ? "Définir les prix" : "Set prices",
+        exact: true
+      })
+      .click();
     for (const width of [320, 375, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const bounds = await creation.evaluate(element => ({
@@ -312,8 +341,8 @@ async function marketRequestsBrowser(page) {
       .getByRole("button", {
         name:
           locale === "fr"
-            ? "Publier et réserver les Karas"
-            : "Publish and reserve Karas"
+            ? "Publier la demande et réserver les Karas"
+            : "Publish the request and reserve Karas"
       })
       .click();
     await creation.waitFor({ state: "hidden" });
@@ -403,8 +432,117 @@ async function marketRequestsBrowser(page) {
       );
     await page.keyboard.press("Escape");
     await creation.waitFor({ state: "hidden" });
+    items = [];
+    await page.goto(origin + "/design-system/market-requests-preview");
+    await section
+      .locator("#request-filters")
+      .getByRole("button", {
+        name: locale === "fr" ? "Créer une demande" : "Create a request",
+        exact: true
+      })
+      .click();
+    await choice.waitFor();
+    const selection = creation.locator(".yk-request-selection-bar");
+    await selection
+      .getByRole("button", {
+        name: locale === "fr" ? "Sélectionner la page" : "Select this page",
+        exact: true
+      })
+      .click();
+    if (
+      (await creation
+        .locator('.yk-request-card-choice[aria-pressed="true"]')
+        .count()) !==
+      (await creation.locator(".yk-request-card-choice").count())
+    )
+      throw new Error("Select page must select the displayed cards");
+    await selection
+      .getByRole("button", {
+        name: locale === "fr" ? "Vider la sélection" : "Clear selection",
+        exact: true
+      })
+      .click();
+    await choice.click();
+    await creation
+      .getByRole("button", {
+        name: locale === "fr" ? "Page suivante" : "Next page",
+        exact: true
+      })
+      .click();
+    const classic = creation.getByRole("button", {
+      name:
+        locale === "fr" ? "Sélectionner Hisoka · SSR" : "Select Hisoka · SSR",
+      exact: true
+    });
+    await classic.click();
+    await creation
+      .getByRole("button", {
+        name: locale === "fr" ? "Page précédente" : "Previous page",
+        exact: true
+      })
+      .click();
+    if ((await choice.getAttribute("aria-pressed")) !== "true")
+      throw new Error("Selection must survive pagination");
+    await selection
+      .getByRole("button", {
+        name: locale === "fr" ? "Définir les prix" : "Set prices",
+        exact: true
+      })
+      .click();
+    const inputs = creation.getByRole("spinbutton");
+    if ((await inputs.count()) !== 2)
+      throw new Error("Each selected card needs its own price");
+    await inputs.nth(0).fill("8000");
+    await inputs.nth(1).fill("1200");
+    if (
+      !/9[\s ,]?200/.test(
+        await creation.locator(".yk-request-total").innerText()
+      )
+    )
+      throw new Error("Batch total must add each card price");
+    if (
+      await creation
+        .getByRole("button", {
+          name: /^(Choisir une autre carte|Choose another card)$/
+        })
+        .count()
+    )
+      throw new Error("The old change-card button must be removed");
+    failBatch = true;
+    const attemptsBefore = batchAttempts;
+    const publish = creation.getByRole("button", {
+      name:
+        locale === "fr"
+          ? "Publier 2 demandes et réserver les Karas"
+          : "Publish 2 requests and reserve Karas",
+      exact: true
+    });
+    await publish.click();
+    await creation.getByRole("alert").waitFor();
+    if (
+      (await inputs.nth(0).inputValue()) !== "8000" ||
+      (await inputs.nth(1).inputValue()) !== "1200"
+    )
+      throw new Error("A failed batch must preserve every price");
+    failBatch = false;
+    await publish.click({ clickCount: 2 });
+    await creation.waitFor({ state: "hidden" });
+    if (batchAttempts !== attemptsBefore + 2)
+      throw new Error("Double click must submit a single batch");
+    if (JSON.stringify(createdBatch) !== JSON.stringify(failedBatch))
+      throw new Error("Retry must retain all idempotency keys and prices");
+    if (
+      JSON.stringify(createdBatch.map(item => [item.card_id, item.price])) !==
+      JSON.stringify([
+        [card.id, 8000],
+        ["card-classic", 1200]
+      ])
+    )
+      throw new Error(
+        "Bulk publication must keep exact editions and individual prices"
+      );
     results.push(
-      `${locale}: copy selection, net amount, sale, creation, cancellation, preference and 200% CSS zoom passed`
+      `${locale}: sale, creation, cancellation, preference, 200% zoom, bulk selection across pages, individual prices, total and retry after insufficient balance passed`
     );
   }
   if (failures.length) throw new Error(failures.join("\n"));

@@ -31,6 +31,12 @@ export async function createRequest(card: Card & {isEvolved?: boolean}, price: n
   return call<string>("create_market_request",{p_card_id:card.id,p_price:price,p_client_key:key,p_shiny:!!card.shiny,p_evolved:!!card.isEvolved,p_rarity:card.rarity})
     .finally(()=>invalidatePlayerSnapshots(["balance"]));
 }
+export type RequestDraft = { card: Card & {isEvolved?: boolean}; price: string; key: string };
+export async function createRequests(items: readonly RequestDraft[]) {
+  return call<string[]>("create_market_requests",{p_requests:items.map(({card,price,key})=>({
+    card_id:card.id,price:Number(price),client_key:key,shiny:!!card.shiny,evolved:!!card.isEvolved,rarity:card.rarity
+  }))}).finally(()=>invalidatePlayerSnapshots(["balance"]));
+}
 export async function cancelRequest(id: string) {
   return call<MarketRequest["status"]>("cancel_market_request",{p_id:id})
     .finally(()=>invalidatePlayerSnapshots(["balance"]));

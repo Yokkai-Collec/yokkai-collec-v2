@@ -363,6 +363,76 @@ console.log("PASS: overlapping expiration jobs refund each request once");
 console.log(
   "PASS: a sale that waits across the deadline rechecks the server clock"
 );
+{
+  const f = await fixture();
+  const cards = [randomUUID(), randomUUID()];
+  await query(
+    `insert into public.cards(id,source,source_id,nom,categorie,rarete_base,image_url) values ${cards.map(id => `('${id}','test','${id}','Batch race','Anime','SSR','https://example.test/card.png')`).join(",")}`
+  );
+  const drafts = cards.map((id, index) => ({
+    card_id: id,
+    price: (index + 1) * 500,
+    client_key: randomUUID()
+  }));
+  const batch = `select public.create_market_requests('${JSON.stringify(drafts)}'::jsonb)`;
+  await race(f.buyer, batch, f.buyer, batch);
+  const state = JSON.parse(
+    await query(`select jsonb_build_object(
+    'balance',(select karas_balance from public.user_profiles where user_id='${f.buyer}'),
+    'reserved',(select sum(price) from public.market_requests where buyer_id='${f.buyer}' and status='open'),
+    'requests',(select count(*) from public.market_requests where buyer_id='${f.buyer}'),
+    'sales',(select count(*) from public.auctions where buyer_id='${f.buyer}'),
+    'notifications',(select count(*) from public.notifications where user_id='${f.buyer}'))`)
+  );
+  assert.deepEqual(state, {
+    balance: 500,
+    reserved: 9500,
+    requests: 3,
+    sales: 0,
+    notifications: 0
+  });
+  assert.equal(state.balance + state.reserved, 10000);
+}
+console.log("PASS: simultaneous bulk retries reserve every item exactly once");
+{
+  const f = await fixture(),
+    second = randomUUID();
+  await query(
+    `insert into public.cards(id,source,source_id,nom,categorie,rarete_base,image_url) values('${second}','test','${second}','Batch expiry','Anime','SSR','https://example.test/card.png');update public.market_requests set expires_at=clock_timestamp()-interval '1 second' where id='${f.id}'`
+  );
+  const drafts = [
+    { card_id: f.card, price: 8000, client_key: randomUUID() },
+    { card_id: second, price: 500, client_key: randomUUID() }
+  ];
+  await race(
+    f.buyer,
+    `select public.create_market_requests('${JSON.stringify(drafts)}'::jsonb)`,
+    f.seller,
+    fill(f.id, f.copy),
+    /REQUEST_CLOSED/
+  );
+  const state = JSON.parse(
+    await query(`select jsonb_build_object(
+    'balance',(select karas_balance from public.user_profiles where user_id='${f.buyer}'),
+    'reserved',(select sum(price) from public.market_requests where buyer_id='${f.buyer}' and status='open'),
+    'seller',(select karas_balance from public.user_profiles where user_id='${f.seller}'),
+    'oldStatus',(select status from public.market_requests where id='${f.id}'),
+    'sales',(select count(*) from public.auctions where buyer_id='${f.buyer}'),
+    'owner',(select user_id from public.user_cards where id='${f.copy}'))`)
+  );
+  assert.deepEqual(state, {
+    balance: 1500,
+    reserved: 8500,
+    seller: 0,
+    oldStatus: "expired",
+    sales: 0,
+    owner: f.seller
+  });
+  assert.equal(state.balance + state.reserved, 10000);
+}
+console.log(
+  "PASS: bulk replacement locks existing orders before wallet changes; concurrent expired sale stays closed"
+);
 console.log(
   "All PostgreSQL 17 request races passed; balances, escrow, receipts and notifications checked after every race."
 );

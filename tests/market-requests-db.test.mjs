@@ -72,7 +72,8 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
  'requests',(select coalesce(jsonb_agg(jsonb_build_array(id,status,price) order by id),'[]') from public.market_requests),
  'sales',(select coalesce(jsonb_agg(jsonb_build_array(id,seller_id,buyer_id,current_price) order by id),'[]') from public.auctions where buy_request_id is not null),
  'transfers',(select coalesce(jsonb_agg(jsonb_build_array(card_instance_id,from_user_id,to_user_id,auction_id,sale_karas) order by id),'[]') from public.regular_pack_card_transfers),
- 'notifications',(select coalesce(jsonb_agg(jsonb_build_array(user_id,type,reference_id) order by id),'[]') from public.notifications)
+ 'notifications',(select coalesce(jsonb_agg(jsonb_build_array(user_id,type,reference_id) order by id),'[]') from public.notifications),
+ 'notificationLimits',(select coalesce(jsonb_agg(jsonb_build_array(user_id,card_id,notified_at) order by user_id,card_id),'[]') from public.market_request_notification_limits)
  ) value`,
         [[buyer, seller, other, poor]]
       )
@@ -635,6 +636,205 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
+    "bulk creation reserves each price atomically; retries, rollback and ACL",
+    async () => {
+      const first = await card("Batch first"),
+        second = await card("Batch second");
+      const drafts = [
+        {
+          card_id: first,
+          price: 50,
+          client_key: randomUUID(),
+          buyer_id: other
+        },
+        { card_id: second, price: 70, client_key: randomUUID() }
+      ];
+      await copy(seller, first);
+      await copy(seller, second);
+      await rpc(seller, "set_market_request_notifications(true)");
+      const batch = (user, items) =>
+        rpc(user, "create_market_requests($1::jsonb)", [JSON.stringify(items)]);
+      const initialBalance = await balance(buyer);
+      const otherBalance = await balance(other);
+      const ids = await batch(buyer, drafts);
+      assert.equal(ids.length, 2);
+      assert.equal(
+        (
+          await db.query(
+            "select count(*)::int count from public.notifications where reference_id=any($1::uuid[]) and type='market_request_open' and user_id=$2",
+            [ids, seller]
+          )
+        ).rows[0].count,
+        2
+      );
+      assert.equal(await balance(buyer), initialBalance - 120);
+      assert.equal(
+        await balance(other),
+        otherBalance,
+        "client-supplied buyer identity is ignored"
+      );
+      const rows = (
+        await db.query(
+          "select card_id,price,status,buyer_id from public.market_requests where id=any($1::uuid[]) order by price",
+          [ids]
+        )
+      ).rows;
+      assert.deepEqual(rows, [
+        { card_id: first, price: 50, status: "open", buyer_id: buyer },
+        { card_id: second, price: 70, status: "open", buyer_id: buyer }
+      ]);
+      await conservation();
+      const before = await audit();
+      assert.deepEqual(await batch(buyer, [...drafts].reverse()), ids);
+      assert.deepEqual(
+        await audit(),
+        before,
+        "batch retry never debits twice or repeats notifications"
+      );
+      await unchanged(
+        () => batch(buyer, [{ ...drafts[0], price: 60 }, drafts[1]]),
+        /REQUEST_RETRY_MISMATCH/
+      );
+      for (const id of ids) await cancel(buyer, id);
+      assert.equal(await balance(buyer), initialBalance);
+      await conservation();
+
+      const fresh = () =>
+        drafts.map(item => ({ ...item, client_key: randomUUID() }));
+      await db.query(
+        "delete from public.market_request_notification_limits where card_id=any($1::uuid[])",
+        [[first, second]]
+      );
+      // Choose the failing row last in the server's deterministic order, after one debit.
+      const ordered = fresh().sort((a, b) =>
+        a.card_id.localeCompare(b.card_id)
+      );
+      await unchanged(
+        () =>
+          batch(buyer, [ordered[0], { ...ordered[1], price: initialBalance }]),
+        /INSUFFICIENT_KARAS/
+      );
+      await unchanged(
+        () => batch(buyer, [ordered[0], { ...ordered[1], price: 9 }]),
+        /INVALID_REQUEST/
+      );
+      await unchanged(
+        () => batch(buyer, [ordered[0], { ...ordered[1], rarity: "LR" }]),
+        /REQUEST_CARD_INVALID/
+      );
+      await unchanged(
+        () =>
+          batch(buyer, [
+            ordered[0],
+            { ...ordered[0], client_key: randomUUID() }
+          ]),
+        /REQUEST_ALREADY_OPEN/
+      );
+      await unchanged(
+        () =>
+          batch(buyer, [
+            ordered[0],
+            { ...ordered[1], client_key: ordered[0].client_key }
+          ]),
+        /INVALID_REQUEST/
+      );
+      await unchanged(
+        () =>
+          batch(buyer, [
+            { ...ordered[0], client_key: ordered[0].client_key.toUpperCase() },
+            ordered[0]
+          ]),
+        /INVALID_REQUEST/
+      );
+      for (const malformed of [
+        [],
+        null,
+        {},
+        [{ ...ordered[0], price: 10.5 }],
+        [{ ...ordered[0], price: "50" }],
+        [{ ...ordered[0], price: 2147483648 }],
+        [{ ...ordered[0], card_id: "bad-uuid" }]
+      ])
+        await unchanged(() => batch(buyer, malformed), /INVALID_REQUEST/);
+      await unchanged(
+        () => batch(buyer, Array(1001).fill(ordered[0])),
+        /REQUEST_BATCH_TOO_LARGE/
+      );
+      await unchanged(() => batch(null, fresh()), /AUTH_REQUIRED/);
+      await unchanged(() => batch(poor, fresh()), /INSUFFICIENT_KARAS/);
+      assert.equal(
+        (
+          await db.query(
+            "select has_function_privilege('anon','public.create_market_requests(jsonb)','execute') allowed"
+          )
+        ).rows[0].allowed,
+        false
+      );
+      assert.equal(
+        (
+          await db.query(
+            "select has_function_privilege('service_role','public.create_market_requests(jsonb)','execute') allowed"
+          )
+        ).rows[0].allowed,
+        false
+      );
+      assert.equal(await balance(buyer), initialBalance);
+      await conservation();
+    }
+  );
+  await t.test(
+    "binder-sized batch keeps every price and refunds the full reserve",
+    async () => {
+      const cards = (
+        await db.query(
+          "insert into public.cards(source,source_id,nom,categorie,rarete_base,image_url) select 'test','batch-scale-'||n,'Batch scale '||n,'ANIME/MANGA','SSR','https://example.test/card.png' from generate_series(1,75) n returning id"
+        )
+      ).rows;
+      const drafts = cards.map((card, index) => ({
+        card_id: card.id,
+        price: 20 + index,
+        client_key: randomUUID()
+      }));
+      const total = drafts.reduce((sum, item) => sum + item.price, 0);
+      const initial = await balance(buyer);
+      const batch = () =>
+        rpc(buyer, "create_market_requests($1::jsonb)", [
+          JSON.stringify(drafts)
+        ]);
+      const ids = await batch();
+      assert.equal(ids.length, 75);
+      assert.equal(await balance(buyer), initial - total);
+      const history = (
+        await db.query(
+          "select card_id,price,status from public.market_requests where id=any($1::uuid[]) order by card_id",
+          [ids]
+        )
+      ).rows;
+      assert.deepEqual(
+        history,
+        drafts
+          .map(({ card_id, price }) => ({ card_id, price, status: "open" }))
+          .sort((a, b) => a.card_id.localeCompare(b.card_id))
+      );
+      await conservation();
+      const before = await audit();
+      assert.deepEqual(await batch(), ids);
+      assert.deepEqual(await audit(), before);
+      for (const id of ids) await cancel(buyer, id);
+      assert.equal(await balance(buyer), initial);
+      assert.equal(
+        (
+          await db.query(
+            "select count(*)::int count from public.market_requests where id=any($1::uuid[]) and status='cancelled'",
+            [ids]
+          )
+        ).rows[0].count,
+        75
+      );
+      await conservation();
+    }
+  );
+  await t.test(
     "account deletion refunds open requests before its deletion fence",
     async () => {
       const id = await create(buyer);
@@ -655,6 +855,15 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         "cancelled"
       );
       await unchanged(() => create(buyer), /ACCOUNT_DELETED/);
+      await unchanged(
+        () =>
+          rpc(buyer, "create_market_requests($1::jsonb)", [
+            JSON.stringify([
+              { card_id: christmas, price: 10, client_key: randomUUID() }
+            ])
+          ]),
+        /ACCOUNT_DELETED/
+      );
       await conservation();
     }
   );

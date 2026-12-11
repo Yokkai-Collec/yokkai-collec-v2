@@ -98,6 +98,67 @@ html:has(.yk-market) {
   position: static;
   max-height: none;
 }
+.yk-request-card-choice {
+  position: relative;
+}
+.yk-request-card-check {
+  position: absolute;
+  inset: auto 8px 8px auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-accent-gold);
+  border-radius: 50%;
+  background: var(--color-night);
+  color: var(--color-accent-gold);
+  font-size: 18px;
+}
+.yk-request-card-choice[aria-pressed="true"] {
+  outline: 3px solid var(--color-accent-gold);
+  outline-offset: 3px;
+}
+.yk-request-card-choice[aria-pressed="true"] .yk-request-card-check {
+  background: var(--color-accent-gold);
+  color: var(--color-night);
+}
+.yk-request-selection-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-veil);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+.yk-request-selection-bar > .yk-button {
+  min-width: 0;
+  white-space: normal;
+}
+.yk-request-price-row {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-veil);
+}
+.yk-request-price-row .yk-request-sale-art {
+  width: 100px;
+  margin: 0;
+}
+.yk-request-price-row img {
+  border-radius: 8px;
+  object-fit: cover;
+}
+.yk-request-total {
+  font-weight: 700;
+  color: var(--color-accent-gold);
+}
 .yk-modal.yk-request-sale-modal {
   width: min(1040px, calc(100% - 24px));
   padding: clamp(16px, 3vw, 32px);
@@ -154,6 +215,24 @@ html:has(.yk-market) {
   width: 100%;
 }
 @media (max-width: 760px) {
+  .yk-request-selection-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+  }
+  .yk-request-selection-bar > strong,
+  .yk-request-selection-bar > .yk-button:last-of-type,
+  .yk-request-selection-bar > p {
+    grid-column: 1 / -1;
+  }
+  .yk-request-selection-bar > .yk-button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .yk-request-catalogue-modal .yk-catalogue-grid {
+    --browse-card-min: 6rem;
+  }
   .yk-modal.yk-request-catalogue-modal {
     width: calc(100% - 16px);
     max-width: calc(100% - 16px);
