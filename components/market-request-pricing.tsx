@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Button, Field, Pagination } from "@/components/ui";
 import { CardShell } from "@/components/card-shell";
@@ -92,7 +91,7 @@ export function RequestPricing({
         editing === item.card.id) &&
       matchesCardSearch(query, [item.card.name, item.card.anime])
   );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / 20));
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 24));
   const activePage = Math.min(page, pageCount);
   function apply(emptyOnly: boolean) {
     if (!isRequestPrice(common)) return;
@@ -163,10 +162,10 @@ export function RequestPricing({
       <div
         id={listId}
         ref={list}
-        className="yk-request-price-list"
+        className={`yk-request-price-list${drafts.length > 1 ? " yk-request-price-grid" : ""}`}
         aria-label={t("selectedCards")}
       >
-        {filtered.slice((activePage - 1) * 20, activePage * 20).map(item => (
+        {filtered.slice((activePage - 1) * 24, activePage * 24).map(item => (
           <div
             key={item.card.id}
             className={
@@ -176,20 +175,9 @@ export function RequestPricing({
             }
           >
             <div className="yk-request-sale-art">
-              {drafts.length === 1 ? (
-                <CardShell>
-                  <YokaiCard {...item.card} imageSizes="280px" />
-                </CardShell>
-              ) : (
-                <Image
-                  src={item.card.image || "/images/card-placeholder.svg"}
-                  alt={item.card.name}
-                  width={48}
-                  height={64}
-                  unoptimized
-                  loading="lazy"
-                />
-              )}
+              <CardShell interactive={false}>
+                <YokaiCard {...item.card} animated={false} imageSizes="280px" />
+              </CardShell>
             </div>
             <div className="yk-request-price-fields">
               <p>

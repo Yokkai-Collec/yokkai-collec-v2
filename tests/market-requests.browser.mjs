@@ -685,8 +685,24 @@ async function marketRequestsBrowser(page) {
     });
     await fillEmpty.click();
     const individual = creation.locator(".yk-request-individual-price input");
-    if ((await individual.count()) !== 20)
-      throw new Error("Only one compact pricing page should be mounted");
+    if ((await individual.count()) !== 24)
+      throw new Error("Only one 24-card pricing page should be mounted");
+    const tiles = creation.locator(".yk-request-price-row");
+    const first = await tiles.first().boundingBox();
+    for (let index = 0; index < 6; index++) {
+      const tile = await tiles.nth(index).boundingBox();
+      const art = await tiles
+        .nth(index)
+        .locator(".yk-request-sale-art")
+        .boundingBox();
+      const input = await tiles.nth(index).getByRole("textbox").boundingBox();
+      if (Math.abs(tile.y - first.y) > 2 || input.y < art.y + art.height)
+        throw new Error(
+          "Desktop pricing must show six full cards per row with price inputs below"
+        );
+    }
+    if ((await tiles.nth(6).boundingBox()).y <= first.y)
+      throw new Error("The seventh pricing card must start a new row");
     await individual.first().fill("150");
     await common.fill("80");
     await common.press("Enter");
@@ -783,12 +799,12 @@ async function marketRequestsBrowser(page) {
     await creation.waitFor({ state: "hidden" });
     if (
       createdBatch.length !== 75 ||
-      createdBatch[20].price !== 95 ||
+      createdBatch[24].price !== 95 ||
       createdBatch[74].price !== 90 ||
       createdBatch.some(
         (item, index) =>
           item.price !==
-          ([20, 74].includes(index) ? (index === 20 ? 95 : 90) : 80)
+          ([24, 74].includes(index) ? (index === 24 ? 95 : 90) : 80)
       )
     )
       throw new Error(
