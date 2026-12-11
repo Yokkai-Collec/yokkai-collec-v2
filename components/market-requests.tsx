@@ -8,7 +8,6 @@ import {
   type ReactNode
 } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import {
@@ -18,10 +17,11 @@ import {
 import { YokaiCard } from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
 import { MarketFilterPanel } from "@/components/market-filter-panel";
+import { RequestPricing } from "@/components/market-request-pricing";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
 import { useFormatter, useTranslations } from "next-intl";
-import { Button, Field, Modal, Karas, StatusPill } from "@/components/ui";
+import { Button, Modal, Karas, StatusPill } from "@/components/ui";
 import { remaining } from "@/lib/ui/auction-presentation";
 import {
   invalidatePlayerSnapshots,
@@ -34,6 +34,7 @@ import {
   browseRequests,
   cancelRequest,
   createRequests,
+  getRequestOwnedCounts,
   fillRequest,
   setRequestNotifications,
   type MarketRequest,
@@ -41,6 +42,11 @@ import {
   type RequestDraft
 } from "@/lib/data/market-requests";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
+import {
+  collectRequestCards,
+  isRequestPrice,
+  MAX_REQUEST_BATCH
+} from "@/lib/ui/market-request-drafts";
 
 const RequestCatalogue = dynamic(() =>
   import("@/components/community-views").then(module => module.SearchView)
@@ -176,13 +182,46 @@ export function CreateRequest({
   const submitting = useRef(false);
   const [selected, setSelected] = useState<RequestDraft[]>([]);
   const [pricing, setPricing] = useState(false);
-  const [visibleCards, setVisibleCards] = useState<Card[]>([]);
+  const [matchingTotal, setMatchingTotal] = useState(0);
+  const [ownedCounts, setOwnedCounts] = useState<Record<string, number>>({});
+  const [ownershipError, setOwnershipError] = useState(false);
+  const [selectingAll, setSelectingAll] = useState(false);
+  const selecting = useRef<AbortController | null>(null);
   const sequence = useRef(0);
+  useEffect(
+    () => () => {
+      sequence.current++;
+      selecting.current?.abort();
+    },
+    []
+  );
   const loadCatalogue = useCallback(
     async (args: Parameters<typeof getCataloguePage>[0]) => {
       const id = ++sequence.current;
       const result = await getCataloguePage(args);
-      if (sequence.current === id) setVisibleCards(result.cards);
+      if (sequence.current === id) {
+        setMatchingTotal(result.total);
+      }
+      try {
+        const counts = await getRequestOwnedCounts(
+          result.cards.map(item => item.id)
+        );
+        if (sequence.current === id) {
+          setOwnedCounts(current => ({ ...current, ...counts }));
+          setOwnershipError(false);
+        }
+      } catch {
+        if (sequence.current === id) {
+          setOwnershipError(true);
+          setOwnedCounts(current =>
+            Object.fromEntries(
+              Object.entries(current).filter(
+                ([id]) => !result.cards.some(card => card.id === id)
+              )
+            )
+          );
+        }
+      }
       return result;
     },
     []
@@ -191,7 +230,7 @@ export function CreateRequest({
     const additions = cards.filter(
       item => !selected.some(draft => draft.card.id === item.id)
     );
-    if (selected.length + additions.length > 1000) {
+    if (selected.length + additions.length > MAX_REQUEST_BATCH) {
       setError(t("errors.REQUEST_BATCH_TOO_LARGE"));
       return;
     }
@@ -205,13 +244,35 @@ export function CreateRequest({
     ]);
     setError("");
   }
-  const total = selected.reduce(
-    (sum, item) => sum + (Number(item.price) || 0),
-    0
-  );
+  async function selectAll(filters: Parameters<typeof getCataloguePage>[0]) {
+    const controller = new AbortController();
+    selecting.current?.abort();
+    selecting.current = controller;
+    setSelectingAll(true);
+    setError("");
+    try {
+      const cards = await collectRequestCards(
+        getCataloguePage,
+        filters,
+        controller.signal
+      );
+      if (!controller.signal.aborted) addCards(cards);
+    } catch (e) {
+      if (!controller.signal.aborted) setError(message(e));
+    } finally {
+      if (selecting.current === controller) {
+        selecting.current = null;
+        setSelectingAll(false);
+      }
+    }
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (submitting.current || !selected.length) return;
+    if (selected.some(item => !isRequestPrice(item.price))) {
+      setError(t("errors.INVALID_REQUEST"));
+      return;
+    }
     submitting.current = true;
     setBusy(true);
     setError("");
@@ -233,11 +294,14 @@ export function CreateRequest({
         variant="secondary"
         onClick={() => {
           sequence.current++;
+          selecting.current?.abort();
+          setSelectingAll(false);
+          setOwnedCounts({});
+          setOwnershipError(false);
           setError("");
           setSelected(
             card ? [{ card, price: "", key: crypto.randomUUID() }] : []
           );
-          setVisibleCards([]);
           setPricing(!!card);
           setOpen(true);
         }}
@@ -246,162 +310,133 @@ export function CreateRequest({
       </Button>
       <Modal
         className={
-          pricing ? "yk-request-sale-modal" : "yk-request-catalogue-modal"
+          pricing
+            ? "yk-request-sale-modal yk-request-pricing-modal"
+            : "yk-request-catalogue-modal"
         }
         open={open}
         onClose={() => {
           if (!busy) {
             sequence.current++;
+            selecting.current?.abort();
             setOpen(false);
           }
         }}
         title={t("create")}
       >
         {pricing ? (
-          <form onSubmit={e => void submit(e)} className="space-y-4 min-w-0">
-            {selected.map(item => (
-              <div
-                key={item.card.id}
-                className={
-                  selected.length === 1
-                    ? "yk-request-sale-layout"
-                    : "yk-request-price-row"
-                }
-              >
-                <div className="yk-request-sale-art">
-                  {selected.length === 1 ? (
-                    <CardShell>
-                      <YokaiCard {...item.card} imageSizes="280px" />
-                    </CardShell>
-                  ) : (
-                    <Image
-                      src={item.card.image || "/images/card-placeholder.svg"}
-                      alt={item.card.name}
-                      width={100}
-                      height={140}
-                      unoptimized
-                      loading="lazy"
-                    />
-                  )}
-                </div>
-                <div className="space-y-4 min-w-0">
-                  <p>
-                    {item.card.name} · {item.card.rarity}
-                    {item.card.shiny ? " ✧" : ""}
-                    {item.card.isEvolved ? " Evolved" : ""}
-                  </p>
-                  <Field
-                    label={t("priceFor", { name: item.card.name })}
-                    type="number"
-                    inputMode="numeric"
-                    min={10}
-                    max={2147483647}
-                    step={1}
-                    required
-                    value={item.price}
-                    disabled={busy}
-                    onChange={e => {
-                      const price = e.target.value;
-                      const key = crypto.randomUUID();
-                      setSelected(current =>
-                        current.map(draft =>
-                          draft.card.id === item.card.id
-                            ? { ...draft, price, key }
-                            : draft
-                        )
-                      );
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-            <p className="yk-request-total">{t("total", { amount: total })}</p>
-            <p className="text-sm text-ink-3">{t("reservation")}</p>
-            {error && <p role="alert">{error}</p>}
-            <Button type="submit" disabled={busy || !selected.length}>
-              {busy
-                ? t("working")
-                : t("publishMany", { count: selected.length })}
-            </Button>
-            {!card && (
-              <Button
-                variant="secondary"
-                disabled={busy}
-                onClick={() => {
-                  sequence.current++;
-                  setVisibleCards([]);
-                  setPricing(false);
-                  setError("");
-                }}
-              >
-                {t("editSelection")}
-              </Button>
-            )}
-          </form>
+          <RequestPricing
+            drafts={selected}
+            onChange={setSelected}
+            busy={busy}
+            error={error}
+            onSubmit={event => void submit(event)}
+            onBack={
+              card
+                ? undefined
+                : () => {
+                    sequence.current++;
+                    setPricing(false);
+                    setError("");
+                  }
+            }
+          />
         ) : (
           <div className="space-y-4">
             <p>{t("chooseCards")}</p>
-            <RequestCatalogue
-              loadPage={loadCatalogue}
-              renderCard={item => (
-                <button
-                  type="button"
-                  className="yk-catalogue-card yk-request-card-choice"
-                  aria-pressed={selected.some(
-                    draft => draft.card.id === item.id
-                  )}
-                  aria-label={t("selectCard", {
-                    name: item.name,
-                    rarity: item.rarity
-                  })}
-                  onClick={() => {
-                    if (selected.some(draft => draft.card.id === item.id))
-                      setSelected(
-                        selected.filter(draft => draft.card.id !== item.id)
-                      );
-                    else addCards([item]);
-                  }}
-                >
-                  <CardShell>
-                    <YokaiCard {...item} animated={false} />
-                  </CardShell>
-                  <span className="yk-request-card-check" aria-hidden="true">
-                    {selected.some(draft => draft.card.id === item.id)
-                      ? "✓"
-                      : "+"}
-                  </span>
-                </button>
-              )}
-            />
-            <div className="yk-request-selection-bar">
-              <strong role="status">
-                {t("selectionCount", { count: selected.length })}
-              </strong>
-              <Button
-                variant="secondary"
-                disabled={!visibleCards.length}
-                onClick={() => addCards(visibleCards)}
-              >
-                {t("selectPage")}
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={!selected.length}
-                onClick={() => setSelected([])}
-              >
-                {t("clearSelection")}
-              </Button>
-              <Button
-                disabled={!selected.length}
-                onClick={() => {
-                  setError("");
-                  setPricing(true);
-                }}
-              >
-                {t("setPrices")}
-              </Button>
-              {error && <p role="alert">{error}</p>}
-            </div>
+            {ownershipError && <p role="status">{t("ownershipUnavailable")}</p>}
+            <fieldset
+              disabled={selectingAll}
+              aria-busy={selectingAll}
+              className="yk-request-catalogue-fieldset"
+            >
+              <RequestCatalogue
+                loadPage={loadCatalogue}
+                renderActions={(filters, loading) => (
+                  <div className="yk-request-selection-bar yk-request-catalogue-actions">
+                    <strong role="status">
+                      {t("selectionCount", { count: selected.length })}
+                    </strong>
+                    <Button
+                      variant="secondary"
+                      disabled={loading || !matchingTotal}
+                      onClick={() => void selectAll(filters)}
+                    >
+                      {selectingAll
+                        ? t("selectingMatching")
+                        : t("selectMatching", { count: matchingTotal })}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={!selected.length}
+                      onClick={() => setSelected([])}
+                    >
+                      {t("clearSelection")}
+                    </Button>
+                    <Button
+                      disabled={!selected.length}
+                      onClick={() => {
+                        sequence.current++;
+                        setError("");
+                        setPricing(true);
+                      }}
+                    >
+                      {t("setPrices")}
+                    </Button>
+                    {error && <p role="alert">{error}</p>}
+                  </div>
+                )}
+                renderCard={item => (
+                  <div className="yk-request-choice">
+                    <button
+                      type="button"
+                      className="yk-catalogue-card yk-request-card-choice"
+                      aria-pressed={selected.some(
+                        draft => draft.card.id === item.id
+                      )}
+                      aria-label={t("selectCard", {
+                        name: item.name,
+                        rarity: item.rarity
+                      })}
+                      onClick={() => {
+                        if (selected.some(draft => draft.card.id === item.id))
+                          setSelected(
+                            selected.filter(draft => draft.card.id !== item.id)
+                          );
+                        else addCards([item]);
+                      }}
+                    >
+                      <CardShell>
+                        <YokaiCard {...item} animated={false} />
+                      </CardShell>
+                      <span
+                        className="yk-request-card-check"
+                        aria-hidden="true"
+                      >
+                        {selected.some(draft => draft.card.id === item.id)
+                          ? "✓"
+                          : "+"}
+                      </span>
+                    </button>
+                    <p
+                      className={
+                        (ownedCounts[item.id] ?? 0) > 0
+                          ? "yk-market-owned yk-request-owned"
+                          : "yk-request-ownership-status"
+                      }
+                    >
+                      {ownedCounts[item.id] === undefined
+                        ? ownershipError
+                          ? t("ownershipUnavailable")
+                          : t("checkingOwned")
+                        : ownedCounts[item.id] > 0
+                          ? t("ownedCopies", { count: ownedCounts[item.id] })
+                          : t("notOwned")}
+                    </p>
+                  </div>
+                )}
+              />
+            </fieldset>
           </div>
         )}
       </Modal>

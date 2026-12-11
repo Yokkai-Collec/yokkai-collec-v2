@@ -1,6 +1,7 @@
 import { createClient } from "@/utils/supabase/client";
 import { invalidatePlayerSnapshots, type Card } from "@/lib/data/cards";
 import type { PlayerCosmetics } from "@/components/styled-player-name";
+import { isRequestPrice } from "@/lib/ui/market-request-drafts";
 
 export type MarketRequest = {
   id: string;
@@ -26,6 +27,7 @@ async function call<T>(name: string, args: Record<string, unknown>): Promise<T> 
 }
 export const browseRequests = (args: Record<string, unknown> = {}) => call<RequestPage>("browse_market_requests",args);
 export const getMarketCounts = () => call<MarketCounts>("get_market_counts",{});
+export const getRequestOwnedCounts = (ids: string[]) => call<Record<string,number>>("get_market_request_owned_counts",{p_card_ids:ids});
 export const setRequestNotifications = (enabled: boolean) => call<boolean>("set_market_request_notifications",{p_enabled:enabled});
 export async function createRequest(card: Card & {isEvolved?: boolean}, price: number, key: string) {
   return call<string>("create_market_request",{p_card_id:card.id,p_price:price,p_client_key:key,p_shiny:!!card.shiny,p_evolved:!!card.isEvolved,p_rarity:card.rarity})
@@ -33,6 +35,7 @@ export async function createRequest(card: Card & {isEvolved?: boolean}, price: n
 }
 export type RequestDraft = { card: Card & {isEvolved?: boolean}; price: string; key: string };
 export async function createRequests(items: readonly RequestDraft[]) {
+  if(items.some(item=>!isRequestPrice(item.price))) throw new Error("INVALID_REQUEST");
   return call<string[]>("create_market_requests",{p_requests:items.map(({card,price,key})=>({
     card_id:card.id,price:Number(price),client_key:key,shiny:!!card.shiny,evolved:!!card.isEvolved,rarity:card.rarity
   }))}).finally(()=>invalidatePlayerSnapshots(["balance"]));

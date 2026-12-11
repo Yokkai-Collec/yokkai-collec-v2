@@ -45,7 +45,14 @@ async function marketRequestsBrowser(page) {
     createdBatch = [],
     batchAttempts = 0,
     failBatch = false,
-    failedBatch;
+    failedBatch,
+    failSelectionPage = false;
+  const catalogueCalls = [];
+  const binderCards = Array.from({ length: 75 }, (_, index) => ({
+    ...card,
+    id: `binder-${index}`,
+    name: `BinderFixture ${index}`
+  }));
   // Use the seeded local account so Next prefetches keep a valid server session.
   await page.unrouteAll({ behavior: "wait" });
   await page.context().clearCookies();
@@ -139,6 +146,25 @@ async function marketRequestsBrowser(page) {
     } else if (name === "set_market_request_notifications") {
       enabled = args.p_enabled;
       value = enabled;
+    } else if (name === "get_market_request_owned_counts")
+      value = Object.fromEntries(
+        args.p_card_ids.map(id => [id, id === card.id ? 3 : 0])
+      );
+    else if (
+      name === "get_catalogue_cards_page" &&
+      args.p_query === "binderfixture"
+    ) {
+      catalogueCalls.push(args);
+      if (failSelectionPage && args.p_limit === 60 && args.p_offset === 60)
+        return route.fulfill({
+          status: 500,
+          json: { message: "Catalogue read failed" },
+          headers
+        });
+      value = {
+        items: binderCards.slice(args.p_offset, args.p_offset + args.p_limit),
+        total: 75
+      };
     } else if (name === "get_catalogue_cards_page")
       value = {
         items: args.p_query === "nothing-here" ? [] : [card],
@@ -148,20 +174,26 @@ async function marketRequestsBrowser(page) {
       const offset = Number(
         new URL(request.url()).searchParams.get("offset") ?? 0
       );
+      const limit = Number(
+        new URL(request.url()).searchParams.get("limit") ?? 24
+      );
       headers["access-control-expose-headers"] = "content-range";
-      headers["content-range"] = offset ? "24-24/25" : "0-23/25";
-      value = Array.from({ length: offset ? 1 : 24 }, (_, index) => ({
-        id: offset ? "card-classic" : index ? `card-${index}` : card.id,
-        nom: offset ? "Hisoka" : index ? `Card ${index}` : card.name,
+      const all = Array.from({ length: 25 }, (_, index) => ({
+        id: index === 24 ? "card-classic" : index ? `card-${index}` : card.id,
+        nom: index === 24 ? "Hisoka" : index ? `Card ${index}` : card.name,
         categorie: card.category,
         franchise: card.anime,
         rarete_base: card.rarity,
         image_url: card.image
       }));
+      value = all.slice(offset, offset + limit);
+      headers["content-range"] = `${offset}-${offset + value.length - 1}/25`;
     } else if (name === "get_game_info")
       value = {
         user: { id: user.id, name: "RequestPreview" },
         categories: ["Anime", "Comics"],
+        rarities: ["SSR", "LR"],
+        dropRates: [],
         karasBalance: 12000
       };
     else if (name === "user") value = user;
@@ -278,7 +310,7 @@ async function marketRequestsBrowser(page) {
     await choice.locator("img").first().waitFor();
     await creation
       .getByRole("button", {
-        name: locale === "fr" ? "Page suivante" : "Next page",
+        name: locale === "fr" ? "Dernière page" : "Last page",
         exact: true
       })
       .click();
@@ -291,7 +323,7 @@ async function marketRequestsBrowser(page) {
       .waitFor();
     await creation
       .getByRole("button", {
-        name: locale === "fr" ? "Page précédente" : "Previous page",
+        name: locale === "fr" ? "Première page" : "First page",
         exact: true
       })
       .click();
@@ -336,7 +368,7 @@ async function marketRequestsBrowser(page) {
       if (bounds.scroll > bounds.client)
         throw new Error(`Creation modal overflow at ${width}px`);
     }
-    await creation.getByRole("spinbutton").fill("8000");
+    await creation.locator(".yk-request-individual-price input").fill("8000");
     await creation
       .getByRole("button", {
         name:
@@ -425,7 +457,7 @@ async function marketRequestsBrowser(page) {
         exact: true
       })
       .click();
-    await creation.getByRole("spinbutton").waitFor();
+    await creation.locator(".yk-request-individual-price input").waitFor();
     if (await creation.locator(".yk-catalogue-grid").count())
       throw new Error(
         "Creation from a card detail must keep that card preselected"
@@ -445,8 +477,7 @@ async function marketRequestsBrowser(page) {
     const selection = creation.locator(".yk-request-selection-bar");
     await selection
       .getByRole("button", {
-        name: locale === "fr" ? "Sélectionner la page" : "Select this page",
-        exact: true
+        name: /^(Tout sélectionner selon les filtres|Select all matching cards)/
       })
       .click();
     if (
@@ -455,7 +486,9 @@ async function marketRequestsBrowser(page) {
         .count()) !==
       (await creation.locator(".yk-request-card-choice").count())
     )
-      throw new Error("Select page must select the displayed cards");
+      throw new Error("Select all must include the displayed cards");
+    if (!/25/.test(await selection.getByRole("status").innerText()))
+      throw new Error("Select all must also include cards on other pages");
     await selection
       .getByRole("button", {
         name: locale === "fr" ? "Vider la sélection" : "Clear selection",
@@ -465,7 +498,7 @@ async function marketRequestsBrowser(page) {
     await choice.click();
     await creation
       .getByRole("button", {
-        name: locale === "fr" ? "Page suivante" : "Next page",
+        name: locale === "fr" ? "Dernière page" : "Last page",
         exact: true
       })
       .click();
@@ -477,7 +510,7 @@ async function marketRequestsBrowser(page) {
     await classic.click();
     await creation
       .getByRole("button", {
-        name: locale === "fr" ? "Page précédente" : "Previous page",
+        name: locale === "fr" ? "Première page" : "First page",
         exact: true
       })
       .click();
@@ -489,7 +522,7 @@ async function marketRequestsBrowser(page) {
         exact: true
       })
       .click();
-    const inputs = creation.getByRole("spinbutton");
+    const inputs = creation.locator(".yk-request-individual-price input");
     if ((await inputs.count()) !== 2)
       throw new Error("Each selected card needs its own price");
     await inputs.nth(0).fill("8000");
@@ -541,8 +574,216 @@ async function marketRequestsBrowser(page) {
       throw new Error(
         "Bulk publication must keep exact editions and individual prices"
       );
+    items = [];
+    await page.goto(origin + "/design-system/market-requests-preview");
+    await section
+      .locator("#request-filters")
+      .getByRole("button", {
+        name: locale === "fr" ? "Créer une demande" : "Create a request",
+        exact: true
+      })
+      .click();
+    await choice.waitFor();
+    await creation
+      .getByText(
+        locale === "fr"
+          ? "Déjà possédée · 3 exemplaires"
+          : "Already owned · 3 copies",
+        { exact: true }
+      )
+      .waitFor();
+    const catalogueFilters = creation.locator("#catalogue-filters");
+    await catalogueFilters.getByRole("searchbox").fill("BinderFixture");
+    for (const [title, value] of [
+      [locale === "fr" ? "Rareté" : "Rarity", "SSR"],
+      [locale === "fr" ? "Catégorie" : "Category", "Anime"]
+    ]) {
+      const details = catalogueFilters
+        .locator("details")
+        .filter({ has: page.locator("summary").filter({ hasText: title }) });
+      if ((await details.getAttribute("open")) === null)
+        await details.locator("summary").click();
+      await details.getByRole("button", { name: value, exact: true }).click();
+    }
+    const allMatching = creation.getByRole("button", {
+      name:
+        locale === "fr"
+          ? "Tout sélectionner selon les filtres (75)"
+          : "Select all matching cards (75)",
+      exact: true
+    });
+    failSelectionPage = true;
+    await allMatching.click();
+    await creation.getByRole("alert").waitFor();
+    if (
+      !/^0\b/.test(
+        await creation
+          .locator(".yk-request-selection-bar")
+          .getByRole("status")
+          .innerText()
+      )
+    )
+      throw new Error(
+        "A failed later catalogue page must not partially select cards"
+      );
+    failSelectionPage = false;
+    catalogueCalls.length = 0;
+    await allMatching.click();
+    await creation
+      .locator(".yk-request-selection-bar")
+      .getByText(
+        locale === "fr" ? "75 cartes sélectionnées" : "75 cards selected",
+        { exact: true }
+      )
+      .waitFor();
+    const fullReads = catalogueCalls.filter(args => args.p_limit === 60);
+    if (
+      JSON.stringify(fullReads.map(args => args.p_offset)) !== "[0,60]" ||
+      fullReads.some(
+        args =>
+          args.p_query !== "binderfixture" ||
+          args.p_category !== "Anime" ||
+          args.p_rarity !== "SSR"
+      )
+    )
+      throw new Error(
+        "Select all must preserve the exact query/category/rarity on every page"
+      );
+    await creation
+      .getByRole("button", {
+        name: locale === "fr" ? "Définir les prix" : "Set prices",
+        exact: true
+      })
+      .click();
+    const common = creation.getByRole("textbox", {
+      name: locale === "fr" ? "Prix commun en Karas" : "Common price in Karas",
+      exact: true
+    });
+    await common.fill("100");
+    for (const invalid of ["e", "1e3", "-1", "1.5", "1,5"]) {
+      await common.fill(invalid);
+      if ((await common.inputValue()) !== "100")
+        throw new Error(
+          "Price inputs must reject letters, exponents, signs and decimals"
+        );
+    }
+    const fillEmpty = creation.getByRole("button", {
+      name: locale === "fr" ? "Remplir les prix vides" : "Fill empty prices",
+      exact: true
+    });
+    await fillEmpty.click();
+    const individual = creation.locator(".yk-request-individual-price input");
+    if ((await individual.count()) !== 20)
+      throw new Error("Only one compact pricing page should be mounted");
+    await individual.first().fill("150");
+    await common.fill("80");
+    await common.press("Enter");
+    if (!(await creation.isVisible()))
+      throw new Error(
+        "Entering a common price must never implicitly publish the batch"
+      );
+    await fillEmpty.click();
+    if ((await individual.first().inputValue()) !== "150")
+      throw new Error("Fill empty prices must preserve individual overrides");
+    await creation
+      .getByRole("button", {
+        name:
+          locale === "fr"
+            ? "Appliquer à tout le lot"
+            : "Apply to the whole batch",
+        exact: true
+      })
+      .click();
+    await creation
+      .getByRole("button", {
+        name: locale === "fr" ? "Page suivante" : "Next page",
+        exact: true
+      })
+      .click();
+    await individual.first().fill("95");
+    await creation
+      .getByRole("searchbox", {
+        name:
+          locale === "fr"
+            ? "Rechercher dans la sélection"
+            : "Search selected cards",
+        exact: true
+      })
+      .fill("BinderFixture 74");
+    if ((await individual.count()) !== 1)
+      throw new Error(
+        "Selected-card search must find entries outside the current price page"
+      );
+    await individual.fill("9");
+    const publish75 = creation.getByRole("button", {
+      name:
+        locale === "fr"
+          ? "Publier 75 demandes et réserver les Karas"
+          : "Publish 75 requests and reserve Karas",
+      exact: true
+    });
+    if (!(await publish75.isDisabled()))
+      throw new Error(
+        "An invalid price must prevent publication even on another page"
+      );
+    await individual.fill("90");
+    await individual.fill("");
+    const onlyMissing = creation.getByRole("checkbox", {
+      name:
+        locale === "fr" ? "Prix manquants uniquement" : "Missing prices only",
+      exact: true
+    });
+    await onlyMissing.check();
+    await individual.focus();
+    await individual.pressSequentially("1000");
+    if ((await individual.inputValue()) !== "1000")
+      throw new Error(
+        "A missing-price row must stay mounted until editing finishes"
+      );
+    await individual.fill("90");
+    await individual.press("Tab");
+    await creation
+      .getByText(
+        locale === "fr"
+          ? "Aucune carte sélectionnée ne correspond à ces filtres."
+          : "No selected cards match these filters.",
+        { exact: true }
+      )
+      .waitFor();
+    await onlyMissing.uncheck();
+    if (
+      !/6[\s ,]?025/.test(
+        await creation.locator(".yk-request-total").innerText()
+      )
+    )
+      throw new Error("The total must include prices from every pricing page");
+    await creation
+      .locator(".yk-request-price-list")
+      .evaluate(element => (element.scrollTop = element.scrollHeight));
+    const footer = await creation
+      .locator(".yk-request-pricing-footer")
+      .boundingBox();
+    if (footer.y < 0 || footer.y + footer.height > 1001)
+      throw new Error(
+        "Publication and total must remain visible while editing a long batch"
+      );
+    await publish75.click();
+    await creation.waitFor({ state: "hidden" });
+    if (
+      createdBatch.length !== 75 ||
+      createdBatch[20].price !== 95 ||
+      createdBatch[74].price !== 90 ||
+      createdBatch.some(
+        (item, index) =>
+          item.price !==
+          ([20, 74].includes(index) ? (index === 20 ? 95 : 90) : 80)
+      )
+    )
+      throw new Error(
+        "Bulk price application must affect all selected cards while preserving later per-card edits"
+      );
     results.push(
-      `${locale}: sale, creation, cancellation, preference, 200% zoom, bulk selection across pages, individual prices, total and retry after insufficient balance passed`
+      `${locale}: sale, cancellation, preference, 200% zoom, all filtered pages, ownership badges, numeric-only entry, 75-card bulk prices, compact pagination, missing-price editing, total and retry passed`
     );
   }
   if (failures.length) throw new Error(failures.join("\n"));

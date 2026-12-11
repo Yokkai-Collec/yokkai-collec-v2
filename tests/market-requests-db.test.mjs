@@ -835,6 +835,67 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
+    "catalogue ownership counts use exact editions, own rows and include locked copies",
+    async () => {
+      const exact = await card("Owned Christmas"),
+        classic = await card("Owned classic"),
+        unknown = randomUUID();
+      await copy(buyer, exact, true);
+      await copy(buyer, exact, false, true);
+      await copy(seller, exact);
+      await copy(buyer, classic);
+      const before = await audit();
+      const counts = user =>
+        rpc(user, "get_market_request_owned_counts($1::uuid[])", [
+          [exact, classic, unknown, exact]
+        ]);
+      assert.deepEqual(await counts(buyer), {
+        [exact]: 2,
+        [classic]: 1,
+        [unknown]: 0
+      });
+      assert.deepEqual(await counts(seller), {
+        [exact]: 1,
+        [classic]: 0,
+        [unknown]: 0
+      });
+      assert.deepEqual(
+        await rpc(buyer, "get_market_request_owned_counts('{}')"),
+        {}
+      );
+      assert.deepEqual(
+        await audit(),
+        before,
+        "counting owned copies never changes balances or history"
+      );
+      await unchanged(() => counts(null), /AUTH_REQUIRED/);
+      await unchanged(
+        () =>
+          rpc(buyer, "get_market_request_owned_counts($1::uuid[])", [
+            Array(1001).fill(exact)
+          ]),
+        /INVALID_REQUEST/
+      );
+      assert.equal(
+        (
+          await db.query(
+            "select has_function_privilege('anon','public.get_market_request_owned_counts(uuid[])','execute') allowed"
+          )
+        ).rows[0].allowed,
+        false
+      );
+      assert.equal(
+        (
+          await db.query(
+            "select prosecdef from pg_proc where oid='public.get_market_request_owned_counts(uuid[])'::regprocedure"
+          )
+        ).rows[0].prosecdef,
+        false
+      );
+      await conservation();
+    }
+  );
+  await t.test(
     "account deletion refunds open requests before its deletion fence",
     async () => {
       const id = await create(buyer);

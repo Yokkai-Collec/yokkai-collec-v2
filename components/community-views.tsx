@@ -2216,6 +2216,10 @@ export function ProfileView({
 export function SearchView(
   props: {
     renderCard?: (card: Card) => ReactNode;
+    renderActions?: (
+      filters: Parameters<typeof getCataloguePage>[0],
+      loading: boolean
+    ) => ReactNode;
     loadPage?: typeof getCataloguePage;
     previewCategories?: string[];
     pageHeading?: ReactNode;
@@ -2245,6 +2249,7 @@ function SearchViewFromUrl(props: Parameters<typeof SearchView>[0]) {
 function SearchViewContent({
   loadPage = getCataloguePage,
   renderCard,
+  renderActions,
   initialCategory = "",
   initialQuery = "",
   previewCategories,
@@ -2360,17 +2365,10 @@ function SearchViewContent({
       window.clearTimeout(timer);
     };
   }, [query, category, rarity, page, pageSize, loadPage]);
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const resetPage = () => {
     setPageOffset(0);
     setSearching(true);
     setSearchError("");
-  };
-  const resetFilters = () => {
-    setQuery("");
-    setCategory([]);
-    setRarity([]);
-    resetPage();
   };
   const filters = (
     <>
@@ -2378,7 +2376,12 @@ function SearchViewContent({
         type="button"
         className="yk-filter-reset"
         disabled={!(query || category.length || rarity.length)}
-        onClick={resetFilters}
+        onClick={() => {
+          setQuery("");
+          setCategory([]);
+          setRarity([]);
+          resetPage();
+        }}
       >
         <svg
           aria-hidden="true"
@@ -2455,6 +2458,7 @@ function SearchViewContent({
   );
   return (
     <section className="yk-catalogue">
+      {renderActions?.({ query, category, rarity }, searching)}
       {filtersOpen && (
         <button
           type="button"
@@ -2567,7 +2571,7 @@ function SearchViewContent({
         <div className="yk-collection-pagination yk-catalogue-pagination">
           <Pagination
             page={page}
-            pageCount={pageCount}
+            pageCount={Math.max(1, Math.ceil(total / pageSize))}
             scrollTargetId="catalog-cards-list"
             onPageChange={number => {
               setPageOffset((number - 1) * pageSize);

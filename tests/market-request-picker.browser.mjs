@@ -129,7 +129,7 @@ async function checkRequestPicker(page) {
           exact: true
         })
         .click();
-      const inputs = dialog.getByRole("spinbutton");
+      const inputs = dialog.locator(".yk-request-individual-price input");
       if ((await inputs.count()) !== 2)
         throw new Error("Two selected cards require two prices");
       await inputs.nth(0).fill("8000");
