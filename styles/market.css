@@ -316,6 +316,11 @@ html:has(.yk-market) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+@media (min-width: 390px) and (max-width: 760px) {
+  .yk-request-catalogue-modal .yk-catalogue .yk-catalogue-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (min-width: 1000px) {
   .yk-request-price-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));

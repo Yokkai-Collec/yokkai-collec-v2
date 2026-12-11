@@ -316,6 +316,29 @@ async function marketRequestsBrowser(page) {
       name: /^(Sélectionner|Select) Hisoka \(Christmas\)/
     });
     await choice.waitFor();
+    for (const width of [320, 375, 390, 393, 430]) {
+      await page.setViewportSize({ width, height: 900 });
+      const tiles = creation.locator(".yk-request-choice");
+      const columns = width >= 390 ? 3 : 2;
+      const top = (await tiles.first().boundingBox()).y;
+      for (let index = 0; index < columns; index++) {
+        if (Math.abs((await tiles.nth(index).boundingBox()).y - top) > 2)
+          throw new Error(
+            "Request catalogue must show three cards on large phones and two on smaller screens"
+          );
+      }
+      if ((await tiles.nth(columns).boundingBox()).y <= top)
+        throw new Error(
+          "Request catalogue cards must wrap after the phone column count"
+        );
+      const size = await creation.evaluate(element => ({
+        scroll: element.scrollWidth,
+        client: element.clientWidth
+      }));
+      if (size.scroll > size.client)
+        throw new Error("Phone catalogue overflow");
+    }
+    await page.setViewportSize({ width: 320, height: 900 });
     await creation.locator(".yk-mobile-filter-trigger").click();
     if (await creation.getByRole("searchbox").inputValue())
       throw new Error("Cards must appear without typing a name");
