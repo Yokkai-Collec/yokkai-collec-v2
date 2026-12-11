@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Field, Pagination } from "@/components/ui";
 import { CardShell } from "@/components/card-shell";
@@ -11,9 +11,13 @@ import {
   isRequestPriceInput
 } from "@/lib/ui/market-request-drafts";
 import { matchesCardSearch } from "@/lib/ui/card-search";
+import { getGameInfo } from "@/lib/data/cards";
+import { subscribePlayerSnapshotInvalidation } from "@/lib/data/player-state";
+import { startVisiblePolling } from "@/lib/ui/visible-polling";
 
 function PriceField({
   label,
+  ariaLabel,
   value,
   onChange,
   disabled,
@@ -23,6 +27,7 @@ function PriceField({
   onKeyDown
 }: {
   label: string;
+  ariaLabel?: string;
   value: string;
   onChange: (price: string) => void;
   disabled: boolean;
@@ -35,6 +40,9 @@ function PriceField({
   return (
     <Field
       label={label}
+      aria-label={ariaLabel}
+      placeholder={t("pricePlaceholder")}
+      suffix="Karas"
       type="text"
       inputMode="numeric"
       pattern="[0-9]*"
@@ -80,10 +88,45 @@ export function RequestPricing({
   const [missingOnly, setMissingOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<string>();
+  const [balance, setBalance] = useState<number>();
+  const [balanceError, setBalanceError] = useState(false);
+  const [balanceAttempt, setBalanceAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    let request = 0;
+    const refresh = async () => {
+      const current = ++request;
+      try {
+        const info = await getGameInfo();
+        if (!Number.isSafeInteger(info.karasBalance) || info.karasBalance < 0)
+          throw new Error("INVALID_BALANCE");
+        if (active && current === request) {
+          setBalance(info.karasBalance);
+          setBalanceError(false);
+        }
+      } catch {
+        if (active && current === request) {
+          setBalance(undefined);
+          setBalanceError(true);
+        }
+      }
+    };
+    const stop = startVisiblePolling(() => void refresh(), 60_000);
+    const unsubscribe = subscribePlayerSnapshotInvalidation(scopes => {
+      if (scopes.includes("balance")) void refresh();
+    });
+    return () => {
+      active = false;
+      stop();
+      unsubscribe();
+    };
+  }, [balanceAttempt]);
   const listId = useId();
   const list = useRef<HTMLDivElement>(null);
   const ready = drafts.filter(item => isRequestPrice(item.price));
   const total = ready.reduce((sum, item) => sum + Number(item.price), 0);
+  const remaining = balance === undefined ? undefined : balance - total;
+  const overBudget = remaining !== undefined && remaining < 0;
   const filtered = drafts.filter(
     item =>
       (!missingOnly ||
@@ -105,118 +148,154 @@ export function RequestPricing({
     setPage(1);
   }
   return (
-    <form className="yk-request-pricing-form" onSubmit={onSubmit}>
-      {drafts.length > 1 && (
-        <>
-          <div className="yk-request-price-tools">
-            <PriceField
-              label={t("commonPrice")}
-              value={common}
-              onKeyDown={event => {
-                if (event.key === "Enter") event.preventDefault();
-              }}
-              onChange={setCommon}
-              disabled={busy}
-            />
-            <Button
-              variant="secondary"
-              disabled={busy || !isRequestPrice(common)}
-              onClick={() => apply(true)}
-            >
-              {t("applyEmptyPrices")}
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy || !isRequestPrice(common)}
-              onClick={() => apply(false)}
-            >
-              {t("applyAllPrices")}
-            </Button>
-          </div>
-          <div className="yk-request-price-search">
-            <Field
-              label={t("searchSelection")}
-              type="search"
-              value={query}
-              disabled={busy}
-              onChange={event => {
-                setQuery(event.target.value);
-                setPage(1);
-              }}
-            />
-            <label>
-              <input
-                type="checkbox"
-                checked={missingOnly}
-                disabled={busy}
-                onChange={event => {
-                  setMissingOnly(event.target.checked);
-                  setPage(1);
-                }}
-              />
-              {t("missingPricesOnly")}
-            </label>
-          </div>
-        </>
-      )}
-      <div
-        id={listId}
-        ref={list}
-        className={`yk-request-price-list${drafts.length > 1 ? " yk-request-price-grid" : ""}`}
-        aria-label={t("selectedCards")}
-      >
-        {filtered.slice((activePage - 1) * 24, activePage * 24).map(item => (
-          <div
-            key={item.card.id}
-            className={
-              drafts.length === 1
-                ? "yk-request-sale-layout"
-                : "yk-request-price-row"
-            }
-          >
-            <div className="yk-request-sale-art">
-              <CardShell interactive={false}>
-                <YokaiCard {...item.card} animated={false} imageSizes="280px" />
-              </CardShell>
-            </div>
-            <div className="yk-request-price-fields">
-              <p>
-                {item.card.name} · {item.card.rarity}
-                {item.card.shiny ? " ✧" : ""}
-                {item.card.isEvolved ? " Evolved" : ""}
-              </p>
+    <form
+      className="yk-request-pricing-form"
+      onSubmit={event => {
+        if (overBudget) event.preventDefault();
+        else onSubmit(event);
+      }}
+    >
+      <div className="yk-request-pricing-content">
+        {drafts.length > 1 && (
+          <>
+            <div className="yk-request-price-tools">
               <PriceField
-                className="yk-request-individual-price"
-                label={t("priceFor", { name: item.card.name })}
-                value={item.price}
+                label={t("commonPrice")}
+                value={common}
+                onKeyDown={event => {
+                  if (event.key === "Enter") event.preventDefault();
+                }}
+                onChange={setCommon}
                 disabled={busy}
-                onFocus={() => setEditing(item.card.id)}
-                onBlur={() => setEditing(undefined)}
-                onChange={price =>
-                  onChange(
-                    drafts.map(draft =>
-                      draft.card.id === item.card.id
-                        ? { ...draft, price, key: crypto.randomUUID() }
-                        : draft
-                    )
-                  )
-                }
               />
+              <Button
+                variant="secondary"
+                disabled={busy || !isRequestPrice(common)}
+                onClick={() => apply(true)}
+              >
+                {t("applyEmptyPrices")}
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={busy || !isRequestPrice(common)}
+                onClick={() => apply(false)}
+              >
+                {t("applyAllPrices")}
+              </Button>
             </div>
-          </div>
-        ))}
-        {!filtered.length && <p role="status">{t("noSelectedMatch")}</p>}
+            <div className="yk-request-price-search">
+              <div className="yk-request-selection-search">
+                <Field
+                  label={t("searchSelection")}
+                  type="search"
+                  placeholder={t("searchSelectionPlaceholder")}
+                  value={query}
+                  disabled={busy}
+                  onChange={event => {
+                    setQuery(event.target.value);
+                    setPage(1);
+                  }}
+                />
+                <svg
+                  className="yk-request-price-search-icon"
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+                  <path d="m16 16 4 4" />
+                </svg>
+              </div>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={missingOnly}
+                  disabled={busy}
+                  onChange={event => {
+                    setMissingOnly(event.target.checked);
+                    setPage(1);
+                  }}
+                />
+                {t("missingPricesOnly")}
+              </label>
+            </div>
+          </>
+        )}
+        <div
+          id={listId}
+          ref={list}
+          className={`yk-request-price-list${drafts.length > 1 ? " yk-request-price-grid" : ""}`}
+          aria-label={t("selectedCards")}
+        >
+          {filtered.slice((activePage - 1) * 24, activePage * 24).map(item => (
+            <div
+              key={item.card.id}
+              className={
+                drafts.length === 1
+                  ? "yk-request-sale-layout"
+                  : "yk-request-price-row"
+              }
+            >
+              <div className="yk-request-sale-art">
+                <CardShell interactive={false}>
+                  <YokaiCard
+                    {...item.card}
+                    animated={false}
+                    imageSizes="280px"
+                  />
+                </CardShell>
+              </div>
+              <div className="yk-request-price-fields">
+                <p className="yk-request-price-card-caption">
+                  <strong>{item.card.name}</strong>
+                  <span>
+                    {item.card.anime && `${item.card.anime} · `}
+                    {item.card.rarity}
+                    {item.card.shiny ? " ✧" : ""}
+                    {item.card.isEvolved ? " Evolved" : ""}
+                  </span>
+                </p>
+                <PriceField
+                  className="yk-request-individual-price"
+                  label={t("price")}
+                  ariaLabel={t("priceFor", { name: item.card.name })}
+                  value={item.price}
+                  disabled={busy}
+                  onFocus={() => setEditing(item.card.id)}
+                  onBlur={() => setEditing(undefined)}
+                  onChange={price =>
+                    onChange(
+                      drafts.map(draft =>
+                        draft.card.id === item.card.id
+                          ? { ...draft, price, key: crypto.randomUUID() }
+                          : draft
+                      )
+                    )
+                  }
+                />
+              </div>
+            </div>
+          ))}
+          {!filtered.length && <p role="status">{t("noSelectedMatch")}</p>}
+        </div>
+        <Pagination
+          page={activePage}
+          pageCount={pageCount}
+          scrollTargetId={listId}
+          onPageChange={number => {
+            setPage(number);
+            list.current?.scrollIntoView({ block: "start" });
+          }}
+        />
       </div>
-      <Pagination
-        page={activePage}
-        pageCount={pageCount}
-        scrollTargetId={listId}
-        onPageChange={number => {
-          setPage(number);
-          list.current?.scrollTo({ top: 0 });
-        }}
-      />
-      <footer className="yk-request-pricing-footer">
+      <footer
+        className="yk-request-pricing-footer"
+        data-over-budget={overBudget}
+      >
         <div className="yk-request-price-summary">
           <strong className="yk-request-total">
             {t("total", { amount: total })}
@@ -224,6 +303,39 @@ export function RequestPricing({
           <span role="status">
             {t("pricesReady", { ready: ready.length, count: drafts.length })}
           </span>
+        </div>
+        <div
+          className="yk-request-budget"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {balance !== undefined && remaining !== undefined ? (
+            <>
+              <span>{t("availableBalance", { amount: balance })}</span>
+              <strong>
+                {t(overBudget ? "overBudget" : "remainingBudget", {
+                  amount: Math.abs(remaining)
+                })}
+              </strong>
+            </>
+          ) : (
+            <>
+              <span>
+                {t(balanceError ? "balanceUnavailable" : "loadingBalance")}
+              </span>
+              {balanceError && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setBalanceError(false);
+                    setBalanceAttempt(value => value + 1);
+                  }}
+                >
+                  {t("retryBalance")}
+                </Button>
+              )}
+            </>
+          )}
         </div>
         {error && <p role="alert">{error}</p>}
         <div className="yk-request-price-actions">
@@ -234,7 +346,12 @@ export function RequestPricing({
           )}
           <Button
             type="submit"
-            disabled={busy || !drafts.length || ready.length !== drafts.length}
+            disabled={
+              busy ||
+              overBudget ||
+              !drafts.length ||
+              ready.length !== drafts.length
+            }
           >
             {busy ? t("working") : t("publishMany", { count: drafts.length })}
           </Button>

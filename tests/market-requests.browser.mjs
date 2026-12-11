@@ -48,7 +48,9 @@ async function marketRequestsBrowser(page) {
     failedBatch,
     failSelectionPage = false,
     failBinders = false,
-    binderFavorite = false;
+    binderFavorite = false,
+    previewBalance = 12000,
+    failBalance = false;
   const catalogueCalls = [];
   const missingCalls = [];
   const binderCards = Array.from({ length: 75 }, (_, index) => ({
@@ -265,15 +267,20 @@ async function marketRequestsBrowser(page) {
       }));
       value = all.slice(offset, offset + limit);
       headers["content-range"] = `${offset}-${offset + value.length - 1}/25`;
-    } else if (name === "get_game_info")
+    } else if (name === "get_game_info") {
+      if (failBalance)
+        return route.fulfill({
+          status: 400,
+          json: { message: "BALANCE_UNAVAILABLE" }
+        });
       value = {
         user: { id: user.id, name: "RequestPreview" },
         categories: ["Anime", "Comics"],
         rarities: ["SSR", "LR"],
         dropRates: [],
-        karasBalance: 12000
+        karasBalance: previewBalance
       };
-    else if (name === "user") value = user;
+    } else if (name === "user") value = user;
     else value = [];
     return route.fulfill({ status: 200, json: value, headers });
   });
@@ -283,6 +290,8 @@ async function marketRequestsBrowser(page) {
   for (const locale of ["en", "fr"]) {
     items = [make()];
     enabled = false;
+    previewBalance = 12000;
+    failBalance = false;
     await page.context().addCookies([
       {
         name: "yokkai_locale",
@@ -875,6 +884,112 @@ async function marketRequestsBrowser(page) {
     if ((await individual.count()) !== 24)
       throw new Error("Only one 24-card pricing page should be mounted");
     const tiles = creation.locator(".yk-request-price-row");
+    const budget = creation.locator(".yk-request-budget");
+    const budgetFooter = creation.locator(".yk-request-pricing-footer");
+    const publishBudget = budgetFooter.getByRole("button", {
+      name: /^(Publier|Publish)/
+    });
+    await budget
+      .getByText(
+        locale === "fr"
+          ? "Après réservation : 4 500 Karas restants"
+          : "After reservation: 4,500 Karas left",
+        { exact: true }
+      )
+      .waitFor();
+    if (
+      (await tiles
+        .first()
+        .locator(".yk-request-price-card-caption strong")
+        .innerText()) !== "BinderFixture 0"
+    )
+      throw new Error("Full card names must be shown below the artwork");
+    if (
+      !(await tiles.first().locator(".yk-field-label").isVisible()) ||
+      !(await tiles.first().locator(".yk-field-suffix").isVisible())
+    )
+      throw new Error(
+        "The price field must have a visible label and currency unit"
+      );
+    const applyAll = creation.getByRole("button", {
+      name:
+        locale === "fr"
+          ? "Appliquer à tout le lot"
+          : "Apply to the whole batch",
+      exact: true
+    });
+    await common.fill("161");
+    await applyAll.click();
+    await budget
+      .getByText(
+        locale === "fr"
+          ? "Budget dépassé de 75 Karas"
+          : "Budget exceeded by 75 Karas",
+        { exact: true }
+      )
+      .waitFor();
+    if (
+      !(await publishBudget.isDisabled()) ||
+      (await budgetFooter.getAttribute("data-over-budget")) !== "true"
+    )
+      throw new Error("Over-budget batches must be red and cannot publish");
+    const attemptsBeforeBudget = batchAttempts;
+    await creation
+      .locator(".yk-request-individual-price input")
+      .first()
+      .press("Enter");
+    if (batchAttempts !== attemptsBeforeBudget)
+      throw new Error("Enter must not publish an over-budget batch");
+    await common.fill("160");
+    await applyAll.click();
+    await budget
+      .getByText(
+        locale === "fr"
+          ? "Après réservation : 0 Karas restants"
+          : "After reservation: 0 Karas left",
+        { exact: true }
+      )
+      .waitFor();
+    if (await publishBudget.isDisabled())
+      throw new Error("The exact available balance must be allowed");
+    await common.fill("100");
+    await applyAll.click();
+    const balanceChanged = () =>
+      page.evaluate(() => {
+        const channel = new BroadcastChannel("yokkai-player-snapshots");
+        channel.postMessage(["balance"]);
+        channel.close();
+      });
+    previewBalance = 7400;
+    await balanceChanged();
+    await budget
+      .getByText(
+        locale === "fr"
+          ? "Budget dépassé de 100 Karas"
+          : "Budget exceeded by 100 Karas",
+        { exact: true }
+      )
+      .waitFor();
+    failBalance = true;
+    await balanceChanged();
+    const retryBalance = budget.getByRole("button", {
+      name: locale === "fr" ? "Recharger le solde" : "Reload balance",
+      exact: true
+    });
+    await retryBalance.waitFor();
+    if ((await budgetFooter.getAttribute("data-over-budget")) !== "false")
+      throw new Error("An unknown balance must never be treated as zero");
+    failBalance = false;
+    previewBalance = 12000;
+    await retryBalance.click();
+    await budget
+      .getByText(
+        locale === "fr"
+          ? "Après réservation : 4 500 Karas restants"
+          : "After reservation: 4,500 Karas left",
+        { exact: true }
+      )
+      .waitFor();
     for (const [width, columns] of [
       [1024, 6],
       [1440, 8],

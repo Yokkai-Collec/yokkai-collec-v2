@@ -179,6 +179,26 @@ function load(relative) {
 const render = (component, props) =>
   renderToStaticMarkup(React.createElement(component, props));
 
+test("a field with a currency unit keeps its label and error description accessible", () => {
+  const { Field } = load("components/ui/index.tsx");
+  const html = render(Field, {
+    label: "Price in Karas",
+    suffix: "Karas",
+    error: "Invalid price",
+    inputMode: "numeric"
+  });
+  const id = html.match(/<input id="([^"]+)"/)[1];
+  assert.ok(html.includes(`for="${id}"`));
+  assert.ok(html.includes(`aria-describedby="${id}-description"`));
+  assert.ok(html.includes(`id="${id}-description"`));
+  assert.match(html, /aria-invalid="true"/);
+  assert.match(html, /class="yk-field-suffix" aria-hidden="true">Karas/);
+  assert.doesNotMatch(
+    render(Field, { label: "Search", type: "search" }),
+    /yk-field-control-wrap|yk-field-suffix/
+  );
+});
+
 test("revealed cards show the requested duplicate and wishlist captions without leaking pending cards", () => {
   const { BoosterReveal } = load("components/boosters.tsx");
   const make = (instanceId, extra) => ({

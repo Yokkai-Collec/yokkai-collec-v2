@@ -451,6 +451,7 @@ export function Field({
   label,
   error,
   hint,
+  suffix,
   className = "",
   id,
   ...props
@@ -458,20 +459,33 @@ export function Field({
   label: string;
   error?: string;
   hint?: string;
+  suffix?: ReactNode;
 }) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
   const descriptionId = error || hint ? `${controlId}-description` : undefined;
+  const input = (
+    <input
+      id={controlId}
+      className="yk-field-control"
+      aria-invalid={!!error}
+      aria-describedby={descriptionId}
+      {...props}
+    />
+  );
   return (
     <label className={`block ${className}`} htmlFor={controlId}>
       <span className="yk-field-label">{label}</span>
-      <input
-        id={controlId}
-        className="yk-field-control"
-        aria-invalid={!!error}
-        aria-describedby={descriptionId}
-        {...props}
-      />
+      {suffix ? (
+        <span className="yk-field-control-wrap">
+          {input}
+          <span className="yk-field-suffix" aria-hidden="true">
+            {suffix}
+          </span>
+        </span>
+      ) : (
+        input
+      )}
       {(error || hint) && (
         <span
           id={descriptionId}

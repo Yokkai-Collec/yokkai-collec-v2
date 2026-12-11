@@ -200,7 +200,7 @@ html:has(.yk-market) {
 .yk-request-price-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 16px 10px;
 }
 .yk-request-price-grid > [role="status"] {
@@ -324,7 +324,15 @@ html:has(.yk-market) {
   flex-direction: column;
   gap: 12px;
   min-height: 0;
+  overflow: hidden;
+}
+.yk-request-pricing-content {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
   overflow: auto;
+  padding: 4px;
 }
 .yk-request-price-tools,
 .yk-request-price-search,
@@ -342,10 +350,25 @@ html:has(.yk-market) {
   flex-wrap: wrap;
   align-items: end;
   gap: 8px 16px;
+  padding: 12px;
+  border: 1px solid var(--color-veil);
+  border-radius: 12px;
+  background: var(--color-night);
 }
-.yk-request-price-search > label:first-child {
-  flex: 1;
-  min-width: 140px;
+.yk-request-selection-search {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.yk-request-selection-search .yk-field-control {
+  padding-left: 38px;
+}
+.yk-request-price-search-icon {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  color: var(--color-ink-3);
+  pointer-events: none;
 }
 .yk-request-price-search > label:last-child {
   display: flex;
@@ -355,28 +378,56 @@ html:has(.yk-market) {
   font-size: 12px;
 }
 .yk-request-price-list {
-  overflow: auto;
-  min-height: 80px;
-  max-height: 46dvh;
   padding: 4px;
 }
 .yk-request-price-fields {
   min-width: 0;
 }
 .yk-request-price-row .yk-request-price-fields {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
-.yk-request-price-row p {
-  display: none;
+.yk-request-price-row {
+  grid-template-rows: auto 1fr;
+}
+.yk-request-price-row .yk-request-individual-price {
+  margin-top: auto;
+}
+.yk-request-price-card-caption {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.yk-request-price-card-caption strong,
+.yk-request-price-card-caption span {
+  display: block;
+}
+.yk-request-price-card-caption span {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--color-ink-3);
 }
 .yk-request-price-row .yk-field-label {
+  font-size: 11px;
+}
+.yk-request-pricing-form .yk-field-control-wrap {
+  position: relative;
+  display: block;
+}
+.yk-request-pricing-form .yk-field-control-wrap .yk-field-control {
+  padding-inline: 8px 40px;
+  font-size: 12px;
+}
+.yk-request-pricing-form .yk-field-suffix {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
+  inset-inline-end: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-accent-gold);
+  font-size: 10px;
+  pointer-events: none;
 }
 .yk-request-pricing-form .yk-field-control {
   width: 100%;
@@ -386,7 +437,7 @@ html:has(.yk-market) {
   display: grid;
   gap: 16px;
 }
-.yk-request-pricing-form > .yk-pagination {
+.yk-request-pricing-content > .yk-pagination {
   margin: 0;
   flex-shrink: 0;
 }
@@ -405,6 +456,30 @@ html:has(.yk-market) {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
+}
+.yk-request-budget {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-veil);
+  border-radius: 8px;
+  color: var(--color-ink-2);
+  font-size: 12px;
+}
+.yk-request-budget .yk-button {
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.yk-request-pricing-footer[data-over-budget="true"] .yk-request-budget {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+}
+.yk-request-pricing-footer[data-over-budget="true"] .yk-request-budget strong,
+.yk-request-pricing-footer[data-over-budget="true"] .yk-request-total {
+  color: var(--color-danger-ink);
 }
 .yk-request-price-actions {
   display: flex;
