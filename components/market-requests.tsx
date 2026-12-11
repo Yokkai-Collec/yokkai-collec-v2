@@ -35,6 +35,7 @@ import {
   cancelRequest,
   createRequests,
   getRequestOwnedCounts,
+  getMissingRequestCataloguePage,
   fillRequest,
   setRequestNotifications,
   type MarketRequest,
@@ -183,6 +184,7 @@ export function CreateRequest({
   const [selected, setSelected] = useState<RequestDraft[]>([]);
   const [pricing, setPricing] = useState(false);
   const [matchingTotal, setMatchingTotal] = useState(0);
+  const [missingOnly, setMissingOnly] = useState(false);
   const [ownedCounts, setOwnedCounts] = useState<Record<string, number>>({});
   const [ownershipError, setOwnershipError] = useState(false);
   const [selectingAll, setSelectingAll] = useState(false);
@@ -195,10 +197,17 @@ export function CreateRequest({
     },
     []
   );
+  const readCatalogue = useCallback(
+    (args: Parameters<typeof getCataloguePage>[0]) =>
+      missingOnly
+        ? getMissingRequestCataloguePage(args)
+        : getCataloguePage(args),
+    [missingOnly]
+  );
   const loadCatalogue = useCallback(
     async (args: Parameters<typeof getCataloguePage>[0]) => {
       const id = ++sequence.current;
-      const result = await getCataloguePage(args);
+      const result = await readCatalogue(args);
       if (sequence.current === id) {
         setMatchingTotal(result.total);
       }
@@ -224,7 +233,7 @@ export function CreateRequest({
       }
       return result;
     },
-    []
+    [readCatalogue]
   );
   function addCards(cards: Card[]) {
     const additions = cards.filter(
@@ -252,7 +261,7 @@ export function CreateRequest({
     setError("");
     try {
       const cards = await collectRequestCards(
-        getCataloguePage,
+        readCatalogue,
         filters,
         controller.signal
       );
@@ -297,6 +306,8 @@ export function CreateRequest({
           selecting.current?.abort();
           setSelectingAll(false);
           setOwnedCounts({});
+          setMissingOnly(false);
+          setMatchingTotal(0);
           setOwnershipError(false);
           setError("");
           setSelected(
@@ -352,8 +363,21 @@ export function CreateRequest({
             >
               <RequestCatalogue
                 loadPage={loadCatalogue}
-                renderActions={(filters, loading) => (
+                renderActions={(filters, loading, resetPage) => (
                   <div className="yk-request-selection-bar yk-request-catalogue-actions">
+                    <label className="yk-request-missing-filter">
+                      <input
+                        type="checkbox"
+                        checked={missingOnly}
+                        onChange={event => {
+                          sequence.current++;
+                          setMatchingTotal(0);
+                          setMissingOnly(event.target.checked);
+                          resetPage();
+                        }}
+                      />
+                      {t("missingCards")}
+                    </label>
                     <strong role="status">
                       {t("selectionCount", { count: selected.length })}
                     </strong>
@@ -391,6 +415,7 @@ export function CreateRequest({
                     <button
                       type="button"
                       className="yk-catalogue-card yk-request-card-choice"
+                      disabled={missingOnly && ownedCounts[item.id] !== 0}
                       aria-pressed={selected.some(
                         draft => draft.card.id === item.id
                       )}

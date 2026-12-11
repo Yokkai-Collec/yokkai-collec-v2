@@ -2218,7 +2218,8 @@ export function SearchView(
     renderCard?: (card: Card) => ReactNode;
     renderActions?: (
       filters: Parameters<typeof getCataloguePage>[0],
-      loading: boolean
+      loading: boolean,
+      resetPage: () => void
     ) => ReactNode;
     loadPage?: typeof getCataloguePage;
     previewCategories?: string[];
@@ -2458,7 +2459,7 @@ function SearchViewContent({
   );
   return (
     <section className="yk-catalogue">
-      {renderActions?.({ query, category, rarity }, searching)}
+      {renderActions?.({ query, category, rarity }, searching, resetPage)}
       {filtersOpen && (
         <button
           type="button"

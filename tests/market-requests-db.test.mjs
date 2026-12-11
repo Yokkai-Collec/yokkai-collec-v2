@@ -896,6 +896,107 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
+    "missing-card catalogue filters before paging and respects exact ownership",
+    async () => {
+      const cards = (
+        await db.query(
+          "insert into public.cards(source,source_id,nom,categorie,rarete_base,image_url) select 'test','missing-'||n,'Missing Pick '||lpad(n::text,3,'0'),'ANIME/MANGA','SSR','https://example.test/card.png' from generate_series(1,140) n returning id,nom"
+        )
+      ).rows.sort((a, b) => a.nom.localeCompare(b.nom));
+      await db.query(
+        "insert into public.card_franchises(card_id,franchise,position) select id,'Request Missing Binder',1 from public.cards where source='test' and source_id like 'missing-%'"
+      );
+      for (const [index, item] of cards.slice(0, 70).entries())
+        await copy(buyer, item.id, index === 0, index === 1);
+      await copy(seller, cards[70].id);
+      await copy(poor, classic, true);
+      const before = await audit();
+      const editions = await rpc(
+        poor,
+        "get_missing_market_request_cards_page($1)",
+        ["Hisoka"]
+      );
+      assert.ok(
+        editions.items.some(item => item.id === christmas),
+        "owning the classic card must not hide its Christmas edition"
+      );
+      assert.ok(!editions.items.some(item => item.id === classic));
+      const missing = (
+        user,
+        offset = 0,
+        category = "ANIME/MANGA",
+        rarity = "SSR"
+      ) =>
+        rpc(user, "get_missing_market_request_cards_page($1,$2,$3,$4,$5)", [
+          "request missing binder pick",
+          category,
+          rarity,
+          offset,
+          50
+        ]);
+      const first = await missing(buyer),
+        second = await missing(buyer, 50);
+      assert.equal(first.total, 70);
+      assert.equal(second.total, 70);
+      assert.deepEqual(
+        [...first.items, ...second.items].map(c => c.id),
+        cards.slice(70).map(c => c.id)
+      );
+      assert.equal(
+        (await missing(seller)).total,
+        139,
+        "other players ownership must not exclude cards"
+      );
+      assert.deepEqual(await missing(buyer, 0, "COMICS"), {
+        items: [],
+        total: 0
+      });
+      assert.deepEqual(
+        await missing(buyer, 0, '["COMICS","ANIME/MANGA"]', '["SSR","LR"]'),
+        first
+      );
+      const all = [];
+      for (const offset of [0, 60, 120]) {
+        const result = await rpc(
+          buyer,
+          "get_catalogue_cards_page($1,$2,$3,$4,$5)",
+          ["request missing binder pick", "ANIME/MANGA", "SSR", offset, 60]
+        );
+        all.push(...result.items);
+      }
+      const owned = new Set(cards.slice(0, 70).map(c => c.id));
+      assert.deepEqual(
+        [...first.items, ...second.items],
+        all.filter(c => !owned.has(c.id))
+      );
+      assert.deepEqual(
+        await audit(),
+        before,
+        "catalogue filtering never changes balances or history"
+      );
+      await unchanged(() => missing(null), /AUTH_REQUIRED/);
+      for (const role of ["anon", "service_role"])
+        assert.equal(
+          (
+            await db.query(
+              "select has_function_privilege($1,'public.get_missing_market_request_cards_page(text,text,text,integer,integer)','execute') allowed",
+              [role]
+            )
+          ).rows[0].allowed,
+          false
+        );
+      assert.equal(
+        (
+          await db.query(
+            "select prosecdef from pg_proc where oid='public.get_missing_market_request_cards_page(text,text,text,integer,integer)'::regprocedure"
+          )
+        ).rows[0].prosecdef,
+        false
+      );
+      await conservation();
+    }
+  );
+  await t.test(
     "account deletion refunds open requests before its deletion fence",
     async () => {
       const id = await create(buyer);

@@ -48,6 +48,7 @@ async function marketRequestsBrowser(page) {
     failedBatch,
     failSelectionPage = false;
   const catalogueCalls = [];
+  const missingCalls = [];
   const binderCards = Array.from({ length: 75 }, (_, index) => ({
     ...card,
     id: `binder-${index}`,
@@ -148,9 +149,20 @@ async function marketRequestsBrowser(page) {
       value = enabled;
     } else if (name === "get_market_request_owned_counts")
       value = Object.fromEntries(
-        args.p_card_ids.map(id => [id, id === card.id ? 3 : 0])
+        args.p_card_ids.map(id => [
+          id,
+          id === card.id ? 3 : /^binder-[0-9]$/.test(id) ? 2 : 0
+        ])
       );
-    else if (
+    else if (name === "get_missing_market_request_cards_page") {
+      missingCalls.push(args);
+      const missing =
+        args.p_query === "binderfixture" ? binderCards.slice(10) : [];
+      value = {
+        items: missing.slice(args.p_offset, args.p_offset + args.p_limit),
+        total: missing.length
+      };
+    } else if (
       name === "get_catalogue_cards_page" &&
       args.p_query === "binderfixture"
     ) {
@@ -782,8 +794,111 @@ async function marketRequestsBrowser(page) {
       throw new Error(
         "Bulk price application must affect all selected cards while preserving later per-card edits"
       );
+    await section
+      .locator("#request-filters")
+      .getByRole("button", {
+        name: locale === "fr" ? "Créer une demande" : "Create a request",
+        exact: true
+      })
+      .click();
+    await choice.waitFor();
+    await catalogueFilters.getByRole("searchbox").fill("BinderFixture");
+    for (const [title, value] of [
+      [locale === "fr" ? "Rareté" : "Rarity", "SSR"],
+      [locale === "fr" ? "Catégorie" : "Category", "Anime"]
+    ]) {
+      const details = catalogueFilters
+        .locator("details")
+        .filter({ has: page.locator("summary").filter({ hasText: title }) });
+      if ((await details.getAttribute("open")) === null)
+        await details.locator("summary").click();
+      await details.getByRole("button", { name: value, exact: true }).click();
+    }
+    await allMatching.waitFor();
+    const catalogueNext = creation.getByRole("button", {
+      name: locale === "fr" ? "Page suivante" : "Next page",
+      exact: true
+    });
+    await catalogueNext.click();
+    const missingCards = creation.getByRole("checkbox", {
+      name:
+        locale === "fr" ? "Cartes que je ne possède pas" : "Cards I don't own",
+      exact: true
+    });
+    missingCalls.length = 0;
+    await missingCards.check();
+    const allMissing = creation.getByRole("button", {
+      name:
+        locale === "fr"
+          ? "Tout sélectionner selon les filtres (65)"
+          : "Select all matching cards (65)",
+      exact: true
+    });
+    await allMissing.waitFor();
+    if (
+      missingCalls[0]?.p_offset !== 0 ||
+      (await catalogueFilters.getByRole("searchbox").inputValue()) !==
+        "BinderFixture"
+    )
+      throw new Error(
+        "Ownership filter must reset pagination without clearing binder search"
+      );
+    await missingCards.uncheck();
+    await allMatching.waitFor();
+    await missingCards.check();
+    await allMissing.waitFor();
+    missingCalls.length = 0;
+    await allMissing.click();
+    await creation
+      .locator(".yk-request-selection-bar")
+      .getByRole("status")
+      .filter({ hasText: "65" })
+      .waitFor();
+    const missingReads = missingCalls.filter(args => args.p_limit === 60);
+    if (
+      JSON.stringify(missingReads.map(args => args.p_offset)) !== "[0,60]" ||
+      missingReads.some(
+        args =>
+          args.p_query !== "binderfixture" ||
+          args.p_category !== "Anime" ||
+          args.p_rarity !== "SSR"
+      )
+    )
+      throw new Error(
+        "Missing-card selection must use server-filtered pages with all binder filters"
+      );
+    await creation
+      .getByRole("button", {
+        name: locale === "fr" ? "Définir les prix" : "Set prices",
+        exact: true
+      })
+      .click();
+    await common.fill("20");
+    await fillEmpty.click();
+    await creation
+      .getByRole("button", {
+        name:
+          locale === "fr"
+            ? "Publier 65 demandes et réserver les Karas"
+            : "Publish 65 requests and reserve Karas",
+        exact: true
+      })
+      .click();
+    await creation.waitFor({ state: "hidden" });
+    if (
+      createdBatch.length !== 65 ||
+      createdBatch.some(
+        item =>
+          !/^binder-\d+$/.test(item.card_id) ||
+          Number(item.card_id.slice(7)) < 10 ||
+          item.price !== 20
+      )
+    )
+      throw new Error(
+        "Only missing exact cards from all pages may be published"
+      );
     results.push(
-      `${locale}: sale, cancellation, preference, 200% zoom, all filtered pages, ownership badges, numeric-only entry, 75-card bulk prices, compact pagination, missing-price editing, total and retry passed`
+      `${locale}: sale, cancellation, preference, 200% zoom, all filtered pages, ownership badges, numeric-only entry, 75-card bulk prices, compact pagination, missing-price editing, total, retry and 65 missing cards across pages passed`
     );
   }
   if (failures.length) throw new Error(failures.join("\n"));

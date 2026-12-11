@@ -5435,6 +5435,7 @@
     "selectionCount": "{count, plural, one {# card selected} other {# cards selected}}",
     "selectPage": "Select this page",
     "selectMatching": "Select all matching cards ({count, number})",
+    "missingCards": "Cards I don't own",
     "selectingMatching": "Selecting matching cards…",
     "ownedCopies": "{count, plural, one {Already owned · # copy} other {Already owned · # copies}}",
     "notOwned": "Not owned",

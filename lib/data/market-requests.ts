@@ -1,5 +1,6 @@
 import { createClient } from "@/utils/supabase/client";
-import { invalidatePlayerSnapshots, type Card } from "@/lib/data/cards";
+import { invalidatePlayerSnapshots, cardFilterParam, type Card, type CataloguePage, type getCataloguePage } from "@/lib/data/cards";
+import { cardSearchTerms } from "@/lib/ui/card-search";
 import type { PlayerCosmetics } from "@/components/styled-player-name";
 import { isRequestPrice } from "@/lib/ui/market-request-drafts";
 
@@ -28,6 +29,14 @@ async function call<T>(name: string, args: Record<string, unknown>): Promise<T> 
 export const browseRequests = (args: Record<string, unknown> = {}) => call<RequestPage>("browse_market_requests",args);
 export const getMarketCounts = () => call<MarketCounts>("get_market_counts",{});
 export const getRequestOwnedCounts = (ids: string[]) => call<Record<string,number>>("get_market_request_owned_counts",{p_card_ids:ids});
+export async function getMissingRequestCataloguePage({query="",category="",rarity="",page=1,pageSize=24}:Parameters<typeof getCataloguePage>[0]={}):Promise<CataloguePage> {
+  const size=Math.min(60,Math.max(1,Math.trunc(pageSize)));
+  const result=await call<{items:Card[];total:number}>("get_missing_market_request_cards_page",{
+    p_query:cardSearchTerms(query).join(" "),p_category:cardFilterParam(category),p_rarity:cardFilterParam(rarity),
+    p_offset:(Math.max(1,Math.trunc(page))-1)*size,p_limit:size
+  });
+  return {cards:result.items,total:result.total};
+}
 export const setRequestNotifications = (enabled: boolean) => call<boolean>("set_market_request_notifications",{p_enabled:enabled});
 export async function createRequest(card: Card & {isEvolved?: boolean}, price: number, key: string) {
   return call<string>("create_market_request",{p_card_id:card.id,p_price:price,p_client_key:key,p_shiny:!!card.shiny,p_evolved:!!card.isEvolved,p_rarity:card.rarity})

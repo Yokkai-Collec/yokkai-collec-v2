@@ -5435,6 +5435,7 @@
     "selectionCount": "{count, plural, one {# carte sélectionnée} other {# cartes sélectionnées}}",
     "selectPage": "Sélectionner la page",
     "selectMatching": "Tout sélectionner selon les filtres ({count, number})",
+    "missingCards": "Cartes que je ne possède pas",
     "selectingMatching": "Sélection des résultats…",
     "ownedCopies": "{count, plural, one {Déjà possédée · # exemplaire} other {Déjà possédée · # exemplaires}}",
     "notOwned": "Non possédée",

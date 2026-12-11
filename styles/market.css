@@ -166,6 +166,14 @@ html:has(.yk-market) {
   top: -1px;
   bottom: auto;
 }
+
+.yk-request-missing-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  grid-column: 1 / -1;
+}
 .yk-request-owned,
 .yk-request-ownership-status {
   display: block;
