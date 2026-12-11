@@ -5477,6 +5477,7 @@
     "priceFor": "Prix pour {name} en Karas",
     "total": "Total à réserver : {amount, number} Karas",
     "publishMany": "{count, plural, one {Publier la demande et réserver les Karas} other {Publier # demandes et réserver les Karas}}",
+    "publishShort": "Publier",
     "price": "Prix en Karas",
     "reservation": "La totalité du prix est réservée immédiatement. Une demande non remplie expire après 7 jours par défaut. Annule une demande ouverte pour être intégralement remboursé. Pour changer le prix, annule et recrée la demande.",
     "publish": "Publier et réserver les Karas",

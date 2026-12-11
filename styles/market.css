@@ -504,10 +504,24 @@ html:has(.yk-market) {
 }
 .yk-request-price-actions {
   display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
   gap: 8px;
 }
-.yk-request-price-actions > .yk-button {
+.yk-request-price-actions > .yk-request-reservation-details {
   flex: 1;
+  min-width: 0;
+}
+.yk-request-pricing-modal .yk-request-price-actions > .yk-request-publish {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 112px;
+  border-color: var(--color-accent-gold);
+  background: var(--color-accent-gold);
+  color: var(--color-night);
+}
+.yk-request-pricing-modal .yk-request-publish:disabled {
+  opacity: 0.45;
 }
 .yk-request-reservation-details {
   font-size: 12px;

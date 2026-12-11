@@ -363,8 +363,16 @@ export function RequestPricing({
         </div>
         {error && <p role="alert">{error}</p>}
         <div className="yk-request-price-actions">
+          <details className="yk-request-reservation-details">
+            <summary>{t("reservationDetails")}</summary>
+            <p>{t("reservation")}</p>
+          </details>
           <Button
             type="submit"
+            className="yk-request-publish"
+            aria-label={
+              busy ? t("working") : t("publishMany", { count: drafts.length })
+            }
             disabled={
               busy ||
               overBudget ||
@@ -372,13 +380,9 @@ export function RequestPricing({
               ready.length !== drafts.length
             }
           >
-            {busy ? t("working") : t("publishMany", { count: drafts.length })}
+            {busy ? t("working") : t("publishShort")}
           </Button>
         </div>
-        <details className="yk-request-reservation-details">
-          <summary>{t("reservationDetails")}</summary>
-          <p>{t("reservation")}</p>
-        </details>
       </footer>
     </form>
   );
