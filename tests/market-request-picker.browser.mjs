@@ -12,7 +12,7 @@ async function checkRequestPicker(page) {
         url: origin
       }
     ]);
-    for (const width of [320, 375, 768, 1440]) {
+    for (const width of [320, 375, 393, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(origin + "/market/requests");
       if (width <= 760) await page.locator(".yk-mobile-filter-trigger").click();
@@ -28,6 +28,22 @@ async function checkRequestPicker(page) {
         exact: true
       });
       const cards = dialog.locator(".yk-catalogue-card");
+      const binders = dialog.locator(".yk-request-binder-picker");
+      await binders.locator(".yk-panini-album-open").first().waitFor();
+      if (await cards.count())
+        throw new Error(
+          "Creation must start with binders, not the global catalogue"
+        );
+      await binders.getByRole("searchbox").fill("Christmas");
+      await binders
+        .getByRole("button", {
+          name:
+            locale === "fr"
+              ? "Ouvrir le classeur Christmas"
+              : "Open binder Christmas",
+          exact: true
+        })
+        .click();
       await cards.first().waitFor();
       await dialog.evaluate(async element => {
         await Promise.all(
@@ -38,7 +54,7 @@ async function checkRequestPicker(page) {
       });
       await dialog
         .locator(".yk-catalogue-total")
-        .getByText(locale === "fr" ? "14 cartes" : "14 cards", { exact: true })
+        .getByText(locale === "fr" ? "10 cartes" : "10 cards", { exact: true })
         .waitFor();
       if (!(await cards.count()))
         throw new Error("Real catalogue cards must appear without typing");
@@ -54,14 +70,14 @@ async function checkRequestPicker(page) {
       });
       if ((await rarity.getAttribute("open")) === null)
         await rarity.locator("summary").click();
-      await rarity.getByRole("button", { name: "SSR", exact: true }).click();
+      await rarity.getByRole("button", { name: "LR", exact: true }).click();
       await page.waitForFunction(() => {
         const cards = [
           ...document.querySelectorAll("dialog[open] .yk-catalogue-card")
         ];
         return (
           cards.length > 0 &&
-          cards.every(card => card.getAttribute("aria-label").endsWith("SSR"))
+          cards.every(card => card.getAttribute("aria-label").endsWith("LR"))
         );
       });
       const category = catalogueFilters.locator("details").filter({
@@ -74,6 +90,11 @@ async function checkRequestPicker(page) {
       await category
         .getByRole("button", { name: "COMICS", exact: true })
         .click();
+      await cards
+        .filter({ has: page.getByText(/^Batman \(Christmas\)$/i) })
+        .waitFor();
+      await rarity.getByRole("button", { name: "LR", exact: true }).click();
+      await rarity.getByRole("button", { name: "SSR", exact: true }).click();
       await dialog
         .getByText(
           locale === "fr"
@@ -154,6 +175,27 @@ async function checkRequestPicker(page) {
       if ((await choice.getAttribute("aria-pressed")) !== "true")
         throw new Error("Returning to the catalogue must retain the selection");
       await dialog
+        .getByRole("button", {
+          name: locale === "fr" ? "Retour aux classeurs" : "Back to binders",
+          exact: true
+        })
+        .click();
+      await binders.getByRole("searchbox").fill("Christmas");
+      await binders
+        .getByRole("button", {
+          name:
+            locale === "fr"
+              ? "Ouvrir le classeur Christmas"
+              : "Open binder Christmas",
+          exact: true
+        })
+        .click();
+      await choice.waitFor();
+      if ((await choice.getAttribute("aria-pressed")) !== "true")
+        throw new Error(
+          "Changing binders must retain the request selection and prices"
+        );
+      await dialog
         .locator(".yk-request-selection-bar")
         .getByRole("button", {
           name: locale === "fr" ? "Vider la sélection" : "Clear selection",
@@ -163,7 +205,7 @@ async function checkRequestPicker(page) {
       await page.keyboard.press("Escape");
       await dialog.waitFor({ state: "hidden" });
       results.push(
-        `${locale} ${width}px: real catalogue filters, bulk selection, exact editions, individual prices, total, selection retention and Escape passed; no financial writes`
+        `${locale} ${width}px: binder first, exact Christmas membership, catalogue filters, bulk selection, exact editions, individual prices, total, selection retention across binder navigation and Escape passed; no financial writes`
       );
     }
   }
@@ -179,6 +221,9 @@ async function checkRequestPicker(page) {
     .locator("#request-filters")
     .getByRole("button", { name: "Créer une demande", exact: true })
     .click();
-  await page.locator("dialog[open] .yk-catalogue-card").first().waitFor();
+  await page
+    .locator("dialog[open] .yk-request-binder-picker .yk-panini-album-open")
+    .first()
+    .waitFor();
   return results;
 }

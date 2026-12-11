@@ -18,6 +18,8 @@ import { YokaiCard } from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
 import { MarketFilterPanel } from "@/components/market-filter-panel";
 import { RequestPricing } from "@/components/market-request-pricing";
+import { RequestBinders } from "@/components/market-request-binders";
+import { binderIdentity } from "@/lib/ui/binder-identity";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
 import { useFormatter, useTranslations } from "next-intl";
@@ -28,6 +30,7 @@ import {
   getCataloguePage,
   cardFilterParam,
   type Card,
+  type PaniniAlbumProgress,
   type Rarity
 } from "@/lib/data/cards";
 import {
@@ -35,7 +38,7 @@ import {
   cancelRequest,
   createRequests,
   getRequestOwnedCounts,
-  getMissingRequestCataloguePage,
+  getRequestBinderCards,
   fillRequest,
   setRequestNotifications,
   type MarketRequest,
@@ -183,6 +186,7 @@ export function CreateRequest({
   const submitting = useRef(false);
   const [selected, setSelected] = useState<RequestDraft[]>([]);
   const [pricing, setPricing] = useState(false);
+  const [binder, setBinder] = useState<PaniniAlbumProgress>();
   const [matchingTotal, setMatchingTotal] = useState(0);
   const [missingOnly, setMissingOnly] = useState(false);
   const [ownedCounts, setOwnedCounts] = useState<Record<string, number>>({});
@@ -198,11 +202,11 @@ export function CreateRequest({
     []
   );
   const readCatalogue = useCallback(
-    (args: Parameters<typeof getCataloguePage>[0]) =>
-      missingOnly
-        ? getMissingRequestCataloguePage(args)
-        : getCataloguePage(args),
-    [missingOnly]
+    (args: Parameters<typeof getCataloguePage>[0]) => {
+      if (!binder) return Promise.reject(new Error("INVALID_REQUEST"));
+      return getRequestBinderCards(binderIdentity(binder), missingOnly, args);
+    },
+    [missingOnly, binder]
   );
   const loadCatalogue = useCallback(
     async (args: Parameters<typeof getCataloguePage>[0]) => {
@@ -307,6 +311,7 @@ export function CreateRequest({
           setSelectingAll(false);
           setOwnedCounts({});
           setMissingOnly(false);
+          setBinder(undefined);
           setMatchingTotal(0);
           setOwnershipError(false);
           setError("");
@@ -352,8 +357,32 @@ export function CreateRequest({
                   }
             }
           />
+        ) : !binder ? (
+          <RequestBinders
+            onChoose={value => {
+              sequence.current++;
+              setMatchingTotal(0);
+              setBinder(value);
+              setError("");
+            }}
+          />
         ) : (
           <div className="space-y-4">
+            <div className="yk-request-binder-heading">
+              <Button
+                variant="secondary"
+                disabled={selectingAll}
+                onClick={() => {
+                  sequence.current++;
+                  setBinder(undefined);
+                  setMatchingTotal(0);
+                  setError("");
+                }}
+              >
+                {t("backToBinders")}
+              </Button>
+              <h3>{binder.license}</h3>
+            </div>
             <p>{t("chooseCards")}</p>
             {ownershipError && <p role="status">{t("ownershipUnavailable")}</p>}
             <fieldset
@@ -362,6 +391,7 @@ export function CreateRequest({
               className="yk-request-catalogue-fieldset"
             >
               <RequestCatalogue
+                key={binderIdentity(binder)}
                 loadPage={loadCatalogue}
                 renderActions={(filters, loading, resetPage) => (
                   <div className="yk-request-selection-bar yk-request-catalogue-actions">
@@ -431,8 +461,16 @@ export function CreateRequest({
                         else addCards([item]);
                       }}
                     >
-                      <CardShell>
-                        <YokaiCard {...item} animated={false} />
+                      <CardShell interactive={ownedCounts[item.id] !== 0}>
+                        <YokaiCard
+                          {...item}
+                          animated={false}
+                          className={
+                            ownedCounts[item.id] === 0
+                              ? "yk-panini-missing-card"
+                              : undefined
+                          }
+                        />
                       </CardShell>
                       <span
                         className="yk-request-card-check"

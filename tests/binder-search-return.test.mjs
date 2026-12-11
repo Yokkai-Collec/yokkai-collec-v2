@@ -43,7 +43,8 @@ function collection(readOnly = false) {
     }
   };
   const modules = new Map();
-  const jsx = (type, props) => ({ type, props });
+  const jsx = (type, props) =>
+    typeof type === "function" ? type(props) : { type, props };
   const require = name => {
     if (name.endsWith(".css")) return {};
     if (name === "next-intl") return intl;
@@ -85,6 +86,8 @@ function collection(readOnly = false) {
     if (name === "@/lib/data/wishlist")
       return { getCardDiscovery: () => assert.fail("No live data") };
     if (name === "next/link") return { default: "a" };
+    if (name === "@/components/binder-album-tile")
+      return load("components/binder-album-tile.tsx");
     if (name.startsWith("@/components/"))
       return new Proxy({}, { get: (_target, key) => key });
     assert.fail(`Unexpected import: ${name}`);

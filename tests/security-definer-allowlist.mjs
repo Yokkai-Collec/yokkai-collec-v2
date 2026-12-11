@@ -125,6 +125,8 @@ const allowlist = {
   "public.cancel_market_request(uuid)": ["authenticated"], // Own request, one transactional refund.
   "public.fill_market_request(uuid, uuid)": ["authenticated"], // Atomic exact-copy settlement, all ownership and eligibility rechecked.
   "public.get_market_counts()": ["authenticated"], // Global public-market totals only; no player balances or identities.
+  "public.get_market_request_binder_cards_page(text, boolean, text, text, text, boolean, integer, integer)":
+    ["authenticated"], // Public binder membership and the caller's own missing-card filter only.
   "public.browse_market_requests(text, boolean, boolean, uuid, integer, integer, boolean, boolean, text, text, text)":
     ["authenticated"], // Active public requests and own history; only caller's eligible copies.
   "public.set_market_request_notifications(boolean)": ["authenticated"], // Own opt-in only.

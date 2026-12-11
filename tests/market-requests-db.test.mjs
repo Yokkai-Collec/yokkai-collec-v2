@@ -910,7 +910,82 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         await copy(buyer, item.id, index === 0, index === 1);
       await copy(seller, cards[70].id);
       await copy(poor, classic, true);
+      const outside = await card("Outside exact membership");
+      await db.query(
+        "insert into public.card_franchises(card_id,franchise,position) values($1,'Request Missing Binder Extra',1)",
+        [outside]
+      );
       const before = await audit();
+      const binderPage = (
+        user,
+        binder = "Request Missing Binder",
+        stable = false,
+        missing = true,
+        offset = 0,
+        category = "ANIME/MANGA",
+        rarity = "SSR"
+      ) =>
+        rpc(
+          user,
+          "get_market_request_binder_cards_page($1,$2,$3,$4,$5,$6,$7,$8)",
+          [binder, stable, "", category, rarity, missing, offset, 50]
+        );
+      const binderFirst = await binderPage(buyer),
+        binderSecond = await binderPage(buyer, undefined, false, true, 50);
+      assert.equal(binderFirst.total, 70);
+      assert.deepEqual(
+        [...binderFirst.items, ...binderSecond.items].map(c => c.id),
+        cards.slice(70).map(c => c.id),
+        "exact membership excludes similar license names before paging"
+      );
+      assert.equal(
+        (await binderPage(buyer, undefined, false, false)).total,
+        140
+      );
+      const stableKey = (
+        await db.query(
+          "select binder_key from public.catalogue_binder_links where card_id=$1 and display_name='Request Missing Binder' limit 1",
+          [cards[70].id]
+        )
+      ).rows[0]?.binder_key;
+      assert.ok(stableKey, "canonical binder identity must be available");
+      assert.deepEqual(await binderPage(buyer, stableKey, true), binderFirst);
+      assert.deepEqual(
+        await binderPage(buyer, stableKey, true, true, 50),
+        binderSecond
+      );
+      assert.deepEqual(await binderPage(buyer, "Unknown binder"), {
+        items: [],
+        total: 0
+      });
+      assert.deepEqual(
+        await binderPage(buyer, stableKey, true, true, 0, "COMICS"),
+        { items: [], total: 0 }
+      );
+      assert.deepEqual(
+        await binderPage(
+          buyer,
+          undefined,
+          false,
+          true,
+          0,
+          '["COMICS","ANIME/MANGA"]',
+          '["SSR","LR"]'
+        ),
+        binderFirst
+      );
+      await unchanged(() => binderPage(null), /AUTH_REQUIRED/);
+      await unchanged(() => binderPage(buyer, ""), /INVALID_REQUEST/);
+      for (const role of ["anon", "service_role"])
+        assert.equal(
+          (
+            await db.query(
+              "select has_function_privilege($1,'public.get_market_request_binder_cards_page(text,boolean,text,text,text,boolean,integer,integer)','execute') allowed",
+              [role]
+            )
+          ).rows[0].allowed,
+          false
+        );
       const editions = await rpc(
         poor,
         "get_missing_market_request_cards_page($1)",

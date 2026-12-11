@@ -4,10 +4,9 @@ import { formatLicenseName } from "@/lib/ui/license-name";
 import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations, useFormatter } from "next-intl";
 
-import { BinderCover } from "@/components/binder-cover";
+import { BinderAlbumTile } from "@/components/binder-album-tile";
 import { CollectionCoverEditor } from "@/components/collection-cover-editor";
 import { binderCover, binderHref } from "@/lib/ui/binder-discovery";
-import "@/styles/binder-discovery.css";
 import { BinderFavoriteReview } from "@/components/binder-favorite-review";
 import { LicenseFolderManager } from "@/components/license-folders";
 
@@ -2624,105 +2623,29 @@ export function CollectionView({
                           className="yk-panini-grid"
                         >
                           {paniniAlbums.items.map(item => (
-                            <li
+                            <BinderAlbumTile
                               key={item.binderKey ?? item.license}
-                              className={
-                                item.favorite
-                                  ? "yk-panini-album-item is-favorite"
-                                  : "yk-panini-album-item"
+                              item={item}
+                              image={binderCover(item, cards)}
+                              onOpen={() => {
+                                setAlbumSearchBeforeOpen(query);
+                                setBinderWishlist({});
+                                navigateBinder(item);
+                                setQuery("");
+                                setPaniniPage(1);
+                              }}
+                              favoriteBusy={favoriteLicenseBusy !== null}
+                              onFavorite={
+                                onSetPaniniAlbumFavorite
+                                  ? () => {
+                                      void togglePaniniAlbumFavorite(
+                                        item.binderKey ?? item.license,
+                                        !item.favorite
+                                      );
+                                    }
+                                  : undefined
                               }
-                            >
-                              <button
-                                type="button"
-                                className="yk-panini-album-open"
-                                onClick={() => {
-                                  setAlbumSearchBeforeOpen(query);
-                                  setBinderWishlist({});
-                                  navigateBinder(item);
-                                  setQuery("");
-                                  setPaniniPage(1);
-                                }}
-                                aria-label={tc("viewLicense", {
-                                  license: formatLicenseName(item.license),
-                                  owned: format.number(item.owned),
-                                  total: format.number(item.total),
-                                  count: item.total
-                                })}
-                              >
-                                <BinderCover
-                                  image={binderCover(item, cards)}
-                                  frame={item.coverFrame}
-                                  license={formatLicenseName(item.license)}
-                                />
-                                <span className="yk-panini-details">
-                                  <strong
-                                    data-long-title={
-                                      Array.from(item.license).length > 32
-                                    }
-                                  >
-                                    {formatLicenseName(item.license)}
-                                  </strong>
-                                  <span className="yk-panini-count">
-                                    <span className="yk-panini-count-values">
-                                      <b>{format.number(item.owned)}</b>
-                                      <span className="yk-panini-count-separator">
-                                        /
-                                      </span>
-                                      <span>{format.number(item.total)}</span>
-                                    </span>
-                                    <span className="yk-panini-count-label">
-                                      {tc("countPluralOneCardOtherCards", {
-                                        count: item.total
-                                      })}
-                                    </span>
-                                  </span>
-
-                                  <span className="yk-panini-progress">
-                                    <i style={{ width: `${item.percent}%` }} />
-                                  </span>
-                                  <small>
-                                    {item.percent}
-                                    {tc("complete")}
-                                  </small>
-                                </span>
-                              </button>
-                              {onSetPaniniAlbumFavorite && (
-                                <button
-                                  type="button"
-                                  className="yk-panini-favorite"
-                                  aria-label={tc("favoriteAria", {
-                                    favorite: String(item.favorite),
-                                    license: formatLicenseName(item.license)
-                                  })}
-                                  aria-pressed={item.favorite}
-                                  disabled={favoriteLicenseBusy !== null}
-                                  onPointerDown={event =>
-                                    event.stopPropagation()
-                                  }
-                                  onClick={event => {
-                                    event.stopPropagation();
-                                    void togglePaniniAlbumFavorite(
-                                      item.binderKey ?? item.license,
-                                      !item.favorite
-                                    );
-                                  }}
-                                >
-                                  <svg
-                                    aria-hidden="true"
-                                    width="19"
-                                    height="19"
-                                    viewBox="0 0 24 24"
-                                    fill={
-                                      item.favorite ? "currentColor" : "none"
-                                    }
-                                    stroke="currentColor"
-                                    strokeWidth="1.8"
-                                  >
-                                    <path d="m12 2.8 2.75 5.57 6.15.9-4.45 4.33 1.05 6.12L12 16.83l-5.5 2.89 1.05-6.12L3.1 9.27l6.15-.9L12 2.8Z" />
-                                  </svg>
-                                </button>
-                              )}
-                            </li>
+                            />
                           ))}
                         </ul>
                       ) : null}

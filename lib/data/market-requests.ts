@@ -29,6 +29,15 @@ async function call<T>(name: string, args: Record<string, unknown>): Promise<T> 
 export const browseRequests = (args: Record<string, unknown> = {}) => call<RequestPage>("browse_market_requests",args);
 export const getMarketCounts = () => call<MarketCounts>("get_market_counts",{});
 export const getRequestOwnedCounts = (ids: string[]) => call<Record<string,number>>("get_market_request_owned_counts",{p_card_ids:ids});
+export async function getRequestBinderCards(binder:string,missing:boolean,{query="",category="",rarity="",page=1,pageSize=24}:Parameters<typeof getCataloguePage>[0]={}):Promise<CataloguePage> {
+  const size=Math.min(60,Math.max(1,Math.trunc(pageSize)));
+  const result=await call<{items:Card[];total:number}>("get_market_request_binder_cards_page",{
+    p_binder:binder,p_stable:process.env.NEXT_PUBLIC_STABLE_BINDERS_ENABLED==="true",
+    p_query:cardSearchTerms(query).join(" "),p_category:cardFilterParam(category),p_rarity:cardFilterParam(rarity),p_missing:missing,
+    p_offset:(Math.max(1,Math.trunc(page))-1)*size,p_limit:size
+  });
+  return {cards:result.items,total:result.total};
+}
 export async function getMissingRequestCataloguePage({query="",category="",rarity="",page=1,pageSize=24}:Parameters<typeof getCataloguePage>[0]={}):Promise<CataloguePage> {
   const size=Math.min(60,Math.max(1,Math.trunc(pageSize)));
   const result=await call<{items:Card[];total:number}>("get_missing_market_request_cards_page",{

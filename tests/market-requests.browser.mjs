@@ -46,7 +46,9 @@ async function marketRequestsBrowser(page) {
     batchAttempts = 0,
     failBatch = false,
     failedBatch,
-    failSelectionPage = false;
+    failSelectionPage = false,
+    failBinders = false,
+    binderFavorite = false;
   const catalogueCalls = [];
   const missingCalls = [];
   const binderCards = Array.from({ length: 75 }, (_, index) => ({
@@ -154,7 +156,53 @@ async function marketRequestsBrowser(page) {
           id === card.id ? 3 : /^binder-[0-9]$/.test(id) ? 2 : 0
         ])
       );
-    else if (name === "get_missing_market_request_cards_page") {
+    else if (name === "panini_album_favorites") {
+      if (request.method() === "POST") {
+        if (args.license !== "Test Binder" || args.user_id !== user.id)
+          throw new Error(
+            "Favorite must belong to the authenticated player and exact binder"
+          );
+        binderFavorite = true;
+      } else if (request.method() === "DELETE") binderFavorite = false;
+      value = {};
+    } else if (
+      name === "get_panini_albums_page" ||
+      name === "get_binder_albums_page"
+    ) {
+      if (failBinders)
+        return route.fulfill({
+          status: 500,
+          json: { message: "Binder read failed" },
+          headers
+        });
+      value = {
+        items:
+          args.p_query === "nothing-here" ||
+          args.p_category === "Comics" ||
+          (args.p_favorites_only && !binderFavorite)
+            ? []
+            : [
+                {
+                  license: "Test Binder",
+                  total: 25,
+                  owned: 3,
+                  percent: 12,
+                  image: card.image,
+                  favorite: binderFavorite
+                }
+              ],
+        total: 1
+      };
+    } else if (name === "get_collection_covers") {
+      value = { "Test Binder": "/assets/premium-examples/gojo-custom.gif" };
+    } else if (name === "get_collection_cover_frames") {
+      value = { "Test Binder": { x: 25, y: 70, zoom: 1.4, rotation: 90 } };
+    } else if (
+      name === "get_market_request_binder_cards_page" &&
+      args.p_missing
+    ) {
+      if (args.p_binder !== "Test Binder")
+        throw new Error("A selected binder identity is required");
       missingCalls.push(args);
       const missing =
         args.p_query === "binderfixture" ? binderCards.slice(10) : [];
@@ -163,7 +211,7 @@ async function marketRequestsBrowser(page) {
         total: missing.length
       };
     } else if (
-      name === "get_catalogue_cards_page" &&
+      name === "get_market_request_binder_cards_page" &&
       args.p_query === "binderfixture"
     ) {
       catalogueCalls.push(args);
@@ -176,6 +224,23 @@ async function marketRequestsBrowser(page) {
       value = {
         items: binderCards.slice(args.p_offset, args.p_offset + args.p_limit),
         total: 75
+      };
+    } else if (name === "get_market_request_binder_cards_page") {
+      if (args.p_binder !== "Test Binder")
+        throw new Error("A selected binder identity is required");
+      const all = args.p_query
+        ? args.p_query === "nothing-here"
+          ? []
+          : [card]
+        : Array.from({ length: 25 }, (_, index) => ({
+            ...card,
+            id:
+              index === 24 ? "card-classic" : index ? `card-${index}` : card.id,
+            name: index === 24 ? "Hisoka" : index ? `Card ${index}` : card.name
+          }));
+      value = {
+        items: all.slice(args.p_offset, args.p_offset + args.p_limit),
+        total: all.length
       };
     } else if (name === "get_catalogue_cards_page")
       value = {
@@ -315,7 +380,87 @@ async function marketRequestsBrowser(page) {
     const choice = creation.getByRole("button", {
       name: /^(Sélectionner|Select) Hisoka \(Christmas\)/
     });
+    let checkedBinderFilters = false;
+    async function openBinder() {
+      const binder = creation
+        .locator(".yk-request-binder-picker .yk-panini-album-open")
+        .first();
+      await binder.or(choice).first().waitFor();
+      if (await binder.isVisible()) {
+        const cover = binder.locator(".yk-binder-cover img");
+        if (
+          (await cover.getAttribute("src")) !==
+            "/assets/premium-examples/gojo-custom.gif" ||
+          (await cover.evaluate(image => image.style.objectPosition)) !==
+            "25% 70%" ||
+          !/scale\(1\.4\).*rotate\(90deg\)/.test(
+            await cover.getAttribute("style")
+          )
+        )
+          throw new Error(
+            "Request binders must preserve the player's animated cover, crop, zoom and rotation"
+          );
+        if (!checkedBinderFilters) {
+          checkedBinderFilters = true;
+          const picker = creation.locator(".yk-request-binder-picker");
+          const search = picker.getByRole("searchbox");
+          const empty = picker.getByText(
+            locale === "fr"
+              ? "Aucun classeur ne correspond à ces filtres."
+              : "No binders match these filters.",
+            { exact: true }
+          );
+          await search.fill("nothing-here");
+          await empty.waitFor();
+          await search.fill("");
+          await binder.waitFor();
+          await picker.getByRole("checkbox").check();
+          await empty.waitFor();
+          await picker.getByRole("checkbox").uncheck();
+          await binder.waitFor();
+          await picker.getByRole("combobox").selectOption("Comics");
+          await empty.waitFor();
+          await picker.getByRole("combobox").selectOption("Anime");
+          await binder.waitFor();
+          failBinders = true;
+          await search.fill("retry");
+          await picker.getByRole("alert").waitFor();
+          failBinders = false;
+          await picker
+            .getByRole("button", {
+              name: locale === "fr" ? "Réessayer" : "Try again",
+              exact: true
+            })
+            .click();
+          await binder.waitFor();
+          if (
+            (await cover.getAttribute("src")) !==
+            "/assets/premium-examples/gojo-custom.gif"
+          )
+            throw new Error("Retry must preserve the player's cover");
+          const star = picker.locator(".yk-panini-favorite");
+          await star.click();
+          await picker
+            .locator('.yk-panini-favorite[aria-pressed="true"]')
+            .waitFor();
+          if (!(await picker.isVisible()))
+            throw new Error("Favoriting a binder must not open it");
+          await picker.getByRole("checkbox").check();
+          await binder.waitFor();
+          await picker.getByRole("checkbox").uncheck();
+          await binder.waitFor();
+          await star.click();
+          await picker
+            .locator('.yk-panini-favorite[aria-pressed="false"]')
+            .waitFor();
+        }
+        await binder.click();
+      }
+    }
+    await openBinder();
     await choice.waitFor();
+    if (await choice.locator(".yk-panini-missing-card").count())
+      throw new Error("Owned binder cards must keep their normal colors");
     for (const width of [320, 375, 390, 393, 430]) {
       await page.setViewportSize({ width, height: 900 });
       const tiles = creation.locator(".yk-request-choice");
@@ -356,12 +501,29 @@ async function marketRequestsBrowser(page) {
         exact: true
       })
       .waitFor();
+    const missingChoice = creation.getByRole("button", {
+      name:
+        locale === "fr" ? "Sélectionner Hisoka · SSR" : "Select Hisoka · SSR",
+      exact: true
+    });
+    const missingArt = missingChoice.locator(".yk-panini-missing-card");
+    await missingArt.waitFor();
+    if (
+      !(await missingChoice.isEnabled()) ||
+      !/grayscale\(1\)/.test(
+        await missingArt.evaluate(card => getComputedStyle(card).filter)
+      )
+    )
+      throw new Error(
+        "Missing binder cards must use the collection's gray style and stay selectable"
+      );
     await creation
       .getByRole("button", {
         name: locale === "fr" ? "Première page" : "First page",
         exact: true
       })
       .click();
+    await openBinder();
     await choice.waitFor();
     await creation.getByRole("searchbox").fill("nothing-here");
     await creation
@@ -508,6 +670,7 @@ async function marketRequestsBrowser(page) {
         exact: true
       })
       .click();
+    await openBinder();
     await choice.waitFor();
     const selection = creation.locator(".yk-request-selection-bar");
     await selection
@@ -618,6 +781,7 @@ async function marketRequestsBrowser(page) {
         exact: true
       })
       .click();
+    await openBinder();
     await choice.waitFor();
     await creation
       .getByText(
@@ -857,6 +1021,7 @@ async function marketRequestsBrowser(page) {
         exact: true
       })
       .click();
+    await openBinder();
     await choice.waitFor();
     await catalogueFilters.getByRole("searchbox").fill("BinderFixture");
     for (const [title, value] of [

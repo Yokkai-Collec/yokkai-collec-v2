@@ -100,6 +100,29 @@ html:has(.yk-market) {
   position: static;
   max-height: none;
 }
+.yk-request-binder-picker {
+  display: grid;
+  gap: 16px;
+}
+.yk-request-binder-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.yk-request-binder-filters > label:not(.yk-request-missing-filter) {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.yk-request-binder-filters .yk-field-control {
+  width: 100%;
+}
+.yk-request-binder-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .yk-request-card-choice {
   position: relative;
 }
