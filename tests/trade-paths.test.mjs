@@ -111,7 +111,8 @@ test("compact trade context preserves copy data and ownership without a second r
           ],
           own: [["a", 0, 7, "2026-11-29T00:00:00Z", "custom.webp", "folder"]],
           other: [["b", 0, 0, "2026-11-29T00:00:00Z", null, null]],
-          owned: [[0, 3, 2]]
+          owned: [[0, 3, 2]],
+          friendOwned: [[0, 1, 4]]
         },
         error: null
       };
@@ -130,6 +131,9 @@ test("compact trade context preserves copy data and ownership without a second r
   assert.ok(own.shiny && own.isEvolved && own.isFirstOwner);
   assert.equal(context.friendCards[0].instanceId, "b");
   assert.equal(context.friendCards[0].shiny, false);
+  assert.equal(context.friendOwnedVariants[0].count, 4);
+  assert.equal(context.friendOwnedVariants[0].shiny, true);
+  assert.equal(context.friendOwnedVariants[0].isEvolved, false);
   assert.equal(context.ownedVariants[0].count, 2);
   assert.equal(context.ownedVariants[0].isEvolved, true);
 });

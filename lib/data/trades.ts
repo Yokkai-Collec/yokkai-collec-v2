@@ -17,6 +17,7 @@ export type TradeContext = {
   ownCards: CollectedCard[];
   friendCards: CollectedCard[];
   ownedVariants?: OwnedTradeVariant[];
+  friendOwnedVariants?: OwnedTradeVariant[];
 };
 export type TradeOffer = {
   id: string;

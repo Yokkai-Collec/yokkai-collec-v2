@@ -66,10 +66,12 @@ export const TradeCollectionBrowser = memo(function TradeCollectionBrowser({
 
 function TradeCardControls({
   group,
-  ownedCount
+  ownedCount,
+  ownershipName
 }: {
   group: CollectionGroup;
   ownedCount: number;
+  ownershipName?: string;
 }) {
   const t = useTranslations();
   const { selected, onChange } = useContext(TradeSelection)!;
@@ -126,7 +128,12 @@ function TradeCardControls({
                 />
               </svg>
               <span>
-                {t("tradeDesign.alreadyOwned", { count: ownedCount })}
+                {ownershipName
+                  ? t("tradeDesign.alreadyOwnedBy", {
+                      name: ownershipName,
+                      count: ownedCount
+                    })
+                  : t("tradeDesign.alreadyOwned", { count: ownedCount })}
               </span>
             </span>
           )}
@@ -146,6 +153,7 @@ export function CardPicker({
   title,
   cards,
   ownedVariants,
+  ownershipName,
   selected,
   onChange
 }: {
@@ -154,6 +162,7 @@ export function CardPicker({
   title: string;
   cards: CollectedCard[];
   ownedVariants?: readonly OwnedTradeVariant[];
+  ownershipName?: string;
   selected: Set<string>;
   onChange: (next: Set<string>) => void;
 }) {
@@ -168,9 +177,10 @@ export function CardPicker({
       <TradeCardControls
         group={group}
         ownedCount={ownership?.variants.get(group.key) ?? 0}
+        ownershipName={ownershipName}
       />
     ),
-    [ownership]
+    [ownership, ownershipName]
   );
   return (
     <Modal

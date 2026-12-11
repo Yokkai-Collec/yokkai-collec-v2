@@ -4640,6 +4640,7 @@
     "title": "Your trades",
     "subtitle": "Compare both sides. Find your next favorite.",
     "secure": "Secure exchange",
+    "alreadyOwnedBy": "Already owned by {name} · {count}",
     "alreadyOwned": "Already owned · {count}",
     "firstOwnerShort": "First owner",
     "cardCount": "{count, plural, =0 {No cards} one {# card} other {# cards}}"
