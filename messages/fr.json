@@ -5431,6 +5431,8 @@
     "create": "Créer une demande",
     "catalogueSearch": "Choisir une carte exacte du catalogue",
     "chooseCards": "Sélectionne les cartes recherchées, puis fixe un prix pour chacune.",
+    "selectionStep": "Étape 1 sur 2 · Choisis tes cartes",
+    "allPagesHint": "Inclut toutes les pages correspondant aux filtres.",
     "chooseBinder": "Choisis un classeur pour retrouver ses cartes et créer tes demandes.",
     "searchBinders": "Rechercher un classeur",
     "binderCategory": "Catégorie",

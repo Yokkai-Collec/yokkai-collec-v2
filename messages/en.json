@@ -5431,6 +5431,8 @@
     "create": "Create a request",
     "catalogueSearch": "Find an exact card in the catalogue",
     "chooseCards": "Select the cards you want, then set a price for each card.",
+    "selectionStep": "Step 1 of 2 · Choose your cards",
+    "allPagesHint": "Includes every page matching your filters.",
     "chooseBinder": "Choose a binder to find its cards and create your requests.",
     "searchBinders": "Search binders",
     "binderCategory": "Category",

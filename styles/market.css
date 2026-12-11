@@ -119,9 +119,37 @@ html:has(.yk-market) {
 }
 .yk-request-binder-heading {
   display: flex;
-  align-items: center;
+  align-items: start;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 12px 24px;
+  padding-bottom: 8px;
+}
+.yk-request-binder-heading > div {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.yk-request-selection-step {
+  margin-bottom: 6px;
+  color: var(--color-accent-gold);
+  font-size: 11px;
+  font-weight: 650;
+}
+.yk-request-binder-heading h3 {
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.yk-request-selection-hint {
+  margin-top: 8px;
+  color: var(--color-ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.yk-request-back-binders {
+  padding-inline: 12px;
+  white-space: normal;
 }
 .yk-request-card-choice {
   position: relative;
@@ -149,20 +177,15 @@ html:has(.yk-market) {
 }
 .yk-request-selection-bar {
   position: sticky;
-  bottom: 0;
+  top: -1px;
   z-index: 4;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  margin-bottom: 20px;
   border: 1px solid var(--color-veil);
   border-radius: var(--radius-panel);
   background: var(--color-surface);
-}
-.yk-request-selection-bar > .yk-button {
-  min-width: 0;
-  white-space: normal;
 }
 .yk-request-price-row {
   display: grid;
@@ -188,9 +211,87 @@ html:has(.yk-market) {
   border: 0;
   padding: 0;
 }
-.yk-request-catalogue-actions {
-  top: -1px;
-  bottom: auto;
+.yk-request-selection-tools,
+.yk-request-selection-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  min-width: 0;
+  padding: 14px 18px;
+}
+.yk-request-selection-tools {
+  border-bottom: 1px solid var(--color-veil);
+}
+.yk-request-selection-tools .yk-request-missing-filter {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-size: 13px;
+}
+.yk-request-select-matching {
+  display: grid;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.yk-request-select-matching small {
+  color: var(--color-ink-3);
+  font-size: 11px;
+  text-align: center;
+}
+.yk-request-select-matching .yk-button,
+.yk-request-selection-summary .yk-button {
+  white-space: normal;
+}
+.yk-request-selection-count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-width: 0;
+}
+.yk-request-selection-count strong {
+  font-size: 14px;
+  color: var(--color-accent-gold);
+}
+.yk-request-selection-count .yk-request-clear-selection {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.yk-request-next-step:not(:disabled) {
+  border-color: var(--color-accent-gold);
+  background: var(--color-accent-gold);
+  color: var(--color-night);
+}
+.yk-request-next-step:hover:not(:disabled) {
+  background: var(--color-accent-gold);
+  box-shadow: var(--shadow-interactive);
+}
+.yk-request-catalogue-actions > [role="alert"] {
+  padding: 0 18px 14px;
+}
+@media (max-width: 600px) {
+  .yk-request-back-binders {
+    order: -1;
+  }
+  .yk-request-binder-heading > div,
+  .yk-request-select-matching,
+  .yk-request-selection-summary > .yk-request-next-step {
+    flex-basis: 100%;
+  }
+  .yk-request-selection-summary > .yk-request-next-step {
+    width: 100%;
+  }
+  .yk-request-selection-tools,
+  .yk-request-selection-summary {
+    padding: 10px 12px;
+    gap: 8px;
+  }
 }
 
 .yk-request-missing-filter {
@@ -421,21 +522,6 @@ html:has(.yk-market) {
     font-size: 12px;
   }
   .yk-request-price-summary {
-    font-size: 12px;
-  }
-  .yk-request-selection-bar {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    padding: 12px;
-  }
-  .yk-request-selection-bar > strong,
-  .yk-request-selection-bar > .yk-button:last-of-type,
-  .yk-request-selection-bar > p {
-    grid-column: 1 / -1;
-  }
-  .yk-request-selection-bar > .yk-button {
-    padding: 8px;
     font-size: 12px;
   }
   .yk-request-catalogue-modal .yk-catalogue-grid {

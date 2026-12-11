@@ -368,9 +368,17 @@ export function CreateRequest({
           />
         ) : (
           <div className="space-y-4">
-            <div className="yk-request-binder-heading">
+            <header className="yk-request-binder-heading">
+              <div>
+                <p className="yk-request-selection-step">
+                  {t("selectionStep")}
+                </p>
+                <h3>{binder.license}</h3>
+                <p className="yk-request-selection-hint">{t("chooseCards")}</p>
+              </div>
               <Button
                 variant="secondary"
+                className="yk-request-back-binders"
                 disabled={selectingAll}
                 onClick={() => {
                   sequence.current++;
@@ -379,11 +387,10 @@ export function CreateRequest({
                   setError("");
                 }}
               >
+                <span aria-hidden="true">←</span>
                 {t("backToBinders")}
               </Button>
-              <h3>{binder.license}</h3>
-            </div>
-            <p>{t("chooseCards")}</p>
+            </header>
             {ownershipError && <p role="status">{t("ownershipUnavailable")}</p>}
             <fieldset
               disabled={selectingAll}
@@ -395,48 +402,60 @@ export function CreateRequest({
                 loadPage={loadCatalogue}
                 renderActions={(filters, loading, resetPage) => (
                   <div className="yk-request-selection-bar yk-request-catalogue-actions">
-                    <label className="yk-request-missing-filter">
-                      <input
-                        type="checkbox"
-                        checked={missingOnly}
-                        onChange={event => {
+                    <div className="yk-request-selection-tools">
+                      <label className="yk-request-missing-filter">
+                        <input
+                          type="checkbox"
+                          checked={missingOnly}
+                          onChange={event => {
+                            sequence.current++;
+                            setMatchingTotal(0);
+                            setMissingOnly(event.target.checked);
+                            resetPage();
+                          }}
+                        />
+                        {t("missingCards")}
+                      </label>
+                      <div className="yk-request-select-matching">
+                        <Button
+                          variant="secondary"
+                          disabled={loading || !matchingTotal}
+                          onClick={() => void selectAll(filters)}
+                        >
+                          {selectingAll
+                            ? t("selectingMatching")
+                            : t("selectMatching", { count: matchingTotal })}
+                        </Button>
+                        <small>{t("allPagesHint")}</small>
+                      </div>
+                    </div>
+                    <div className="yk-request-selection-summary">
+                      <div className="yk-request-selection-count">
+                        <strong role="status">
+                          {t("selectionCount", { count: selected.length })}
+                        </strong>
+                        <Button
+                          variant="secondary"
+                          className="yk-request-clear-selection"
+                          disabled={!selected.length}
+                          onClick={() => setSelected([])}
+                        >
+                          {t("clearSelection")}
+                        </Button>
+                      </div>
+                      <Button
+                        className="yk-request-next-step"
+                        disabled={!selected.length}
+                        onClick={() => {
                           sequence.current++;
-                          setMatchingTotal(0);
-                          setMissingOnly(event.target.checked);
-                          resetPage();
+                          setError("");
+                          setPricing(true);
                         }}
-                      />
-                      {t("missingCards")}
-                    </label>
-                    <strong role="status">
-                      {t("selectionCount", { count: selected.length })}
-                    </strong>
-                    <Button
-                      variant="secondary"
-                      disabled={loading || !matchingTotal}
-                      onClick={() => void selectAll(filters)}
-                    >
-                      {selectingAll
-                        ? t("selectingMatching")
-                        : t("selectMatching", { count: matchingTotal })}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      disabled={!selected.length}
-                      onClick={() => setSelected([])}
-                    >
-                      {t("clearSelection")}
-                    </Button>
-                    <Button
-                      disabled={!selected.length}
-                      onClick={() => {
-                        sequence.current++;
-                        setError("");
-                        setPricing(true);
-                      }}
-                    >
-                      {t("setPrices")}
-                    </Button>
+                      >
+                        {t("setPrices")}
+                        <span aria-hidden="true">→</span>
+                      </Button>
+                    </div>
                     {error && <p role="alert">{error}</p>}
                   </div>
                 )}
