@@ -13,22 +13,43 @@ async function checkMarketNavigation(page) {
       }
     ]);
     await page.goto(origin + "/market?view=browse");
-    const labels =
-      locale === "fr"
-        ? ["Enchères", "Demandes", "Mes enchères", "Mes demandes"]
-        : ["Auctions", "Requests", "My auctions", "My requests"];
     const nav = page.locator(".yk-market-navigation");
-    await nav.getByRole("link", { name: labels[0], exact: true }).waitFor();
-    if ((await nav.count()) !== 1)
-      throw new Error("Market must have one navigation");
-    const actual = await nav.locator("a").allTextContents();
-    if (JSON.stringify(actual.map(s => s.trim())) !== JSON.stringify(labels))
-      throw new Error(JSON.stringify(actual));
+    const modes = page.locator(".yk-market-modes");
+    await modes.waitFor();
+    if ((await modes.locator("a").count()) !== 2 || (await nav.count()) !== 1)
+      throw new Error(
+        "Two distinct markets and one contextual navigation required"
+      );
     for (const index of [1, 2, 3, 0]) {
-      await nav.getByRole("link", { name: labels[index], exact: true }).click();
+      const requests = index === 1 || index === 3;
+      const mine = index === 2 || index === 3;
+      const market =
+        locale === "fr"
+          ? requests
+            ? "Marché des demandes"
+            : "Marché des enchères"
+          : requests
+            ? "Request market"
+            : "Auction market";
+      const labels =
+        locale === "fr"
+          ? requests
+            ? ["Demandes ouvertes", "Mes demandes"]
+            : ["Enchères en cours", "Mes enchères"]
+          : requests
+            ? ["Open requests", "My requests"]
+            : ["Live auctions", "My auctions"];
+      await modes.getByRole("link").filter({ hasText: market }).click();
+      await nav.getByRole("link", { name: labels[0], exact: true }).waitFor();
+      const actual = await nav.locator("a").allTextContents();
+      if (JSON.stringify(actual.map(s => s.trim())) !== JSON.stringify(labels))
+        throw new Error("Market navigation mixes auctions and requests");
+      await nav
+        .getByRole("link", { name: labels[mine ? 1 : 0], exact: true })
+        .click();
       await nav
         .locator('a[aria-current="page"]')
-        .filter({ hasText: labels[index] })
+        .filter({ hasText: labels[mine ? 1 : 0] })
         .waitFor();
       if ((await nav.locator('a[aria-current="page"]').count()) !== 1)
         throw new Error("Exactly one current view");
@@ -53,7 +74,11 @@ async function checkMarketNavigation(page) {
       await page.reload();
       await nav
         .locator('a[aria-current="page"]')
-        .filter({ hasText: labels[index] })
+        .filter({ hasText: labels[mine ? 1 : 0] })
+        .waitFor();
+      await modes
+        .locator('a[aria-current="page"]')
+        .filter({ hasText: market })
         .waitFor();
     }
     for (const path of ["/market?view=browse", "/market/requests"]) {
@@ -68,11 +93,34 @@ async function checkMarketNavigation(page) {
       if ((await arts.count()) < 8) throw new Error("Card visuals are missing");
       if (path.includes("requests")) {
         const authors = tiles.locator(".yk-request-buyer");
+        const timer = tiles
+          .first()
+          .locator(".yk-market-tile-line .yk-market-timer");
+        await timer.waitFor();
+        if (!/^\d{2,3}:\d{2}:\d{2}$/.test((await timer.textContent()).trim()))
+          throw new Error("Requests must use the auction countdown format");
+        if (
+          (await tiles
+            .first()
+            .locator(".yk-market-tile-line .yk-market-price")
+            .count()) !== 1
+        )
+          throw new Error(
+            "Timer and Karas must share the auction metadata row"
+          );
         if ((await authors.count()) !== (await tiles.count()))
           throw new Error("Each request must show its author");
         const sellable = tiles.filter({
           has: page.getByRole("button", { name: /^(Vendre pour|Sell for)/ })
         });
+        if (
+          (await sellable
+            .locator("button.yk-bid-quick.yk-karas-gold")
+            .count()) !== (await sellable.count())
+        )
+          throw new Error(
+            "Request sale buttons must use the auction action style"
+          );
         if (
           (await sellable.locator(".yk-market-owned").count()) !==
           (await sellable.count())
@@ -120,14 +168,31 @@ async function checkMarketNavigation(page) {
           throw new Error(
             `${locale} ${path} ${width}px overflow ${JSON.stringify(size)}`
           );
+        if (path.includes("requests")) {
+          const heights = await tiles
+            .locator("button.yk-bid-quick")
+            .evaluateAll(buttons =>
+              buttons.map(button => button.getBoundingClientRect().height)
+            );
+          if (Math.max(...heights) - Math.min(...heights) > 1)
+            throw new Error(
+              `Request sale buttons have inconsistent heights at ${width}px`
+            );
+        }
         const title = page.getByRole("heading", {
           name: locale === "fr" ? "Marché" : "Market",
           exact: true
         });
         const titleRect = await title.boundingBox(),
+          modesRect = await modes.boundingBox(),
           navRect = await nav.boundingBox();
-        if (titleRect.y + titleRect.height > navRect.y + 1)
-          throw new Error("Market navigation must follow the title");
+        if (
+          titleRect.y + titleRect.height > modesRect.y + 1 ||
+          modesRect.y + modesRect.height > navRect.y + 1
+        )
+          throw new Error(
+            "Market choice must follow the title and precede contextual tabs"
+          );
         if (width === 320 || width === 1440) {
           await page.screenshot({
             path: `.playwright-cli/market-${path.includes("requests") ? "requests" : "auctions"}-${locale}-${width}.png`,
@@ -148,7 +213,7 @@ async function checkMarketNavigation(page) {
         document.documentElement.style.zoom = "";
       });
       results.push(
-        `${locale} ${path}: card visuals, title then shared tabs, seven widths and 200% CSS zoom passed`
+        `${locale} ${path}: distinct markets, contextual tabs, auction card styling, seven widths and 200% CSS zoom passed`
       );
     }
     await page.goto(origin + "/market/requests");

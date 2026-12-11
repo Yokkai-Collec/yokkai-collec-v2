@@ -5412,6 +5412,13 @@
     "invalidAuction": "Choose a valid starting price and auction duration."
   },
   "marketRequests": {
+    "marketOverline": "Buy and sell cards",
+    "marketSections": "Choose a market",
+    "auctionMarket": "Auction market",
+    "requestMarket": "Request market",
+    "auctionDescription": "Place a bid to win a card.",
+    "requestDescription": "Sell your cards at a buyer’s offered price.",
+    "openAuctions": "Live auctions",
     "title": "Requests",
     "auctions": "Auctions",
     "description": "Offer a firm price for one exact card. The first eligible sale completes your request immediately.",

@@ -5412,6 +5412,13 @@
     "invalidAuction": "Choisissez un prix de départ et une durée valides."
   },
   "marketRequests": {
+    "marketOverline": "Acheter et vendre des cartes",
+    "marketSections": "Choisir un marché",
+    "auctionMarket": "Marché des enchères",
+    "requestMarket": "Marché des demandes",
+    "auctionDescription": "Enchéris pour remporter une carte.",
+    "requestDescription": "Vends tes cartes au prix proposé par un acheteur.",
+    "openAuctions": "Enchères en cours",
     "title": "Demandes",
     "auctions": "Enchères",
     "description": "Propose un prix ferme pour une carte exacte. La première vente éligible conclut ta demande immédiatement.",

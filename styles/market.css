@@ -7,6 +7,42 @@
 .yk-market-unified > .yk-market-heading > div:first-child {
   flex: initial;
 }
+.yk-market-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+.yk-market-modes a {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-veil-strong);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.yk-market-modes strong {
+  font-size: 16px;
+}
+.yk-market-modes span {
+  color: var(--color-ink-3);
+  font-size: 12px;
+}
+.yk-market-modes a[aria-current="page"] {
+  border-color: var(--color-accent-gold);
+  background: color-mix(
+    in srgb,
+    var(--color-accent-gold) 8%,
+    var(--color-surface)
+  );
+}
+.yk-market-modes a[aria-current="page"] strong {
+  color: var(--color-accent-gold);
+}
 .yk-market-navigation {
   display: flex;
   flex-wrap: wrap;
@@ -48,11 +84,8 @@
 .yk-request-controls details .yk-button {
   width: 100%;
 }
-.yk-request-meta {
-  gap: 10px;
-}
 .yk-request-buyer {
-  min-height: 44px;
+  min-height: 32px;
   flex-wrap: wrap;
   text-decoration: none;
 }
@@ -63,18 +96,42 @@
 }
 .yk-request-meta > .yk-button {
   width: 100%;
-  padding-inline: 8px;
-  min-height: 44px;
+  padding: 8px;
+  min-height: 60px;
   white-space: normal;
   font-size: 12px;
 }
 .yk-request-meta > p {
   overflow-wrap: anywhere;
 }
+.yk-request-meta .yk-market-tile-line {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.yk-request-meta .yk-market-tile-line > .yk-market-price {
+  align-self: start;
+}
+.yk-request-meta
+  .yk-market-tile-line
+  > :not(.yk-market-timer):not(.yk-market-price) {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .yk-request-tile > .yk-card-shell {
   width: 100%;
 }
 @media (max-width: 760px) {
+  .yk-market-modes {
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .yk-market-modes a {
+    padding: 14px 12px;
+  }
+  .yk-market-modes strong {
+    font-size: 13px;
+  }
   .yk-market-navigation {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -82,6 +139,7 @@
   }
   .yk-market-navigation .yk-market-section {
     justify-content: center;
+    text-align: center;
     padding-inline: 8px;
     min-height: 44px;
   }

@@ -15,7 +15,8 @@ import { CardShell } from "@/components/card-shell";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
 import { useFormatter, useTranslations } from "next-intl";
-import { Button, Field, Modal, Karas } from "@/components/ui";
+import { Button, Field, Modal, Karas, StatusPill } from "@/components/ui";
+import { remaining } from "@/lib/ui/auction-presentation";
 import {
   invalidatePlayerSnapshots,
   searchCards,
@@ -80,7 +81,11 @@ export function RequestSale({
   }
   return (
     <>
-      <Button onClick={() => setOpen(true)} disabled={!request.copies.length}>
+      <Button
+        className="yk-bid-quick yk-karas-gold"
+        onClick={() => setOpen(true)}
+        disabled={!request.copies.length}
+      >
         {t("sell", { amount: request.price })}
       </Button>
       <Modal
@@ -122,7 +127,11 @@ export function RequestSale({
           <p>{t("net", { amount: request.net })}</p>
           <p className="text-sm text-ink-3">{t("immediate")}</p>
           {error && <p role="alert">{error}</p>}
-          <Button disabled={busy || !selectedCopy} onClick={() => void sell()}>
+          <Button
+            className="yk-bid-quick yk-karas-gold"
+            disabled={busy || !selectedCopy}
+            onClick={() => void sell()}
+          >
             {busy ? t("working") : t("sell", { amount: request.price })}
           </Button>
         </div>
@@ -499,10 +508,8 @@ function MarketRequestsContent({
             {page?.items.slice(0, 50).map(r => {
               const active =
                 r.status === "open" && (!now || Date.parse(r.expiresAt) > now);
-              const seconds = Math.max(
-                0,
-                Math.floor((Date.parse(r.expiresAt) - now) / 1000)
-              );
+              const countdown = remaining(r.expiresAt, now);
+              const seconds = countdown.seconds;
               return (
                 <li key={r.id} className="yk-market-tile yk-request-tile">
                   <CardShell>
@@ -540,20 +547,46 @@ function MarketRequestsContent({
                         {t("ownedCard")}
                       </span>
                     )}
-                    <Karas amount={r.price} className="justify-self-start" />
-                    <p className="text-sm">
-                      {active
-                        ? now
-                          ? t("remaining", {
-                              days: Math.floor(seconds / 86400),
-                              hours: Math.floor(seconds / 3600) % 24,
-                              minutes: Math.floor(seconds / 60) % 60
-                            })
-                          : t("loading")
-                        : t(
+                    <div
+                      className="yk-market-tile-line"
+                      data-large-price={r.price >= 1_000_000 ? "" : undefined}
+                    >
+                      {active ? (
+                        <span
+                          className={`yk-market-timer ${seconds < 300 ? "yk-urgency-critical" : seconds < 3600 ? "yk-urgency-soon" : ""}`}
+                          aria-live="off"
+                          aria-label={
+                            now
+                              ? t("remaining", {
+                                  days: Math.floor(seconds / 86400),
+                                  hours: Math.floor(seconds / 3600) % 24,
+                                  minutes: Math.floor(seconds / 60) % 60
+                                })
+                              : t("loading")
+                          }
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" />
+                          </svg>
+                          {now ? countdown.text : "--:--:--"}
+                        </span>
+                      ) : (
+                        <StatusPill tone="neutral">
+                          {t(
                             `status.${r.refundPending ? "expiredPending" : r.status === "open" ? "expired" : r.status}`
                           )}
-                    </p>
+                        </StatusPill>
+                      )}
+                      <Karas amount={r.price} className="yk-market-price" />
+                    </div>
                     {active &&
                       (r.mine ? (
                         <Button
@@ -589,9 +622,11 @@ function MarketRequestsContent({
                         {t("receipt")}
                       </Link>
                     )}
-                    <p className="text-xs text-ink-3">
-                      {format.dateTime(new Date(r.createdAt))}
-                    </p>
+                    {!active && (
+                      <p className="text-xs text-ink-3">
+                        {format.dateTime(new Date(r.createdAt))}
+                      </p>
+                    )}
                   </div>
                 </li>
               );
