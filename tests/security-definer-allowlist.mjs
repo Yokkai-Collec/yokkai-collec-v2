@@ -1,5 +1,11 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
+  "public.lock_market_request_accounts(uuid[])", // Shared account-deletion fences precede request/profile/card locks.
+  "public.refund_deleting_market_requests()", // Deletion-fence trigger refunds before the account is marked deleted.
+  "public.lock_trade_offer_inventory()", // Trade admission trigger: revalidates ownership under existing profile/card locks.
+  "public.close_market_request(uuid, text)", // Private transactional refund, reached only through authorized cancel/create/expiry.
+  "public.expire_market_requests()", // Owner cron only; bounded and idempotent refund worker.
+  "public.market_request_notification_details(notifications)", // Private enrichment of already authorized notifications.
   "public.record_referral_pack_card_removals()", // Statement trigger only; records one removal per deleted copy.
   "public.queue_deleted_banner_checks()", // Statement trigger only; queues affected banner owners.
   "public.finish_deleted_banner_check()", // Deferred trigger only; rechecks final ownership before clearing a banner.
@@ -112,6 +118,14 @@ export const serverOnly = {
 };
 
 const allowlist = {
+  "public.create_market_request(uuid, integer, uuid, boolean, boolean, text)": [
+    "authenticated"
+  ], // Own prepaid exact-card order only.
+  "public.cancel_market_request(uuid)": ["authenticated"], // Own request, one transactional refund.
+  "public.fill_market_request(uuid, uuid)": ["authenticated"], // Atomic exact-copy settlement, all ownership and eligibility rechecked.
+  "public.browse_market_requests(text, boolean, boolean, uuid, integer, integer, boolean, boolean, text)":
+    ["authenticated"], // Active public requests and own history; only caller's eligible copies.
+  "public.set_market_request_notifications(boolean)": ["authenticated"], // Own opt-in only.
   "public.admin_configure_black_market(boolean)": ["authenticated"], // Admin-only event and automatic recovery switch.
   "public.admin_schedule_black_market_edition(date, uuid[])": ["authenticated"], // Admin-only scheduling of recovered copies with fixed edition terms.
   "public.admin_schedule_black_market_edition(date, uuid[], integer[])": [

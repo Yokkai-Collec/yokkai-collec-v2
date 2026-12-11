@@ -40,6 +40,17 @@ export function notificationItem(
     time: time ?? new Date(notification.createdAt).toLocaleString("en-US"),
     read: !!notification.readAt
   };
+  if (notification.type === "market_request_open")
+    return {
+      ...common,
+      title: t("notificationRequestTitle"),
+      text: t("notificationRequestText", {
+        cardName: notification.cardName ?? t("notificationCardFallback"),
+        karaAmount: notification.karaAmount ?? 0
+      }),
+      href: "/market/requests",
+      kind: "wishlist"
+    };
   if (notification.type === "referral_event_tier")
     return {
       ...common,

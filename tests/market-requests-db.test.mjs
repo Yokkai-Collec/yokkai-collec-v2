@@ -1,0 +1,470 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { replayMigrations } from "../scripts/replay-migrations.mjs";
+
+test("prepaid market requests: settlement, exact editions, refunds, permissions and notifications", async t => {
+  const { db } = await replayMigrations();
+  t.after(() => db.close());
+  const [buyer, seller, other, poor] = Array.from({ length: 4 }, () =>
+    randomUUID()
+  );
+  for (const [index, id] of [buyer, seller, other, poor].entries())
+    await db.query(
+      "insert into auth.users(id,raw_user_meta_data) values($1,$2)",
+      [id, JSON.stringify({ pseudo: `RequestPlayer${index}` })]
+    );
+  await db.query(
+    "update public.user_profiles set karas_balance=50000 where user_id=any($1::uuid[])",
+    [[buyer, other]]
+  );
+  const card = async (name, rarity = "SSR") =>
+    (
+      await db.query(
+        "insert into public.cards(source,source_id,nom,categorie,rarete_base,image_url) values('test',$1,$1,'ANIME/MANGA',$2,'https://example.test/card.png') returning id",
+        [name, rarity]
+      )
+    ).rows[0].id;
+  const christmas = await card("Hisoka (Christmas)"),
+    classic = await card("Hisoka"),
+    another = await card("Request Another");
+  const copy = async (owner, id = christmas, locked = false, shiny = false) =>
+    (
+      await db.query(
+        "insert into public.user_cards(user_id,card_id,rarity,is_locked,is_shiny) values($1,$2,'SSR',$3,$4) returning id",
+        [owner, id, locked, shiny]
+      )
+    ).rows[0].id;
+  const rpc = async (user, sql, params = []) => {
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      user ?? ""
+    ]);
+    await db.exec("set role authenticated");
+    try {
+      return (await db.query(`select public.${sql} value`, params)).rows[0]
+        .value;
+    } finally {
+      await db.exec("reset role");
+    }
+  };
+  const create = (
+    user,
+    id = christmas,
+    price = 8000,
+    key = randomUUID(),
+    shiny = false
+  ) => rpc(user, "create_market_request($1,$2,$3,$4)", [id, price, key, shiny]);
+  const fill = (user, id, instance) =>
+    rpc(user, "fill_market_request($1,$2)", [id, instance]);
+  const cancel = (user, id) => rpc(user, "cancel_market_request($1)", [id]);
+  const balance = async id =>
+    (
+      await db.query(
+        "select karas_balance value from public.user_profiles where user_id=$1",
+        [id]
+      )
+    ).rows[0].value;
+  const audit = async () =>
+    (
+      await db.query(
+        `select jsonb_build_object(
+ 'balances',(select jsonb_agg(jsonb_build_array(user_id,karas_balance) order by user_id) from public.user_profiles where user_id=any($1::uuid[])),
+ 'requests',(select coalesce(jsonb_agg(jsonb_build_array(id,status,price) order by id),'[]') from public.market_requests),
+ 'sales',(select coalesce(jsonb_agg(jsonb_build_array(id,seller_id,buyer_id,current_price) order by id),'[]') from public.auctions where buy_request_id is not null),
+ 'transfers',(select coalesce(jsonb_agg(jsonb_build_array(card_instance_id,from_user_id,to_user_id,auction_id,sale_karas) order by id),'[]') from public.regular_pack_card_transfers),
+ 'notifications',(select coalesce(jsonb_agg(jsonb_build_array(user_id,type,reference_id) order by id),'[]') from public.notifications)
+ ) value`,
+        [[buyer, seller, other, poor]]
+      )
+    ).rows[0].value;
+  const unchanged = async (action, pattern) => {
+    const before = await audit();
+    await assert.rejects(action, pattern);
+    assert.deepEqual(
+      await audit(),
+      before,
+      "rejected operation leaves balances and history unchanged"
+    );
+  };
+  const conservation = async () => {
+    const {
+      rows: [row]
+    } = await db.query(
+      "select (select sum(karas_balance) from public.user_profiles where user_id=any($1::uuid[]))+(select coalesce(sum(price),0) from public.market_requests where status='open') total",
+      [[buyer, seller, other, poor]]
+    );
+    assert.equal(
+      Number(row.total),
+      100000,
+      "available plus escrow is conserved"
+    );
+  };
+  const sellerCopy = await copy(seller),
+    otherCopy = await copy(other),
+    wrong = await copy(seller, classic);
+  await db.query(
+    "insert into public.wishlists(user_id,card_id) values($1,$2)",
+    [poor, christmas]
+  );
+  await t.test(
+    "create reserves full price; retry and unique exact-card constraint",
+    async () => {
+      const key = randomUUID(),
+        id = await create(buyer, christmas, 8000, key);
+      assert.equal(await balance(buyer), 42000);
+      await conservation();
+      const before = await audit();
+      assert.equal(await create(buyer, christmas, 8000, key), id);
+      assert.deepEqual(await audit(), before);
+      await unchanged(() => create(buyer), /REQUEST_ALREADY_OPEN/);
+      await unchanged(
+        () => create(buyer, christmas, 9000, key),
+        /REQUEST_RETRY_MISMATCH/
+      );
+      const { status, saleId } = await fill(seller, id, sellerCopy);
+      assert.equal(status, "filled");
+      assert.equal(await balance(seller), 8000);
+      assert.equal(await balance(buyer), 42000);
+      await conservation();
+      const owned = (
+        await db.query(
+          "select user_id,is_first_owner,folder_id from public.user_cards where id=$1",
+          [sellerCopy]
+        )
+      ).rows[0];
+      assert.deepEqual(owned, {
+        user_id: buyer,
+        is_first_owner: false,
+        folder_id: null
+      });
+      const transfer = (
+        await db.query(
+          "select transfer_type,auction_id,sale_karas from public.regular_pack_card_transfers where card_instance_id=$1",
+          [sellerCopy]
+        )
+      ).rows;
+      assert.deepEqual(transfer, [
+        { transfer_type: "auction_sale", auction_id: saleId, sale_karas: 8000 }
+      ]);
+      const receipt = await rpc(buyer, "get_auction($1)", [saleId]);
+      assert.equal(receipt.status, "sold");
+      assert.equal(receipt.amount, 8000);
+      assert.equal(
+        Number(
+          (
+            await db.query(
+              "select value from public.user_progress_counters where user_id=$1 and metric='auctions_sold'",
+              [seller]
+            )
+          ).rows[0].value
+        ),
+        1
+      );
+      const after = await audit();
+      assert.deepEqual(await fill(seller, id, sellerCopy), {
+        status: "filled",
+        saleId
+      });
+      assert.equal(await cancel(buyer, id), "filled");
+      assert.deepEqual(await audit(), after);
+      await unchanged(() => fill(other, id, otherCopy), /REQUEST_CLOSED/);
+      for (const [user, type] of [
+        [buyer, "auction_won"],
+        [seller, "auction_sold"]
+      ]) {
+        const items = await rpc(user, "list_notifications()");
+        assert.equal(
+          items.filter(n => n.type === type && n.referenceId === saleId).length,
+          1
+        );
+      }
+      assert.equal(
+        (await rpc(poor, "list_notifications()")).filter(
+          n => n.referenceId === saleId
+        ).length,
+        0,
+        "an immediate sale never announces an active wishlist auction"
+      );
+    }
+  );
+  await t.test(
+    "invalid price, insufficient balance, identity and unavailable copies",
+    async () => {
+      for (const value of [null, 0, -1, 9])
+        await unchanged(() => create(buyer, another, value), /INVALID_REQUEST/);
+      await unchanged(() => create(poor), /INSUFFICIENT_KARAS/);
+      await unchanged(() => create(null), /AUTH_REQUIRED/);
+      const id = await create(buyer);
+      await conservation();
+      await unchanged(() => fill(seller, id, wrong), /REQUEST_WRONG_CARD/);
+      await unchanged(() => fill(buyer, id, sellerCopy), /REQUEST_SELF_SALE/);
+      await unchanged(() => fill(seller, id, otherCopy), /CARD_NOT_OWNED/);
+      const locked = await copy(seller, christmas, true),
+        shiny = await copy(seller, christmas, false, true);
+      await unchanged(
+        () => fill(seller, id, locked),
+        /REQUEST_COPY_UNAVAILABLE/
+      );
+      await unchanged(() => fill(seller, id, shiny), /REQUEST_WRONG_CARD/);
+      const listed = await copy(seller);
+      await rpc(seller, "create_auction($1)", [listed]);
+      await unchanged(
+        () => fill(seller, id, listed),
+        /REQUEST_COPY_UNAVAILABLE/
+      );
+      const engaged = await copy(seller);
+      await db.query(
+        "insert into public.friendships(user_id,friend_id,status) values($1,$2,'accepted')",
+        [seller, other]
+      );
+      await db.query(
+        "insert into public.trade_offers(from_user,to_user,offered_card_ids,requested_card_ids) values($1,$2,$3,'{}')",
+        [seller, other, [engaged]]
+      );
+      await unchanged(
+        () => fill(seller, id, engaged),
+        /REQUEST_COPY_UNAVAILABLE/
+      );
+      await unchanged(() => cancel(other, id), /REQUEST_NOT_OWNER/);
+      const before = await balance(buyer);
+      assert.equal(await cancel(buyer, id), "cancelled");
+      assert.equal(await balance(buyer), before + 8000);
+      await conservation();
+      const after = await audit();
+      assert.equal(await cancel(buyer, id), "cancelled");
+      assert.deepEqual(await audit(), after);
+    }
+  );
+  await t.test(
+    "expired fill refunds without cron; repeated expiration and cancellation never double-refund",
+    async () => {
+      const id = await create(buyer);
+      await db.query(
+        "update public.market_requests set expires_at=clock_timestamp()-interval '1 second' where id=$1",
+        [id]
+      );
+      const before = await balance(buyer);
+      assert.deepEqual(await fill(other, id, otherCopy), { status: "expired" });
+      assert.equal(await balance(buyer), before + 8000);
+      await conservation();
+      const state = await audit();
+      await db.exec(
+        "select public.expire_market_requests();select public.expire_market_requests()"
+      );
+      assert.equal(await cancel(buyer, id), "expired");
+      assert.deepEqual(await audit(), state);
+      const expired = await create(buyer);
+      await db.query(
+        "update public.market_requests set expires_at=clock_timestamp()-interval '1 second' where id=$1",
+        [expired]
+      );
+      await db.exec("select public.expire_market_requests()");
+      assert.equal(await balance(buyer), before + 8000);
+      await conservation();
+      const refunded = await audit();
+      await db.exec("select public.expire_market_requests()");
+      assert.deepEqual(await audit(), refunded);
+      await db.exec(
+        "update public.market_request_config set lifetime=interval '2 hours'"
+      );
+      const configured = await create(buyer, another);
+      assert.ok(
+        (
+          await db.query(
+            "select expires_at-created_at<=interval '2 hours 1 second' and expires_at-created_at>interval '1 hour 59 minutes' valid from public.market_requests where id=$1",
+            [configured]
+          )
+        ).rows[0].valid
+      );
+      await cancel(buyer, configured);
+      await conservation();
+      const stale = await create(buyer);
+      await db.query(
+        "update public.market_requests set expires_at=clock_timestamp()-interval '1 second' where id=$1",
+        [stale]
+      );
+      const replacement = await create(buyer);
+      assert.equal(
+        (
+          await db.query(
+            "select status from public.market_requests where id=$1",
+            [stale]
+          )
+        ).rows[0].status,
+        "expired"
+      );
+      await conservation();
+      await cancel(buyer, replacement);
+      await conservation();
+    }
+  );
+  await t.test(
+    "opt-in owners only, exact editions, deduplication and 24-hour cooldown",
+    async () => {
+      await rpc(seller, "set_market_request_notifications(true)");
+      await rpc(other, "set_market_request_notifications(false)");
+      const available = await copy(seller, another);
+      await copy(other, another);
+      const id = await create(buyer, another, 1000);
+      await conservation();
+      const items = await rpc(seller, "list_notifications()");
+      const n = items.find(
+        n => n.type === "market_request_open" && n.referenceId === id
+      );
+      assert.equal(n.cardName, "REQUEST ANOTHER");
+      assert.equal(n.karaAmount, 1000);
+      assert.equal(
+        (await rpc(other, "list_notifications()")).filter(
+          n => n.type === "market_request_open" && n.referenceId === id
+        ).length,
+        0
+      );
+      await cancel(buyer, id);
+      const next = await create(buyer, another, 1000);
+      assert.equal(
+        (await rpc(seller, "list_notifications()")).filter(
+          n => n.type === "market_request_open" && n.referenceId === next
+        ).length,
+        0
+      );
+      await cancel(buyer, next);
+      await conservation();
+      const page = await rpc(seller, "browse_market_requests('',true)");
+      assert.ok(Array.isArray(page.items));
+      assert.equal(
+        (
+          await db.query(
+            "select count(*)::integer n from public.notifications where type='market_request_open' and reference_id=$1",
+            [id]
+          )
+        ).rows[0].n,
+        1
+      );
+      assert.ok(available);
+      const lockedCard = await card("Request Locked Only");
+      await copy(seller, lockedCard, true);
+      const lockedRequest = await create(buyer, lockedCard, 1000);
+      assert.equal(
+        (await rpc(seller, "list_notifications()")).filter(
+          n =>
+            n.type === "market_request_open" && n.referenceId === lockedRequest
+        ).length,
+        0
+      );
+      await cancel(buyer, lockedRequest);
+      await conservation();
+    }
+  );
+  await t.test(
+    "read order, own history, page boundaries and permissions",
+    async () => {
+      const a = await create(buyer, christmas, 1000),
+        b = await create(other, christmas, 2000);
+      await conservation();
+      const page = await rpc(seller, "browse_market_requests()"),
+        index = id => page.items.findIndex(r => r.id === id);
+      assert.ok(index(b) < index(a));
+      await cancel(other, b);
+      const equal = await create(other, christmas, 1000);
+      const tied = await rpc(seller, "browse_market_requests()");
+      assert.ok(
+        tied.items.findIndex(r => r.id === a) <
+          tied.items.findIndex(r => r.id === equal),
+        "equal prices use the oldest request first"
+      );
+      const first = await rpc(
+          seller,
+          "browse_market_requests('',false,false,null,1,0)"
+        ),
+        second = await rpc(
+          seller,
+          "browse_market_requests('',false,false,null,1,1)"
+        );
+      assert.notEqual(first.items[0].id, second.items[0].id);
+      const history = await rpc(buyer, "browse_market_requests('',false,true)");
+      assert.ok(history.items.every(r => r.mine && r.buyerId === buyer));
+      await db.exec("set role authenticated");
+      try {
+        await assert.rejects(
+          db.exec("update public.market_requests set price=10"),
+          /permission denied/
+        );
+      } finally {
+        await db.exec("reset role");
+      }
+      const roles = (
+        await db.query(
+          "select has_function_privilege('anon','public.fill_market_request(uuid,uuid)','execute') anon,has_function_privilege('authenticated','public.expire_market_requests()','execute') player"
+        )
+      ).rows[0];
+      assert.deepEqual(roles, { anon: false, player: false });
+      await cancel(buyer, a);
+      await cancel(other, equal);
+      await conservation();
+    }
+  );
+  await t.test(
+    "sales preserve equipped cosmetics through the existing transfer helper",
+    async () => {
+      const lr = await card("Request Effects", "LR");
+      const instance = (
+        await db.query(
+          "insert into public.user_cards(user_id,card_id,rarity) values($1,$2,'LR') returning id",
+          [seller, lr]
+        )
+      ).rows[0].id;
+      await db.query(
+        "insert into public.card_cosmetic_purchases(user_id,cosmetic_id,quantity,price_paid) values($1,'violet_dusk',1,1000)",
+        [seller]
+      );
+      await rpc(seller, "set_card_cosmetic($1,'filter','violet_dusk')", [
+        instance
+      ]);
+      const id = await create(buyer, lr, 1000);
+      await conservation();
+      const sale = await fill(seller, id, instance);
+      await conservation();
+      assert.deepEqual(
+        (await rpc(buyer, "get_auction($1)", [sale.saleId])).card.cosmetics,
+        { filter: "violet_dusk" }
+      );
+      assert.deepEqual(
+        (await rpc(buyer, "get_my_card_cosmetics()")).equipped[instance],
+        { filter: "violet_dusk" }
+      );
+      assert.equal(
+        (
+          await db.query(
+            "select count(*)::integer n from public.card_cosmetic_purchases where user_id=$1 and cosmetic_id='violet_dusk'",
+            [seller]
+          )
+        ).rows[0].n,
+        0
+      );
+    }
+  );
+  await t.test(
+    "account deletion refunds open requests before its deletion fence",
+    async () => {
+      const id = await create(buyer);
+      const before = await balance(buyer);
+      await db.query("select set_config('request.jwt.claim.sub','',false)");
+      await db.query(
+        "insert into public.account_deletion_log(user_id) values($1)",
+        [buyer]
+      );
+      assert.equal(await balance(buyer), before + 8000);
+      assert.equal(
+        (
+          await db.query(
+            "select status from public.market_requests where id=$1",
+            [id]
+          )
+        ).rows[0].status,
+        "cancelled"
+      );
+      await unchanged(() => create(buyer), /ACCOUNT_DELETED/);
+      await conservation();
+    }
+  );
+});

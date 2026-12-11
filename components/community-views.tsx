@@ -1,5 +1,6 @@
 "use client";
 import { EventsHub } from "@/components/events-hub";
+import { CardRequests } from "@/components/market-requests";
 import { ExploreNavigation } from "@/components/explore-navigation";
 import { MysteryAuctionTile } from "@/components/mystery-auction";
 import { CardFranchise } from "@/components/card-franchise";
@@ -381,6 +382,12 @@ export function CatalogueCardModal({
               className="mt-3 w-full"
               sendReport={adapter?.report}
             />
+            {!adapter && (
+              <CardRequests
+                key={`${selected.id}:${selected.shiny}`}
+                card={selected}
+              />
+            )}
             {error && (
               <p role="alert" className="mt-3 text-sm text-danger">
                 {tError(gameErrorKey(error))}
@@ -3392,15 +3399,21 @@ export function CommunityView({
           {screen === "friends" && (children ?? <FriendsView />)}
           {screen === "feed" && children}
           {screen === "events" && <EventsHub />}
-          {screen === "market" && (
-            <MarketListings
-              view={MarketView}
-              buildAuctionLists={buildAuctionLists}
-              viewerId={viewerId ?? viewer}
-              pageHeading={pageHeading}
-              onError={setError}
-            />
-          )}
+          {screen === "market" &&
+            (children ? (
+              <>
+                {pageHeading}
+                {children}
+              </>
+            ) : (
+              <MarketListings
+                view={MarketView}
+                buildAuctionLists={buildAuctionLists}
+                viewerId={viewerId ?? viewer}
+                pageHeading={pageHeading}
+                onError={setError}
+              />
+            ))}
           {screen === "auction" && (
             <AuctionView
               auction={

@@ -1,0 +1,33 @@
+# Marché des demandes — V1
+
+Une demande concerne une seule copie : identifiant catalogue, rareté, Shiny et Evolved doivent tous correspondre. Les éditions ont des identifiants distincts. La création retire le prix du solde disponible avec `debit_karas` ; le prix de la demande ouverte constitue la réserve. Le minimum de 10 Karas reprend celui du marché.
+
+La vente verrouille la demande, les profils par identifiant puis la copie. Les clôtures concurrentes se sérialisent sur la demande ; les autres opérations de marché et d'échange se sérialisent sur les mêmes profils et copies. Un trigger d'admission des offres d'échange revérifie leur propriété après acquisition de ces verrous, pour empêcher qu'une offre créée pendant une vente utilise une ancienne lecture de propriété.
+
+Le règlement reprend le journal `auctions`, lié par `buy_request_id`. La transition active → sold reste entièrement dans la transaction et n'est jamais publiée comme une enchère ouverte : aucun délai, aucune enchère et aucune approbation de l'acheteur. Les triggers existants enregistrent la provenance, la progression, les observations anti-triche et la notification du vendeur. Les cosmétiques équipés passent par `transfer_auction_card_cosmetics`. Le vendeur reçoit 100 % du prix, conformément au règlement actuel ; aucun frais nouveau.
+
+Les annulations et expirations remboursent avec `credit_karas` une seule fois. La suppression d'un compte ferme et rembourse ses demandes avant l'enregistrement de sa clôture. Les créations utilisent une clé client conservée lors d'un retry ; le même identifiant de demande/copie rend aussi une vente répétée idempotente. Une expiration est revérifiée après l'attente des verrous et avant la conclusion, même sans passage du cron.
+
+La durée par défaut est de 7 jours. L'opérateur peut modifier `market_request_config.lifetime` pour les futures demandes, sans accès joueur à cette configuration. Le job privé `expire-market-requests` traite jusqu'à 100 demandes par minute. La date limite interdit la vente immédiatement ; le remboursement automatique suit au passage du job. Les demandes expirées de l'acheteur proposent aussi le remboursement dans l'interface.
+
+Les nouvelles demandes utilisent les notifications et le dispatch push existants. L'option dédiée est désactivée par défaut, activable dans Demandes. Seuls les propriétaires d'une copie actuellement éligible sont ciblés ; un destinataire ne reçoit au plus qu'une notification par carte catalogue sur 24 heures. Les notifications de règlement de marché vont à l'acheteur et au vendeur. Les demandes ne déclenchent pas une fausse notification de mise aux enchères aux wishlists.
+
+## Migration
+
+`20261211160000_market_requests.sql` : tables privées, RLS et ACL explicites, réservation/règlement/remboursement, configuration de durée, cron d'expiration, notification et verrouillage des copies lors de l'admission d'un échange. Aucun test existant n'est affaibli. Migration uniquement rejouée sur des bases locales jetables ; **non appliquée au VPS**. Aucun déploiement ni merge.
+
+## Validation
+
+- Tests ciblés PGlite : création et réservation, retries, fonds insuffisants, prix invalides, édition/variante différente, propriété, copie verrouillée/listée/engagée, auto-vente, remboursements et expiration sans doublon, tri et pagination, permissions, notifications désactivées et propriétaires non éligibles, transfert des cosmétiques et suppression de compte. Les scénarios financiers vérifient les soldes, la réserve et le journal ; les erreurs n'altèrent pas l'historique.
+- PostgreSQL `supabase/postgres:17.6.1.136` jetable : deux vendeurs (quatre courses), même copie sur deux demandes, annulation/vente dans les deux ordres, courses avec les enchères et offres d'échange dans les deux ordres, création répétée simultanée, deux jobs d'expiration et vente ayant attendu au-delà de l'échéance. Soldes, réserves, reçus, provenance et notifications sont contrôlés après chaque course. Ce test rejoint le job PostgreSQL existant de CI.
+- Interface réelle montée sur `/design-system/market-requests-preview`, inaccessible en production : réponses RPC et session simulées uniquement dans le navigateur. FR/EN, choix de copie et montant net, vente, création, annulation, préférence ; largeurs 320, 375, 540, 768, 1024 et 1440 px, zoom CSS 200 %, sans débordement horizontal. Les transactions sont testées séparément sur les bases locales, pas sur la production. Le zoom du navigateur via sa barre d'outils n'est pas automatisé.
+- TypeScript, ESLint ciblé, parité ICU FR/EN et contrôle des droits des fonctions. Les résultats exacts sont consignés dans la PR. La CI GitHub reste à valider par PhyesGG, sans surveillance par l'agent.
+
+Pour reproduire le contrôle visuel, lancer Next en développement sur `127.0.0.1:3118` avec `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:47921`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_local_request_preview`, `NEXT_PUBLIC_I18N_ENABLED=true` et `MAINTENANCE_MODE=false`, puis :
+
+```sh
+npm exec --package=@playwright/cli@0.1.25 -- playwright-cli -s=requests open http://127.0.0.1:3118/design-system/market-requests-preview --browser=chrome
+npm exec --package=@playwright/cli@0.1.25 -- playwright-cli -s=requests run-code --filename=tests/market-requests.browser.mjs
+```
+
+Les captures sont enregistrées dans `.playwright-cli/`. Le test de concurrence exige `TEST_POSTGRES_CONTAINER` désignant le conteneur local jetable ; il vérifie l'image et crée une base dédiée sans utiliser de configuration de production.

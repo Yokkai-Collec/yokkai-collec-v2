@@ -1,4 +1,5 @@
 "use client";
+import { CardRequests } from "@/components/market-requests";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations, useFormatter } from "next-intl";
@@ -3134,6 +3135,9 @@ export function CollectionView({
               )}
             </div>
             <div className="yk-detail-info" inert={customizing}>
+              {!readOnly && !customizing && (
+                <CardRequests key={selected.instanceId} card={selected} />
+              )}
               {(detailOnly || readOnly) && (
                 <header className="yk-detail-header">
                   <div className="yk-detail-heading">

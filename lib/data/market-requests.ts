@@ -1,0 +1,37 @@
+import { createClient } from "@/utils/supabase/client";
+import { invalidatePlayerSnapshots, type Card } from "@/lib/data/cards";
+
+export type MarketRequest = {
+  id: string;
+  buyerId: string;
+  price: number;
+  net: number;
+  status: "open" | "filled" | "cancelled" | "expired";
+  refundPending: boolean;
+  expiresAt: string;
+  createdAt: string;
+  mine: boolean;
+  saleId: string | null;
+  card: Card & { isEvolved: boolean };
+  copies: { id: string; obtainedAt: string }[];
+};
+export type RequestPage = { items: MarketRequest[]; notificationsEnabled: boolean };
+async function call<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  const {data,error} = await createClient().rpc(name,args);
+  if(error) throw new Error(error.message);
+  return data as T;
+}
+export const browseRequests = (args: Record<string, unknown> = {}) => call<RequestPage>("browse_market_requests",args);
+export const setRequestNotifications = (enabled: boolean) => call<boolean>("set_market_request_notifications",{p_enabled:enabled});
+export async function createRequest(card: Card & {isEvolved?: boolean}, price: number, key: string) {
+  return call<string>("create_market_request",{p_card_id:card.id,p_price:price,p_client_key:key,p_shiny:!!card.shiny,p_evolved:!!card.isEvolved,p_rarity:card.rarity})
+    .finally(()=>invalidatePlayerSnapshots(["balance"]));
+}
+export async function cancelRequest(id: string) {
+  return call<MarketRequest["status"]>("cancel_market_request",{p_id:id})
+    .finally(()=>invalidatePlayerSnapshots(["balance"]));
+}
+export async function fillRequest(id: string, copyId: string) {
+  return call<{status:string;saleId?:string}>("fill_market_request",{p_id:id,p_copy_id:copyId})
+    .finally(()=>invalidatePlayerSnapshots(["balance","collection"]));
+}
