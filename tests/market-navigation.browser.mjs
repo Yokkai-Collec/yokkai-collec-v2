@@ -5,6 +5,7 @@ async function checkMarketNavigation(page) {
   page.on("pageerror", error => failures.push(error.message));
   const results = [];
   for (const locale of ["fr", "en"]) {
+    const auctionWidths = new Map();
     await page.context().addCookies([
       {
         name: "yokkai_locale",
@@ -169,6 +170,11 @@ async function checkMarketNavigation(page) {
             `${locale} ${path} ${width}px overflow ${JSON.stringify(size)}`
           );
         if (path.includes("requests")) {
+          const cardWidth = (await tiles.first().boundingBox()).width;
+          if (cardWidth < auctionWidths.get(width) * 1.25)
+            throw new Error(
+              `Request cards must be larger than auction cards at ${width}px`
+            );
           const heights = await tiles
             .locator("button.yk-bid-quick")
             .evaluateAll(buttons =>
@@ -178,6 +184,25 @@ async function checkMarketNavigation(page) {
             throw new Error(
               `Request sale buttons have inconsistent heights at ${width}px`
             );
+          const wrapped = await tiles
+            .locator("button.yk-bid-quick")
+            .evaluateAll(buttons =>
+              buttons.some(button => {
+                const range = document.createRange();
+                range.selectNodeContents(button);
+                return (
+                  new Set(
+                    [...range.getClientRects()].map(rect =>
+                      Math.round(rect.top)
+                    )
+                  ).size > 1
+                );
+              })
+            );
+          if (wrapped)
+            throw new Error(`Sale labels should fit on one line at ${width}px`);
+        } else {
+          auctionWidths.set(width, (await tiles.first().boundingBox()).width);
         }
         const title = page.getByRole("heading", {
           name: locale === "fr" ? "Marché" : "Market",
@@ -248,6 +273,23 @@ async function checkMarketNavigation(page) {
     });
     await dialog.waitFor();
     await dialog.getByRole("combobox").waitFor();
+    await dialog.locator(".yk-request-sale-art img").first().waitFor();
+    for (const width of [320, 375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const dimensions = await dialog.evaluate(element => ({
+        width: element.getBoundingClientRect().width,
+        cssWidth: parseFloat(getComputedStyle(element).width),
+        scroll: element.scrollWidth,
+        client: element.clientWidth
+      }));
+      if (dimensions.scroll > dimensions.client)
+        throw new Error(`Sale modal overflow at ${width}px`);
+      if (width === 1440 && dimensions.cssWidth < 1000)
+        throw new Error("Sale modal must be wider on desktop");
+      await page.screenshot({
+        path: `.playwright-cli/market-sale-${locale}-${width}.png`
+      });
+    }
     await dialog
       .getByText(
         locale === "fr"

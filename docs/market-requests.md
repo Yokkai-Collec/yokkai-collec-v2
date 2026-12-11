@@ -16,6 +16,8 @@ Le marché présente deux sections distinctes : Marché des enchères et Marché
 
 Le badge « Vous possédez la carte » apparaît sous les visuels lorsque la projection serveur fournit au moins une copie éligible. Il reprend le badge doré du marché. Le vouvoiement de ce seul libellé est demandé explicitement ; le test de langue protège son texte exact et conserve la règle de tutoiement pour toutes les autres clés.
 
+La grille des demandes utilise des cartes plus larges que les enchères pour laisser de la place aux libellés complets des boutons. La fenêtre de vente atteint 1040 px sur ordinateur et présente le visuel de carte à côté des informations de règlement ; sur mobile, elle s'empile et reste défilable dans l'écran.
+
 ## Migration
 
 `20261211160000_market_requests.sql` : tables privées, RLS et ACL explicites, réservation/règlement/remboursement, configuration de durée, cron d'expiration, notification et verrouillage des copies lors de l'admission d'un échange. Aucun test existant n'est affaibli. Migration uniquement rejouée sur des bases locales jetables ; **non appliquée au VPS**. Aucun déploiement ni merge.

@@ -89,51 +89,59 @@ export function RequestSale({
         {t("sell", { amount: request.price })}
       </Button>
       <Modal
+        className="yk-request-sale-modal"
         open={open}
         onClose={() => {
           if (!busy) setOpen(false);
         }}
         title={t("confirmSale")}
       >
-        <div className="space-y-4">
-          <p>
-            {request.card.name} · {request.card.rarity}
-            {request.card.shiny ? " ✧" : ""}
-            {request.card.isEvolved ? " Evolved" : ""}
-          </p>
-          <label className="block">
-            {t("chooseCopy")}
-            <select
-              className="yk-field-control mt-2 w-full"
-              value={selectedCopy?.id ?? ""}
-              disabled={busy}
-              onChange={e => setCopy(e.target.value)}
-            >
-              {request.copies.map((item, index) => (
-                <option key={item.id} value={item.id}>
-                  {t("copyNumber", { index: index + 1 })}
-                </option>
-              ))}
-            </select>
-          </label>
-          {selectedCopy && (
-            <p className="text-sm">
-              {t("copy", {
-                index: request.copies.indexOf(selectedCopy) + 1,
-                date: format.dateTime(new Date(selectedCopy.obtainedAt))
-              })}
+        <div className="yk-request-sale-layout">
+          <div className="yk-request-sale-art">
+            <CardShell>
+              <YokaiCard {...request.card} imageSizes="280px" />
+            </CardShell>
+          </div>
+          <div className="space-y-4 min-w-0">
+            <p>
+              {request.card.name} · {request.card.rarity}
+              {request.card.shiny ? " ✧" : ""}
+              {request.card.isEvolved ? " Evolved" : ""}
             </p>
-          )}
-          <p>{t("net", { amount: request.net })}</p>
-          <p className="text-sm text-ink-3">{t("immediate")}</p>
-          {error && <p role="alert">{error}</p>}
-          <Button
-            className="yk-bid-quick yk-karas-gold"
-            disabled={busy || !selectedCopy}
-            onClick={() => void sell()}
-          >
-            {busy ? t("working") : t("sell", { amount: request.price })}
-          </Button>
+            <label className="block">
+              {t("chooseCopy")}
+              <select
+                className="yk-field-control mt-2 w-full"
+                value={selectedCopy?.id ?? ""}
+                disabled={busy}
+                onChange={e => setCopy(e.target.value)}
+              >
+                {request.copies.map((item, index) => (
+                  <option key={item.id} value={item.id}>
+                    {t("copyNumber", { index: index + 1 })}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {selectedCopy && (
+              <p className="text-sm">
+                {t("copy", {
+                  index: request.copies.indexOf(selectedCopy) + 1,
+                  date: format.dateTime(new Date(selectedCopy.obtainedAt))
+                })}
+              </p>
+            )}
+            <p>{t("net", { amount: request.net })}</p>
+            <p className="text-sm text-ink-3">{t("immediate")}</p>
+            {error && <p role="alert">{error}</p>}
+            <Button
+              className="yk-bid-quick yk-karas-gold"
+              disabled={busy || !selectedCopy}
+              onClick={() => void sell()}
+            >
+              {busy ? t("working") : t("sell", { amount: request.price })}
+            </Button>
+          </div>
         </div>
       </Modal>
     </>

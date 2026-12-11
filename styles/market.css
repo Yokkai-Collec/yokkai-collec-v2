@@ -84,6 +84,33 @@
 .yk-request-controls details .yk-button {
   width: 100%;
 }
+.yk-market-requests .yk-card-grid.yk-request-list {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      min(100%, max(14rem, calc((100% - 3 * var(--collection-grid-gap)) / 4))),
+      1fr
+    )
+  );
+}
+.yk-modal.yk-request-sale-modal {
+  width: min(1040px, calc(100% - 24px));
+  padding: clamp(16px, 3vw, 32px);
+}
+.yk-request-sale-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+}
+.yk-request-sale-art {
+  width: 100%;
+  min-width: 0;
+}
+.yk-request-sale-modal .yk-button {
+  width: 100%;
+  white-space: normal;
+}
 .yk-request-buyer {
   min-height: 32px;
   flex-wrap: wrap;
@@ -99,7 +126,7 @@
   padding: 8px;
   min-height: 60px;
   white-space: normal;
-  font-size: 12px;
+  font-size: 14px;
 }
 .yk-request-meta > p {
   overflow-wrap: anywhere;
@@ -122,6 +149,17 @@
   width: 100%;
 }
 @media (max-width: 760px) {
+  .yk-market-requests .yk-card-grid.yk-request-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  }
+  .yk-request-sale-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .yk-request-sale-art {
+    width: min(100%, 180px);
+    margin-inline: auto;
+  }
   .yk-market-modes {
     gap: 8px;
     margin-top: 20px;
