@@ -311,7 +311,7 @@ html:has(.yk-market) {
 .yk-modal.yk-request-pricing-modal {
   width: min(1440px, calc(100% - 24px));
 }
-@media (min-width: 640px) {
+@media (min-width: 390px) {
   .yk-request-price-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

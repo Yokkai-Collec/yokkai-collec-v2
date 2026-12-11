@@ -703,6 +703,23 @@ async function marketRequestsBrowser(page) {
     }
     if ((await tiles.nth(6).boundingBox()).y <= first.y)
       throw new Error("The seventh pricing card must start a new row");
+    for (const width of [390, 393, 430]) {
+      await page.setViewportSize({ width, height: 852 });
+      const top = (await tiles.first().boundingBox()).y;
+      for (let index = 0; index < 3; index++) {
+        if (Math.abs((await tiles.nth(index).boundingBox()).y - top) > 2)
+          throw new Error("Large phones must show three pricing cards per row");
+      }
+      if ((await tiles.nth(3).boundingBox()).y <= top)
+        throw new Error("The fourth phone pricing card must start a new row");
+      const size = await creation.evaluate(element => ({
+        scroll: element.scrollWidth,
+        client: element.clientWidth
+      }));
+      if (size.scroll > size.client)
+        throw new Error("Large-phone pricing grid overflow");
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await individual.first().fill("150");
     await common.fill("80");
     await common.press("Enter");
