@@ -5419,6 +5419,7 @@
     "mine": "My requests",
     "search": "Search requests",
     "owned": "Cards I own",
+    "ownedCard": "You own this card",
     "notifications": "Notify me about new requests for my eligible cards",
     "create": "Create a request",
     "catalogueSearch": "Find an exact card in the catalogue",

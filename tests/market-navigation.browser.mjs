@@ -70,6 +70,23 @@ async function checkMarketNavigation(page) {
         const authors = tiles.locator(".yk-request-buyer");
         if ((await authors.count()) !== (await tiles.count()))
           throw new Error("Each request must show its author");
+        const sellable = tiles.filter({
+          has: page.getByRole("button", { name: /^(Vendre pour|Sell for)/ })
+        });
+        if (
+          (await sellable.locator(".yk-market-owned").count()) !==
+          (await sellable.count())
+        )
+          throw new Error(
+            "Each sellable request must show the ownership badge"
+          );
+        await sellable
+          .first()
+          .getByText(
+            locale === "fr" ? "Vous possédez la carte" : "You own this card",
+            { exact: true }
+          )
+          .waitFor();
         const styled = authors.filter({ hasText: "AcheteurLocal" }).first();
         await styled.locator('[data-name-effect="neon"]').waitFor();
         await styled.locator('[data-avatar-frame="bloodmoon"]').waitFor();

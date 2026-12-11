@@ -174,6 +174,13 @@ async function marketRequestsBrowser(page) {
       })
       .waitFor();
     await section.locator(".yk-request-list img").first().waitFor();
+    await section
+      .locator(".yk-market-owned")
+      .getByText(
+        locale === "fr" ? "Vous possédez la carte" : "You own this card",
+        { exact: true }
+      )
+      .waitFor();
     const author = section.locator(".yk-request-buyer");
     await author.getByText("StyledBuyer", { exact: true }).waitFor();
     if ((await author.getAttribute("href")) !== "/profile/StyledBuyer")
@@ -259,6 +266,9 @@ async function marketRequestsBrowser(page) {
       .locator('.yk-market-navigation a[aria-current="page"]')
       .filter({ hasText: locale === "fr" ? "Mes demandes" : "My requests" })
       .waitFor();
+    await section.locator(".yk-request-list > li").waitFor();
+    if (await section.locator(".yk-market-owned").count())
+      throw new Error("No ownership badge without an eligible copy");
     await section
       .getByRole("button", {
         name: locale === "fr" ? "Annuler et rembourser" : "Cancel and refund"

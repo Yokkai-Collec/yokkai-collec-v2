@@ -526,6 +526,20 @@ function MarketRequestsContent({
                         cosmetics={r.buyer.profileStyle}
                       />
                     </Link>
+                    {r.copies.length > 0 && (
+                      <span className="yk-market-owned">
+                        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
+                          <path
+                            d="m3 8 3 3 7-7"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        {t("ownedCard")}
+                      </span>
+                    )}
                     <Karas amount={r.price} className="justify-self-start" />
                     <p className="text-sm">
                       {active

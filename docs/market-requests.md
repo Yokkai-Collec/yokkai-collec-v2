@@ -14,6 +14,8 @@ Les nouvelles demandes utilisent les notifications et le dispatch push existants
 
 Le marché partage une seule navigation : Enchères, Demandes, Mes enchères, Mes demandes. Les liens personnels utilisent `view=mine`, conservé au rechargement. Les demandes reprennent les cartes complètes du marché et affichent leur auteur avec un lien de profil, `StyledPlayerName` et `StyledPlayerAvatar`. L'identité publique et les cosmétiques viennent de `billing_profile_cosmetics` côté serveur ; les avatars GIF conservent leur URL d'origine et leur animation. Recherche, préférence et création restent accessibles dans le panneau de filtres mobile.
 
+Le badge « Vous possédez la carte » apparaît sous les visuels lorsque la projection serveur fournit au moins une copie éligible. Il reprend le badge doré du marché. Le vouvoiement de ce seul libellé est demandé explicitement ; le test de langue protège son texte exact et conserve la règle de tutoiement pour toutes les autres clés.
+
 ## Migration
 
 `20261211160000_market_requests.sql` : tables privées, RLS et ACL explicites, réservation/règlement/remboursement, configuration de durée, cron d'expiration, notification et verrouillage des copies lors de l'admission d'un échange. Aucun test existant n'est affaibli. Migration uniquement rejouée sur des bases locales jetables ; **non appliquée au VPS**. Aucun déploiement ni merge.
