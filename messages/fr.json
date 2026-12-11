@@ -5430,6 +5430,8 @@
     "notifications": "Me notifier des nouvelles demandes pour mes copies éligibles",
     "create": "Créer une demande",
     "catalogueSearch": "Choisir une carte exacte du catalogue",
+    "chooseCard": "Choisis une carte dans le catalogue.",
+    "changeCard": "Choisir une autre carte",
     "price": "Prix en Karas",
     "reservation": "La totalité du prix est réservée immédiatement. Une demande non remplie expire après 7 jours par défaut. Annule une demande ouverte pour être intégralement remboursé. Pour changer le prix, annule et recrée la demande.",
     "publish": "Publier et réserver les Karas",

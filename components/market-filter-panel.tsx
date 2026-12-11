@@ -50,7 +50,6 @@ export function MarketFilterPanel({
   setSort: (value: MarketQuery["sort"]) => void;
 }) {
   const t = useTranslations("market");
-  const queryId = id.replace("-filters", "-query");
   return (
     <>
       {open && (
@@ -111,7 +110,7 @@ export function MarketFilterPanel({
             <path d="m20 20-4-4" />
           </svg>
           <input
-            id={queryId}
+            id={id.replace("-filters", "-query")}
             type="search"
             value={query}
             aria-label={t("search")}

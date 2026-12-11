@@ -8,6 +8,7 @@ import {
   type ReactNode
 } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import {
   MarketNavigation,
@@ -24,7 +25,6 @@ import { remaining } from "@/lib/ui/auction-presentation";
 import {
   invalidatePlayerSnapshots,
   cardFilterParam,
-  searchCards,
   type Card,
   type Rarity
 } from "@/lib/data/cards";
@@ -38,6 +38,10 @@ import {
   type RequestPage
 } from "@/lib/data/market-requests";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
+
+const RequestCatalogue = dynamic(() =>
+  import("@/components/community-views").then(module => module.SearchView)
+);
 
 function useRequestError() {
   const t = useTranslations("marketRequests");
@@ -158,7 +162,7 @@ export function CreateRequest({
   card,
   onChange
 }: {
-  card: Card & { isEvolved?: boolean };
+  card?: Card & { isEvolved?: boolean };
   onChange?: () => void;
 }) {
   const t = useTranslations("marketRequests"),
@@ -169,15 +173,16 @@ export function CreateRequest({
     [error, setError] = useState("");
   const key = useRef<string>(""),
     submitting = useRef(false);
+  const [selected, setSelected] = useState(card);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || !selected) return;
     submitting.current = true;
     setBusy(true);
     setError("");
     key.current ||= crypto.randomUUID();
     try {
-      await createRequest(card, Number(price), key.current);
+      await createRequest(selected, Number(price), key.current);
       key.current = "";
       setOpen(false);
       setPrice("");
@@ -196,45 +201,83 @@ export function CreateRequest({
         onClick={() => {
           key.current = "";
           setError("");
+          setSelected(card);
+          setPrice("");
           setOpen(true);
         }}
       >
         {t("create")}
       </Button>
       <Modal
+        className={
+          selected ? "yk-request-sale-modal" : "yk-request-catalogue-modal"
+        }
         open={open}
         onClose={() => {
           if (!busy) setOpen(false);
         }}
         title={t("create")}
       >
-        <form onSubmit={e => void submit(e)} className="space-y-4">
-          <p>
-            {card.name} · {card.rarity}
-            {card.shiny ? " ✧" : ""}
-            {card.isEvolved ? " Evolved" : ""}
-          </p>
-          <Field
-            label={t("price")}
-            type="number"
-            inputMode="numeric"
-            min={10}
-            max={2147483647}
-            step={1}
-            required
-            value={price}
-            disabled={busy}
-            onChange={e => {
-              setPrice(e.target.value);
-              key.current = "";
-            }}
-          />
-          <p className="text-sm text-ink-3">{t("reservation")}</p>
-          {error && <p role="alert">{error}</p>}
-          <Button type="submit" disabled={busy}>
-            {busy ? t("working") : t("publish")}
-          </Button>
-        </form>
+        {selected ? (
+          <div className="yk-request-sale-layout">
+            <div className="yk-request-sale-art">
+              <CardShell>
+                <YokaiCard {...selected} imageSizes="280px" />
+              </CardShell>
+            </div>
+            <form onSubmit={e => void submit(e)} className="space-y-4 min-w-0">
+              {!card && (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setSelected(undefined);
+                    setError("");
+                    key.current = "";
+                  }}
+                >
+                  {t("changeCard")}
+                </Button>
+              )}
+              <p>
+                {selected.name} · {selected.rarity}
+                {selected.shiny ? " ✧" : ""}
+                {selected.isEvolved ? " Evolved" : ""}
+              </p>
+              <Field
+                label={t("price")}
+                type="number"
+                inputMode="numeric"
+                min={10}
+                max={2147483647}
+                step={1}
+                required
+                value={price}
+                disabled={busy}
+                onChange={e => {
+                  setPrice(e.target.value);
+                  key.current = "";
+                }}
+              />
+              <p className="text-sm text-ink-3">{t("reservation")}</p>
+              {error && <p role="alert">{error}</p>}
+              <Button type="submit" disabled={busy}>
+                {busy ? t("working") : t("publish")}
+              </Button>
+            </form>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <p>{t("chooseCard")}</p>
+            <RequestCatalogue
+              onSelect={item => {
+                setSelected(item);
+                setError("");
+                key.current = "";
+              }}
+            />
+          </div>
+        )}
       </Modal>
     </>
   );
@@ -315,9 +358,7 @@ function MarketRequestsContent({
     [owned, setOwned] = useState(false),
     [pageNumber, setPageNumber] = useState(0),
     [error, setError] = useState("");
-  const [cards, setCards] = useState<Card[]>([]),
-    [cardQuery, setCardQuery] = useState(""),
-    [busy, setBusy] = useState(false),
+  const [busy, setBusy] = useState(false),
     [now, setNow] = useState(0);
   const [notificationPending, setNotificationPending] = useState<boolean>();
   const [rarities, setRarities] = useState<Rarity[]>([]);
@@ -365,27 +406,6 @@ function MarketRequestsContent({
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
   }, []);
-  useEffect(() => {
-    let active = true;
-    const timer = setTimeout(() => {
-      if (!cardQuery.trim()) {
-        setCards([]);
-        return;
-      }
-      void searchCards(cardQuery, 12).then(
-        value => {
-          if (active) setCards(value);
-        },
-        e => {
-          if (active) setError(message(e));
-        }
-      );
-    }, 250);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [cardQuery, message]);
   async function cancel(id: string) {
     setBusy(true);
     try {
@@ -491,34 +511,7 @@ function MarketRequestsContent({
                 />
                 {t("notifications")}
               </label>
-              <details className="rounded-panel border border-white/10 p-4">
-                <summary className="cursor-pointer font-bold">
-                  {t("create")}
-                </summary>
-                <Field
-                  label={t("catalogueSearch")}
-                  className="mt-4"
-                  type="search"
-                  value={cardQuery}
-                  onChange={e => setCardQuery(e.target.value)}
-                />
-                <ul className="mt-3 space-y-3">
-                  {cards.map(card => (
-                    <li
-                      key={card.id}
-                      className="flex flex-wrap items-center justify-between gap-3"
-                    >
-                      <span>
-                        {card.name} · {card.rarity}
-                      </span>
-                      <CreateRequest
-                        card={card}
-                        onChange={() => void refresh()}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </details>
+              <CreateRequest onChange={() => void refresh()} />
             </div>
           }
           personal={

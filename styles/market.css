@@ -86,12 +86,17 @@ html:has(.yk-market) {
   flex: 0 0 auto;
   accent-color: var(--color-accent-gold);
 }
-.yk-request-extras details {
-  min-width: 0;
-  padding: 12px;
-}
-.yk-request-extras details .yk-button {
+.yk-request-extras > .yk-button {
   width: 100%;
+}
+.yk-modal.yk-request-catalogue-modal {
+  width: min(1280px, calc(100% - 24px));
+  max-width: calc(100% - 24px);
+  padding: clamp(16px, 3vw, 32px);
+}
+.yk-request-catalogue-modal .yk-catalogue .yk-collection-sidebar {
+  position: static;
+  max-height: none;
 }
 .yk-modal.yk-request-sale-modal {
   width: min(1040px, calc(100% - 24px));
@@ -149,6 +154,25 @@ html:has(.yk-market) {
   width: 100%;
 }
 @media (max-width: 760px) {
+  .yk-modal.yk-request-catalogue-modal {
+    width: calc(100% - 16px);
+    max-width: calc(100% - 16px);
+    padding: 12px;
+  }
+  .yk-request-catalogue-modal .yk-catalogue .yk-filter-backdrop {
+    display: none;
+  }
+  .yk-request-catalogue-modal .yk-catalogue .yk-collection-sidebar {
+    position: static;
+    display: none;
+    width: 100%;
+    transform: none;
+    border-radius: var(--radius-panel);
+    margin-bottom: 16px;
+  }
+  .yk-request-catalogue-modal .yk-catalogue .yk-sidebar-open {
+    display: block;
+  }
   .yk-request-sale-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;

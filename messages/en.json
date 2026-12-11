@@ -5430,6 +5430,8 @@
     "notifications": "Notify me about new requests for my eligible cards",
     "create": "Create a request",
     "catalogueSearch": "Find an exact card in the catalogue",
+    "chooseCard": "Choose a card from the catalogue.",
+    "changeCard": "Choose another card",
     "price": "Price in Karas",
     "reservation": "The full price is reserved immediately. An unfilled request expires after 7 days by default. Cancel an open request for a full refund. To change the price, cancel and create another request.",
     "publish": "Publish and reserve Karas",

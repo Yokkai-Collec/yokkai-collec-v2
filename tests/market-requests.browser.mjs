@@ -40,7 +40,8 @@ async function marketRequestsBrowser(page) {
   let items = [make()],
     enabled = false,
     filledCopy = "",
-    createdPrice = 0;
+    createdPrice = 0,
+    createdCard = "";
   // Use the seeded local account so Next prefetches keep a valid server session.
   await page.unrouteAll({ behavior: "wait" });
   await page.context().clearCookies();
@@ -106,6 +107,7 @@ async function marketRequestsBrowser(page) {
       value = { status: "filled", saleId: r.saleId };
     } else if (name === "create_market_request") {
       createdPrice = args.p_price;
+      createdCard = args.p_card_id;
       items.push({
         ...make(),
         id: "request-created",
@@ -121,11 +123,29 @@ async function marketRequestsBrowser(page) {
     } else if (name === "set_market_request_notifications") {
       enabled = args.p_enabled;
       value = enabled;
-    } else if (name === "search_cards") value = [card];
-    else if (name === "cards") value = [{ id: card.id, franchise: card.anime }];
-    else if (name === "get_game_info")
+    } else if (name === "get_catalogue_cards_page")
+      value = {
+        items: args.p_query === "nothing-here" ? [] : [card],
+        total: args.p_query === "nothing-here" ? 0 : 1
+      };
+    else if (name === "cards") {
+      const offset = Number(
+        new URL(request.url()).searchParams.get("offset") ?? 0
+      );
+      headers["access-control-expose-headers"] = "content-range";
+      headers["content-range"] = offset ? "24-24/25" : "0-23/25";
+      value = Array.from({ length: offset ? 1 : 24 }, (_, index) => ({
+        id: offset ? "card-classic" : index ? `card-${index}` : card.id,
+        nom: offset ? "Hisoka" : index ? `Card ${index}` : card.name,
+        categorie: card.category,
+        franchise: card.anime,
+        rarete_base: card.rarity,
+        image_url: card.image
+      }));
+    } else if (name === "get_game_info")
       value = {
         user: { id: user.id, name: "RequestPreview" },
+        categories: ["Anime", "Comics"],
         karasBalance: 12000
       };
     else if (name === "user") value = user;
@@ -223,14 +243,8 @@ async function marketRequestsBrowser(page) {
     await dialog.waitFor({ state: "hidden" });
     if (filledCopy !== "copy-2") throw new Error("Wrong selected copy sent");
     await section.locator(".yk-mobile-filter-trigger").click();
-    const details = section.locator("details").filter({
-      has: page.locator("summary").filter({
-        hasText: locale === "fr" ? "Créer une demande" : "Create a request"
-      })
-    });
-    await details.locator("summary").click();
-    await details.getByRole("searchbox").fill("Hisoka");
-    await details
+    await section
+      .locator("#request-filters")
       .getByRole("button", {
         name: locale === "fr" ? "Créer une demande" : "Create a request"
       })
@@ -238,6 +252,61 @@ async function marketRequestsBrowser(page) {
     const creation = page.getByRole("dialog", {
       name: locale === "fr" ? "Créer une demande" : "Create a request"
     });
+    const choice = creation.getByRole("button", {
+      name: /^(Voir|View) Hisoka \(Christmas\)/
+    });
+    await choice.waitFor();
+    await creation.locator(".yk-mobile-filter-trigger").click();
+    if (await creation.getByRole("searchbox").inputValue())
+      throw new Error("Cards must appear without typing a name");
+    await choice.locator("img").first().waitFor();
+    await creation
+      .getByRole("button", {
+        name: locale === "fr" ? "Page suivante" : "Next page",
+        exact: true
+      })
+      .click();
+    await creation
+      .getByRole("button", {
+        name: locale === "fr" ? "Voir Hisoka, SSR" : "View Hisoka, SSR",
+        exact: true
+      })
+      .waitFor();
+    await creation
+      .getByRole("button", {
+        name: locale === "fr" ? "Page précédente" : "Previous page",
+        exact: true
+      })
+      .click();
+    await choice.waitFor();
+    await creation.getByRole("searchbox").fill("nothing-here");
+    await creation
+      .getByText(
+        locale === "fr"
+          ? "Aucune carte ne correspond à ces filtres."
+          : "No cards match these filters.",
+        { exact: true }
+      )
+      .waitFor();
+    await creation.getByRole("searchbox").fill("");
+    await choice.click();
+    await creation
+      .getByRole("button", {
+        name:
+          locale === "fr" ? "Choisir une autre carte" : "Choose another card",
+        exact: true
+      })
+      .click();
+    await choice.click();
+    for (const width of [320, 375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bounds = await creation.evaluate(element => ({
+        scroll: element.scrollWidth,
+        client: element.clientWidth
+      }));
+      if (bounds.scroll > bounds.client)
+        throw new Error(`Creation modal overflow at ${width}px`);
+    }
     await creation.getByRole("spinbutton").fill("8000");
     await creation
       .getByRole("button", {
@@ -248,7 +317,9 @@ async function marketRequestsBrowser(page) {
       })
       .click();
     await creation.waitFor({ state: "hidden" });
-    if (createdPrice !== 8000) throw new Error("Wrong firm price sent");
+    if (createdPrice !== 8000 || createdCard !== card.id)
+      throw new Error("Wrong firm price or exact catalogue card sent");
+    await page.setViewportSize({ width: 320, height: 900 });
     await page.goto(
       origin + "/design-system/market-requests-preview?view=mine"
     );
@@ -317,6 +388,21 @@ async function marketRequestsBrowser(page) {
     await page.evaluate(() => {
       document.documentElement.style.zoom = "";
     });
+    await page
+      .locator("main > section")
+      .last()
+      .getByRole("button", {
+        name: locale === "fr" ? "Créer une demande" : "Create a request",
+        exact: true
+      })
+      .click();
+    await creation.getByRole("spinbutton").waitFor();
+    if (await creation.locator(".yk-catalogue-grid").count())
+      throw new Error(
+        "Creation from a card detail must keep that card preselected"
+      );
+    await page.keyboard.press("Escape");
+    await creation.waitFor({ state: "hidden" });
     results.push(
       `${locale}: copy selection, net amount, sale, creation, cancellation, preference and 200% CSS zoom passed`
     );

@@ -2215,6 +2215,7 @@ export function ProfileView({
 
 export function SearchView(
   props: {
+    onSelect?: (card: Card) => void;
     loadPage?: typeof getCataloguePage;
     previewCategories?: string[];
     pageHeading?: ReactNode;
@@ -2243,16 +2244,14 @@ function SearchViewFromUrl(props: Parameters<typeof SearchView>[0]) {
 
 function SearchViewContent({
   loadPage = getCataloguePage,
+  onSelect,
   initialCategory = "",
   initialQuery = "",
   previewCategories,
   pageHeading
-}: {
+}: Parameters<typeof SearchView>[0] & {
   initialCategory?: string;
   initialQuery?: string;
-  loadPage?: typeof getCataloguePage;
-  previewCategories?: string[];
-  pageHeading?: ReactNode;
 } = {}) {
   const tError = useTranslations();
   const tv = useTranslations("catalogueUi");
@@ -2542,7 +2541,7 @@ function SearchViewContent({
                 <button
                   type="button"
                   className="yk-catalogue-card"
-                  onClick={() => setSelected(card)}
+                  onClick={() => (onSelect ?? setSelected)(card)}
                   aria-label={tv("viewCard", {
                     name: card.name,
                     rarity: card.rarity

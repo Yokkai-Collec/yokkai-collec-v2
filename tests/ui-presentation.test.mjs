@@ -3008,7 +3008,9 @@ test("la recherche du marché filtre en mémoire par nom et franchise", () => {
         "utf8"
       )
     ),
-    normalizeWhitespace(/id=\{queryId\} type="search" value=\{query\}/)
+    normalizeWhitespace(
+      /id=\{id.replace\("-filters","-query"\)\} type="search" value=\{query\}/
+    )
   );
   assert.match(
     normalizeWhitespace(source),
