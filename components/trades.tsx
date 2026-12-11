@@ -1660,6 +1660,8 @@ export function TradesPanel({
             onClose={() => setPicker(undefined)}
             title={tPr4("socialUi.chooseFromYourCollection")}
             cards={context.ownCards}
+            ownedVariants={context.friendOwnedVariants ?? context.friendCards}
+            ownershipName={context.friend.pseudo}
             selected={offered}
             onChange={updateOffered}
           />

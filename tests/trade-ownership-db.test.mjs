@@ -77,6 +77,18 @@ test("trade context counts all of the viewer's variants without exposing locked 
     { id: card, rarity: "SSR", shiny: true, isEvolved: false, count: 1 },
     { id: card, rarity: "SSR", shiny: true, isEvolved: true, count: 1 }
   ]);
+  assert.deepEqual(context.friendOwnedVariants, [
+    { id: card, rarity: "SSR", shiny: false, isEvolved: false, count: 2 }
+  ]);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+    friend
+  ]);
+  const compact = (
+    await db.query("select public.get_trade_context_compact($1) value", [owner])
+  ).rows[0].value;
+  assert.ok(
+    compact.friendOwned.some(([, flags, count]) => flags === 0 && count === 3)
+  );
   const reverse = await call(friend, owner);
   assert.deepEqual(reverse.ownedVariants, [
     { id: card, rarity: "SSR", shiny: false, isEvolved: false, count: 2 }
