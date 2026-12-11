@@ -1828,7 +1828,7 @@ test("barre d'outils Collection compacte sur mobile et tiroir fermé même en mo
   );
 });
 
-test("Collection, Catalogue et Marché partagent une seule échelle de colonnes", () => {
+test("Collection, Catalogue et Marché gardent leur échelle commune avec trois colonnes demandées sur grand téléphone", () => {
   const ui = readFileSync(path.join(root, "styles/ui.css"), "utf8");
   assert.match(
     normalizeWhitespace(ui),
@@ -1860,11 +1860,20 @@ test("Collection, Catalogue et Marché partagent une seule échelle de colonnes"
     ),
     normalizeWhitespace(/className="yk-card-grid yk-wishlist-grid"/)
   );
-  // No page may redefine its own column count for these grids (the 1280px :not() override broke mobile).
+  // Only the requested phone override may differ from the shared grid scale.
+  const phoneMarketColumns = normalizeWhitespace(
+    /@media \(min-width: 390px\) and \(max-width: 760px\) \{ \.yk-card-browse-page \.yk-market-list\.yk-card-grid, \.yk-request-catalogue-modal \.yk-catalogue \.yk-catalogue-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \} \}/
+  );
   for (const file of ["collection", "community", "market"]) {
-    const css = readFileSync(path.join(root, `styles/${file}.css`), "utf8");
+    let css = normalizeWhitespace(
+      readFileSync(path.join(root, `styles/${file}.css`), "utf8")
+    );
+    if (file === "market") {
+      assert.match(css, phoneMarketColumns);
+      css = css.replace(phoneMarketColumns, "");
+    }
     assert.doesNotMatch(
-      normalizeWhitespace(css),
+      css,
       normalizeWhitespace(
         /\.yk-(?:collection-grid|catalogue-grid|market-list|wishlist-grid)(?::not\([^)]*\))? \{[^}]*grid-template-columns: repeat/
       )

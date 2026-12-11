@@ -47,6 +47,8 @@ html:has(.yk-market) {
   background: var(--color-accent-gold);
 }
 .yk-market-mode-count {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--color-accent-gold);
@@ -317,6 +319,7 @@ html:has(.yk-market) {
   }
 }
 @media (min-width: 390px) and (max-width: 760px) {
+  .yk-card-browse-page .yk-market-list.yk-card-grid,
   .yk-request-catalogue-modal .yk-catalogue .yk-catalogue-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -682,6 +685,9 @@ html:has(.yk-market) {
 }
 /* Keep every value readable when zoom leaves very little room per card. */
 @container (max-width: 8rem) {
+  .yk-market-tile-line {
+    flex-wrap: wrap;
+  }
   .yk-market-seller {
     max-width: 100%;
     flex-wrap: wrap;

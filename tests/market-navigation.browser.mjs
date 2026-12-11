@@ -164,7 +164,9 @@ async function checkMarketNavigation(page) {
         if (await basic.locator('[data-pro-badge="true"]').count())
           throw new Error("Basic author must retain their normal identity");
       }
-      for (const width of [320, 375, 540, 768, 1024, 1440, 1920]) {
+      for (const width of [
+        320, 375, 390, 393, 430, 540, 768, 1024, 1440, 1920
+      ]) {
         await page.setViewportSize({ width, height: 1000 });
         const size = await page.evaluate(() => ({
           scroll: document.documentElement.scrollWidth,
@@ -174,6 +176,27 @@ async function checkMarketNavigation(page) {
           throw new Error(
             `${locale} ${path} ${width}px overflow ${JSON.stringify(size)}`
           );
+        if (width <= 760) {
+          const columns = width >= 390 ? 3 : 2;
+          const top = (await tiles.first().boundingBox()).y;
+          for (let index = 0; index < columns; index++) {
+            if (Math.abs((await tiles.nth(index).boundingBox()).y - top) > 2)
+              throw new Error(
+                `${path}: expected ${columns} market columns at ${width}px`
+              );
+          }
+          if ((await tiles.nth(columns).boundingBox()).y <= top)
+            throw new Error(
+              `${path}: market cards did not wrap after ${columns} columns`
+            );
+        }
+        const overflowing = await tiles
+          .locator(".yk-market-tile-line")
+          .evaluateAll(rows =>
+            rows.some(row => row.scrollWidth > row.clientWidth + 1)
+          );
+        if (overflowing)
+          throw new Error(`${path}: timer or Karas overflow at ${width}px`);
         if (path.includes("requests")) {
           const cardWidth = (await tiles.first().boundingBox()).width;
           if (Math.abs(cardWidth - auctionWidths.get(width)) > 1)
@@ -249,7 +272,7 @@ async function checkMarketNavigation(page) {
         document.documentElement.style.zoom = "";
       });
       results.push(
-        `${locale} ${path}: market selector above cards, personal sidebar filter, equal card sizes, seven widths and 200% CSS zoom passed`
+        `${locale} ${path}: market selector above cards, personal sidebar filter, equal card sizes, ten widths, three columns on large phones and 200% CSS zoom passed`
       );
     }
     const countsResponse = page.waitForResponse(
