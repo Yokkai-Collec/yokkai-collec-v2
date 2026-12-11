@@ -201,7 +201,7 @@ html:has(.yk-market) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: 20px 12px;
+  gap: 16px 10px;
 }
 .yk-request-price-grid > [role="status"] {
   grid-column: 1 / -1;
@@ -448,14 +448,24 @@ html:has(.yk-market) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 1000px) {
+@media (min-width: 640px) {
   .yk-request-price-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1000px) {
   .yk-request-price-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .yk-request-price-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1600px) {
+  .yk-request-price-grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
   }
 }
 .yk-request-sale-layout {

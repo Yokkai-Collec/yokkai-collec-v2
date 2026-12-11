@@ -875,21 +875,28 @@ async function marketRequestsBrowser(page) {
     if ((await individual.count()) !== 24)
       throw new Error("Only one 24-card pricing page should be mounted");
     const tiles = creation.locator(".yk-request-price-row");
-    const first = await tiles.first().boundingBox();
-    for (let index = 0; index < 6; index++) {
-      const tile = await tiles.nth(index).boundingBox();
-      const art = await tiles
-        .nth(index)
-        .locator(".yk-request-sale-art")
-        .boundingBox();
-      const input = await tiles.nth(index).getByRole("textbox").boundingBox();
-      if (Math.abs(tile.y - first.y) > 2 || input.y < art.y + art.height)
-        throw new Error(
-          "Desktop pricing must show six full cards per row with price inputs below"
-        );
+    for (const [width, columns] of [
+      [1024, 6],
+      [1440, 8],
+      [1920, 10]
+    ]) {
+      await page.setViewportSize({ width, height: 1000 });
+      const first = await tiles.first().boundingBox();
+      for (let index = 0; index < columns; index++) {
+        const tile = await tiles.nth(index).boundingBox();
+        const art = await tiles
+          .nth(index)
+          .locator(".yk-request-sale-art")
+          .boundingBox();
+        const input = await tiles.nth(index).getByRole("textbox").boundingBox();
+        if (Math.abs(tile.y - first.y) > 2 || input.y < art.y + art.height)
+          throw new Error(
+            `Pricing at ${width}px must show ${columns} full cards per row with price inputs below`
+          );
+      }
+      if ((await tiles.nth(columns).boundingBox()).y <= first.y)
+        throw new Error("The next pricing card must start a new row");
     }
-    if ((await tiles.nth(6).boundingBox()).y <= first.y)
-      throw new Error("The seventh pricing card must start a new row");
     for (const width of [390, 393, 430]) {
       await page.setViewportSize({ width, height: 852 });
       const top = (await tiles.first().boundingBox()).y;
