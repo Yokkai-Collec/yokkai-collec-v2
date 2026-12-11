@@ -109,15 +109,17 @@ export async function loadBinderDuplicates(
       const metadata = await loadPage(1, 1);
       if (!active()) throw cancelled();
       const copies = duplicateCopies(all);
-      const unique = new Map(
-        copies.map(card => [card.id, { ...card, owned: true }])
-      );
+      const unique = new Map<string, CollectedCard>();
+      for (const card of copies) unique.set(card.id, card);
       return {
         copies,
         page: {
           binderTotal: metadata.binderTotal,
           binderOwned: metadata.binderOwned,
-          items: [...unique.values()],
+          items: Array.from(unique.values(), card => ({
+            ...card,
+            owned: true
+          })),
           total: unique.size
         }
       };

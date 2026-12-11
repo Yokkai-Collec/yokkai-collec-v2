@@ -60,7 +60,10 @@ import { requestBlackoutPreviewWallet } from "@/lib/data/blackout-preview-wallet
 import type { BoosterKind } from "@/lib/ui/booster-opening-document";
 import { releaseBoostersBackground } from "@/components/boosters-load-priority";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
-import { liveCollectionPages } from "@/lib/data/collection-pages";
+import {
+  liveCollectionPages,
+  type CollectionCounts
+} from "@/lib/data/collection-pages";
 import { SiteFooter } from "@/components/site-footer";
 import { CollectionLoading } from "@/components/collection-loading";
 
@@ -90,6 +93,9 @@ export const gameReads = {
   getActiveAuctionCards: () => getActiveAuctionCards(true)
 };
 type Info = Awaited<ReturnType<typeof getGameInfo>>;
+// Server-paged collection data is owned by CollectionView. Preserve this
+// placeholder's identity across unrelated Game updates (balance, auctions).
+const EMPTY_COLLECTION: CollectedCard[] = [];
 export function Game({
   view,
   account,
@@ -122,6 +128,19 @@ export function Game({
   const [activeAuctionCards, setActiveAuctionCards] = useState<
     ActiveAuctionCard[]
   >([]);
+  const auctionPresentation = useMemo(
+    () =>
+      Object.fromEntries(
+        activeAuctionCards.map(auction => [
+          auction.instanceId,
+          {
+            frozen: { remaining: auction.endsAt },
+            auctionId: auction.auctionId
+          }
+        ])
+      ),
+    [activeAuctionCards]
+  );
   const [folders, setFolders] = useState<Folder[]>([]);
   const [draw, setDraw] = useState<CollectedCard[]>([]);
   const [revealed, setRevealed] = useState(0);
@@ -141,35 +160,38 @@ export function Game({
   // #388: the collection screen reads pages from the server once its RPC
   // answers; until the migration is applied it keeps the full load.
   const [pagesVersion, setPagesVersion] = useState(0);
-  const pagesProbe = useMemo(
-    () =>
-      view === "collection" && !previewData
-        ? liveCollectionPages.counts().then(
-            counts => (typeof counts?.copies === "number" ? "server" : "full"),
-            () => "full" as const
-          )
-        : Promise.resolve("full" as const),
-    [view, previewData]
-  );
-  const [pagesMode, setPagesMode] = useState<"probing" | "server" | "full">(
-    view === "collection" && !previewData ? "probing" : "full"
-  );
+  const probePages = useMemo(() => {
+    let pending: Promise<CollectionCounts | null> | undefined;
+    return () => {
+      pending ??=
+        view === "collection" && !previewData
+          ? liveCollectionPages.counts().then(
+              counts => (typeof counts?.copies === "number" ? counts : null),
+              () => null
+            )
+          : Promise.resolve(null);
+      return pending;
+    };
+  }, [view, previewData]);
+  // undefined while probing, null when the full-collection fallback is needed.
+  const [initialCounts, setInitialCounts] = useState<
+    CollectionCounts | null | undefined
+  >(view === "collection" && !previewData ? undefined : null);
   useEffect(() => {
     let active = true;
-    void pagesProbe.then(mode => {
-      if (active) setPagesMode(mode);
+    void probePages().then(counts => {
+      if (active) setInitialCounts(counts);
     });
     return () => {
       active = false;
     };
-  }, [pagesProbe]);
-  const serverPages = pagesMode === "server";
+  }, [probePages]);
+  const serverPages = !!initialCounts;
   // After a mutation: read pages again, or the full collection in fallback.
   const reloadCollection = useCallback(async () => {
-    if ((await pagesProbe) === "server")
-      setPagesVersion(current => current + 1);
+    if (await probePages()) setPagesVersion(current => current + 1);
     else setCollection(await getUserCollection(false));
-  }, [pagesProbe, setCollection]);
+  }, [probePages, setCollection]);
   const opening = useRef(false);
   const sound = useSfx();
   useEffect(() => {
@@ -215,8 +237,8 @@ export function Game({
     function background() {
       if (!active || document.hidden) return;
       backgroundStarted = true;
-      void pagesProbe.then(mode => {
-        if (mode === "full" && active)
+      void probePages().then(counts => {
+        if (!counts && active)
           void load("collection", reads.getUserCollection, setCollection);
       });
       void load("folders", reads.getFolders, setFolders);
@@ -260,7 +282,7 @@ export function Game({
       stop();
       retries.current = {};
     };
-  }, [view, reads, setCollection, pagesProbe]);
+  }, [view, reads, setCollection, probePages]);
   useEffect(() => {
     if (
       view !== "collection" ||
@@ -291,8 +313,9 @@ export function Game({
     };
   }, [collection, collectionReady, view, previewData]);
   useEffect(() => {
+    if (view !== "packs") return;
     return startVisiblePolling(() => setNow(Date.now()), 1000);
-  }, []);
+  }, [view]);
   const loadWishlist = useCallback(() => {
     void getWishlist().then(
       cards => setWishlist(new Set(cards.map(card => card.id))),
@@ -789,30 +812,28 @@ export function Game({
         {view === "collection" && (
           <CollectionView
             pageHeading={collectionHeading}
-            cards={serverPages ? [] : renderedCollection}
+            cards={serverPages ? EMPTY_COLLECTION : renderedCollection}
             loading={
-              pagesMode === "probing" || (!serverPages && !collectionReady)
+              initialCounts === undefined || (!serverPages && !collectionReady)
             }
             pages={
               serverPages
-                ? { adapter: liveCollectionPages, version: pagesVersion }
+                ? {
+                    adapter: liveCollectionPages,
+                    version: pagesVersion,
+                    initialCounts
+                  }
                 : undefined
             }
             loadError={loadErrors.collection}
             onRetryLoad={() => retries.current.collection?.()}
             categories={info?.categories || []}
             loadPaniniAlbums={getPaniniAlbumsPage}
-            loadPaniniAlbumCards={getPaniniAlbumCardsPage}
+            loadPaniniAlbumCards={
+              initialCounts === undefined ? undefined : getPaniniAlbumCardsPage
+            }
             onSetPaniniAlbumFavorite={setPaniniAlbumFavorite}
-            presentation={Object.fromEntries(
-              activeAuctionCards.map(auction => [
-                auction.instanceId,
-                {
-                  frozen: { remaining: auction.endsAt },
-                  auctionId: auction.auctionId
-                }
-              ])
-            )}
+            presentation={auctionPresentation}
             folders={folders}
             onCreateFolder={addFolder}
             onDeleteFolder={removeFolder}
