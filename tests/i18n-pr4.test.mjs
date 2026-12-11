@@ -334,6 +334,7 @@ test("Social transpiled-source gzip growth stays below the feature budget", () =
   const sourceFiles = [
     "components/collection-leaderboard.tsx",
     "components/community-views.tsx",
+    "components/market-filter-panel.tsx",
     "components/conversation-trade.tsx",
     "components/friends.tsx",
     "components/leaderboard-stats.tsx",

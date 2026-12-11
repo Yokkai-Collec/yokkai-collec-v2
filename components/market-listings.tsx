@@ -34,7 +34,10 @@ import {
 } from "@/lib/ui/market-return";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
 import { useSearchParams } from "next/navigation";
-import { MarketNavigation } from "@/components/market-navigation";
+import {
+  MarketNavigation,
+  MarketPersonalFilter
+} from "@/components/market-navigation";
 
 export function MarketListingsRoute(
   props: React.ComponentProps<typeof MarketListings>
@@ -51,11 +54,17 @@ export function MarketListingsRoute(
       key={section ?? "saved"}
       {...props}
       sectionOverride={section}
-      navigation={section => (
-        <MarketNavigation
-          active={section === "mine" ? "myAuctions" : "auctions"}
-        />
-      )}
+      navigation={(section, filters) =>
+        filters ? (
+          <MarketPersonalFilter
+            active={section === "mine" ? "myAuctions" : "auctions"}
+          />
+        ) : (
+          <MarketNavigation
+            active={section === "mine" ? "myAuctions" : "auctions"}
+          />
+        )
+      }
     />
   );
 }
@@ -74,7 +83,7 @@ export default function MarketListings({
   pageHeading?: ReactNode;
   onError: (error: string) => void;
   sectionOverride?: "browse" | "mine";
-  navigation?: (section: "browse" | "mine") => ReactNode;
+  navigation?: (section: "browse" | "mine", filters?: boolean) => ReactNode;
 }) {
   const [market, setMarket] = useState<AuctionData[]>();
   const [marketPage, setMarketPage] = useState<MarketPage>();

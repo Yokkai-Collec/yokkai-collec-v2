@@ -17,13 +17,15 @@ export type MarketRequest = {
   card: Card & { isEvolved: boolean };
   copies: { id: string; obtainedAt: string }[];
 };
-export type RequestPage = { items: MarketRequest[]; notificationsEnabled: boolean };
+export type RequestPage = { items: MarketRequest[]; notificationsEnabled: boolean; categories?: string[] };
+export type MarketCounts = { auctions: number; requests: number };
 async function call<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const {data,error} = await createClient().rpc(name,args);
   if(error) throw new Error(error.message);
   return data as T;
 }
 export const browseRequests = (args: Record<string, unknown> = {}) => call<RequestPage>("browse_market_requests",args);
+export const getMarketCounts = () => call<MarketCounts>("get_market_counts",{});
 export const setRequestNotifications = (enabled: boolean) => call<boolean>("set_market_request_notifications",{p_enabled:enabled});
 export async function createRequest(card: Card & {isEvolved?: boolean}, price: number, key: string) {
   return call<string>("create_market_request",{p_card_id:card.id,p_price:price,p_client_key:key,p_shiny:!!card.shiny,p_evolved:!!card.isEvolved,p_rarity:card.rarity})

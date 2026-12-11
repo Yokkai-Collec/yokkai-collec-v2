@@ -41,50 +41,31 @@ async function marketRequestsBrowser(page) {
     enabled = false,
     filledCopy = "",
     createdPrice = 0;
-  const user = {
-    id: "10000000-0000-4000-8000-000000000001",
-    aud: "authenticated",
-    role: "authenticated",
-    email: "requests@example.test",
-    app_metadata: {},
-    user_metadata: { pseudo: "RequestPreview" },
-    created_at: "2026-01-01T00:00:00Z"
-  };
-  const token =
-    Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString(
-      "base64url"
-    ) +
-    "." +
-    Buffer.from(
-      JSON.stringify({
-        sub: user.id,
-        role: "authenticated",
-        aud: "authenticated",
-        exp: Math.floor(Date.now() / 1000) + 3600
-      })
-    ).toString("base64url") +
-    ".fixture-signature";
-  const session = JSON.stringify({
-    access_token: token,
-    refresh_token: "fixture-refresh",
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    expires_in: 3600,
-    token_type: "bearer",
-    user
-  });
-  const cookie = "base64-" + Buffer.from(session).toString("base64url");
-  await page.addInitScript(
-    ({ session, cookie, user }) => {
-      localStorage.setItem(
-        "yokkai-referral-reminder-dismissed:" + user.id,
-        "1"
-      );
-      localStorage.setItem("sb-127-auth-token", session);
-      document.cookie =
-        "sb-127-auth-token=" + cookie + "; path=/; SameSite=Lax";
-    },
-    { session, cookie, user }
+  // Use the seeded local account so Next prefetches keep a valid server session.
+  await page.unrouteAll({ behavior: "wait" });
+  await page.context().clearCookies();
+  await page
+    .context()
+    .addCookies([
+      { name: "yokkai_locale", value: "v1:manual:fr:seen", url: origin }
+    ]);
+  await page.goto(origin + "/login");
+  await page.locator("#email").fill("marche-local@example.com");
+  await page.locator('input[name="password"]').fill("YokkaiLocal!2026");
+  await page.getByRole("button", { name: "Se connecter", exact: true }).click();
+  await page.waitForURL(url => !url.pathname.startsWith("/login"));
+  const authCookie = (await page.context().cookies(origin))
+    .filter(cookie => cookie.name.startsWith("sb-127-auth-token"))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(cookie => cookie.value)
+    .join("");
+  const { user } = JSON.parse(
+    Buffer.from(authCookie.replace(/^base64-/, ""), "base64url").toString()
   );
+  if (!user?.id) throw new Error("Seeded local authentication required");
+  await page.addInitScript(user => {
+    localStorage.setItem("yokkai-referral-reminder-dismissed:" + user.id, "1");
+  }, user);
   await page.routeWebSocket(/ws:\/\/127\.0\.0\.1:(?:47921|47321)\//, () => {});
   await page.route(origin + "/api/pro/benefits", route =>
     route.fulfill({ json: { active: false } })
@@ -101,7 +82,12 @@ async function marketRequestsBrowser(page) {
       return route.fulfill({ status: 204, headers });
     const args = request.postDataJSON() || {};
     let value;
-    if (name === "browse_market_requests") {
+    if (name === "get_market_counts") {
+      value = {
+        auctions: 12,
+        requests: items.filter(r => r.status === "open").length
+      };
+    } else if (name === "browse_market_requests") {
       value = {
         notificationsEnabled: enabled,
         items: items.filter(
@@ -237,7 +223,11 @@ async function marketRequestsBrowser(page) {
     await dialog.waitFor({ state: "hidden" });
     if (filledCopy !== "copy-2") throw new Error("Wrong selected copy sent");
     await section.locator(".yk-mobile-filter-trigger").click();
-    const details = section.locator("details");
+    const details = section.locator("details").filter({
+      has: page.locator("summary").filter({
+        hasText: locale === "fr" ? "Créer une demande" : "Create a request"
+      })
+    });
     await details.locator("summary").click();
     await details.getByRole("searchbox").fill("Hisoka");
     await details
@@ -262,10 +252,18 @@ async function marketRequestsBrowser(page) {
     await page.goto(
       origin + "/design-system/market-requests-preview?view=mine"
     );
+    await section.locator(".yk-mobile-filter-trigger").click();
     await section
-      .locator('.yk-market-navigation a[aria-current="page"]')
+      .locator('.yk-market-personal-filter a[aria-current="page"]')
       .filter({ hasText: locale === "fr" ? "Mes demandes" : "My requests" })
       .waitFor();
+    await section
+      .locator("#request-filters")
+      .getByRole("button", {
+        name: locale === "fr" ? "Fermer les filtres" : "Close filters",
+        exact: true
+      })
+      .click();
     await section.locator(".yk-request-list > li").waitFor();
     if (await section.locator(".yk-market-owned").count())
       throw new Error("No ownership badge without an eligible copy");
@@ -282,11 +280,17 @@ async function marketRequestsBrowser(page) {
         { exact: true }
       )
       .waitFor();
+    await section.locator(".yk-mobile-filter-trigger").click();
+    await page.waitForFunction(() =>
+      document
+        .querySelector("#request-filters")
+        ?.classList.contains("yk-sidebar-open")
+    );
     const saved = page.waitForResponse(response =>
       response.url().endsWith("/set_market_request_notifications")
     );
-    await section.locator(".yk-mobile-filter-trigger").click();
     await section
+      .locator("#request-filters")
       .getByRole("checkbox", {
         name:
           locale === "fr"

@@ -4,6 +4,7 @@ async function checkMarketNavigation(page) {
   const failures = [];
   page.on("pageerror", error => failures.push(error.message));
   const results = [];
+  await page.setViewportSize({ width: 1440, height: 1000 });
   for (const locale of ["fr", "en"]) {
     const auctionWidths = new Map();
     await page.context().addCookies([
@@ -14,7 +15,7 @@ async function checkMarketNavigation(page) {
       }
     ]);
     await page.goto(origin + "/market?view=browse");
-    const nav = page.locator(".yk-market-navigation");
+    const nav = page.locator(".yk-market-personal-filter");
     const modes = page.locator(".yk-market-modes");
     await modes.waitFor();
     if ((await modes.locator("a").count()) !== 2 || (await nav.count()) !== 1)
@@ -90,8 +91,12 @@ async function checkMarketNavigation(page) {
           : "[data-market-auction]"
       );
       await tiles.first().waitFor();
-      const arts = tiles.locator(".yk-card-shell img");
-      if ((await arts.count()) < 8) throw new Error("Card visuals are missing");
+      await page.waitForFunction(
+        selector => document.querySelectorAll(selector).length >= 8,
+        path.includes("requests")
+          ? ".yk-request-list .yk-card-shell img"
+          : "[data-market-auction] .yk-card-shell img"
+      );
       if (path.includes("requests")) {
         const authors = tiles.locator(".yk-request-buyer");
         const timer = tiles
@@ -171,9 +176,9 @@ async function checkMarketNavigation(page) {
           );
         if (path.includes("requests")) {
           const cardWidth = (await tiles.first().boundingBox()).width;
-          if (cardWidth < auctionWidths.get(width) * 1.25)
+          if (Math.abs(cardWidth - auctionWidths.get(width)) > 1)
             throw new Error(
-              `Request cards must be larger than auction cards at ${width}px`
+              `Request cards must match auction card sizes at ${width}px`
             );
           const heights = await tiles
             .locator("button.yk-bid-quick")
@@ -184,23 +189,26 @@ async function checkMarketNavigation(page) {
             throw new Error(
               `Request sale buttons have inconsistent heights at ${width}px`
             );
-          const wrapped = await tiles
+          const clipped = await tiles
             .locator("button.yk-bid-quick")
             .evaluateAll(buttons =>
               buttons.some(button => {
                 const range = document.createRange();
                 range.selectNodeContents(button);
-                return (
-                  new Set(
-                    [...range.getClientRects()].map(rect =>
-                      Math.round(rect.top)
-                    )
-                  ).size > 1
+                const bounds = button.getBoundingClientRect();
+                return [...range.getClientRects()].some(
+                  rect =>
+                    rect.left < bounds.left - 1 ||
+                    rect.right > bounds.right + 1 ||
+                    rect.top < bounds.top - 1 ||
+                    rect.bottom > bounds.bottom + 1
                 );
               })
             );
-          if (wrapped)
-            throw new Error(`Sale labels should fit on one line at ${width}px`);
+          if (clipped)
+            throw new Error(
+              `Sale labels must remain fully visible at ${width}px`
+            );
         } else {
           auctionWidths.set(width, (await tiles.first().boundingBox()).width);
         }
@@ -208,16 +216,19 @@ async function checkMarketNavigation(page) {
           name: locale === "fr" ? "Marché" : "Market",
           exact: true
         });
-        const titleRect = await title.boundingBox(),
-          modesRect = await modes.boundingBox(),
-          navRect = await nav.boundingBox();
-        if (
-          titleRect.y + titleRect.height > modesRect.y + 1 ||
-          modesRect.y + modesRect.height > navRect.y + 1
-        )
+        await title.waitFor();
+        const toolbar = page.locator(".yk-market-toolbar-band");
+        if ((await toolbar.locator(".yk-market-modes").count()) !== 1)
           throw new Error(
-            "Market choice must follow the title and precede contextual tabs"
+            "Market selector must be in the toolbar above the cards"
           );
+        const toolbarRect = await toolbar.boundingBox(),
+          gridRect = await page.locator(".yk-market-list").boundingBox();
+        if (
+          toolbarRect.y + toolbarRect.height > gridRect.y + 1 ||
+          (width >= 1024 && Math.abs(toolbarRect.x - gridRect.x) > 1)
+        )
+          throw new Error("Market toolbar must align with the card grid");
         if (width === 320 || width === 1440) {
           await page.screenshot({
             path: `.playwright-cli/market-${path.includes("requests") ? "requests" : "auctions"}-${locale}-${width}.png`,
@@ -238,16 +249,46 @@ async function checkMarketNavigation(page) {
         document.documentElement.style.zoom = "";
       });
       results.push(
-        `${locale} ${path}: distinct markets, contextual tabs, auction card styling, seven widths and 200% CSS zoom passed`
+        `${locale} ${path}: market selector above cards, personal sidebar filter, equal card sizes, seven widths and 200% CSS zoom passed`
       );
     }
+    const countsResponse = page.waitForResponse(
+      response =>
+        response.url().endsWith("/get_market_counts") &&
+        response.request().method() === "POST"
+    );
     await page.goto(origin + "/market/requests");
+    const expectedCounts = await (await countsResponse).json();
+    await page.waitForFunction(
+      () =>
+        [...document.querySelectorAll(".yk-market-mode-count")].length === 2 &&
+        [...document.querySelectorAll(".yk-market-mode-count")].every(node =>
+          /^\d/.test(node.textContent)
+        )
+    );
+    const countsBeforeFilter = await page
+      .locator(".yk-market-mode-count")
+      .allTextContents();
+    if (
+      JSON.stringify(
+        countsBeforeFilter.map(text => Number(text.replace(/\D/g, "")))
+      ) !== JSON.stringify([expectedCounts.auctions, expectedCounts.requests])
+    )
+      throw new Error("Market badges must show their server totals");
     await page.setViewportSize({ width: 320, height: 900 });
     await page.locator(".yk-mobile-filter-trigger").click();
     const filters = page.locator("#request-filters");
+    await filters.evaluate(async element => {
+      await Promise.all(
+        element
+          .getAnimations()
+          .map(animation => animation.finished.catch(() => {}))
+      );
+    });
     await filters
       .getByRole("searchbox", {
-        name: locale === "fr" ? "Rechercher une demande" : "Search requests"
+        name:
+          locale === "fr" ? "Rechercher dans le marché" : "Search the market"
       })
       .fill("Hisoka");
     await filters
@@ -260,6 +301,14 @@ async function checkMarketNavigation(page) {
       .locator(".yk-request-list > li")
       .filter({ hasNotText: "HISOKA" })
       .waitFor({ state: "hidden" });
+    if (
+      JSON.stringify(
+        await page.locator(".yk-market-mode-count").allTextContents()
+      ) !== JSON.stringify(countsBeforeFilter)
+    )
+      throw new Error(
+        "Global market counters must not change with a search filter"
+      );
     const sale = page
       .locator(".yk-request-list")
       .getByRole("button", { name: /^(Vendre pour|Sell for)/ })

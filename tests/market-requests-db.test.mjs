@@ -444,6 +444,123 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
+    "shared market filters apply categories, multiple rarities and sorting before pagination",
+    async () => {
+      const comic = await card("Filter Batman", "LR");
+      await db.query("update public.cards set categorie='COMICS' where id=$1", [
+        comic
+      ]);
+      const low = await create(buyer, christmas, 1000);
+      const high = await create(other, christmas, 2000);
+      const lr = await create(buyer, comic, 1500);
+      await conservation();
+      const before = await audit();
+      const browse = (
+        rarity = "",
+        category = "",
+        sort = "desc",
+        limit = 50,
+        offset = 0,
+        mine = false,
+        query = ""
+      ) =>
+        rpc(
+          seller,
+          "browse_market_requests($1,false,$2,null,$3,$4,null,null,$5,$6,$7)",
+          [query, mine, limit, offset, rarity, category, sort]
+        );
+      const ids = result => result.items.map(item => item.id);
+      assert.deepEqual(ids(await browse("LR", "COMICS", "desc", 1)), [lr]);
+      assert.deepEqual(ids(await browse('["SSR","LR"]', "", "asc")), [
+        low,
+        lr,
+        high
+      ]);
+      assert.deepEqual(ids(await browse('["SSR","LR"]', "", "desc", 1, 1)), [
+        lr
+      ]);
+      assert.deepEqual(ids(await browse("SSR", "ANIME/MANGA", "desc")), [
+        high,
+        low
+      ]);
+      assert.deepEqual(ids(await browse("SSR", "COMICS")), []);
+      const categories = (
+        await browse("SSR", "ANIME/MANGA", "desc", 1, 100, false, "NoMatch")
+      ).categories;
+      assert.deepEqual(
+        categories,
+        ["ANIME/MANGA", "COMICS"],
+        "categories stay available outside the current filter and page"
+      );
+      await db.query(
+        "update public.market_requests set expires_at=clock_timestamp()+interval '1 hour' where id=$1",
+        [low]
+      );
+      assert.equal((await browse("", "", "end", 1)).items[0].id, low);
+      await assert.rejects(browse("", "", "popular"), /INVALID_MARKET_FILTER/);
+      const history = await rpc(
+        buyer,
+        "browse_market_requests('',false,true,null,50,0,null,null,'LR','COMICS','asc')"
+      );
+      assert.deepEqual(ids(history), [lr]);
+      assert.deepEqual(
+        await audit(),
+        before,
+        "filter reads never change balances, sales or provenance"
+      );
+      for (const [user, id] of [
+        [buyer, low],
+        [other, high],
+        [buyer, lr]
+      ])
+        await cancel(user, id);
+      await conservation();
+    }
+  );
+  await t.test(
+    "market counters are global, authenticated and exclude expired requests before cron",
+    async () => {
+      const initial = await rpc(seller, "get_market_counts()");
+      assert.equal(
+        initial.auctions,
+        (await rpc(seller, "browse_auctions_page(1)")).counts.active
+      );
+      const id = await create(buyer, christmas, 1000);
+      const before = await audit();
+      const counts = await rpc(seller, "get_market_counts()");
+      assert.equal(counts.requests, initial.requests + 1);
+      await rpc(
+        seller,
+        "browse_market_requests('NoMatch',false,false,null,1,99)"
+      );
+      assert.deepEqual(await rpc(seller, "get_market_counts()"), counts);
+      assert.deepEqual(
+        await audit(),
+        before,
+        "counting never changes balances or history"
+      );
+      await db.query(
+        "update public.market_requests set expires_at=clock_timestamp()-interval '1 second' where id=$1",
+        [id]
+      );
+      assert.equal(
+        (await rpc(seller, "get_market_counts()")).requests,
+        initial.requests
+      );
+      await assert.rejects(rpc(null, "get_market_counts()"), /AUTH_REQUIRED/);
+      assert.equal(
+        (
+          await db.query(
+            "select has_function_privilege('anon','public.get_market_counts()','execute') allowed"
+          )
+        ).rows[0].allowed,
+        false
+      );
+      await cancel(buyer, id);
+      await conservation();
+    }
+  );
+  await t.test(
     "request authors expose public identities and current entitled cosmetics",
     async () => {
       const id = await create(buyer);
@@ -508,7 +625,7 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       assert.equal(
         (
           await db.query(
-            "select has_function_privilege('anon','public.browse_market_requests(text,boolean,boolean,uuid,integer,integer,boolean,boolean,text)','execute') allowed"
+            "select has_function_privilege('anon','public.browse_market_requests(text,boolean,boolean,uuid,integer,integer,boolean,boolean,text,text,text)','execute') allowed"
           )
         ).rows[0].allowed,
         false

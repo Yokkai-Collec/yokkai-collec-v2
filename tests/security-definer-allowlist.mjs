@@ -123,7 +123,8 @@ const allowlist = {
   ], // Own prepaid exact-card order only.
   "public.cancel_market_request(uuid)": ["authenticated"], // Own request, one transactional refund.
   "public.fill_market_request(uuid, uuid)": ["authenticated"], // Atomic exact-copy settlement, all ownership and eligibility rechecked.
-  "public.browse_market_requests(text, boolean, boolean, uuid, integer, integer, boolean, boolean, text)":
+  "public.get_market_counts()": ["authenticated"], // Global public-market totals only; no player balances or identities.
+  "public.browse_market_requests(text, boolean, boolean, uuid, integer, integer, boolean, boolean, text, text, text)":
     ["authenticated"], // Active public requests and own history; only caller's eligible copies.
   "public.set_market_request_notifications(boolean)": ["authenticated"], // Own opt-in only.
   "public.admin_configure_black_market(boolean)": ["authenticated"], // Admin-only event and automatic recovery switch.

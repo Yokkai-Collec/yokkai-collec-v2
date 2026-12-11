@@ -9,9 +9,13 @@ import {
 } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { MarketNavigation } from "@/components/market-navigation";
+import {
+  MarketNavigation,
+  MarketPersonalFilter
+} from "@/components/market-navigation";
 import { YokaiCard } from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
+import { MarketFilterPanel } from "@/components/market-filter-panel";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
 import { useFormatter, useTranslations } from "next-intl";
@@ -19,8 +23,10 @@ import { Button, Field, Modal, Karas, StatusPill } from "@/components/ui";
 import { remaining } from "@/lib/ui/auction-presentation";
 import {
   invalidatePlayerSnapshots,
+  cardFilterParam,
   searchCards,
-  type Card
+  type Card,
+  type Rarity
 } from "@/lib/data/cards";
 import {
   browseRequests,
@@ -314,6 +320,9 @@ function MarketRequestsContent({
     [busy, setBusy] = useState(false),
     [now, setNow] = useState(0);
   const [notificationPending, setNotificationPending] = useState<boolean>();
+  const [rarities, setRarities] = useState<Rarity[]>([]);
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<"desc" | "asc" | "end" | "popular">("desc");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const sequence = useRef(0);
   const observed = useRef(new Map<string, string>());
@@ -324,6 +333,9 @@ function MarketRequestsContent({
         p_query: query,
         p_owned: owned,
         p_mine: mine,
+        p_rarity: cardFilterParam(rarities),
+        p_category: category,
+        p_sort: sort,
         p_limit: 51,
         p_offset: pageNumber * 50
       });
@@ -345,7 +357,7 @@ function MarketRequestsContent({
     } catch (e) {
       if (sequence.current === id) setError(message(e));
     }
-  }, [query, owned, mine, pageNumber, message]);
+  }, [query, owned, mine, rarities, category, sort, pageNumber, message]);
   useEffect(() => startVisiblePolling(refresh, 15000), [refresh]);
   useEffect(() => {
     const update = () => setNow(Date.now());
@@ -400,10 +412,7 @@ function MarketRequestsContent({
     }
   }
   return (
-    <section
-      className="yk-market yk-market-unified yk-market-requests"
-      aria-label={t("title")}
-    >
+    <section className="yk-market yk-market-requests" aria-label={t("title")}>
       <header className="yk-market-heading">
         {pageHeading}
         <div className="yk-collection-toolbar yk-market-toolbar-band">
@@ -421,89 +430,107 @@ function MarketRequestsContent({
       </header>
       <h2 className="sr-only">{t(mine ? "mine" : "open")}</h2>
       <p className="yk-request-description">{t("description")}</p>
-      {filtersOpen && (
-        <button
-          type="button"
-          className="yk-filter-backdrop"
-          aria-label={market("closeFilters")}
-          onClick={() => setFiltersOpen(false)}
-        />
-      )}
       <div className="yk-collection-layout">
-        <aside
+        <MarketFilterPanel
           id="request-filters"
-          className={`yk-collection-sidebar yk-market-sidebar yk-request-controls${filtersOpen ? " yk-sidebar-open" : ""}`}
-          onKeyDown={e => {
-            if (e.key === "Escape") setFiltersOpen(false);
+          open={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          query={query}
+          setQuery={value => {
+            setQuery(value);
+            setPageNumber(0);
           }}
-        >
-          <div className="yk-sidebar-mobile-head">
-            <strong>{market("filters")}</strong>
-            <button
-              type="button"
-              aria-label={market("closeFilters")}
-              onClick={() => setFiltersOpen(false)}
-            >
-              ×
-            </button>
-          </div>
-          <Field
-            label={t("search")}
-            type="search"
-            value={query}
-            onChange={e => {
-              setQuery(e.target.value);
-              setPageNumber(0);
-            }}
-          />
-          <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={owned}
-              onChange={e => {
-                setOwned(e.target.checked);
-                setPageNumber(0);
-              }}
-            />
-            {t("owned")}
-          </label>
-          <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={
-                notificationPending ?? page?.notificationsEnabled ?? false
-              }
-              disabled={!page || busy}
-              onChange={e => void preference(e.target.checked)}
-            />
-            {t("notifications")}
-          </label>
-          <details className="rounded-panel border border-white/10 p-4">
-            <summary className="cursor-pointer font-bold">
-              {t("create")}
-            </summary>
-            <Field
-              label={t("catalogueSearch")}
-              className="mt-4"
-              type="search"
-              value={cardQuery}
-              onChange={e => setCardQuery(e.target.value)}
-            />
-            <ul className="mt-3 space-y-3">
-              {cards.map(card => (
-                <li
-                  key={card.id}
-                  className="flex flex-wrap items-center justify-between gap-3"
-                >
-                  <span>
-                    {card.name} · {card.rarity}
-                  </span>
-                  <CreateRequest card={card} onChange={() => void refresh()} />
-                </li>
-              ))}
-            </ul>
-          </details>
-        </aside>
+          resetDisabled={
+            !query && !owned && !rarities.length && !category && sort === "desc"
+          }
+          onReset={() => {
+            setQuery("");
+            setOwned(false);
+            setRarities([]);
+            setCategory("");
+            setSort("desc");
+            setPageNumber(0);
+          }}
+          rarity={rarities}
+          toggleRarity={value => {
+            setRarities(current =>
+              current.includes(value)
+                ? current.filter(r => r !== value)
+                : [...current, value]
+            );
+            setPageNumber(0);
+          }}
+          categories={page?.categories ?? []}
+          category={category}
+          setCategory={value => {
+            setCategory(value);
+            setPageNumber(0);
+          }}
+          extras={
+            <div className="yk-request-extras">
+              {" "}
+              <label className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={owned}
+                  onChange={e => {
+                    setOwned(e.target.checked);
+                    setPageNumber(0);
+                  }}
+                />
+                {t("owned")}
+              </label>
+              <label className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={
+                    notificationPending ?? page?.notificationsEnabled ?? false
+                  }
+                  disabled={!page || busy}
+                  onChange={e => void preference(e.target.checked)}
+                />
+                {t("notifications")}
+              </label>
+              <details className="rounded-panel border border-white/10 p-4">
+                <summary className="cursor-pointer font-bold">
+                  {t("create")}
+                </summary>
+                <Field
+                  label={t("catalogueSearch")}
+                  className="mt-4"
+                  type="search"
+                  value={cardQuery}
+                  onChange={e => setCardQuery(e.target.value)}
+                />
+                <ul className="mt-3 space-y-3">
+                  {cards.map(card => (
+                    <li
+                      key={card.id}
+                      className="flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <span>
+                        {card.name} · {card.rarity}
+                      </span>
+                      <CreateRequest
+                        card={card}
+                        onChange={() => void refresh()}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          }
+          personal={
+            <MarketPersonalFilter active={mine ? "myRequests" : "requests"} />
+          }
+          sort={sort}
+          sortOptions={["desc", "asc", "end"]}
+          setSort={value => {
+            setSort(value);
+            setPageNumber(0);
+          }}
+        />
         <div className="yk-collection-main">
           {error && (
             <p role="alert" className="text-danger">

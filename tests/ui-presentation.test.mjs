@@ -2908,7 +2908,7 @@ test("Phase 6 : liste du marché, suivi et Mes enchères", () => {
     normalizeWhitespace(source),
     normalizeWhitespace(/"Vendues"/)
   );
-  // One sidebar for both tabs; My auctions swaps the price sort for a Status section.
+  // Personal views live under Sort by; My auctions keeps its Status section.
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
@@ -2918,18 +2918,41 @@ test("Phase 6 : liste du marché, suivi et Mes enchères", () => {
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /<div className="yk-market-filter-scroll">\{section==="browse"&&!cardPreview&&\(?<FilterGroup title=\{tm\("sort"\)\}>/
+      /personal=\{!cardPreview\?navigation\?\.\(section,true\):undefined\}/
     )
+  );
+  assert.match(
+    normalizeWhitespace(source),
+    normalizeWhitespace(
+      /sortOptions=\{section==="browse"&&!cardPreview\?\(?\["end","asc","desc","popular"\]/
+    )
+  );
+  const sharedFilters = readFileSync(
+    path.join(root, "components/market-filter-panel.tsx"),
+    "utf8"
+  );
+  assert.match(
+    normalizeWhitespace(sharedFilters),
+    normalizeWhitespace(/<FilterGroup title=\{t\("sort"\)\}>\{personal\}/)
+  );
+  assert.match(
+    readFileSync(path.join(root, "components/market-requests.tsx"), "utf8"),
+    /<MarketFilterPanel/
   );
   // Same layout as Collection/Catalogue: the sidebar stays in normal page flow without its own scroll area.
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /<div className="yk-collection-layout">\s*<aside id="market-filters"/
+      /<div className="yk-collection-layout">\s*<MarketFilterPanel id="market-filters"/
     )
   );
   assert.match(
-    normalizeWhitespace(source),
+    normalizeWhitespace(
+      readFileSync(
+        path.join(root, "components/market-filter-panel.tsx"),
+        "utf8"
+      )
+    ),
     normalizeWhitespace(/className="yk-market-filter-scroll"/)
   );
   assert.match(
@@ -2979,8 +3002,13 @@ test("la recherche du marché filtre en mémoire par nom et franchise", () => {
     )
   );
   assert.match(
-    normalizeWhitespace(source),
-    normalizeWhitespace(/id="market-query" type="search" value=\{query\}/)
+    normalizeWhitespace(
+      readFileSync(
+        path.join(root, "components/market-filter-panel.tsx"),
+        "utf8"
+      )
+    ),
+    normalizeWhitespace(/id=\{queryId\} type="search" value=\{query\}/)
   );
   assert.match(
     normalizeWhitespace(source),
