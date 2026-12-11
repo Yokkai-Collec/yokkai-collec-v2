@@ -328,7 +328,9 @@ export function CreateRequest({
         className={
           pricing
             ? "yk-request-sale-modal yk-request-pricing-modal"
-            : "yk-request-catalogue-modal"
+            : binder
+              ? "yk-request-catalogue-modal yk-request-selection-modal"
+              : "yk-request-catalogue-modal"
         }
         open={open}
         onClose={() => {
@@ -339,36 +341,47 @@ export function CreateRequest({
           }
         }}
         title={t("create")}
+        hideTitle={!!binder}
         headerActions={
-          pricing && !card ? (
-            <button
-              type="button"
-              className="yk-request-header-back"
-              disabled={busy}
-              aria-label={t("editSelection")}
-              title={t("editSelection")}
-              onClick={() => {
-                sequence.current++;
-                setPricing(false);
-                setError("");
-              }}
-            >
-              <svg
-                aria-hidden="true"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
+          binder ? (
+            <>
+              <div className="yk-request-heading" aria-live="polite">
+                <p>{t(pricing ? "pricingStep" : "selectionStep")}</p>
+                <h3>{pricing ? t("pricingTitle") : binder.license}</h3>
+              </div>
+              <button
+                type="button"
+                className="yk-request-header-back"
+                disabled={busy || selectingAll}
+                aria-label={t(pricing ? "editSelection" : "backToBinders")}
+                title={t(pricing ? "editSelection" : "backToBinders")}
+                onClick={() => {
+                  sequence.current++;
+                  if (pricing) setPricing(false);
+                  else {
+                    setBinder(undefined);
+                    setMatchingTotal(0);
+                  }
+                  setError("");
+                }}
               >
-                <path d="M19 12H5m7-7-7 7 7 7" />
-              </svg>
-            </button>
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <path d="M19 12H5m7-7-7 7 7 7" />
+                </svg>
+              </button>
+            </>
           ) : undefined
         }
       >
-        {pricing ? (
+        {pricing && (
           <RequestPricing
             drafts={selected}
             onChange={setSelected}
@@ -376,7 +389,8 @@ export function CreateRequest({
             error={error}
             onSubmit={event => void submit(event)}
           />
-        ) : !binder ? (
+        )}
+        {!pricing && !binder && (
           <RequestBinders
             onChoose={value => {
               sequence.current++;
@@ -385,42 +399,22 @@ export function CreateRequest({
               setError("");
             }}
           />
-        ) : (
-          <div className="space-y-4">
-            <header className="yk-request-binder-heading">
-              <div>
-                <p className="yk-request-selection-step">
-                  {t("selectionStep")}
-                </p>
-                <h3>{binder.license}</h3>
-                <p className="yk-request-selection-hint">{t("chooseCards")}</p>
-              </div>
-              <Button
-                variant="secondary"
-                className="yk-request-back-binders"
+        )}
+        {binder && (
+          <div className="yk-request-selection" hidden={pricing}>
+            <div className="yk-request-selection-content">
+              {ownershipError && (
+                <p role="status">{t("ownershipUnavailable")}</p>
+              )}
+              <fieldset
                 disabled={selectingAll}
-                onClick={() => {
-                  sequence.current++;
-                  setBinder(undefined);
-                  setMatchingTotal(0);
-                  setError("");
-                }}
+                aria-busy={selectingAll}
+                className="yk-request-catalogue-fieldset"
               >
-                <span aria-hidden="true">←</span>
-                {t("backToBinders")}
-              </Button>
-            </header>
-            {ownershipError && <p role="status">{t("ownershipUnavailable")}</p>}
-            <fieldset
-              disabled={selectingAll}
-              aria-busy={selectingAll}
-              className="yk-request-catalogue-fieldset"
-            >
-              <RequestCatalogue
-                key={binderIdentity(binder)}
-                loadPage={loadCatalogue}
-                renderActions={(filters, loading, resetPage) => (
-                  <div className="yk-request-selection-bar yk-request-catalogue-actions">
+                <RequestCatalogue
+                  key={binderIdentity(binder)}
+                  loadPage={loadCatalogue}
+                  renderActions={(filters, loading, resetPage) => (
                     <div className="yk-request-selection-tools">
                       <label className="yk-request-missing-filter">
                         <input
@@ -439,105 +433,116 @@ export function CreateRequest({
                         <Button
                           variant="secondary"
                           disabled={loading || !matchingTotal}
+                          aria-label={
+                            selectingAll
+                              ? t("selectingMatching")
+                              : t("selectMatching", { count: matchingTotal })
+                          }
                           onClick={() => void selectAll(filters)}
                         >
                           {selectingAll
                             ? t("selectingMatching")
-                            : t("selectMatching", { count: matchingTotal })}
+                            : t("selectAllShort")}
+                          <small>{t("allPagesHint")}</small>
                         </Button>
-                        <small>{t("allPagesHint")}</small>
                       </div>
                     </div>
-                    <div className="yk-request-selection-summary">
-                      <div className="yk-request-selection-count">
-                        <strong role="status">
-                          {t("selectionCount", { count: selected.length })}
-                        </strong>
-                        <Button
-                          variant="secondary"
-                          className="yk-request-clear-selection"
-                          disabled={!selected.length}
-                          onClick={() => setSelected([])}
-                        >
-                          {t("clearSelection")}
-                        </Button>
-                      </div>
-                      <Button
-                        className="yk-request-next-step"
-                        disabled={!selected.length}
+                  )}
+                  renderCard={item => (
+                    <div className="yk-request-choice">
+                      <button
+                        type="button"
+                        className="yk-catalogue-card yk-request-card-choice"
+                        disabled={missingOnly && ownedCounts[item.id] !== 0}
+                        aria-pressed={selected.some(
+                          draft => draft.card.id === item.id
+                        )}
+                        aria-label={t("selectCard", {
+                          name: item.name,
+                          rarity: item.rarity
+                        })}
                         onClick={() => {
-                          sequence.current++;
-                          setError("");
-                          setPricing(true);
+                          if (selected.some(draft => draft.card.id === item.id))
+                            setSelected(
+                              selected.filter(
+                                draft => draft.card.id !== item.id
+                              )
+                            );
+                          else addCards([item]);
                         }}
                       >
-                        {t("setPrices")}
-                        <span aria-hidden="true">→</span>
-                      </Button>
-                    </div>
-                    {error && <p role="alert">{error}</p>}
-                  </div>
-                )}
-                renderCard={item => (
-                  <div className="yk-request-choice">
-                    <button
-                      type="button"
-                      className="yk-catalogue-card yk-request-card-choice"
-                      disabled={missingOnly && ownedCounts[item.id] !== 0}
-                      aria-pressed={selected.some(
-                        draft => draft.card.id === item.id
-                      )}
-                      aria-label={t("selectCard", {
-                        name: item.name,
-                        rarity: item.rarity
-                      })}
-                      onClick={() => {
-                        if (selected.some(draft => draft.card.id === item.id))
-                          setSelected(
-                            selected.filter(draft => draft.card.id !== item.id)
-                          );
-                        else addCards([item]);
-                      }}
-                    >
-                      <CardShell interactive={ownedCounts[item.id] !== 0}>
-                        <YokaiCard
-                          {...item}
-                          animated={false}
-                          className={
-                            ownedCounts[item.id] === 0
-                              ? "yk-panini-missing-card"
-                              : undefined
-                          }
-                        />
-                      </CardShell>
-                      <span
-                        className="yk-request-card-check"
-                        aria-hidden="true"
+                        <CardShell interactive={ownedCounts[item.id] !== 0}>
+                          <YokaiCard
+                            {...item}
+                            animated={false}
+                            className={
+                              ownedCounts[item.id] === 0
+                                ? "yk-panini-missing-card"
+                                : undefined
+                            }
+                          />
+                        </CardShell>
+                        <span
+                          className="yk-request-card-check"
+                          aria-hidden="true"
+                        >
+                          {selected.some(draft => draft.card.id === item.id)
+                            ? "✓"
+                            : "+"}
+                        </span>
+                      </button>
+                      <p
+                        className={
+                          (ownedCounts[item.id] ?? 0) > 0
+                            ? "yk-market-owned yk-request-owned"
+                            : "yk-request-ownership-status"
+                        }
                       >
-                        {selected.some(draft => draft.card.id === item.id)
-                          ? "✓"
-                          : "+"}
-                      </span>
-                    </button>
-                    <p
-                      className={
-                        (ownedCounts[item.id] ?? 0) > 0
-                          ? "yk-market-owned yk-request-owned"
-                          : "yk-request-ownership-status"
-                      }
+                        {ownedCounts[item.id] === undefined
+                          ? ownershipError
+                            ? t("ownershipUnavailable")
+                            : t("checkingOwned")
+                          : ownedCounts[item.id] > 0
+                            ? t("ownedCopies", { count: ownedCounts[item.id] })
+                            : t("notOwned")}
+                      </p>
+                    </div>
+                  )}
+                />
+              </fieldset>
+            </div>
+            <footer className="yk-request-selection-bar">
+              <div className="yk-request-selection-summary">
+                <div className="yk-request-selection-count">
+                  <strong role="status">
+                    {t("selectionCount", { count: selected.length })}
+                  </strong>
+                  {selected.length > 0 && (
+                    <Button
+                      variant="secondary"
+                      className="yk-request-clear-selection"
+                      disabled={selectingAll}
+                      onClick={() => setSelected([])}
                     >
-                      {ownedCounts[item.id] === undefined
-                        ? ownershipError
-                          ? t("ownershipUnavailable")
-                          : t("checkingOwned")
-                        : ownedCounts[item.id] > 0
-                          ? t("ownedCopies", { count: ownedCounts[item.id] })
-                          : t("notOwned")}
-                    </p>
-                  </div>
-                )}
-              />
-            </fieldset>
+                      {t("clearSelection")}
+                    </Button>
+                  )}
+                </div>
+                <Button
+                  className="yk-request-next-step"
+                  disabled={selectingAll || !selected.length}
+                  onClick={() => {
+                    sequence.current++;
+                    setError("");
+                    setPricing(true);
+                  }}
+                >
+                  {t("setPrices")}
+                  <span aria-hidden="true">→</span>
+                </Button>
+              </div>
+              {error && <p role="alert">{error}</p>}
+            </footer>
           </div>
         )}
       </Modal>

@@ -682,7 +682,8 @@ async function marketRequestsBrowser(page) {
     await openBinder();
     await choice.waitFor();
     const selection = creation.locator(".yk-request-selection-bar");
-    await selection
+    await creation
+      .locator(".yk-request-selection-tools")
       .getByRole("button", {
         name: /^(Tout sélectionner selon les filtres|Select all matching cards)/
       })
@@ -908,12 +909,13 @@ async function marketRequestsBrowser(page) {
       name: /^(Publier|Publish)/
     });
     await budget
-      .getByText(
-        locale === "fr"
-          ? "Après réservation : 4 500 Karas restants"
-          : "After reservation: 4,500 Karas left",
-        { exact: true }
-      )
+      .getByRole("group", {
+        name:
+          locale === "fr"
+            ? "Après réservation : 4 500 Karas restants"
+            : "After reservation: 4,500 Karas left",
+        exact: true
+      })
       .waitFor();
     if (
       (await tiles
@@ -939,12 +941,13 @@ async function marketRequestsBrowser(page) {
     await common.fill("161");
     await applyAll.click();
     await budget
-      .getByText(
-        locale === "fr"
-          ? "Budget dépassé de 75 Karas"
-          : "Budget exceeded by 75 Karas",
-        { exact: true }
-      )
+      .getByRole("group", {
+        name:
+          locale === "fr"
+            ? "Budget dépassé de 75 Karas"
+            : "Budget exceeded by 75 Karas",
+        exact: true
+      })
       .waitFor();
     if (
       !(await publishBudget.isDisabled()) ||
@@ -958,15 +961,21 @@ async function marketRequestsBrowser(page) {
       .press("Enter");
     if (batchAttempts !== attemptsBeforeBudget)
       throw new Error("Enter must not publish an over-budget batch");
+    await creation
+      .locator(".yk-request-pricing-form")
+      .evaluate(form => form.requestSubmit());
+    if (batchAttempts !== attemptsBeforeBudget)
+      throw new Error("The form itself must block over-budget submissions");
     await common.fill("160");
     await applyAll.click();
     await budget
-      .getByText(
-        locale === "fr"
-          ? "Après réservation : 0 Karas restants"
-          : "After reservation: 0 Karas left",
-        { exact: true }
-      )
+      .getByRole("group", {
+        name:
+          locale === "fr"
+            ? "Après réservation : 0 Karas restants"
+            : "After reservation: 0 Karas left",
+        exact: true
+      })
       .waitFor();
     if (await publishBudget.isDisabled())
       throw new Error("The exact available balance must be allowed");
@@ -981,12 +990,13 @@ async function marketRequestsBrowser(page) {
     previewBalance = 7400;
     await balanceChanged();
     await budget
-      .getByText(
-        locale === "fr"
-          ? "Budget dépassé de 100 Karas"
-          : "Budget exceeded by 100 Karas",
-        { exact: true }
-      )
+      .getByRole("group", {
+        name:
+          locale === "fr"
+            ? "Budget dépassé de 100 Karas"
+            : "Budget exceeded by 100 Karas",
+        exact: true
+      })
       .waitFor();
     failBalance = true;
     await balanceChanged();
@@ -1001,12 +1011,13 @@ async function marketRequestsBrowser(page) {
     previewBalance = 12000;
     await retryBalance.click();
     await budget
-      .getByText(
-        locale === "fr"
-          ? "Après réservation : 4 500 Karas restants"
-          : "After reservation: 4,500 Karas left",
-        { exact: true }
-      )
+      .getByRole("group", {
+        name:
+          locale === "fr"
+            ? "Après réservation : 4 500 Karas restants"
+            : "After reservation: 4,500 Karas left",
+        exact: true
+      })
       .waitFor();
     for (const [width, columns] of [
       [1024, 6],
@@ -1061,6 +1072,17 @@ async function marketRequestsBrowser(page) {
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
     await individual.first().fill("150");
+    await individual.first().press("Enter");
+    if (
+      !(await individual
+        .nth(1)
+        .evaluate(element => document.activeElement === element)) ||
+      batchAttempts !== attemptsBeforeBudget
+    )
+      throw new Error("Enter must move to the next price without publishing");
+    await creation.getByRole("searchbox").press("Enter");
+    if (!(await creation.isVisible()) || batchAttempts !== attemptsBeforeBudget)
+      throw new Error("Searching must not publish a fully priced batch");
     await common.fill("80");
     await common.press("Enter");
     if (!(await creation.isVisible()))
@@ -1143,7 +1165,7 @@ async function marketRequestsBrowser(page) {
     )
       throw new Error("The total must include prices from every pricing page");
     await creation
-      .locator(".yk-request-price-list")
+      .locator(".yk-request-pricing-content")
       .evaluate(element => (element.scrollTop = element.scrollHeight));
     const footer = await creation
       .locator(".yk-request-pricing-footer")
@@ -1254,6 +1276,29 @@ async function marketRequestsBrowser(page) {
       .click();
     await common.fill("20");
     await fillEmpty.click();
+    await headerBack.click();
+    if (
+      !(await missingCards.isChecked()) ||
+      (await catalogueFilters.getByRole("searchbox").inputValue()) !==
+        "BinderFixture" ||
+      !(await allMissing.isVisible())
+    )
+      throw new Error("Returning from prices must retain all binder filters");
+    const viewport = creation.locator(".yk-request-selection-content");
+    await viewport.evaluate(
+      element => (element.scrollTop = element.scrollHeight)
+    );
+    const nextStep = creation.locator(".yk-request-next-step");
+    const scroller = await viewport.boundingBox();
+    const action = await nextStep.boundingBox();
+    if (
+      action.y < scroller.y + scroller.height - 1 ||
+      action.y + action.height > page.viewportSize().height
+    )
+      throw new Error("The selection footer must stay visible below the cards");
+    await nextStep.click();
+    if ((await individual.first().inputValue()) !== "20")
+      throw new Error("Returning to pricing must preserve the prepared prices");
     await creation
       .getByRole("button", {
         name:

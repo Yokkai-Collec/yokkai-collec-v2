@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Field, Pagination } from "@/components/ui";
+import { Button, Field, Karas, Pagination } from "@/components/ui";
 import { CardShell } from "@/components/card-shell";
 import { YokaiCard } from "@/components/yokai-card";
 import type { RequestDraft } from "@/lib/data/market-requests";
@@ -64,6 +64,31 @@ function PriceField({
           onChange(event.target.value);
       }}
     />
+  );
+}
+
+function BudgetAmount({
+  label,
+  description,
+  amount,
+  className = ""
+}: {
+  label: string;
+  description: string;
+  amount: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`yk-request-budget-item ${className}`}
+      role="group"
+      aria-label={description}
+    >
+      <span aria-hidden="true">{label}</span>
+      <span aria-hidden="true">
+        <Karas amount={amount} />
+      </span>
+    </div>
   );
 }
 
@@ -179,10 +204,11 @@ export function RequestPricing({
     >
       <div className="yk-request-pricing-content">
         {drafts.length > 1 && (
-          <>
+          <div className="yk-request-pricing-tools">
             <div className="yk-request-price-tools">
               <PriceField
                 label={t("commonPrice")}
+                className="yk-request-common-price"
                 value={common}
                 onKeyDown={event => {
                   if (event.key === "Enter") event.preventDefault();
@@ -210,6 +236,9 @@ export function RequestPricing({
                 <Field
                   label={t("searchSelection")}
                   type="search"
+                  onKeyDown={event => {
+                    if (event.key === "Enter") event.preventDefault();
+                  }}
                   placeholder={t("searchSelectionPlaceholder")}
                   value={query}
                   disabled={busy}
@@ -245,7 +274,7 @@ export function RequestPricing({
                 {t("missingPricesOnly")}
               </label>
             </div>
-          </>
+          </div>
         )}
         <div
           id={listId}
@@ -255,7 +284,7 @@ export function RequestPricing({
         >
           {filtered
             .slice((activePage - 1) * pageSize, activePage * pageSize)
-            .map(item => (
+            .map((item, index) => (
               <div
                 key={item.card.id}
                 className={
@@ -289,6 +318,18 @@ export function RequestPricing({
                     ariaLabel={t("priceFor", { name: item.card.name })}
                     value={item.price}
                     disabled={busy}
+                    onKeyDown={event => {
+                      if (
+                        event.key !== "Enter" ||
+                        event.nativeEvent.isComposing
+                      )
+                        return;
+                      event.preventDefault();
+                      const next =
+                        list.current?.querySelectorAll("input")[index + 1];
+                      if (next) next.focus();
+                      else event.currentTarget.blur();
+                    }}
                     onFocus={() => setEditing(item.card.id)}
                     onBlur={() => setEditing(undefined)}
                     onChange={price =>
@@ -320,30 +361,35 @@ export function RequestPricing({
         className="yk-request-pricing-footer"
         data-over-budget={overBudget}
       >
-        <div className="yk-request-price-summary">
-          <strong className="yk-request-total">
-            {t("total", { amount: total })}
-          </strong>
-          <span role="status">
-            {t("pricesReady", { ready: ready.length, count: drafts.length })}
-          </span>
-        </div>
         <div
           className="yk-request-budget"
           aria-live="polite"
           aria-atomic="true"
         >
-          {balance !== undefined && remaining !== undefined ? (
-            <>
-              <span>{t("availableBalance", { amount: balance })}</span>
-              <strong>
-                {t(overBudget ? "overBudget" : "remainingBudget", {
-                  amount: Math.abs(remaining)
-                })}
-              </strong>
-            </>
+          {balance !== undefined && (
+            <BudgetAmount
+              label={t("balanceLabel")}
+              description={t("availableBalance", { amount: balance })}
+              amount={balance}
+            />
+          )}
+          <BudgetAmount
+            className="yk-request-total"
+            label={t("reserveLabel")}
+            description={t("total", { amount: total })}
+            amount={total}
+          />
+          {remaining !== undefined ? (
+            <BudgetAmount
+              label={t(overBudget ? "shortfallLabel" : "remainingLabel")}
+              description={t(overBudget ? "overBudget" : "remainingBudget", {
+                amount: Math.abs(remaining)
+              })}
+              amount={Math.abs(remaining)}
+              className={overBudget ? "is-over-budget" : ""}
+            />
           ) : (
-            <>
+            <div className="yk-request-balance-error">
               <span>
                 {t(balanceError ? "balanceUnavailable" : "loadingBalance")}
               </span>
@@ -358,15 +404,20 @@ export function RequestPricing({
                   {t("retryBalance")}
                 </Button>
               )}
-            </>
+            </div>
           )}
         </div>
         {error && <p role="alert">{error}</p>}
         <div className="yk-request-price-actions">
-          <details className="yk-request-reservation-details">
-            <summary>{t("reservationDetails")}</summary>
-            <p>{t("reservation")}</p>
-          </details>
+          <div className="yk-request-price-summary">
+            <span role="status">
+              {t("pricesReady", { ready: ready.length, count: drafts.length })}
+            </span>
+            <details className="yk-request-reservation-details">
+              <summary>{t("reservationDetails")}</summary>
+              <p>{t("reservation")}</p>
+            </details>
+          </div>
           <Button
             type="submit"
             className="yk-request-publish"

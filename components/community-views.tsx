@@ -2459,7 +2459,6 @@ function SearchViewContent({
   );
   return (
     <section className="yk-catalogue">
-      {renderActions?.({ query, category, rarity }, searching, resetPage)}
       {filtersOpen && (
         <button
           type="button"
@@ -2502,6 +2501,7 @@ function SearchViewContent({
                   ? tv("cardCountUnavailable")
                   : tv("cardCount", { count: total })}
             </p>
+            {renderActions?.({ query, category, rarity }, searching, resetPage)}
             <button
               type="button"
               className="yk-mobile-filter-trigger"
