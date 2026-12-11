@@ -12,9 +12,13 @@ La durée par défaut est de 7 jours. L'opérateur peut modifier `market_request
 
 Les nouvelles demandes utilisent les notifications et le dispatch push existants. L'option dédiée est désactivée par défaut, activable dans Demandes. Seuls les propriétaires d'une copie actuellement éligible sont ciblés ; un destinataire ne reçoit au plus qu'une notification par carte catalogue sur 24 heures. Les notifications de règlement de marché vont à l'acheteur et au vendeur. Les demandes ne déclenchent pas une fausse notification de mise aux enchères aux wishlists.
 
+Le marché partage une seule navigation : Enchères, Demandes, Mes enchères, Mes demandes. Les liens personnels utilisent `view=mine`, conservé au rechargement. Les demandes reprennent les cartes complètes du marché et affichent leur auteur avec un lien de profil, `StyledPlayerName` et `StyledPlayerAvatar`. L'identité publique et les cosmétiques viennent de `billing_profile_cosmetics` côté serveur ; les avatars GIF conservent leur URL d'origine et leur animation. Recherche, préférence et création restent accessibles dans le panneau de filtres mobile.
+
 ## Migration
 
 `20261211160000_market_requests.sql` : tables privées, RLS et ACL explicites, réservation/règlement/remboursement, configuration de durée, cron d'expiration, notification et verrouillage des copies lors de l'admission d'un échange. Aucun test existant n'est affaibli. Migration uniquement rejouée sur des bases locales jetables ; **non appliquée au VPS**. Aucun déploiement ni merge.
+
+`20261211170000_market_request_authors.sql` : ajoute pseudo, avatar et cosmétiques publics à la projection de lecture, sans changer les opérations financières ni les permissions. Rejouée sur les bases de test et appliquée uniquement au Supabase local isolé ; **non appliquée au VPS**.
 
 ## Validation
 
@@ -22,6 +26,8 @@ Les nouvelles demandes utilisent les notifications et le dispatch push existants
 - PostgreSQL `supabase/postgres:17.6.1.136` jetable : deux vendeurs (quatre courses), même copie sur deux demandes, annulation/vente dans les deux ordres, courses avec les enchères et offres d'échange dans les deux ordres, création répétée simultanée, deux jobs d'expiration et vente ayant attendu au-delà de l'échéance. Soldes, réserves, reçus, provenance et notifications sont contrôlés après chaque course. Ce test rejoint le job PostgreSQL existant de CI.
 - Interface réelle montée sur `/design-system/market-requests-preview`, inaccessible en production : réponses RPC et session simulées uniquement dans le navigateur. FR/EN, choix de copie et montant net, vente, création, annulation, préférence ; largeurs 320, 375, 540, 768, 1024 et 1440 px, zoom CSS 200 %, sans débordement horizontal. Les transactions sont testées séparément sur les bases locales, pas sur la production. Le zoom du navigateur via sa barre d'outils n'est pas automatisé.
 - TypeScript, ESLint ciblé, parité ICU FR/EN et contrôle des droits des fonctions. Les résultats exacts sont consignés dans la PR. La CI GitHub reste à valider par PhyesGG, sans surveillance par l'agent.
+- Parcours réel `/market` et `/market/requests` avec Supabase local : navigation des quatre vues puis rechargement, visuels de cartes, auteurs Basic/Pro, lien de profil, effets de pseudo, cadres et chargement d'avatars GIF ; FR/EN à 320/375/540/768/1024/1440/1920 px et zoom CSS 200 %. Le script `tests/market-navigation.browser.mjs` utilise une session locale authentifiée et des données préparées ; il n'effectue aucune vente.
+- La projection des auteurs est testée en base : identité Basic, droits Pro actifs puis expirés, conservation du GIF, refus anonyme et absence d'écriture financière lors de la lecture.
 
 Pour reproduire le contrôle visuel, lancer Next en développement sur `127.0.0.1:3118` avec `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:47921`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_local_request_preview`, `NEXT_PUBLIC_I18N_ENABLED=true` et `MAINTENANCE_MODE=false`, puis :
 

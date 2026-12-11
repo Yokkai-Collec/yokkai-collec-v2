@@ -33,27 +33,63 @@ import {
   rememberMarketReturn
 } from "@/lib/ui/market-return";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
+import { useSearchParams } from "next/navigation";
+import { MarketNavigation } from "@/components/market-navigation";
 
+export function MarketListingsRoute(
+  props: React.ComponentProps<typeof MarketListings>
+) {
+  const params = useSearchParams();
+  const section =
+    params.get("view") === "mine"
+      ? "mine"
+      : params.get("view") === "browse"
+        ? "browse"
+        : undefined;
+  return (
+    <MarketListings
+      key={section ?? "saved"}
+      {...props}
+      sectionOverride={section}
+      navigation={section => (
+        <MarketNavigation
+          active={section === "mine" ? "myAuctions" : "auctions"}
+        />
+      )}
+    />
+  );
+}
 export default function MarketListings({
   view: View,
   buildAuctionLists,
   viewerId,
   pageHeading,
-  onError: setError
+  onError: setError,
+  sectionOverride,
+  navigation
 }: {
   view: typeof MarketView;
   buildAuctionLists: typeof buildLists;
   viewerId?: string;
   pageHeading?: ReactNode;
   onError: (error: string) => void;
+  sectionOverride?: "browse" | "mine";
+  navigation?: (section: "browse" | "mine") => ReactNode;
 }) {
   const [market, setMarket] = useState<AuctionData[]>();
   const [marketPage, setMarketPage] = useState<MarketPage>();
   const marketReturnStore = useMemo(() => createMarketReturnStore(), []);
-  const marketNavigation = useSyncExternalStore(
+  const storedNavigation = useSyncExternalStore(
     marketReturnStore.subscribe,
     marketReturnStore.getSnapshot,
     marketReturnStore.getServerSnapshot
+  );
+  const marketNavigation = useMemo(
+    () =>
+      sectionOverride && storedNavigation
+        ? { ...storedNavigation, section: sectionOverride }
+        : storedNavigation,
+    [sectionOverride, storedNavigation]
   );
   const [marketLimitOverride, setMarketLimit] = useState<number>();
   const marketLimit =
@@ -77,9 +113,9 @@ export default function MarketListings({
             rarity: "",
             category: "",
             sort: "end",
-            section: "active"
+            section: sectionOverride === "mine" ? "all" : "active"
           }),
-    [marketQueryOverride, marketNavigation]
+    [marketQueryOverride, marketNavigation, sectionOverride]
   );
   const changeMarketQuery = useCallback(
     (next: MarketQuery) => {
@@ -200,6 +236,8 @@ export default function MarketListings({
   }
   return marketNavigation !== undefined ? (
     <View
+      initialSection={sectionOverride}
+      navigation={navigation}
       initialNavigation={marketNavigation}
       pageHeading={pageHeading}
       lists={

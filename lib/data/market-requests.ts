@@ -1,9 +1,11 @@
 import { createClient } from "@/utils/supabase/client";
 import { invalidatePlayerSnapshots, type Card } from "@/lib/data/cards";
+import type { PlayerCosmetics } from "@/components/styled-player-name";
 
 export type MarketRequest = {
   id: string;
   buyerId: string;
+  buyer: { pseudo: string; avatarUrl: string | null; profileStyle: PlayerCosmetics };
   price: number;
   net: number;
   status: "open" | "filled" | "cancelled" | "expired";

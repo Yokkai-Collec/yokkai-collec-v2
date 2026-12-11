@@ -1,7 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode
+} from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { MarketNavigation } from "@/components/market-navigation";
+import { YokaiCard } from "@/components/yokai-card";
+import { CardShell } from "@/components/card-shell";
+import { StyledPlayerName } from "@/components/styled-player-name";
+import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button, Field, Modal, Karas } from "@/components/ui";
 import {
@@ -249,14 +261,35 @@ export function CardRequests({
   );
 }
 
-export default function MarketRequests() {
+export default function MarketRequests({
+  pageHeading
+}: {
+  pageHeading?: ReactNode;
+}) {
+  const params = useSearchParams();
+  const mine = params.get("view") === "mine";
+  return (
+    <MarketRequestsContent
+      key={String(mine)}
+      mine={mine}
+      pageHeading={pageHeading}
+    />
+  );
+}
+function MarketRequestsContent({
+  mine,
+  pageHeading
+}: {
+  mine: boolean;
+  pageHeading?: ReactNode;
+}) {
   const t = useTranslations("marketRequests"),
+    market = useTranslations("market"),
     format = useFormatter(),
     message = useRequestError();
   const [page, setPage] = useState<RequestPage>(),
     [query, setQuery] = useState(""),
     [owned, setOwned] = useState(false),
-    [mine, setMine] = useState(false),
     [pageNumber, setPageNumber] = useState(0),
     [error, setError] = useState("");
   const [cards, setCards] = useState<Card[]>([]),
@@ -264,6 +297,7 @@ export default function MarketRequests() {
     [busy, setBusy] = useState(false),
     [now, setNow] = useState(0);
   const [notificationPending, setNotificationPending] = useState<boolean>();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const sequence = useRef(0);
   const observed = useRef(new Map<string, string>());
   const refresh = useCallback(async () => {
@@ -349,175 +383,225 @@ export default function MarketRequests() {
     }
   }
   return (
-    <section className="yk-market-requests space-y-6" aria-label={t("title")}>
-      <header className="space-y-3">
-        <h2 className="font-display text-2xl">{t("title")}</h2>
-        <p>{t("description")}</p>
+    <section
+      className="yk-market yk-market-unified yk-market-requests"
+      aria-label={t("title")}
+    >
+      <header className="yk-market-heading">
+        {pageHeading}
+        <div className="yk-collection-toolbar yk-market-toolbar-band">
+          <MarketNavigation active={mine ? "myRequests" : "requests"} />
+          <button
+            type="button"
+            className="yk-mobile-filter-trigger"
+            aria-expanded={filtersOpen}
+            aria-controls="request-filters"
+            onClick={() => setFiltersOpen(true)}
+          >
+            {market("filters")}
+          </button>
+        </div>
       </header>
-      <div className="flex flex-wrap gap-3">
-        <Button
-          variant={!mine ? "primary" : "secondary"}
-          onClick={() => {
-            setMine(false);
-            setPageNumber(0);
-          }}
-          aria-pressed={!mine}
-        >
-          {t("open")}
-        </Button>
-        <Button
-          variant={mine ? "primary" : "secondary"}
-          onClick={() => {
-            setMine(true);
-            setPageNumber(0);
-          }}
-          aria-pressed={mine}
-        >
-          {t("mine")}
-        </Button>
-      </div>
-      <Field
-        label={t("search")}
-        type="search"
-        value={query}
-        onChange={e => {
-          setQuery(e.target.value);
-          setPageNumber(0);
-        }}
-      />
-      <label className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          checked={owned}
-          onChange={e => {
-            setOwned(e.target.checked);
-            setPageNumber(0);
-          }}
+      <h2 className="sr-only">{t(mine ? "mine" : "open")}</h2>
+      <p className="yk-request-description">{t("description")}</p>
+      {filtersOpen && (
+        <button
+          type="button"
+          className="yk-filter-backdrop"
+          aria-label={market("closeFilters")}
+          onClick={() => setFiltersOpen(false)}
         />
-        {t("owned")}
-      </label>
-      <label className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          checked={notificationPending ?? page?.notificationsEnabled ?? false}
-          disabled={!page || busy}
-          onChange={e => void preference(e.target.checked)}
-        />
-        {t("notifications")}
-      </label>
-      <details className="rounded-panel border border-white/10 p-4">
-        <summary className="cursor-pointer font-bold">{t("create")}</summary>
-        <Field
-          label={t("catalogueSearch")}
-          className="mt-4"
-          type="search"
-          value={cardQuery}
-          onChange={e => setCardQuery(e.target.value)}
-        />
-        <ul className="mt-3 space-y-3">
-          {cards.map(card => (
-            <li
-              key={card.id}
-              className="flex flex-wrap items-center justify-between gap-3"
-            >
-              <span>
-                {card.name} · {card.rarity}
-              </span>
-              <CreateRequest card={card} onChange={() => void refresh()} />
-            </li>
-          ))}
-        </ul>
-      </details>
-      {error && (
-        <p role="alert" className="text-danger">
-          {error}
-        </p>
       )}
-      {!page && !error && <p role="status">{t("loading")}</p>}
-      {page?.items.length === 0 && <p>{t("empty")}</p>}
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {page?.items.slice(0, 50).map(r => {
-          const active =
-            r.status === "open" && (!now || Date.parse(r.expiresAt) > now);
-          const seconds = Math.max(
-            0,
-            Math.floor((Date.parse(r.expiresAt) - now) / 1000)
-          );
-          return (
-            <li
-              key={r.id}
-              className="min-w-0 space-y-3 rounded-panel border border-white/10 p-4"
+      <div className="yk-collection-layout">
+        <aside
+          id="request-filters"
+          className={`yk-collection-sidebar yk-market-sidebar yk-request-controls${filtersOpen ? " yk-sidebar-open" : ""}`}
+          onKeyDown={e => {
+            if (e.key === "Escape") setFiltersOpen(false);
+          }}
+        >
+          <div className="yk-sidebar-mobile-head">
+            <strong>{market("filters")}</strong>
+            <button
+              type="button"
+              aria-label={market("closeFilters")}
+              onClick={() => setFiltersOpen(false)}
             >
-              <h3 className="break-words font-display">{r.card.name}</h3>
-              <p className="text-sm text-ink-3">
-                {r.card.rarity}
-                {r.card.shiny ? " ✧" : ""}
-                {r.card.isEvolved ? " Evolved" : ""}
-              </p>
-              <Karas amount={r.price} />
-              <p className="text-sm">
-                {active
-                  ? now
-                    ? t("remaining", {
-                        days: Math.floor(seconds / 86400),
-                        hours: Math.floor(seconds / 3600) % 24,
-                        minutes: Math.floor(seconds / 60) % 60
-                      })
-                    : t("loading")
-                  : t(
-                      `status.${r.refundPending ? "expiredPending" : r.status === "open" ? "expired" : r.status}`
-                    )}
-              </p>
-              {active &&
-                (r.mine ? (
-                  <Button
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => void cancel(r.id)}
-                  >
-                    {t("cancel")}
-                  </Button>
-                ) : r.copies.length > 0 ? (
-                  <RequestSale request={r} onChange={() => void refresh()} />
-                ) : (
-                  <p className="text-sm">{t("noCopy")}</p>
-                ))}
-              {r.mine &&
-                (r.refundPending || (r.status === "open" && !active)) && (
-                  <Button
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => void cancel(r.id)}
-                  >
-                    {t("refund")}
-                  </Button>
-                )}
-              {r.saleId && (
-                <Link
-                  className="yk-button-secondary"
-                  href={`/market/${r.saleId}`}
+              ×
+            </button>
+          </div>
+          <Field
+            label={t("search")}
+            type="search"
+            value={query}
+            onChange={e => {
+              setQuery(e.target.value);
+              setPageNumber(0);
+            }}
+          />
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={owned}
+              onChange={e => {
+                setOwned(e.target.checked);
+                setPageNumber(0);
+              }}
+            />
+            {t("owned")}
+          </label>
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={
+                notificationPending ?? page?.notificationsEnabled ?? false
+              }
+              disabled={!page || busy}
+              onChange={e => void preference(e.target.checked)}
+            />
+            {t("notifications")}
+          </label>
+          <details className="rounded-panel border border-white/10 p-4">
+            <summary className="cursor-pointer font-bold">
+              {t("create")}
+            </summary>
+            <Field
+              label={t("catalogueSearch")}
+              className="mt-4"
+              type="search"
+              value={cardQuery}
+              onChange={e => setCardQuery(e.target.value)}
+            />
+            <ul className="mt-3 space-y-3">
+              {cards.map(card => (
+                <li
+                  key={card.id}
+                  className="flex flex-wrap items-center justify-between gap-3"
                 >
-                  {t("receipt")}
-                </Link>
-              )}
-              <p className="text-xs text-ink-3">
-                {format.dateTime(new Date(r.createdAt))}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="flex flex-wrap gap-3">
-        {pageNumber > 0 && (
-          <Button variant="secondary" onClick={() => setPageNumber(n => n - 1)}>
-            {t("previous")}
-          </Button>
-        )}
-        {page && page.items.length > 50 && (
-          <Button variant="secondary" onClick={() => setPageNumber(n => n + 1)}>
-            {t("more")}
-          </Button>
-        )}
+                  <span>
+                    {card.name} · {card.rarity}
+                  </span>
+                  <CreateRequest card={card} onChange={() => void refresh()} />
+                </li>
+              ))}
+            </ul>
+          </details>
+        </aside>
+        <div className="yk-collection-main">
+          {error && (
+            <p role="alert" className="text-danger">
+              {error}
+            </p>
+          )}
+          {!page && !error && <p role="status">{t("loading")}</p>}
+          {page?.items.length === 0 && <p>{t("empty")}</p>}
+          <ul className="yk-card-grid yk-market-list yk-request-list">
+            {page?.items.slice(0, 50).map(r => {
+              const active =
+                r.status === "open" && (!now || Date.parse(r.expiresAt) > now);
+              const seconds = Math.max(
+                0,
+                Math.floor((Date.parse(r.expiresAt) - now) / 1000)
+              );
+              return (
+                <li key={r.id} className="yk-market-tile yk-request-tile">
+                  <CardShell>
+                    <YokaiCard {...r.card} imageSizes="100vw" />
+                  </CardShell>
+                  <div className="yk-market-tile-meta yk-request-meta">
+                    <h3 className="sr-only">{r.card.name}</h3>
+                    <Link
+                      className="yk-market-seller yk-request-buyer"
+                      href={`/profile/${encodeURIComponent(r.buyer.pseudo)}`}
+                    >
+                      <StyledPlayerAvatar
+                        name={r.buyer.pseudo}
+                        image={r.buyer.avatarUrl ?? undefined}
+                        cosmetics={r.buyer.profileStyle}
+                        size={28}
+                      />
+                      <StyledPlayerName
+                        name={r.buyer.pseudo}
+                        playerId={r.buyerId}
+                        cosmetics={r.buyer.profileStyle}
+                      />
+                    </Link>
+                    <Karas amount={r.price} className="justify-self-start" />
+                    <p className="text-sm">
+                      {active
+                        ? now
+                          ? t("remaining", {
+                              days: Math.floor(seconds / 86400),
+                              hours: Math.floor(seconds / 3600) % 24,
+                              minutes: Math.floor(seconds / 60) % 60
+                            })
+                          : t("loading")
+                        : t(
+                            `status.${r.refundPending ? "expiredPending" : r.status === "open" ? "expired" : r.status}`
+                          )}
+                    </p>
+                    {active &&
+                      (r.mine ? (
+                        <Button
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => void cancel(r.id)}
+                        >
+                          {t("cancel")}
+                        </Button>
+                      ) : r.copies.length > 0 ? (
+                        <RequestSale
+                          request={r}
+                          onChange={() => void refresh()}
+                        />
+                      ) : (
+                        <p className="text-sm">{t("noCopy")}</p>
+                      ))}
+                    {r.mine &&
+                      (r.refundPending || (r.status === "open" && !active)) && (
+                        <Button
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => void cancel(r.id)}
+                        >
+                          {t("refund")}
+                        </Button>
+                      )}
+                    {r.saleId && (
+                      <Link
+                        className="yk-button-secondary"
+                        href={`/market/${r.saleId}`}
+                      >
+                        {t("receipt")}
+                      </Link>
+                    )}
+                    <p className="text-xs text-ink-3">
+                      {format.dateTime(new Date(r.createdAt))}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="flex flex-wrap gap-3">
+            {pageNumber > 0 && (
+              <Button
+                variant="secondary"
+                onClick={() => setPageNumber(n => n - 1)}
+              >
+                {t("previous")}
+              </Button>
+            )}
+            {page && page.items.length > 50 && (
+              <Button
+                variant="secondary"
+                onClick={() => setPageNumber(n => n + 1)}
+              >
+                {t("more")}
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

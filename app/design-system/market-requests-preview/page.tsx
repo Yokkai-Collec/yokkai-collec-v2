@@ -12,8 +12,7 @@ export default function Page() {
         notifications={[]}
       />
       <main className="yk-card-browse-page mx-auto px-6 py-10">
-        <MarketHeading />
-        <MarketRequests />
+        <MarketRequests pageHeading={<MarketHeading />} />
         <CardRequests
           card={{
             id: "card-christmas",

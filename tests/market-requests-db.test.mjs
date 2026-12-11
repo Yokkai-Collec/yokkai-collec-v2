@@ -444,6 +444,80 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
+    "request authors expose public identities and current entitled cosmetics",
+    async () => {
+      const id = await create(buyer);
+      const readAuthor = async () => {
+        const page = await rpc(seller, "browse_market_requests()");
+        return page.items.find(r => r.id === id).buyer;
+      };
+      assert.deepEqual(await readAuthor(), {
+        pseudo: "RequestPlayer0",
+        avatarUrl: null,
+        profileStyle: { active: false, style: {}, titleId: "collector" }
+      });
+      await db.query(
+        "insert into public.pro_access_grants(user_id,reason) values($1,'Request author test')",
+        [buyer]
+      );
+      const style = {
+        font: "gothic",
+        effect: "neon",
+        color: "#ffffff",
+        secondary: "#ff52bf",
+        badges: ["crystal"],
+        avatarFrame: "bloodmoon"
+      };
+      await db.query(
+        "insert into public.profile_customizations(user_id,style) values($1,$2)",
+        [buyer, JSON.stringify(style)]
+      );
+      const avatar = `http://localhost:54321/storage/v1/object/public/avatars/${buyer}/avatar.gif`;
+      await db.query(
+        "insert into public.profile_media_assets(path,user_id,purpose,mime_type,animated,public_url) values($1,$2,'avatar','image/gif',true,$3)",
+        [`${buyer}/avatar.gif`, buyer, avatar]
+      );
+      await db.query(
+        "update public.user_profiles set avatar_url=$1 where user_id=$2",
+        [avatar, buyer]
+      );
+      const before = await audit();
+      assert.deepEqual(await readAuthor(), {
+        pseudo: "RequestPlayer0",
+        avatarUrl: avatar,
+        profileStyle: { active: true, style, titleId: "collector" }
+      });
+      await db.query(
+        "update public.pro_access_grants set expires_at=now()-interval '1 second' where user_id=$1",
+        [buyer]
+      );
+      assert.deepEqual((await readAuthor()).profileStyle, {
+        active: false,
+        style: {},
+        titleId: "collector"
+      });
+      assert.deepEqual(
+        await audit(),
+        before,
+        "reading author cosmetics never alters financial history"
+      );
+      await assert.rejects(
+        rpc(null, "browse_market_requests()"),
+        /AUTH_REQUIRED/
+      );
+      assert.equal(
+        (
+          await db.query(
+            "select has_function_privilege('anon','public.browse_market_requests(text,boolean,boolean,uuid,integer,integer,boolean,boolean,text)','execute') allowed"
+          )
+        ).rows[0].allowed,
+        false
+      );
+      await cancel(buyer, id);
+      await conservation();
+    }
+  );
+  await t.test(
     "account deletion refunds open requests before its deletion fence",
     async () => {
       const id = await create(buyer);

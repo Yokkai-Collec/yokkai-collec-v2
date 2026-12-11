@@ -122,7 +122,9 @@ const AuctionStatus = dynamic(() =>
   import("@/components/auction-outcome").then(module => module.AuctionStatus)
 );
 const AuctionOutcome = dynamic(() => import("@/components/auction-outcome"));
-const MarketListings = dynamic(() => import("@/components/market-listings"));
+const MarketListings = dynamic(() =>
+  import("@/components/market-listings").then(m => m.MarketListingsRoute)
+);
 
 const ProfileExperience = dynamic(
   () => import("@/components/profile").then(module => module.ProfileExperience),
@@ -703,6 +705,7 @@ export function compareMarketAuctions(
 }
 export function MarketView({
   initialSection = "browse",
+  navigation,
   browseOnly = false,
   browseHeading,
   browseEmpty,
@@ -721,6 +724,7 @@ export function MarketView({
   onLoadMore
 }: {
   initialSection?: "browse" | "mine";
+  navigation?: (section: "browse" | "mine") => ReactNode;
   browseOnly?: boolean;
   browseHeading?: ReactNode;
   browseEmpty?: ReactNode;
@@ -1037,37 +1041,39 @@ export function MarketView({
           ))
         ) : (
           <>
-            <div
-              className="yk-market-sections"
-              role="tablist"
-              aria-label={tm("sections")}
-            >
-              {(
-                [
+            {navigation?.(section) ?? (
+              <div
+                className="yk-market-sections"
+                role="tablist"
+                aria-label={tm("sections")}
+              >
+                {(
                   [
-                    "browse",
-                    "Auctions",
-                    counts?.active ?? lists?.active.length
-                  ],
-                  ["mine", "My auctions", mineCount]
-                ] as const
-              ).map(([key, label, count]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={section === key}
-                  className="yk-market-section"
-                  onClick={() => {
-                    setSection(key);
-                    setCategory("");
-                  }}
-                >
-                  {tm(labelKeys[label])}
-                  {count != null && <span>{count}</span>}
-                </button>
-              ))}
-            </div>
+                    [
+                      "browse",
+                      "Auctions",
+                      counts?.active ?? lists?.active.length
+                    ],
+                    ["mine", "My auctions", mineCount]
+                  ] as const
+                ).map(([key, label, count]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={section === key}
+                    className="yk-market-section"
+                    onClick={() => {
+                      setSection(key);
+                      setCategory("");
+                    }}
+                  >
+                    {tm(labelKeys[label])}
+                    {count != null && <span>{count}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="yk-market-band-actions">
               <StatusPill>
                 {tm("activeListings", { count: activeSales ?? "—" })}
@@ -1081,7 +1087,7 @@ export function MarketView({
     <section
       ref={marketRoot}
       aria-label={tm("region")}
-      className="yk-market"
+      className={`yk-market${navigation ? " yk-market-unified" : ""}`}
       data-card-preview={!!cardPreview || undefined}
       onChangeCapture={() => {
         navigationChanged.current = true;
@@ -3401,10 +3407,7 @@ export function CommunityView({
           {screen === "events" && <EventsHub />}
           {screen === "market" &&
             (children ? (
-              <>
-                {pageHeading}
-                {children}
-              </>
+              children
             ) : (
               <MarketListings
                 view={MarketView}

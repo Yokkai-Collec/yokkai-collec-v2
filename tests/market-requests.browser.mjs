@@ -8,13 +8,21 @@ async function marketRequestsBrowser(page) {
     rarity: "SSR",
     category: "Anime",
     anime: "Hunter x Hunter",
-    image: "/images/card-placeholder.svg",
+    image: "/assets/events/christmas/cards/hisoka.jpg",
     shiny: false,
     isEvolved: false
   };
   const make = () => ({
     id: "request-open",
     buyerId: "buyer",
+    buyer: {
+      pseudo: "StyledBuyer",
+      avatarUrl: "/assets/premium-examples/gojo-custom.gif",
+      profileStyle: {
+        active: true,
+        style: { effect: "neon", font: "gothic", avatarFrame: "bloodmoon" }
+      }
+    },
     mine: false,
     price: 8000,
     net: 8000,
@@ -77,11 +85,11 @@ async function marketRequestsBrowser(page) {
     },
     { session, cookie, user }
   );
-  await page.routeWebSocket("ws://127.0.0.1:47921/**", () => {});
+  await page.routeWebSocket(/ws:\/\/127\.0\.0\.1:(?:47921|47321)\//, () => {});
   await page.route(origin + "/api/pro/benefits", route =>
     route.fulfill({ json: { active: false } })
   );
-  await page.route("http://127.0.0.1:47921/**", async route => {
+  await page.route(/http:\/\/127\.0\.0\.1:(?:47921|47321)\//, async route => {
     const request = route.request(),
       name = request.url().split("/").pop().split("?")[0];
     const headers = {
@@ -154,7 +162,7 @@ async function marketRequestsBrowser(page) {
     await page.goto(origin + "/design-system/market-requests-preview");
     await page
       .getByRole("heading", {
-        name: locale === "fr" ? "Demandes" : "Requests",
+        name: locale === "fr" ? "Demandes ouvertes" : "Open requests",
         exact: true
       })
       .waitFor();
@@ -165,6 +173,19 @@ async function marketRequestsBrowser(page) {
           locale === "fr" ? "Vendre pour 8 000 Karas" : "Sell for 8,000 Karas"
       })
       .waitFor();
+    await section.locator(".yk-request-list img").first().waitFor();
+    const author = section.locator(".yk-request-buyer");
+    await author.getByText("StyledBuyer", { exact: true }).waitFor();
+    if ((await author.getAttribute("href")) !== "/profile/StyledBuyer")
+      throw new Error("Request author profile link absent");
+    await author.locator('[data-name-effect="neon"]').waitFor();
+    await author.locator('[data-avatar-frame="bloodmoon"]').waitFor();
+    const avatar = author.getByRole("img", {
+      name: "StyledBuyer",
+      exact: true
+    });
+    if (!(await avatar.getAttribute("src")).endsWith(".gif"))
+      throw new Error("Animated avatar URL must remain unchanged");
     for (const width of [320, 375, 540, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const size = await page.evaluate(() => ({
@@ -208,6 +229,7 @@ async function marketRequestsBrowser(page) {
       .click();
     await dialog.waitFor({ state: "hidden" });
     if (filledCopy !== "copy-2") throw new Error("Wrong selected copy sent");
+    await section.locator(".yk-mobile-filter-trigger").click();
     const details = section.locator("details");
     await details.locator("summary").click();
     await details.getByRole("searchbox").fill("Hisoka");
@@ -230,12 +252,13 @@ async function marketRequestsBrowser(page) {
       .click();
     await creation.waitFor({ state: "hidden" });
     if (createdPrice !== 8000) throw new Error("Wrong firm price sent");
+    await page.goto(
+      origin + "/design-system/market-requests-preview?view=mine"
+    );
     await section
-      .getByRole("button", {
-        name: locale === "fr" ? "Mes demandes" : "My requests",
-        exact: true
-      })
-      .click();
+      .locator('.yk-market-navigation a[aria-current="page"]')
+      .filter({ hasText: locale === "fr" ? "Mes demandes" : "My requests" })
+      .waitFor();
     await section
       .getByRole("button", {
         name: locale === "fr" ? "Annuler et rembourser" : "Cancel and refund"
@@ -252,6 +275,7 @@ async function marketRequestsBrowser(page) {
     const saved = page.waitForResponse(response =>
       response.url().endsWith("/set_market_request_notifications")
     );
+    await section.locator(".yk-mobile-filter-trigger").click();
     await section
       .getByRole("checkbox", {
         name:

@@ -10,8 +10,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export default function Page() {
   return (
-    <CommunityPage screen="market" pageHeading={<MarketHeading />}>
-      <MarketRequests />
+    <CommunityPage screen="market">
+      <MarketRequests pageHeading={<MarketHeading />} />
     </CommunityPage>
   );
 }
