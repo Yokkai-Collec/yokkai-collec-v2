@@ -1,5 +1,6 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
+  "public.refund_unavailable_market_requests()", // Inventory trigger only; refund the buyer once when the last eligible copy disappears.
   "public.lock_market_request_accounts(uuid[])", // Shared account-deletion fences precede request/profile/card locks.
   "public.refund_deleting_market_requests()", // Deletion-fence trigger refunds before the account is marked deleted.
   "public.lock_trade_offer_inventory()", // Trade admission trigger: revalidates ownership under existing profile/card locks.

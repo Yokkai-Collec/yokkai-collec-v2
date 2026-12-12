@@ -598,3 +598,13 @@
     }
   }
 }
+
+.yk-modal.yk-request-refund {
+  width: min(460px, calc(100% - 24px));
+  padding: clamp(16px, 5vw, 24px);
+  overflow-wrap: anywhere;
+}
+.yk-request-refund > ul {
+  max-height: 48dvh;
+  overflow-y: auto;
+}

@@ -295,7 +295,16 @@ export function CreateRequest({
       setSelected([]);
       onChange?.();
     } catch (e) {
-      setError(message(e));
+      const unavailable =
+        e instanceof Error && e.message === "REQUEST_NO_UNLOCKED_COPY"
+          ? selected.find(item => item.card.id === e.cause)
+          : undefined;
+      if (unavailable && selected.length > 1) {
+        setSelected(selected.filter(item => item !== unavailable));
+        setError(
+          t("errors.unavailableDraft", { cardName: unavailable.card.name })
+        );
+      } else setError(message(e));
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -403,6 +412,7 @@ export function CreateRequest({
         {binder && (
           <div className="yk-request-selection" hidden={pricing}>
             <div className="yk-request-selection-content">
+              <p className="mb-3 text-xs text-ink-2">{t("eligibilityHint")}</p>
               {ownershipError && (
                 <p role="status">{t("ownershipUnavailable")}</p>
               )}

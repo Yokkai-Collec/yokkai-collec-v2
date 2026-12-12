@@ -2,6 +2,7 @@
 import { useTranslations, useFormatter } from "next-intl";
 import {
   notificationItem,
+  notificationStyle,
   type NotificationItem
 } from "@/lib/notification-item";
 export {
@@ -36,23 +37,11 @@ import { getProfile, type Profile } from "@/lib/data/profile";
 import { PlayerTitle, NewTitlesBadge } from "@/components/player-title";
 import { subscribePlayerSnapshotInvalidation } from "@/lib/data/player-state";
 
-const notificationStyle = {
-  wishlist: ["♥", "text-rarity-ssr bg-rarity-ssr/14"],
-  outbid: ["↑", "text-danger bg-danger/14"],
-  trade: ["⇄", "text-accent-neon bg-accent-neon/14"],
-  "trade-counter": ["↺", "text-accent-neon bg-accent-neon/14"],
-  "trade-accepted": ["✓", "text-success bg-success/14"],
-  "trade-declined": ["×", "text-danger bg-danger/14"],
-  "trade-cancelled": ["−", "text-ink-2 bg-veil"],
-  pack: ["✦", "text-accent-gold bg-accent-gold/14"],
-  won: ["✓", "text-success bg-success/14"],
-  sold: ["◆", "text-accent-gold bg-accent-gold/14"],
-  mention: ["@", "text-accent-neon bg-accent-neon/14"],
-  message: ["✉", "text-accent-neon bg-accent-neon/14"],
-  reply: ["↩", "text-accent-neon bg-accent-neon/14"],
-  friend: ["+", "text-accent-neon bg-accent-neon/14"],
-  mission: ["✦", "text-success bg-success/14"]
-};
+import dynamic from "next/dynamic";
+const RequestRefund = dynamic(
+  () => import("@/components/market-request-refund")
+);
+
 export function useNotificationItems(notifications?: AppNotification[]) {
   const t = useTranslations("topbar");
   const tAchievements = useTranslations("achievementUi");
@@ -149,6 +138,7 @@ export function Topbar({
   const secondaryReady = useBoostersLoadPriority() >= 2;
   const isAdmin = useIsAdmin(secondaryReady);
   const [panel, setPanel] = useState<"notifications" | "account" | null>(null);
+  const [refundId, setRefundId] = useState<string>();
   const [mobileMenu, setMobileMenu] = useState(false);
   const [profile, setProfile] = useState<Profile>();
   const avatarUrl = profile?.avatarUrl ?? undefined;
@@ -237,6 +227,16 @@ export function Topbar({
       >
         {t("skipToContent")}
       </a>
+      {shown?.some(
+        n => n.kind === "request-refund" && (!n.read || n.id === refundId)
+      ) && (
+        <RequestRefund
+          items={shown}
+          selected={refundId}
+          onClose={() => setRefundId(undefined)}
+          refresh={onRefreshNotifications ?? feed.refresh}
+        />
+      )}
       <header
         className="yk-topbar"
         data-mobile-menu={mobileMenu ? "open" : "closed"}
@@ -507,6 +507,11 @@ export function Topbar({
                                 href={n.href}
                                 onClick={e => {
                                   e.preventDefault();
+                                  if (n.kind === "request-refund") {
+                                    setPanel(null);
+                                    setRefundId(n.id);
+                                    return;
+                                  }
                                   void (onOpenNotification
                                     ? onOpenNotification(n.id, n.href!)
                                     : markNotificationRead(n.id).then(() =>

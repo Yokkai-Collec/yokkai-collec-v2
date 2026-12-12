@@ -28,7 +28,7 @@ export function useNotificationFeed(
   const inFlight = useRef(false);
   const mounted = useRef(true);
   const eventRefreshPending = useRef(false);
-  const seen = useRef(new Set<string>());
+  const seen = useRef(new Map<string, number | null | undefined>());
   const refresh = useCallback(
     function refreshFeed() {
       if (!enabled || document.hidden || inFlight.current)
@@ -41,7 +41,11 @@ export function useNotificationFeed(
               const items = Array.isArray(result) ? result : result.items;
               const scopes = new Set<PlayerSnapshotScope>();
               for (const item of items) {
-                if (seen.current.has(item.id)) continue;
+                if (
+                  seen.current.has(item.id) &&
+                  seen.current.get(item.id) === item.karaAmount
+                )
+                  continue;
                 if (
                   [
                     "auction_won",
@@ -51,9 +55,16 @@ export function useNotificationFeed(
                 ) {
                   scopes.add("collection");
                   scopes.add("balance");
-                } else if (item.type === "outbid") scopes.add("balance");
+                } else if (
+                  item.type === "outbid" ||
+                  item.type === "market_request_locked" ||
+                  item.type === "market_request_unavailable"
+                )
+                  scopes.add("balance");
               }
-              seen.current = new Set(items.map(item => item.id));
+              seen.current = new Map(
+                items.map(item => [item.id, item.karaAmount])
+              );
               setNotifications(items);
               setProgressUnread(
                 Array.isArray(result) ? null : result.progressUnread

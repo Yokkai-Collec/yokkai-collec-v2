@@ -23,7 +23,7 @@ export type RequestPage = { items: MarketRequest[]; notificationsEnabled: boolea
 export type MarketCounts = { auctions: number; requests: number };
 async function call<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const {data,error} = await createClient().rpc(name,args);
-  if(error) throw new Error(error.message);
+  if(error) throw new Error(error.message, {cause:error.details});
   return data as T;
 }
 export const browseRequests = (args: Record<string, unknown> = {}) => call<RequestPage>("browse_market_requests",args);

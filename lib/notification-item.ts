@@ -1,6 +1,24 @@
 import type { useTranslations } from "next-intl";
 import type { AppNotification } from "@/lib/data/notifications";
 
+export const notificationStyle = {
+  "request-refund": ["↩", "text-accent-gold bg-accent-gold/14"],
+  wishlist: ["♥", "text-rarity-ssr bg-rarity-ssr/14"],
+  outbid: ["↑", "text-danger bg-danger/14"],
+  trade: ["⇄", "text-accent-neon bg-accent-neon/14"],
+  "trade-counter": ["↺", "text-accent-neon bg-accent-neon/14"],
+  "trade-accepted": ["✓", "text-success bg-success/14"],
+  "trade-declined": ["×", "text-danger bg-danger/14"],
+  "trade-cancelled": ["−", "text-ink-2 bg-veil"],
+  pack: ["✦", "text-accent-gold bg-accent-gold/14"],
+  won: ["✓", "text-success bg-success/14"],
+  sold: ["◆", "text-accent-gold bg-accent-gold/14"],
+  mention: ["@", "text-accent-neon bg-accent-neon/14"],
+  message: ["✉", "text-accent-neon bg-accent-neon/14"],
+  reply: ["↩", "text-accent-neon bg-accent-neon/14"],
+  friend: ["+", "text-accent-neon bg-accent-neon/14"],
+  mission: ["✦", "text-success bg-success/14"]
+};
 export type NotificationItem = {
   id: string;
   title: string;
@@ -9,23 +27,9 @@ export type NotificationItem = {
   read: boolean;
   progressCompletion?: boolean;
   profileOnly?: boolean;
+  refundCards?: AppNotification["refundCards"];
   href?: string;
-  kind:
-    | "wishlist"
-    | "outbid"
-    | "trade"
-    | "trade-counter"
-    | "trade-accepted"
-    | "trade-declined"
-    | "trade-cancelled"
-    | "pack"
-    | "won"
-    | "sold"
-    | "mention"
-    | "message"
-    | "reply"
-    | "friend"
-    | "mission";
+  kind: keyof typeof notificationStyle;
 };
 export function notificationItem(
   notification: AppNotification,
@@ -40,6 +44,37 @@ export function notificationItem(
     time: time ?? new Date(notification.createdAt).toLocaleString("en-US"),
     read: !!notification.readAt
   };
+  if (
+    notification.type === "market_request_locked" ||
+    notification.type === "market_request_unavailable"
+  ) {
+    const count = notification.refundCards?.length ?? 1;
+    return {
+      ...common,
+      refundCards: notification.refundCards,
+      title: t(
+        count > 1 ? "notificationRefundsTitle" : "notificationRefundTitle"
+      ),
+      text:
+        count > 1
+          ? t("notificationRefundSummary", {
+              count,
+              karaAmount: notification.karaAmount ?? 0
+            })
+          : t(
+              notification.type === "market_request_locked"
+                ? "notificationRequestLocked"
+                : "notificationRequestUnavailable",
+              {
+                cardName:
+                  notification.cardName ?? t("notificationCardFallback"),
+                karaAmount: notification.karaAmount ?? 0
+              }
+            ),
+      href: "/market/requests?view=mine",
+      kind: "request-refund"
+    };
+  }
   if (notification.type === "market_request_open")
     return {
       ...common,

@@ -268,6 +268,7 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       await db.exec(
         "update public.market_request_config set lifetime=interval '2 hours'"
       );
+      await copy(other, another);
       const configured = await create(buyer, another);
       assert.ok(
         (
@@ -344,6 +345,11 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       assert.ok(available);
       const lockedCard = await card("Request Locked Only");
       await copy(seller, lockedCard, true);
+      await unchanged(
+        () => create(buyer, lockedCard, 1000),
+        /REQUEST_NO_UNLOCKED_COPY/
+      );
+      await copy(other, lockedCard);
       const lockedRequest = await create(buyer, lockedCard, 1000);
       assert.equal(
         (await rpc(seller, "list_notifications()")).filter(
@@ -453,6 +459,10 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       ]);
       const low = await create(buyer, christmas, 1000);
       const high = await create(other, christmas, 2000);
+      await db.query(
+        "insert into public.user_cards(user_id,card_id,rarity) values($1,$2,'LR')",
+        [seller, comic]
+      );
       const lr = await create(buyer, comic, 1500);
       await conservation();
       const before = await audit();
@@ -783,6 +793,195 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
+    "only another player's unlocked exact copy qualifies; last lock refunds each buyer once",
+    async () => {
+      const exact = await card("Eligible edition");
+      const lock = (user, id, value = true) =>
+        rpc(user, "set_collection_card_locked($1,$2)", [id, value]);
+      await unchanged(() => create(buyer, exact), /REQUEST_NO_UNLOCKED_COPY/);
+      const own = await copy(buyer, exact);
+      await copy(seller, exact, false, true);
+      const a = await copy(seller, exact, true);
+      const b = await copy(other, exact, true);
+      await unchanged(() => create(buyer, exact), /REQUEST_NO_UNLOCKED_COPY/);
+      await unchanged(
+        () =>
+          rpc(buyer, "create_market_request($1,100,$2,true,true)", [
+            exact,
+            randomUUID()
+          ]),
+        /REQUEST_NO_UNLOCKED_COPY/
+      );
+      await unchanged(
+        () =>
+          rpc(buyer, "create_market_requests($1::jsonb)", [
+            JSON.stringify(
+              [christmas, exact].map(card_id => ({
+                card_id,
+                price: 100,
+                client_key: randomUUID()
+              }))
+            )
+          ]),
+        /REQUEST_NO_UNLOCKED_COPY/
+      );
+      await lock(seller, a, false);
+      const initial = await balance(buyer),
+        key = randomUUID();
+      const id = await create(buyer, exact, 1000, key);
+      const shiny = await create(buyer, exact, 200, randomUUID(), true);
+      const secondBuyer = await create(other, exact, 500);
+      const counts = await rpc(buyer, "get_market_counts()");
+      await lock(other, b, false);
+      await lock(seller, a);
+      assert.equal(await balance(buyer), initial - 1200);
+      await rpc(other, "lock_collection_cards($1::uuid[])", [[b]]);
+      assert.equal(await balance(buyer), initial - 200);
+      assert.equal(
+        (await rpc(buyer, "get_market_counts()")).requests,
+        counts.requests - 1
+      );
+      const list = () =>
+        rpc(buyer, "browse_market_requests('',false,false,$1)", [exact]);
+      assert.deepEqual(
+        (await list()).items.map(r => r.id).sort(),
+        [shiny, secondBuyer].sort()
+      );
+      const notice = (
+        await rpc(buyer, "list_notifications(30,true)")
+      ).items.filter(
+        n => n.referenceId === id && n.type === "market_request_locked"
+      );
+      assert.equal(notice.length, 1);
+      assert.equal(notice[0].cardName, "ELIGIBLE EDITION");
+      assert.equal(notice[0].karaAmount, 1000);
+      assert.equal(notice[0].readAt, null);
+      assert.ok(
+        !(await rpc(seller, "list_notifications()")).some(
+          n => n.referenceId === id && n.type === "market_request_locked"
+        )
+      );
+      const after = await audit();
+      await lock(other, b);
+      assert.equal(await create(buyer, exact, 1000, key), id);
+      assert.equal(await cancel(buyer, id), "cancelled");
+      assert.deepEqual(await audit(), after);
+      await lock(buyer, own);
+      assert.equal(await cancel(other, secondBuyer), "cancelled");
+      assert.ok(
+        (await rpc(other, "list_notifications()")).some(
+          n =>
+            n.referenceId === secondBuyer &&
+            n.type === "market_request_locked" &&
+            n.karaAmount === 500
+        )
+      );
+      await lock(other, b, false);
+      assert.deepEqual(
+        (await list()).items.map(r => r.id),
+        [shiny]
+      );
+      await cancel(buyer, shiny);
+      await cancel(buyer, await create(buyer, exact));
+      assert.equal(await balance(buyer), initial);
+      await conservation();
+    }
+  );
+  await t.test(
+    "loss of the last external copy refunds on transfer or deletion without a false lock alert",
+    async () => {
+      const exact = await card("Other loss");
+      for (const action of [
+        "update public.user_cards set user_id=$2 where id=$1",
+        "delete from public.user_cards where id=$1"
+      ]) {
+        // Each case starts a separate alert window.
+        await db.query(
+          "update public.notifications set created_at=clock_timestamp()-interval '2 hours' where user_id=$1 and type in ('market_request_locked','market_request_unavailable')",
+          [buyer]
+        );
+        const instance = await copy(other, exact);
+        const initial = await balance(buyer);
+        const id = await create(buyer, exact, 350);
+        await db.query(
+          action,
+          action.startsWith("update") ? [instance, buyer] : [instance]
+        );
+        assert.equal(await balance(buyer), initial);
+        assert.ok(
+          (await rpc(buyer, "list_notifications()")).some(
+            n =>
+              n.referenceId === id &&
+              n.type === "market_request_unavailable" &&
+              n.karaAmount === 350
+          )
+        );
+        await conservation();
+      }
+    }
+  );
+  await t.test(
+    "one refund alert per buyer and hour, including bulk locks and later refunds after dismissal",
+    async () => {
+      const initial = await balance(buyer);
+      const alerts = async () =>
+        (await rpc(buyer, "list_notifications(30,true)")).items.filter(
+          n => n.type === "market_request_locked"
+        );
+      const startWindow = () =>
+        db.query(
+          "update public.notifications set created_at=clock_timestamp()-interval '2 hours' where user_id=$1 and type in ('market_request_locked','market_request_unavailable')",
+          [buyer]
+        );
+      await startWindow();
+      const before = (await alerts()).length;
+      const copies = [];
+      for (const price of [100, 200, 300, 400, 500]) {
+        const edition = await card("Refund " + price);
+        copies.push(await copy(seller, edition));
+        await create(buyer, edition, price);
+      }
+      await rpc(seller, "lock_collection_cards($1::uuid[])", [
+        copies.slice(0, 2)
+      ]);
+      const [notice] = await alerts();
+      assert.equal((await alerts()).length, before + 1);
+      assert.equal(notice.karaAmount, 300);
+      assert.equal(notice.refundCards.length, 2);
+      assert.equal(await balance(buyer), initial - 1200);
+      await rpc(seller, "set_collection_card_locked($1,true)", [copies[2]]);
+      assert.equal((await alerts())[0].karaAmount, 600);
+      assert.equal(
+        await rpc(buyer, "mark_notification_read($1)", [notice.id]),
+        1
+      );
+      await rpc(seller, "set_collection_card_locked($1,true)", [copies[3]]);
+      const grouped = await alerts();
+      assert.equal(grouped.length, before + 1);
+      assert.equal(grouped[0].id, notice.id);
+      assert.equal(grouped[0].createdAt, notice.createdAt, "no new push");
+      assert.ok(grouped[0].readAt, "no second pop-up after dismissal");
+      assert.equal(grouped[0].karaAmount, 1000);
+      assert.deepEqual(
+        grouped[0].refundCards.sort((a, b) => a.amount - b.amount),
+        [100, 200, 300, 400].map(amount => ({
+          name: "REFUND " + amount,
+          amount
+        }))
+      );
+      assert.equal(await balance(buyer), initial - 500);
+      await startWindow();
+      await rpc(seller, "set_collection_card_locked($1,true)", [copies[4]]);
+      const next = await alerts();
+      assert.equal(next.length, before + 2);
+      assert.notEqual(next[0].id, notice.id);
+      assert.equal(next[0].readAt, null);
+      assert.equal(next[0].karaAmount, 500);
+      assert.equal(await balance(buyer), initial);
+      await conservation();
+    }
+  );
+  await t.test(
     "binder-sized batch keeps every price and refunds the full reserve",
     async () => {
       const cards = (
@@ -790,6 +989,10 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
           "insert into public.cards(source,source_id,nom,categorie,rarete_base,image_url) select 'test','batch-scale-'||n,'Batch scale '||n,'ANIME/MANGA','SSR','https://example.test/card.png' from generate_series(1,75) n returning id"
         )
       ).rows;
+      await db.query(
+        "insert into public.user_cards(user_id,card_id,rarity) select $1,id,rarete_base from public.cards where source='test' and source_id like 'batch-scale-%'",
+        [seller]
+      );
       const drafts = cards.map((card, index) => ({
         card_id: card.id,
         price: 20 + index,
@@ -909,6 +1112,10 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       for (const [index, item] of cards.slice(0, 70).entries())
         await copy(buyer, item.id, index === 0, index === 1);
       await copy(seller, cards[70].id);
+      await db.query(
+        "insert into public.user_cards(user_id,card_id,rarity) select $1,id,rarete_base from public.cards where source='test' and source_id like 'missing-%'",
+        [other]
+      );
       await copy(poor, classic, true);
       const outside = await card("Outside exact membership");
       await db.query(
@@ -930,6 +1137,13 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
           "get_market_request_binder_cards_page($1,$2,$3,$4,$5,$6,$7,$8)",
           [binder, stable, "", category, rarity, missing, offset, 50]
         );
+      const unavailable = await card("No supply");
+      await db.query(
+        "insert into public.card_franchises(card_id,franchise,position) values($1,'Request Missing Binder',1)",
+        [unavailable]
+      );
+      await copy(seller, unavailable, true);
+      await copy(buyer, unavailable);
       const binderFirst = await binderPage(buyer),
         binderSecond = await binderPage(buyer, undefined, false, true, 50);
       assert.equal(binderFirst.total, 70);

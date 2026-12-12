@@ -124,6 +124,30 @@ async function checkRequestBinders(page) {
     await picker
       .locator('[data-binder-key="Hunter x Hunter"] .yk-panini-album-open')
       .click();
+    const missingFilter = dialog.getByRole("checkbox", {
+      name:
+        locale === "fr" ? "Cartes que je ne possède pas" : "Cards I don't own",
+      exact: true
+    });
+    // The local Hunter binder has 190 missing cards, but none with an unlocked seller.
+    await dialog.locator(".yk-request-choice").first().waitFor();
+    if ((await dialog.locator(".yk-request-choice").count()) !== 1)
+      throw new Error(
+        "Only the eligible owned edition should remain in Hunter x Hunter"
+      );
+    await missingFilter.check();
+    await dialog
+      .locator(".yk-request-choice")
+      .first()
+      .waitFor({ state: "detached" });
+    if (await dialog.locator(".yk-request-select-matching button").isEnabled())
+      throw new Error("No eligible missing cards in Hunter x Hunter");
+    await missingFilter.uncheck();
+    await dialog.locator(".yk-request-header-back").click();
+    await picker.getByRole("searchbox").fill("Classeur test local");
+    await picker
+      .locator('[data-binder-key="Classeur test local"] .yk-panini-album-open')
+      .click();
     const missingArt = dialog.locator(".yk-panini-missing-card").first();
     await missingArt.waitFor();
     if (
@@ -138,20 +162,12 @@ async function checkRequestBinders(page) {
         response.request().method() === "POST" &&
         response.request().postDataJSON().p_missing === true
     );
-    await dialog
-      .getByRole("checkbox", {
-        name:
-          locale === "fr"
-            ? "Cartes que je ne possède pas"
-            : "Cards I don't own",
-        exact: true
-      })
-      .check();
+    await missingFilter.check();
     const response = await missingRead,
       data = await response.json();
     if (
-      data.total !== 190 ||
-      response.request().postDataJSON().p_binder !== "Hunter x Hunter"
+      data.total !== 10 ||
+      response.request().postDataJSON().p_binder !== "Classeur test local"
     )
       throw new Error(
         "Missing-card filter must stay inside the exact selected binder: " +
@@ -163,15 +179,15 @@ async function checkRequestBinders(page) {
     const select = dialog.getByRole("button", {
       name:
         locale === "fr"
-          ? "Tout sélectionner selon les filtres (190)"
-          : "Select all matching cards (190)",
+          ? "Tout sélectionner selon les filtres (10)"
+          : "Select all matching cards (10)",
       exact: true
     });
     await select.click();
     await dialog
       .locator(".yk-request-selection-bar")
       .getByRole("status")
-      .filter({ hasText: "190" })
+      .filter({ hasText: "10" })
       .waitFor();
     await dialog
       .getByRole("button", {
@@ -201,12 +217,12 @@ async function checkRequestBinders(page) {
           /\D/g,
           ""
         )
-      ) !== 19000
+      ) !== 1000
     )
       throw new Error("Whole binder reserve total wrong");
     await page.keyboard.press("Escape");
     results.push(
-      `${locale}: collection server order, player covers/frames/stars, six widths, owned colors, missing gray and 190 missing cards selected across pages passed; no financial writes`
+      `${locale}: collection server order, player covers/frames/stars, six widths, owned colors, missing gray and 190 unavailable cards excluded, 10 eligible missing cards selected passed; no financial writes`
     );
   }
   await page

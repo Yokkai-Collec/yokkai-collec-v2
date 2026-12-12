@@ -28,6 +28,9 @@ vm.runInNewContext(
 
 test("all notification codes resolve in EN/FR without translating player or card data", () => {
   const types = [
+    "market_request_open",
+    "market_request_locked",
+    "market_request_unavailable",
     "wall_post_reply",
     "private_message_received",
     "friend_request",
@@ -87,6 +90,9 @@ test("all notification codes resolve in EN/FR without translating player or card
           "auction_won",
           "auction_sold",
           "auction_chat_mention",
+          "market_request_open",
+          "market_request_locked",
+          "market_request_unavailable",
           "wishlist_card_on_auction"
         ].includes(type)
       )

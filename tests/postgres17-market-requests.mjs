@@ -369,6 +369,9 @@ console.log(
   await query(
     `insert into public.cards(id,source,source_id,nom,categorie,rarete_base,image_url) values ${cards.map(id => `('${id}','test','${id}','Batch race','Anime','SSR','https://example.test/card.png')`).join(",")}`
   );
+  await query(
+    `insert into public.user_cards(user_id,card_id,rarity) select '${f.seller}',id,rarete_base from public.cards where id in ('${cards.join("','")}')`
+  );
   const drafts = cards.map((id, index) => ({
     card_id: id,
     price: (index + 1) * 500,
@@ -398,7 +401,7 @@ console.log("PASS: simultaneous bulk retries reserve every item exactly once");
   const f = await fixture(),
     second = randomUUID();
   await query(
-    `insert into public.cards(id,source,source_id,nom,categorie,rarete_base,image_url) values('${second}','test','${second}','Batch expiry','Anime','SSR','https://example.test/card.png');update public.market_requests set expires_at=clock_timestamp()-interval '1 second' where id='${f.id}'`
+    `insert into public.cards(id,source,source_id,nom,categorie,rarete_base,image_url) values('${second}','test','${second}','Batch expiry','Anime','SSR','https://example.test/card.png');insert into public.user_cards(user_id,card_id,rarity) values('${f.seller}','${second}','SSR');update public.market_requests set expires_at=clock_timestamp()-interval '1 second' where id='${f.id}'`
   );
   const drafts = [
     { card_id: f.card, price: 8000, client_key: randomUUID() },
@@ -432,6 +435,78 @@ console.log("PASS: simultaneous bulk retries reserve every item exactly once");
 }
 console.log(
   "PASS: bulk replacement locks existing orders before wallet changes; concurrent expired sale stays closed"
+);
+const lockCopy = id => `select public.set_collection_card_locked('${id}',true)`;
+{
+  const f = await fixture();
+  await race(
+    f.seller,
+    lockCopy(f.copy),
+    f.secondSeller,
+    lockCopy(f.secondCopy)
+  );
+  const state = await f.state();
+  conserved(state);
+  assert.equal(state.status, "cancelled");
+  assert.equal(state.buyer, 10000);
+  assert.equal(
+    await query(
+      `select count(*) from public.notifications where user_id='${f.buyer}' and type='market_request_locked' and reference_id='${f.id}'`
+    ),
+    "1"
+  );
+}
+console.log(
+  "PASS: locking both remaining copies concurrently refunds and notifies once"
+);
+for (const lockFirst of [true, false]) {
+  const f = await fixture();
+  await query(`begin;${asPlayer(f.seller, lockCopy(f.copy))};commit;`);
+  const publish = `select public.create_market_request('${f.card}',500,'${randomUUID()}')`;
+  if (lockFirst)
+    await race(
+      f.secondSeller,
+      lockCopy(f.secondCopy),
+      f.secondBuyer,
+      publish,
+      /REQUEST_NO_UNLOCKED_COPY/
+    );
+  else
+    await race(f.secondBuyer, publish, f.secondSeller, lockCopy(f.secondCopy));
+  const state = await f.state();
+  conserved(state);
+  assert.equal(state.reserved, 0);
+  assert.equal(state.secondBuyer, 10000);
+  assert.equal(state.buyer, 10000);
+}
+console.log("PASS: last lock versus new order in both lock orders");
+{
+  const f = await fixture(),
+    card = randomUUID(),
+    copy = randomUUID();
+  await query(`insert into public.cards(id,source,source_id,nom,categorie,rarete_base,image_url) values('${card}','test','${card}','Grouping','Anime','SSR','https://example.test/card.png');
+    insert into public.user_cards(id,user_id,card_id,rarity) values('${copy}','${f.secondSeller}','${card}','SSR');
+    begin;${asPlayer(f.buyer, `select public.create_market_request('${card}',1000,'${randomUUID()}')`)};commit;
+    begin;${asPlayer(f.secondSeller, lockCopy(f.secondCopy))};commit;`);
+  await race(f.seller, lockCopy(f.copy), f.secondSeller, lockCopy(copy));
+  const state = await f.state();
+  conserved(state);
+  assert.equal(state.buyer, 10000);
+  assert.equal(
+    await query(
+      `select count(*) from public.notifications where user_id='${f.buyer}' and type='market_request_locked'`
+    ),
+    "1"
+  );
+  assert.equal(
+    await query(
+      `select public.market_request_notification_details(n)->>'karaAmount' from public.notifications n where user_id='${f.buyer}' and type='market_request_locked'`
+    ),
+    "9000"
+  );
+}
+console.log(
+  "PASS: concurrent refunds from two sellers share the buyer's single alert"
 );
 console.log(
   "All PostgreSQL 17 request races passed; balances, escrow, receipts and notifications checked after every race."
