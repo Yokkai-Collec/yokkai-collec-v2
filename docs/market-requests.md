@@ -1,5 +1,9 @@
 # Marché des demandes
 
+Le bouton d’information du marché ouvre le guide d’achat et de vente. Dans une fiche de la collection, « Créer une demande » se trouve sous « Mettre en vente ».
+
+Dans un classeur personnel, « Manquantes éligibles » affiche les cartes absentes de la collection pour lesquelles une nouvelle demande est possible. La migration `20261212060000_requestable_binder_cards.sql` ajoute la lecture authentifiée `get_requestable_binder_cards_page`. Elle exclut les demandes actives du joueur et vérifie la disponibilité de l’édition de base avant la pagination. Les compteurs de progression portent toujours sur le classeur entier.
+
 ## Gestion et ventes
 
 La migration `20261212040000_market_request_tools.sql` conserve les engagements existants. Pour une nouvelle demande sur une édition manquante, l’option d’annulation automatique est cochée par défaut. Une acquisition ailleurs rembourse la réserve en fin de transaction, y compris lors d’un transfert ou d’une évolution. Une vente qui satisfait la demande garde son règlement. Les notifications de remboursement pour acquisition et les reçus d’achat sont regroupés séparément pendant une heure par acheteur.

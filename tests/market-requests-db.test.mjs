@@ -1294,6 +1294,28 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         )
       ).rows[0]?.binder_key;
       assert.ok(stableKey, "canonical binder identity must be available");
+      const requestable = (key, stable, offset) =>
+        rpc(
+          buyer,
+          "get_requestable_binder_cards_page($1,$2,'','ANIME/MANGA','SSR',$3,50,'rarity')",
+          [key, stable, offset]
+        );
+      const firstRequestable = await requestable(
+        "Request Missing Binder",
+        false,
+        0
+      );
+      assert.equal(firstRequestable.total, 70);
+      assert.equal(firstRequestable.binderOwned, 71);
+      assert.equal(firstRequestable.binderTotal, 141);
+      assert.deepEqual(firstRequestable, await requestable(stableKey, true, 0));
+      assert.deepEqual(
+        [
+          ...firstRequestable.items,
+          ...(await requestable(stableKey, true, 50)).items
+        ].map(c => c.id),
+        cards.slice(70).map(c => c.id)
+      );
       assert.deepEqual(await binderPage(buyer, stableKey, true), binderFirst);
       assert.deepEqual(
         await binderPage(buyer, stableKey, true, true, 50),
@@ -1516,6 +1538,29 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         "get_market_request_binder_cards_page('Tools Binder')"
       );
       assert.equal(catalogue.available, 1);
+      const missing = await rpc(
+        buyer,
+        "get_requestable_binder_cards_page('Tools Binder',false,'Tools','','',0,1,'name')"
+      );
+      assert.equal(missing.total, 1);
+      assert.equal(missing.items[0].id, b);
+      await db.query(
+        "update public.user_cards set is_locked=true where user_id=$1 and card_id=$2",
+        [seller, b]
+      );
+      assert.equal(
+        (
+          await rpc(
+            buyer,
+            "get_requestable_binder_cards_page('Tools Binder',false,'','','',0,24,'rarity')"
+          )
+        ).total,
+        0
+      );
+      await db.query(
+        "update public.user_cards set is_locked=false where user_id=$1 and card_id=$2",
+        [seller, b]
+      );
       assert.equal(catalogue.items.find(c => c.id === a).requestedPrice, 70);
       const grouped = await board(seller, { grouped: true });
       assert.equal(grouped.items.length, 1);

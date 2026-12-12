@@ -71,9 +71,109 @@ html:has(.yk-market) {
   box-shadow: inset 0 0 0 2px var(--color-night);
 }
 .yk-request-description {
-  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
   color: var(--color-ink-2);
   font-size: 13px;
+}
+.yk-request-info {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-accent-gold);
+  border-radius: 50%;
+}
+.yk-request-info:hover,
+.yk-request-info:focus-visible {
+  background: color-mix(in srgb, var(--color-accent-gold) 12%, transparent);
+}
+.yk-modal.yk-request-guide[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(710px, calc(100% - 24px));
+  padding: clamp(16px, 3vw, 26px);
+  overflow: hidden;
+}
+.yk-request-guide > div:first-child {
+  margin-bottom: 16px;
+}
+.yk-request-guide-content {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-ink-2);
+  overflow: auto;
+  padding-right: 8px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.yk-request-guide-example {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  color: var(--color-ink);
+  padding: 14px;
+  border-radius: var(--radius-input);
+  background: color-mix(in srgb, var(--color-accent-gold) 8%, transparent);
+}
+.yk-request-guide-content ol {
+  margin-block: 20px;
+  display: grid;
+  gap: 16px;
+}
+.yk-request-guide-content li {
+  display: flex;
+  gap: 12px;
+}
+.yk-request-guide-content li > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--color-veil);
+  border-radius: 50%;
+  font-weight: 700;
+  color: var(--color-accent-gold);
+}
+.yk-request-guide-content h3,
+.yk-request-guide-content summary {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.yk-request-guide-content details {
+  border-top: 1px solid var(--color-veil);
+  padding-inline: 4px;
+}
+.yk-request-guide-content details p {
+  padding-bottom: 14px;
+}
+.yk-request-guide-content summary {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px;
+  min-height: 46px;
+}
+.yk-request-guide-content summary::-webkit-details-marker {
+  display: none;
+}
+.yk-request-guide-content summary::after {
+  content: "+";
+  color: var(--color-accent-gold);
+  font-size: 20px;
+  line-height: 1;
+}
+.yk-request-guide-content details[open] summary::after {
+  content: "−";
+}
+.yk-request-guide-content summary:hover,
+.yk-request-guide-content details[open] summary {
+  color: var(--color-accent-gold);
 }
 .yk-request-extras {
   display: grid;

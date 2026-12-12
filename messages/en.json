@@ -728,6 +728,10 @@
     "openBinders": "Open my binders"
   },
   "collectionUi": {
+    "requestableOnly": "Eligible missing cards",
+    "requestableHint": "Show only missing cards available for a new request",
+    "requestableCount": "{count, plural, one {# missing card eligible for a request} other {# missing cards eligible for a request}}",
+    "noRequestable": "No missing cards match these filters and qualify for a new request.",
     "fusionConfirm": "Create {rarity} INFINITY{shiny, select, true { Shiny} other {}}",
     "shinySacrifice": "{count, plural, one {Warning: # Shiny copy will be permanently consumed.} other {Warning: # Shiny copies will be permanently consumed.}} The result will be INFINITY Shiny.",
     "fusionConsumption": "{count} selected copies will be consumed. The result is {rarity} INFINITY{shiny, select, true { Shiny} other {}}, with the chosen image and no folder.",
@@ -5428,6 +5432,43 @@
     "invalidAuction": "Choose a valid starting price and auction duration."
   },
   "marketRequests": {
+    "guide": {
+      "title": "Request market guide",
+      "open": "How does the request market work?",
+      "example": "You offer 500 Karas for a card. As soon as a player accepts, you get the card and they get all 500 Karas, with no fees. You don’t need to confirm again.",
+      "choose": {
+        "title": "Choose your edition",
+        "body": "Select “Create a request” in the market, in a binder or on a card. Check the rarity and whether the card is Shiny or evolved. Only an exact match counts."
+      },
+      "price": {
+        "title": "Set your price and publish",
+        "body": "Check recent sales, then offer at least 10 Karas per card in whole numbers. Review the total before publishing. Your Karas are reserved immediately. You can have one active request per edition."
+      },
+      "sell": {
+        "title": "To sell, pick an offer",
+        "body": "Under “Open requests”, filter for cards you own or duplicates only. Compare offers, choose a copy and confirm. The first successful sale closes the request. Selling your last copy requires your explicit approval."
+      },
+      "availability": {
+        "title": "Why can’t I find a card?",
+        "body": "Another player must have an unlocked copy available. Copies at auction, in a trade or on hold are excluded. In a binder, “Eligible missing cards” also hides cards you own and editions you’ve already requested."
+      },
+      "batch": {
+        "title": "Can I buy or sell several cards at once?",
+        "body": "Select all covers every filtered page and skips active requests. Publish up to 1,000 requests at once with a shared price, prices per rarity or individual prices. Each request settles separately. To sell in bulk, add copies to the batch and check the total. You keep at least one copy of each edition."
+      },
+      "manage": {
+        "title": "How do I edit, cancel or renew a request?",
+        "body": "My requests shows purchases and active, expired or cancelled requests. When you change a price, only the difference is reserved or returned. Cancellation or expiry after 7 days by default returns all reserved Karas. You can renew your latest expired request if it’s still eligible. The price is reserved again."
+      },
+      "refund": {
+        "title": "What if the card becomes unavailable?",
+        "body": "If all copies are temporarily unavailable, your request is paused and your Karas stay reserved. If the last unlocked copy held by another player disappears or is locked, your request is cancelled and refunded. For a missing card, automatic refunds if you get the same edition elsewhere are on by default. You can turn this off before publishing."
+      },
+      "alerts": {
+        "title": "Which notifications will I receive?",
+        "body": "Sale alerts are on by default. In the market filters, you can turn them off, set a minimum price or limit them to duplicates. Locked copies never trigger alerts. Sale alerts, purchases and refunds are grouped separately over one hour. For the same card, new offers update the original alert for 24 hours. Refunds are credited immediately, even with sale alerts off."
+      }
+    },
     "noSeller": "No copies of this edition are available for sale right now.",
     "published": "{count, plural, one {# request published.} other {# requests published.}}",
     "cannotRenew": "Renewal unavailable. Check your recent requests and available copies.",

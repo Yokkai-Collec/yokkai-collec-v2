@@ -215,6 +215,25 @@ function collection(readOnly = false, binderKey) {
   };
 }
 
+test("les cartes manquantes éligibles se filtrent côté serveur et excluent le mode possédé", async () => {
+  const c = collection(false);
+  await c.flush();
+  await c.click("yk-panini-mode");
+  await c.click("yk-panini-album-open");
+  const toggle = "yk-panini-owned-toggle yk-panini-requestable";
+  await c.click("yk-panini-owned-toggle");
+  await c.click(toggle);
+  assert.equal(c.calls.at(-1).requestableOnly, true);
+  assert.equal(c.calls.at(-1).ownedOnly, false);
+  assert.equal(c.calls.at(-1).page, 1);
+  await c.click("yk-panini-owned-toggle");
+  assert.equal(c.calls.at(-1).ownedOnly, true);
+  assert.ok(!c.calls.at(-1).requestableOnly);
+  await c.click(toggle);
+  await c.click("yk-filter-reset");
+  assert.ok(!c.calls.at(-1).requestableOnly);
+});
+
 test("les demandes depuis un classeur personnel ciblent sa clé exacte et restent absentes en lecture seule", async () => {
   const stable = "source:" + "a".repeat(64);
   for (const [readOnly, key] of [

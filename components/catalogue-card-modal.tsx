@@ -68,6 +68,7 @@ type LoadOwners = (card: Card, offset: number) => Promise<Owners>;
 export function CatalogueCardModal({
   selected,
   onClose,
+  onRequestChange,
   onWishlistChange,
   ownedCopies,
   loadOwners,
@@ -82,6 +83,7 @@ export function CatalogueCardModal({
   resolveCardId?: (card: Card) => Promise<string | null>;
   showRequests?: boolean;
   className?: string;
+  onRequestChange?: () => void;
   onWishlistChange?: (cardId: string, wishlisted: boolean) => void;
 }) {
   const tError = useTranslations();
@@ -262,6 +264,7 @@ export function CatalogueCardModal({
                 ) : null}
                 {showRequests && cardId && (
                   <CardRequests
+                    onChange={onRequestChange}
                     key={selectionKey}
                     card={
                       cardId === selected.id

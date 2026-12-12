@@ -315,6 +315,7 @@ export function CollectionView({
     category?: CardFilter;
     rarity?: CardFilter;
     ownedOnly?: boolean;
+    requestableOnly?: boolean;
     page?: number;
     pageSize?: number;
     sort?: CollectionSort;
@@ -518,11 +519,17 @@ export function CollectionView({
   );
   const [selectedLicense, setSelectedLicense] = useState<string | null>(null);
   const [linkedBinderName, setLinkedBinderName] = useState("");
+  const [requestableOnly, setRequestableOnly] = useState(false);
+  const [requestRevision, setRequestRevision] = useState(0);
+  const refreshRequestable = () => {
+    if (requestableOnly) setRequestRevision(n => n + 1);
+  };
   const [completedOnly, setCompletedOnly] = useState(false);
   const td = useTranslations("binderDiscovery");
   useEffect(() => {
     if (readOnly) return;
     const sync = () => {
+      setRequestableOnly(false);
       const p = new URLSearchParams(window.location.search);
       if (pathname === "/collection") {
         setCosmeticFilter(
@@ -545,6 +552,7 @@ export function CollectionView({
     return () => window.removeEventListener("popstate", sync);
   }, [readOnly, pathname]);
   function navigateBinder(binder?: { binderKey?: string; license: string }) {
+    setRequestableOnly(false);
     setCosmeticFilter(null);
     setViewMode("panini");
     setSelectedLicense(binder ? (binder.binderKey ?? binder.license) : null);
@@ -996,6 +1004,7 @@ export function CollectionView({
           category,
           rarity,
           ownedOnly: hideMissingCards,
+          ...(requestableOnly ? { requestableOnly: true } : {}),
           page: activePaniniPage,
           pageSize: paniniPageSize,
           sort
@@ -1087,6 +1096,8 @@ export function CollectionView({
     duplicatesOnly,
     activePaniniPage,
     category,
+    requestableOnly,
+    requestRevision,
     hideMissingCards,
     loadPaniniAlbumCards,
     paniniPageSize,
@@ -1583,6 +1594,7 @@ export function CollectionView({
     setFolder("");
     setAuctionOnly(false);
     setLockedOnly(false);
+    setRequestableOnly(false);
     setDuplicatesOnly(false);
     setPage(1);
     setPaniniPage(1);
@@ -1600,6 +1612,7 @@ export function CollectionView({
             shinyOnly ||
             folder ||
             auctionOnly ||
+            requestableOnly ||
             lockedOnly ||
             duplicatesOnly
           )
@@ -1667,6 +1680,7 @@ export function CollectionView({
           className="yk-shiny-toggle"
           aria-checked={duplicatesOnly}
           onClick={() => {
+            setRequestableOnly(false);
             setDuplicatesOnly(current => !current);
             setSelection(new Set());
             setPaniniCards({ items: [], total: 0 });
@@ -1899,6 +1913,7 @@ export function CollectionView({
         type="button"
         aria-pressed={viewMode !== "panini"}
         onClick={() => {
+          setRequestableOnly(false);
           setViewMode("grid");
           setSelectedLicense(null);
           setCosmeticFilter(null);
@@ -1982,6 +1997,7 @@ export function CollectionView({
         shinyOnly ||
         folder ||
         auctionOnly ||
+        requestableOnly ||
         lockedOnly ||
         duplicatesOnly ? (
           <span>•</span>
@@ -2027,6 +2043,7 @@ export function CollectionView({
             disabled={bulkBusy}
             onClick={() => {
               setBulkLockError("");
+              setRequestableOnly(false);
               setSelecting(!selecting);
               setSelection(new Set());
             }}
@@ -2226,6 +2243,7 @@ export function CollectionView({
                             </button>
                             {!previewOnly && (
                               <CreateRequest
+                                onChange={refreshRequestable}
                                 key={selectedLicense}
                                 initialBinder={{
                                   binderKey: selectedLicense,
@@ -2270,6 +2288,7 @@ export function CollectionView({
                             title={missingCardsLabel}
                             aria-pressed={hideMissingCards}
                             onClick={() => {
+                              setRequestableOnly(false);
                               setHideMissingCards(current => !current);
                               setPaniniPage(1);
                             }}
@@ -2291,6 +2310,36 @@ export function CollectionView({
                             </svg>
                             <span>{missingCardsLabel}</span>
                           </button>
+                          {!readOnly && !previewOnly && !selecting && (
+                            <button
+                              type="button"
+                              className="yk-panini-owned-toggle yk-panini-requestable"
+                              title={tc("requestableHint")}
+                              aria-pressed={requestableOnly}
+                              onClick={() => {
+                                setHideMissingCards(false);
+                                setDuplicatesOnly(false);
+                                setRequestableOnly(current => !current);
+                                setPaniniPage(1);
+                              }}
+                            >
+                              <svg
+                                aria-hidden="true"
+                                width="17"
+                                height="17"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <path d="M8 5H5v16h14V5h-3M8 11h8m-8 4h5" />
+                                <rect x="8" y="2" width="8" height="5" rx="1" />
+                              </svg>
+                              {tc("requestableOnly")}
+                            </button>
+                          )}
                         </div>
                         {!readOnly && !previewOnly && (
                           <CollectionCoverEditor
@@ -2330,12 +2379,26 @@ export function CollectionView({
                           <strong>{tc("loadingBinder")}</strong>
                         </div>
                       )}
+                      {requestableOnly &&
+                        !paniniBusy &&
+                        !paniniError &&
+                        paniniCards.total > 0 && (
+                          <p role="status" className="mb-4 text-sm text-ink-2">
+                            {tc("requestableCount", {
+                              count: paniniCards.total
+                            })}
+                          </p>
+                        )}
                       {!paniniBusy &&
                         !paniniError &&
                         paniniCards.total === 0 && (
                           <div className="yk-panini-empty">
                             <strong>{tc("noCardsFound")}</strong>
-                            <p>{tc("tryAnotherCharacterName")}</p>
+                            <p>
+                              {requestableOnly
+                                ? tc("noRequestable")
+                                : tc("tryAnotherCharacterName")}
+                            </p>
                           </div>
                         )}
                       <ul
@@ -3083,9 +3146,6 @@ export function CollectionView({
               )}
             </div>
             <div className="yk-detail-info" inert={customizing}>
-              {!readOnly && !customizing && (
-                <CardRequests key={selected.instanceId} card={selected} />
-              )}
               {(detailOnly || readOnly) && (
                 <header className="yk-detail-header">
                   <div className="yk-detail-heading">
@@ -3216,7 +3276,7 @@ export function CollectionView({
                   {tc("offerATrade")}
                 </Link>
               )}
-              {!readOnly && (onCreateAuction || canEvolve) && (
+              {!readOnly && (onCreateAuction || canEvolve || !customizing) && (
                 <div className="yk-detail-actions">
                   {onCreateAuction && (
                     <Button
@@ -3230,6 +3290,9 @@ export function CollectionView({
                           ? tc("cardFrozenWhileInAuction")
                           : tc("listForAuction")}
                     </Button>
+                  )}
+                  {!customizing && (
+                    <CardRequests key={selected.instanceId} card={selected} />
                   )}
                   {canEvolve && (
                     <div className="yk-detail-evolve">
@@ -4037,6 +4100,7 @@ export function CollectionView({
       </Modal>
       <CatalogueCardModal
         selected={selectedMissingCard}
+        onRequestChange={refreshRequestable}
         onClose={() => setSelectedMissingCard(null)}
       />
       <Modal

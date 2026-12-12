@@ -728,6 +728,10 @@
     "openBinders": "Ouvrir mes classeurs"
   },
   "collectionUi": {
+    "requestableOnly": "Manquantes éligibles",
+    "requestableHint": "Afficher uniquement les cartes manquantes disponibles pour une nouvelle demande",
+    "requestableCount": "{count, plural, one {# carte manquante éligible à une demande} other {# cartes manquantes éligibles à une demande}}",
+    "noRequestable": "Aucune carte manquante ne peut faire l’objet d’une nouvelle demande avec ces filtres.",
     "fusionConfirm": "Créer une {rarity} INFINITY{shiny, select, true { Shiny} other {}}",
     "shinySacrifice": "{count, plural, one {Attention : # exemplaire Shiny sera définitivement consommé.} other {Attention : # exemplaires Shiny seront définitivement consommés.}} Le résultat sera une INFINITY Shiny.",
     "fusionConsumption": "Les {count} exemplaires sélectionnés seront consommés. Le résultat est une {rarity} INFINITY{shiny, select, true { Shiny} other {}}, avec l’image choisie et sans dossier.",
@@ -5428,6 +5432,43 @@
     "invalidAuction": "Choisissez un prix de départ et une durée valides."
   },
   "marketRequests": {
+    "guide": {
+      "title": "Guide des demandes",
+      "open": "Comment fonctionne le marché des demandes ?",
+      "example": "Tu proposes 500 Karas pour une carte. Dès qu’un joueur accepte, tu reçois la carte et il reçoit les 500 Karas, sans frais. Tu n’as rien à confirmer de plus.",
+      "choose": {
+        "title": "Choisis ton édition",
+        "body": "Clique sur « Créer une demande » dans le marché, dans un classeur ou sur la fiche d’une carte. Vérifie la rareté et les variantes Shiny ou évoluée. Seule l’édition exacte convient."
+      },
+      "price": {
+        "title": "Fixe ton prix et publie",
+        "body": "Consulte les ventes récentes, puis propose au moins 10 Karas par carte, en nombre entier. Vérifie le total avant de publier. Les Karas sont réservés immédiatement. Tu peux avoir une seule demande active par édition."
+      },
+      "sell": {
+        "title": "Pour vendre, choisis une offre",
+        "body": "Dans « Demandes ouvertes », filtre par « Cartes que je possède » ou « Mes doublons uniquement ». Compare les offres, choisis la copie à vendre et confirme. La première vente validée conclut la demande. Vendre ton dernier exemplaire exige ton accord."
+      },
+      "availability": {
+        "title": "Pourquoi une carte n’apparaît pas ?",
+        "body": "Un autre joueur doit avoir un exemplaire déverrouillé et disponible. Les cartes aux enchères, engagées dans un échange ou bloquées sont exclues. Dans un classeur, « Manquantes éligibles » masque aussi tes cartes et les éditions que tu demandes déjà."
+      },
+      "batch": {
+        "title": "Comment acheter ou vendre plusieurs cartes ?",
+        "body": "« Tout sélectionner » inclut toutes les pages filtrées et ignore tes demandes actives. Tu peux publier jusqu’à 1 000 demandes à la fois, avec un prix commun, par rareté ou par carte. Chaque demande se conclut séparément. Pour vendre en lot, coche « Ajouter au lot » puis vérifie le total. Tu gardes au moins un exemplaire de chaque édition."
+      },
+      "manage": {
+        "title": "Comment changer le prix, annuler ou renouveler ?",
+        "body": "Dans « Mes demandes », retrouve tes achats et tes demandes actives, expirées ou annulées. Si tu modifies un prix, seule la différence est réservée ou rendue. Par défaut, ta demande expire après 7 jours. Si tu l’annules ou qu’elle expire, tu récupères tous les Karas réservés. Tu peux renouveler ta dernière demande expirée si elle reste éligible. Le prix est alors réservé à nouveau."
+      },
+      "refund": {
+        "title": "Et si la carte devient indisponible ?",
+        "body": "Si tous les exemplaires sont temporairement indisponibles, ta demande passe en attente et les Karas restent réservés. Si le dernier exemplaire déverrouillé chez un autre joueur disparaît ou est verrouillé, ta demande est annulée et remboursée. Pour une carte manquante, l’option de remboursement automatique si tu obtiens cette édition ailleurs est cochée par défaut. Tu peux la décocher avant de publier."
+      },
+      "alerts": {
+        "title": "Quelles notifications vais-je recevoir ?",
+        "body": "Les alertes de vente sont activées par défaut. Dans les filtres du marché, tu peux les désactiver, fixer un prix minimum ou les limiter aux doublons. Les cartes verrouillées ne déclenchent aucune alerte. Les offres, les achats et les remboursements sont regroupés séparément sur une heure. Pour une même carte, les nouvelles offres actualisent l’alerte existante pendant 24 heures. Les remboursements restent immédiats, même si tu coupes les alertes de vente."
+      }
+    },
     "noSeller": "Aucun exemplaire de cette édition n’est disponible à la vente pour le moment.",
     "published": "{count, plural, one {# demande publiée.} other {# demandes publiées.}}",
     "cannotRenew": "Renouvellement indisponible · vérifie tes demandes récentes et les exemplaires disponibles.",
