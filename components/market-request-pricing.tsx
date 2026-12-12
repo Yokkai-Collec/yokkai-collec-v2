@@ -538,12 +538,14 @@ export function RequestPricing({
         </div>
         {error && <p role="alert">{error}</p>}
         <div className="yk-request-price-actions">
-          <span className="yk-request-price-summary" role="status">
-            {t("pricesReady", { ready: ready.length, count: drafts.length })}
-          </span>
+          {drafts.length > 1 && (
+            <span className="yk-request-price-summary" role="status">
+              {t("pricesReady", { ready: ready.length, count: drafts.length })}
+            </span>
+          )}
           <Button
             type="submit"
-            className="yk-request-publish"
+            className="yk-request-publish ml-auto"
             aria-label={
               busy ? t("working") : t("publishMany", { count: drafts.length })
             }

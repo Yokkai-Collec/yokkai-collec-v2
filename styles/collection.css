@@ -437,16 +437,6 @@
     justify-content: center;
   }
 }
-.yk-panini-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: calc(var(--spacing) * 3);
-  margin-bottom: calc(var(--spacing) * 5);
-}
-.yk-panini-controls .yk-panini-search {
-  margin-bottom: 0;
-}
 .yk-panini-owned-toggle {
   display: flex;
   align-items: center;
@@ -465,10 +455,6 @@
   color: var(--color-accent-gold);
 }
 @media (max-width: 700px) {
-  .yk-panini-controls {
-    align-items: stretch;
-    flex-direction: column;
-  }
   .yk-panini-owned-toggle {
     justify-content: center;
     white-space: normal;
@@ -587,50 +573,153 @@
   color: var(--color-ink-3);
   font-size: var(--text-sm);
 }
-.yk-panini-album-head {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: calc(var(--spacing) * 3);
-  margin-bottom: calc(var(--spacing) * 5);
+/* Leave room for the open binder when zoom makes the desktop gutters too wide. */
+@media (1024px <= width <= 1600px) {
+  .yk-card-browse-page:has(.yk-panini-album-head) {
+    min-width: min(42rem, calc(100% - 2rem));
+    margin-inline-start: clamp(1rem, 100% - 43rem, var(--card-browse-start));
+  }
 }
-.yk-panini-album-head > div {
-  grid-column: 1;
+.yk-panini:has(> .yk-panini-album-head) {
+  container: binder / inline-size;
 }
-.yk-panini-album-head > .yk-panini-navigation {
-  grid-column: 1 / -1;
+.yk-panini-album-head,
+.yk-panini-title,
+.yk-panini-navigation,
+.yk-panini-controls,
+.yk-panini-card-filters {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 10px;
 }
-.yk-panini-navigation > .yk-button {
-  padding-inline: 14px;
+.yk-panini-album-head {
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 18px;
 }
-.yk-panini-navigation > [role="status"] {
-  flex-basis: 100%;
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-}
-.yk-panini-album-head h2 {
-  margin-top: calc(var(--spacing) * 1.5);
-  font-family: var(--font-display);
-  font-size: clamp(1.4rem, 3vw, 2rem);
-}
-.yk-panini-album-head > p {
-  grid-column: 2;
-  color: var(--color-accent-gold);
-  font-weight: 700;
+.yk-panini-identity {
+  min-width: 0;
+  flex: 1 1 210px;
 }
 .yk-panini-back {
-  grid-column: 1 / -1;
-  justify-self: start;
+  display: block;
+  min-height: 44px;
+  margin: -10px 0 2px;
   color: var(--color-ink-2);
   font-size: var(--text-sm);
 }
 .yk-panini-back:hover {
   color: var(--color-accent-gold);
+}
+.yk-panini-title {
+  gap: 6px 12px;
+}
+.yk-panini-title h2 {
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.75cqi, 2rem);
+  line-height: 1.25;
+}
+.yk-panini-title p {
+  color: var(--color-accent-gold);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.yk-panini-navigation {
+  align-items: stretch;
+  justify-content: flex-end;
+}
+.yk-panini-navigation > .yk-button,
+.yk-panini-controls > .yk-button {
+  padding-inline: 14px;
+}
+.yk-panini-navigation > .yk-button-primary {
+  background: var(--color-accent-gold);
+  border-color: var(--color-accent-gold);
+  color: var(--color-night);
+}
+.yk-panini-navigation > .yk-button-primary:hover {
+  background: color-mix(in srgb, var(--color-accent-gold) 85%, white);
+}
+.yk-panini-navigation > [role="status"] {
+  flex-basis: 100%;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+.yk-panini-controls {
+  margin-bottom: 20px;
+}
+.yk-panini-card-filters {
+  flex: 1 1 416px;
+  min-width: 0;
+}
+.yk-panini-card-filters .yk-panini-search {
+  flex: 1 1 150px;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  font-size: 14px;
+}
+.yk-panini-card-filters .yk-panini-owned-toggle {
+  justify-content: center;
+  font-size: 13px;
+}
+.yk-panini-card-filters .yk-panini-owned-toggle:hover {
+  color: var(--color-ink);
+  border-color: var(--color-focus);
+}
+.yk-panini-navigation svg,
+.yk-panini-card-filters svg {
+  flex-shrink: 0;
+}
+@container binder (min-width: 740px) {
+  .yk-panini-card-filters:has(+ .yk-button) {
+    padding-right: 16px;
+    margin-right: 6px;
+    border-right: 1px solid var(--color-veil);
+  }
+}
+@container binder (width < 720px) {
+  .yk-panini-card-filters,
+  .yk-panini-navigation {
+    flex-basis: 100%;
+  }
+  .yk-panini-controls > .yk-button,
+  .yk-panini-navigation > .yk-button {
+    flex: 1 1 0;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+  .yk-panini-navigation > .yk-button-secondary {
+    flex-grow: 1.4;
+  }
+}
+@container binder (width < 425px) {
+  .yk-panini-card-filters .yk-panini-owned-toggle {
+    width: 44px;
+    padding: 0;
+  }
+  .yk-panini-card-filters .yk-panini-owned-toggle span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .yk-panini-navigation > .yk-button,
+  .yk-panini-controls > .yk-button {
+    padding: 8px;
+    font-size: 12px;
+  }
+}
+@container binder (width < 350px) {
+  .yk-panini-navigation > .yk-button {
+    flex-basis: 100%;
+  }
 }
 .yk-panini-slots {
   display: grid;
