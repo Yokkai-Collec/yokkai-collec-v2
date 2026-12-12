@@ -489,6 +489,7 @@ export function RequestPricing({
         className="yk-request-pricing-footer"
         data-over-budget={overBudget}
       >
+        <p className="yk-request-reservation">{t("reservation")}</p>
         <div
           className="yk-request-budget"
           aria-live="polite"
@@ -537,15 +538,9 @@ export function RequestPricing({
         </div>
         {error && <p role="alert">{error}</p>}
         <div className="yk-request-price-actions">
-          <div className="yk-request-price-summary">
-            <span role="status">
-              {t("pricesReady", { ready: ready.length, count: drafts.length })}
-            </span>
-            <details className="yk-request-reservation-details">
-              <summary>{t("reservationDetails")}</summary>
-              <p>{t("reservation")}</p>
-            </details>
-          </div>
+          <span className="yk-request-price-summary" role="status">
+            {t("pricesReady", { ready: ready.length, count: drafts.length })}
+          </span>
           <Button
             type="submit"
             className="yk-request-publish"

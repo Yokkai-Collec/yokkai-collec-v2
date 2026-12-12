@@ -569,21 +569,11 @@ html:has(.yk-market) {
   font-weight: 600;
   text-align: right;
 }
-.yk-request-reservation-details {
-  font-size: 12px;
-  font-weight: 400;
+.yk-request-reservation {
+  flex-basis: 100%;
   color: var(--color-ink-2);
-  max-height: 20dvh;
-  overflow: auto;
-}
-.yk-request-reservation-details summary {
-  cursor: pointer;
-  padding-top: 4px;
-}
-.yk-request-reservation-details p {
-  max-width: 48ch;
-  margin-top: 8px;
-  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .yk-modal.yk-request-sale-modal {
@@ -593,6 +583,7 @@ html:has(.yk-market) {
 .yk-modal:is(.yk-request-selection-modal, .yk-request-pricing-modal) {
   width: min(1440px, calc(100% - 24px));
   max-width: calc(100% - 24px);
+  max-height: min(90%, 90dvh);
 }
 .yk-modal.yk-request-pricing-modal:has(.yk-request-sale-layout) {
   max-width: 760px;
@@ -693,7 +684,7 @@ html:has(.yk-market) {
   .yk-modal:is(.yk-request-selection-modal, .yk-request-pricing-modal)[open] {
     width: calc(100% - 12px);
     max-width: calc(100% - 12px);
-    max-height: calc(100dvh - 16px);
+    max-height: calc(min(100%, 100dvh) - 16px);
     padding: 12px 10px;
   }
   :is(.yk-request-selection-modal, .yk-request-pricing-modal)
