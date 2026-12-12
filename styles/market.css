@@ -200,15 +200,26 @@ html:has(.yk-market) {
   margin-left: auto;
 }
 .yk-request-select-matching .yk-button {
-  white-space: nowrap;
   flex-direction: column;
-  gap: 0;
-  padding: 5px 16px;
+  gap: 2px;
+  min-width: 184px;
+  min-height: 56px;
+  padding: 8px 20px;
+  font-size: 15px;
   line-height: 1.4;
+}
+.yk-request-select-matching .yk-button:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-accent-gold) 45%, transparent);
+  background: color-mix(in srgb, var(--color-accent-gold) 7%, transparent);
+  color: var(--color-accent-gold);
+}
+.yk-request-select-matching .yk-button:hover:not(:disabled) {
+  border-color: var(--color-accent-gold);
+  background: color-mix(in srgb, var(--color-accent-gold) 14%, transparent);
 }
 .yk-request-select-matching small {
   color: var(--color-ink-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 .yk-request-selection-tools .yk-request-missing-filter,
@@ -579,8 +590,9 @@ html:has(.yk-market) {
   width: min(1040px, calc(100% - 24px));
   padding: clamp(16px, 3vw, 32px);
 }
-.yk-modal.yk-request-pricing-modal {
+.yk-modal:is(.yk-request-selection-modal, .yk-request-pricing-modal) {
   width: min(1440px, calc(100% - 24px));
+  max-width: calc(100% - 24px);
 }
 .yk-modal.yk-request-pricing-modal:has(.yk-request-sale-layout) {
   max-width: 760px;
@@ -713,7 +725,12 @@ html:has(.yk-market) {
     margin-top: 4px;
     padding-top: 10px;
   }
-  .yk-request-select-matching .yk-button,
+  .yk-request-select-matching .yk-button {
+    min-width: 136px;
+    min-height: 50px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
   .yk-request-selection-summary .yk-request-next-step,
   .yk-request-price-tools .yk-button,
   .yk-request-price-actions .yk-button {
