@@ -237,14 +237,25 @@ test("market, catalogue et wishlists utilisent le même panneau et les mêmes bo
   assert.match(community, /from "@\/components\/collection-filters"/);
   assert.doesNotMatch(community, /<details className="yk-filter-section"/);
   assert.doesNotMatch(community, /FilterIcon rarity=/);
-  assert.equal(
-    (
-      community.match(
-        /<CatalogueFilterSection title="Rarity"[^>]*>\s*<RarityChips/g
-      ) ?? []
-    ).length,
-    3
-  );
+  // Both markets use the third rarity section through their shared panel.
+  const panel = readFileSync("components/market-filter-panel.tsx", "utf8");
+  const requests = readFileSync("components/market-requests.tsx", "utf8");
+  for (const view of [community, requests]) {
+    assert.match(
+      view,
+      /import \{ MarketFilterPanel \} from "@\/components\/market-filter-panel"/
+    );
+    assert.match(view, /<MarketFilterPanel\s/);
+  }
+  assert.match(panel, /from "@\/components\/collection-filters"/);
+  const inlineSections =
+    community.match(
+      /<CatalogueFilterSection title="Rarity"[^>]*>\s*<RarityChips/g
+    ) ?? [];
+  const sharedSections =
+    panel.match(/<FilterSection title="Rarity"[^>]*>\s*<RarityChips/g) ?? [];
+  assert.equal(sharedSections.length, 1);
+  assert.equal(inlineSections.length + sharedSections.length, 3);
   // profile.tsx keeps a local section: its imports are mocked one by one in tests.
   const profile = readFileSync("components/profile.tsx", "utf8");
   assert.match(

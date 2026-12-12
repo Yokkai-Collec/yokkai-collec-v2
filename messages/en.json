@@ -5428,6 +5428,7 @@
     "invalidAuction": "Choose a valid starting price and auction duration."
   },
   "marketRequests": {
+    "published": "{count, plural, one {# request published.} other {# requests published.}}",
     "cannotRenew": "Renewal unavailable. Check your recent requests and available copies.",
     "lastCopy": "This is my last copy of this edition. I agree to remove it from my collection.",
     "alreadyRequested": "Requested · {amount, number} Karas",

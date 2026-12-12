@@ -24,7 +24,7 @@ import {
 } from "@/components/market-request-actions";
 import { RequestPricing } from "@/components/market-request-pricing";
 import { RequestBinders } from "@/components/market-request-binders";
-import { binderIdentity } from "@/lib/ui/binder-identity";
+import { binderIdentity, type BinderIdentity } from "@/lib/ui/binder-identity";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
 import { useFormatter, useTranslations } from "next-intl";
@@ -217,9 +217,11 @@ export function RequestSale({
 
 export function CreateRequest({
   card,
+  initialBinder,
   onChange
 }: {
   card?: Card & { isEvolved?: boolean };
+  initialBinder?: BinderIdentity;
   onChange?: () => void;
 }) {
   const t = useTranslations("marketRequests"),
@@ -231,7 +233,8 @@ export function CreateRequest({
   const [selected, setSelected] = useState<RequestDraft[]>([]);
   const [autoCancel, setAutoCancel] = useState(true);
   const [pricing, setPricing] = useState(false);
-  const [binder, setBinder] = useState<PaniniAlbumProgress>();
+  const [binder, setBinder] = useState<BinderIdentity>();
+  const [published, setPublished] = useState(0);
   const [matchingTotal, setMatchingTotal] = useState(0);
   const [missingOnly, setMissingOnly] = useState(false);
   const [ownedCounts, setOwnedCounts] = useState<Record<string, number>>({});
@@ -337,6 +340,9 @@ export function CreateRequest({
     setError("");
     try {
       await createRequests(selected, autoCancel);
+      if (initialBinder) setPublished(selected.length);
+      setBinder(undefined);
+      setPricing(false);
       setOpen(false);
       setSelected([]);
       onChange?.();
@@ -366,15 +372,16 @@ export function CreateRequest({
   return (
     <>
       <Button
-        variant="secondary"
+        variant={initialBinder ? "primary" : "secondary"}
         onClick={() => {
+          setPublished(0);
           sequence.current++;
           selecting.current?.abort();
           setSelectingAll(false);
           setOwnedCounts({});
           setAutoCancel(true);
-          setMissingOnly(false);
-          setBinder(undefined);
+          setMissingOnly(!!initialBinder);
+          setBinder(initialBinder);
           setMatchingTotal(0);
           setOwnershipError(false);
           setError("");
@@ -387,6 +394,17 @@ export function CreateRequest({
       >
         {t("create")}
       </Button>
+      {published > 0 && (
+        <p role="status">
+          {t("published", { count: published })}{" "}
+          <Link
+            className="text-accent-gold underline"
+            href="/market/requests?view=mine"
+          >
+            {t("mine")}
+          </Link>
+        </p>
+      )}
       <Modal
         className={
           pricing
@@ -400,6 +418,8 @@ export function CreateRequest({
           if (!busy) {
             sequence.current++;
             selecting.current?.abort();
+            setBinder(undefined);
+            setPricing(false);
             setOpen(false);
           }
         }}
@@ -412,34 +432,36 @@ export function CreateRequest({
                 <p>{t(pricing ? "pricingStep" : "selectionStep")}</p>
                 <h3>{pricing ? t("pricingTitle") : binder.license}</h3>
               </div>
-              <button
-                type="button"
-                className="yk-request-header-back"
-                disabled={busy || selectingAll}
-                aria-label={t(pricing ? "editSelection" : "backToBinders")}
-                title={t(pricing ? "editSelection" : "backToBinders")}
-                onClick={() => {
-                  sequence.current++;
-                  if (pricing) setPricing(false);
-                  else {
-                    setBinder(undefined);
-                    setMatchingTotal(0);
-                  }
-                  setError("");
-                }}
-              >
-                <svg
-                  aria-hidden="true"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
+              {(pricing || !initialBinder) && (
+                <button
+                  type="button"
+                  className="yk-request-header-back"
+                  disabled={busy || selectingAll}
+                  aria-label={t(pricing ? "editSelection" : "backToBinders")}
+                  title={t(pricing ? "editSelection" : "backToBinders")}
+                  onClick={() => {
+                    sequence.current++;
+                    if (pricing) setPricing(false);
+                    else {
+                      setBinder(undefined);
+                      setMatchingTotal(0);
+                    }
+                    setError("");
+                  }}
                 >
-                  <path d="M19 12H5m7-7-7 7 7 7" />
-                </svg>
-              </button>
+                  <svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  >
+                    <path d="M19 12H5m7-7-7 7 7 7" />
+                  </svg>
+                </button>
+              )}
             </>
           ) : undefined
         }

@@ -597,6 +597,22 @@
 .yk-panini-album-head > div {
   grid-column: 1;
 }
+.yk-panini-album-head > .yk-panini-navigation {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.yk-panini-navigation > .yk-button {
+  padding-inline: 14px;
+}
+.yk-panini-navigation > [role="status"] {
+  flex-basis: 100%;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
 .yk-panini-album-head h2 {
   margin-top: calc(var(--spacing) * 1.5);
   font-family: var(--font-display);

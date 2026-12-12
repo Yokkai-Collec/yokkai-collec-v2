@@ -7,7 +7,7 @@ import ts from "typescript";
 
 // Exercise the real event handlers and loading effects with deterministic hooks,
 // fake debounce timers and in-memory loaders (never a live Supabase request).
-function collection(readOnly = false) {
+function collection(readOnly = false, binderKey) {
   let index = 0,
     tree,
     dirty = true,
@@ -150,6 +150,7 @@ function collection(readOnly = false) {
       return {
         items: [
           {
+            binderKey,
             license: "Black Butler",
             total: 10,
             owned: 0,
@@ -197,6 +198,9 @@ function collection(readOnly = false) {
   return {
     calls,
     flush,
+    requestBinder: () =>
+      nodes(tree).find(node => node.type === "CreateRequest")?.props
+        .initialBinder,
     byClass,
     find,
     search,
@@ -210,6 +214,28 @@ function collection(readOnly = false) {
     }
   };
 }
+
+test("les demandes depuis un classeur personnel ciblent sa clé exacte et restent absentes en lecture seule", async () => {
+  const stable = "source:" + "a".repeat(64);
+  for (const [readOnly, key] of [
+    [false, undefined],
+    [false, stable],
+    [true, stable]
+  ]) {
+    const c = collection(readOnly, key);
+    await c.flush();
+    await c.click("yk-panini-mode");
+    assert.equal(c.requestBinder(), undefined);
+    await c.click("yk-panini-album-open");
+    if (readOnly) assert.equal(c.requestBinder(), undefined);
+    else {
+      assert.equal(c.requestBinder().binderKey, key ?? "Black Butler");
+      assert.equal(c.requestBinder().license, "Black Butler");
+    }
+    await c.click("yk-panini-back");
+    assert.equal(c.requestBinder(), undefined);
+  }
+});
 
 for (const readOnly of [false, true]) {
   test(`retour aux classeurs ${readOnly ? "d'un autre joueur" : "personnels"} : recherche, page et favoris conservés`, async () => {

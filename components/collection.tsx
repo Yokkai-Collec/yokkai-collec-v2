@@ -1,5 +1,5 @@
 "use client";
-import { CardRequests } from "@/components/market-requests";
+import { CardRequests, CreateRequest } from "@/components/market-requests";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations, useFormatter } from "next-intl";
@@ -2148,18 +2148,29 @@ export function CollectionView({
                   {selectedLicense ? (
                     <>
                       <div className="yk-panini-album-head">
-                        <button
-                          type="button"
-                          className="yk-panini-back"
-                          onClick={() => {
-                            navigateBinder();
-                            setBinderWishlist({});
-                            setQuery(albumSearchBeforeOpen);
-                            setPaniniPage(1);
-                          }}
-                        >
-                          {tc("allBinders")}
-                        </button>
+                        <div className="yk-panini-navigation">
+                          <button
+                            type="button"
+                            className="yk-panini-back"
+                            onClick={() => {
+                              navigateBinder();
+                              setBinderWishlist({});
+                              setQuery(albumSearchBeforeOpen);
+                              setPaniniPage(1);
+                            }}
+                          >
+                            {tc("allBinders")}
+                          </button>
+                          {!readOnly && !previewOnly && (
+                            <CreateRequest
+                              key={selectedLicense}
+                              initialBinder={{
+                                binderKey: selectedLicense,
+                                license: formatLicenseName(selectedAlbumName)
+                              }}
+                            />
+                          )}
+                        </div>
                         <div>
                           <p className="yk-section-title">{tc("binder")}</p>
                           <h2>{formatLicenseName(selectedAlbumName)}</h2>
