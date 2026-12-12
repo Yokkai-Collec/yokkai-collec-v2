@@ -6,6 +6,7 @@ import { Button, Field, Karas, Pagination, Modal } from "@/components/ui";
 import { CardShell } from "@/components/card-shell";
 import { YokaiCard } from "@/components/yokai-card";
 import {
+  requestQuotes,
   cardSales,
   type PricePoint,
   type RequestDraft
@@ -202,6 +203,8 @@ function RarityPrices({
   );
 }
 export function RequestPricing({
+  blocked,
+  onRemoveBlocked,
   autoCancel,
   onAutoCancel,
   drafts,
@@ -210,6 +213,8 @@ export function RequestPricing({
   error,
   onSubmit
 }: {
+  blocked: string[];
+  onRemoveBlocked: () => void;
   autoCancel: boolean;
   onAutoCancel: (value: boolean) => void;
   drafts: RequestDraft[];
@@ -220,6 +225,38 @@ export function RequestPricing({
 }) {
   const t = useTranslations("marketRequests");
   const [common, setCommon] = useState("");
+  const [offers, setOffers] = useState<Record<string, number | null>>({});
+  const currentDrafts = useRef(drafts);
+  useEffect(() => {
+    currentDrafts.current = drafts;
+  }, [drafts]);
+  const ids = drafts.map(d => d.card.id).join(",");
+  useEffect(() => {
+    let controller: AbortController | undefined;
+    const stop = startVisiblePolling(() => {
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      const rows = currentDrafts.current;
+      void requestQuotes(rows, false, request.signal).then(
+        result => {
+          if (!request.signal.aborted)
+            setOffers(
+              Object.fromEntries(
+                rows.map(item => [item.card.id, result[item.key]?.best ?? null])
+              )
+            );
+        },
+        () => {
+          if (!request.signal.aborted) setOffers({});
+        }
+      );
+    }, 30000);
+    return () => {
+      stop();
+      controller?.abort();
+    };
+  }, [ids]);
   const [query, setQuery] = useState("");
   const [missingOnly, setMissingOnly] = useState(false);
   const [page, setPage] = useState(1);
@@ -439,6 +476,27 @@ export function RequestPricing({
                       {item.card.isEvolved ? " Evolved" : ""}
                     </span>
                   </p>
+                  {offers[item.card.id] !== undefined && (
+                    <p className="yk-quote">
+                      {offers[item.card.id] === null
+                        ? t("noCompetition")
+                        : t("competing", { amount: offers[item.card.id]! })}
+                      {offers[item.card.id] != null &&
+                        isRequestPrice(item.price) && (
+                          <span>
+                            {" "}
+                            ·{" "}
+                            {t(
+                              Number(item.price) > offers[item.card.id]!
+                                ? "above"
+                                : Number(item.price) < offers[item.card.id]!
+                                  ? "below"
+                                  : "equal"
+                            )}
+                          </span>
+                        )}
+                    </p>
+                  )}
                   <PriceHistory card={item.card} />
                   <PriceField
                     className="yk-request-individual-price"
@@ -489,6 +547,15 @@ export function RequestPricing({
         className="yk-request-pricing-footer"
         data-over-budget={overBudget}
       >
+        {!!blocked.length && blocked.length < drafts.length && (
+          <button
+            type="button"
+            className="yk-order-link"
+            onClick={onRemoveBlocked}
+          >
+            {t("removeBlocked", { count: blocked.length })}
+          </button>
+        )}
         <p className="yk-request-reservation">{t("reservation")}</p>
         <div
           className="yk-request-budget"

@@ -86,6 +86,14 @@ export function notificationItem(
       kind: "request-refund"
     };
   }
+  if (notification.type === "market_request_outbid")
+    return {
+      ...common,
+      title: t("notificationHigherRequest"),
+      text: t("notificationHigherRequestText"),
+      href: "/market/requests?view=mine&status=open",
+      kind: "request-offer"
+    };
   if (notification.type === "market_request_open") {
     const count = notification.requestCount ?? 1;
     if (!count)

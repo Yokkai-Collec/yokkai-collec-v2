@@ -1704,6 +1704,111 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
+    "quotes, personal reserves, filtered alerts and batch revalidation use exact available cards",
+    async () => {
+      const a = await card("Audit A"),
+        b = await card("Audit B"),
+        c = await card("Audit C");
+      await db.query(
+        "update public.cards set franchise='Audit brand' where id=$1",
+        [a]
+      );
+      const one = await copy(seller, a);
+      await copy(seller, a, true);
+      await copy(seller, b);
+      const save = (who, options) =>
+        rpc(who, "set_market_request_notifications(true,false,10,$1::jsonb)", [
+          JSON.stringify(options)
+        ]);
+      await save(seller, { rarities: ["LR"] });
+      await save(buyer, { outbid: true });
+      const countNotices = async (who, type) =>
+        Number(
+          (
+            await db.query(
+              "select count(*) n from public.notifications where user_id=$1 and type=$2",
+              [who, type]
+            )
+          ).rows[0].n
+        );
+      const visible = async id =>
+        (
+          await db.query(
+            "select count(*)::int n from public.market_request_alert_items i join public.notifications n on n.id=i.notice_id where n.user_id=$1 and i.request_id=$2",
+            [seller, id]
+          )
+        ).rows[0].n;
+      const low = await create(buyer, a, 50);
+      assert.equal(await visible(low), 0);
+      await save(seller, { excluded: ["audit BRAND"] });
+      const top = await create(other, a, 120);
+      assert.equal(await visible(top), 0);
+      assert.equal(await countNotices(buyer, "market_request_outbid"), 1);
+      const mine = await board(
+        buyer,
+        { skipCategories: true },
+        true,
+        "Audit A"
+      );
+      assert.equal(mine.items[0].competing, 120);
+      assert.ok(mine.summary.byRarity.SSR >= 50);
+      const getQuotes = async (user, ids) =>
+        rpc(user, "market_request_quotes($1::jsonb)", [
+          JSON.stringify(
+            ids.map(id => ({
+              key: id,
+              id,
+              rarity: "SSR",
+              evolved: false,
+              shiny: false
+            }))
+          )
+        ]);
+      const quotes = await getQuotes(buyer, [a, b, c]);
+      assert.deepEqual(quotes[a], { best: 120, issue: "REQUEST_ALREADY_OPEN" });
+      assert.equal(quotes[b].issue, null);
+      assert.equal(quotes[c].issue, "REQUEST_NO_UNLOCKED_COPY");
+      const rows = await board(
+        seller,
+        { bulk: true, skipCategories: true, duplicates: true, ids: [low] },
+        false,
+        ""
+      );
+      assert.equal(rows.items.length, 1);
+      assert.equal(rows.items[0].lockedCount, 1);
+      assert.deepEqual(
+        rows.items[0].copies.map(x => x.id),
+        [one]
+      );
+      const summary = await board(
+        seller,
+        { grouped: true, skipCategories: true },
+        false,
+        "Audit A"
+      );
+      assert.deepEqual(summary.opportunities, { count: 1, total: 120 });
+      await save(seller, { bestOnly: true, rarities: ["SSR"] });
+      const high = await create(buyer, b, 100);
+      const lower = await create(other, b, 75);
+      assert.equal(await visible(high), 1);
+      assert.equal(await visible(lower), 0);
+      await manage(other, "edit", [{ id: lower, price: 75, next_price: 110 }]);
+      assert.equal(await visible(lower), 1);
+      assert.equal(await countNotices(buyer, "market_request_outbid"), 1);
+      await cancel(other, lower);
+      await cancel(other, top);
+      await cancel(buyer, low);
+      await cancel(buyer, high);
+      await save(buyer, { outbid: false });
+      const first = await create(buyer, b, 50);
+      const better = await create(other, b, 55);
+      assert.equal(await countNotices(buyer, "market_request_outbid"), 1);
+      await cancel(other, better);
+      await cancel(buyer, first);
+      await conservation();
+    }
+  );
+  await t.test(
     "account deletion refunds open requests before its deletion fence",
     async () => {
       const id = await create(buyer);

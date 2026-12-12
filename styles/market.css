@@ -2856,11 +2856,10 @@ html:has(.yk-market) {
     flex: auto;
   }
   .yk-sale-total {
-    display: flex;
-    gap: 8px;
+    display: grid;
+    gap: 3px;
     width: 100%;
-    justify-content: space-between;
-    align-items: center;
+    justify-items: start;
     font-size: 12px;
   }
   .yk-sale-total strong {
@@ -2933,5 +2932,173 @@ html:has(.yk-market) {
   }
   .yk-order-rarities .yk-button {
     white-space: normal;
+  }
+}
+
+/* Purchase requests */
+.yk-sale-cost {
+  display: grid;
+  justify-items: end;
+  align-self: center;
+  gap: 4px;
+}
+.yk-sale-cost button,
+.yk-excluded button {
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1px solid var(--color-veil-strong);
+  border-radius: 6px;
+  color: var(--color-ink-2);
+  background: var(--color-night);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.yk-sale-cost button:hover,
+.yk-excluded button:hover {
+  border-color: var(--color-accent-gold);
+  color: var(--color-accent-gold);
+}
+.yk-sale-notice,
+.yk-draft-banner,
+.yk-opportunities {
+  padding: 10px 12px;
+  background: var(--color-elevated);
+  border-radius: var(--radius-input);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  color: var(--color-ink-2);
+}
+.yk-opportunities {
+  width: fit-content;
+  max-width: 100%;
+}
+.yk-sale-notice {
+  color: var(--color-accent-gold);
+  max-height: 24dvh;
+  overflow: auto;
+  flex: none;
+}
+.yk-sale-review .yk-sale-notice {
+  max-height: none;
+}
+.yk-sale-notice p {
+  max-height: 12dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.yk-sale-notice label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  margin-top: 8px;
+  color: var(--color-ink);
+}
+.yk-sale-notice input {
+  accent-color: var(--color-accent-gold);
+}
+.yk-draft-banner,
+.yk-excluded {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.yk-draft-banner strong {
+  margin-right: auto;
+}
+.yk-copy-summary,
+.yk-quote {
+  color: var(--color-accent-gold);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.yk-quote span {
+  color: var(--color-ink);
+}
+.yk-request-pricing-footer > [role="alert"] {
+  max-height: 14dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.yk-alert-rarities {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  margin: 6px 0;
+}
+.yk-alert-rarities button {
+  min-height: 34px;
+  border: 1px solid var(--color-veil-strong);
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+}
+.yk-alert-rarities button[aria-pressed="true"],
+.yk-alert-rarities button:hover {
+  background: var(--color-elevated);
+  color: var(--color-accent-gold);
+  border-color: currentColor;
+}
+.yk-buyer-alert {
+  border-top: 1px solid var(--color-veil);
+  padding-block: 10px;
+}
+.yk-order-alerts .yk-request-switch input {
+  flex-shrink: 0;
+}
+.yk-order-alerts .yk-request-switch {
+  height: auto;
+  min-height: 44px;
+}
+.yk-reserve-breakdown summary {
+  cursor: pointer;
+  color: var(--color-ink-2);
+}
+.yk-reserve-breakdown p {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent-gold);
+}
+.yk-duplicate-tools .yk-button[aria-pressed="true"] {
+  border-color: var(--color-accent-gold);
+  color: var(--color-accent-gold);
+}
+@media (max-width: 760px) {
+  .yk-sale-cost {
+    align-self: start;
+    max-width: 105px;
+  }
+  .yk-sale-choice {
+    flex-wrap: wrap;
+  }
+  .yk-sale-cost .yk-karas {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 760px) {
+  .yk-request-price-list .yk-request-sale-layout {
+    grid-template-columns: minmax(64px, 30%) minmax(0, 1fr);
+    gap: 8px 14px;
+    align-items: center;
+  }
+  .yk-request-price-list .yk-request-sale-layout .yk-request-price-fields {
+    display: contents;
+  }
+  .yk-request-price-list .yk-request-sale-layout .yk-request-sale-art {
+    grid-row: 1 / 3;
+    max-width: 110px;
+  }
+  .yk-request-price-list
+    .yk-request-sale-layout
+    .yk-request-price-card-caption {
+    font-size: 14px;
+  }
+  .yk-request-price-list .yk-request-sale-layout .yk-order-link,
+  .yk-request-price-list .yk-request-sale-layout .yk-request-individual-price {
+    grid-column: 1/-1;
   }
 }

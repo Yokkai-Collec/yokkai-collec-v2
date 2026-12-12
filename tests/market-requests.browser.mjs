@@ -138,6 +138,10 @@ async function marketRequestsBrowser(page) {
       value = { eligible: true, requestedPrice: null, best: null };
     } else if (name === "market_card_sales") {
       value = [{ amount: 107, date: new Date().toISOString(), request: true }];
+    } else if (name === "market_request_quotes") {
+      value = Object.fromEntries(
+        args.p_items.map(item => [item.key, { best: 110, issue: null }])
+      );
     } else if (name === "create_market_requests") {
       batchAttempts++;
       if (failBatch) {
@@ -1506,6 +1510,48 @@ async function marketRequestsBrowser(page) {
     sales.p_sales[1].copy_id !== "other"
   )
     throw new Error("Wrong copies sold after the review");
+  const originalItems = items;
+  // A change during review must never silently sell an old quote or another copy.
+  items = [
+    make(),
+    { ...make(), id: "next", card: { ...card, id: "second", name: "Second" } }
+  ];
+  await page.goto(preview);
+  await section.locator(".yk-request-bulk-start").click();
+  await section.locator(".yk-duplicate-select").click();
+  const bar = section.locator(".yk-duplicate-summary");
+  await bar.getByText(/16.000/).waitFor();
+  await bar.locator("button").click();
+  await review.waitFor();
+  const previousSale = sales;
+  items[0].price = 8100;
+  const confirm = review.getByRole("button", {
+    name: "Confirmer la vente",
+    exact: true
+  });
+  await confirm.click();
+  const accept = review.locator(".yk-sale-notice input");
+  await accept.waitFor();
+  if (sales !== previousSale || (await confirm.isEnabled()))
+    throw new Error("Quote changed without reconfirmation");
+  await review
+    .locator(".yk-sale-total")
+    .getByText(/16.100/)
+    .waitFor();
+  await accept.check();
+  items[0].copies = [];
+  await confirm.click();
+  await review.locator(".yk-sale-total").getByText(/8.000/).waitFor();
+  if (
+    sales !== previousSale ||
+    (await confirm.isEnabled()) ||
+    (await saleRows.count()) !== 1
+  )
+    throw new Error("Unavailable copy kept or valid order lost");
+  await saleRows.locator(".yk-sale-cost button").click();
+  await review.waitFor({ state: "hidden" });
+  await bar.locator("button:disabled").waitFor();
+  items = originalItems;
   items = items.map(x => ({ ...x, mine: true, status: "open", copies: [] }));
   await page.goto(preview + "?view=mine");
   await section

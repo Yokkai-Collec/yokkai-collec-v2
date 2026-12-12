@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useSyncExternalStore,
   useCallback,
   useEffect,
   useRef,
@@ -18,6 +19,8 @@ import { YokaiCard } from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
 import { MarketFilterPanel } from "@/components/market-filter-panel";
 import {
+  CopySummary,
+  useSaleChanges,
   RequestReview,
   selectRequest,
   type Review
@@ -45,6 +48,10 @@ import {
   type Rarity
 } from "@/lib/data/cards";
 import {
+  refreshSales,
+  requestQuotes,
+  draftStorageKey,
+  type AlertFilters,
   browseRequests,
   cancelRequest,
   createRequests,
@@ -86,9 +93,11 @@ function useRequestError() {
 
 export function RequestSale({
   request,
+  balance,
   onChange
 }: {
   request: MarketRequest;
+  balance?: number;
   onChange: () => void;
 }) {
   const t = useTranslations("marketRequests"),
@@ -191,7 +200,13 @@ export function RequestSale({
                 })}
               </p>
             )}
+            <CopySummary request={request} />
             <p>{t("net", { amount: request.net })}</p>
+            {balance != null && (
+              <p className="text-sm">
+                {t("balanceAfterSale", { amount: balance + request.net })}
+              </p>
+            )}
             <p className="text-sm text-ink-3">{t("immediate")}</p>
             {last && (
               <label className="yk-request-warning">
@@ -250,6 +265,68 @@ export function CreateRequest({
   const [pricing, setPricing] = useState(false);
   const [binder, setBinder] = useState<BinderIdentity>();
   const [published, setPublished] = useState(0);
+  type SavedDraft = {
+    items: RequestDraft[];
+    binder?: BinderIdentity;
+    pricing: boolean;
+    missingOnly: boolean;
+    autoCancel: boolean;
+  };
+  const [saved, setSaved] = useState<SavedDraft>();
+  const storage = useRef<string | undefined>(undefined);
+  const extendedPage = useRef(false);
+  const [blocked, setBlocked] = useState<string[]>([]);
+  function discardSaved() {
+    setSaved(undefined);
+    try {
+      if (storage.current) sessionStorage.removeItem(storage.current);
+    } catch {
+      /* Storage is optional. */
+    }
+  }
+  async function findDraft() {
+    storage.current = undefined;
+    const scope = card
+      ? [card.id, card.rarity, !!card.shiny, !!card.isEvolved].join("/")
+      : initialBinder
+        ? "binder/" + binderIdentity(initialBinder)
+        : "market";
+    try {
+      const key = await draftStorageKey(scope);
+      if (!key) return;
+      storage.current = key;
+      const raw = sessionStorage.getItem(key);
+      if (raw) {
+        const draft = JSON.parse(raw) as SavedDraft;
+        if (
+          Array.isArray(draft.items) &&
+          draft.items.length &&
+          draft.items.length <= MAX_REQUEST_BATCH &&
+          draft.items.every(
+            i =>
+              i?.card?.id &&
+              i.key &&
+              typeof i.price === "string" &&
+              isRequestPriceInput(i.price)
+          )
+        )
+          setSaved(draft);
+      }
+    } catch {
+      /* Closing and reopening still works without browser storage. */
+    }
+  }
+  function keepDraft() {
+    if (!selected.length || (card && !selected[0].price)) return;
+    const draft = { items: selected, binder, pricing, missingOnly, autoCancel };
+    setSaved(draft);
+    try {
+      if (storage.current)
+        sessionStorage.setItem(storage.current, JSON.stringify(draft));
+    } catch {
+      /* Keep the in-memory draft. */
+    }
+  }
   const [matchingTotal, setMatchingTotal] = useState(0);
   const [missingOnly, setMissingOnly] = useState(false);
   const [ownedCounts, setOwnedCounts] = useState<Record<string, number>>({});
@@ -279,9 +356,14 @@ export function CreateRequest({
         setMatchingTotal(result.available ?? result.total);
       }
       try {
-        const counts = await getRequestOwnedCounts(
-          result.cards.map(item => item.id)
-        );
+        const rows = result.cards as (Card & { ownedCount?: number })[];
+        const embedded =
+          rows.length > 0 &&
+          rows.every(item => typeof item.ownedCount === "number");
+        if (sequence.current === id) extendedPage.current = embedded;
+        const counts = embedded
+          ? Object.fromEntries(rows.map(item => [item.id, item.ownedCount!]))
+          : await getRequestOwnedCounts(result.cards.map(item => item.id));
         if (sequence.current === id) {
           setOwnedCounts(current => ({ ...current, ...counts }));
           setOwnershipError(false);
@@ -314,7 +396,10 @@ export function CreateRequest({
       ...selected,
       ...additions.map(item => ({
         card: item,
-        missing: missingOnly || ownedCounts[item.id] === 0,
+        missing:
+          missingOnly ||
+          ((item as Card & { ownedCount?: number }).ownedCount ??
+            ownedCounts[item.id]) === 0,
         price: "",
         key: crypto.randomUUID()
       }))
@@ -331,7 +416,8 @@ export function CreateRequest({
       const cards = await collectRequestCards(
         readCatalogue,
         filters,
-        controller.signal
+        controller.signal,
+        extendedPage.current ? MAX_REQUEST_BATCH : 60
       );
       if (!controller.signal.aborted) addCards(cards);
     } catch (e) {
@@ -354,7 +440,24 @@ export function CreateRequest({
     setBusy(true);
     setError("");
     try {
+      const quotes = await requestQuotes(selected, autoCancel);
+      const issues = selected.filter(item => quotes[item.key]?.issue);
+      if (issues.length) {
+        setBlocked(issues.map(item => item.key));
+        setError(
+          issues
+            .map(
+              item =>
+                item.card.name +
+                " · " +
+                message(new Error(quotes[item.key].issue!))
+            )
+            .join(" ")
+        );
+        return;
+      }
       await createRequests(selected, autoCancel);
+      discardSaved();
       if (initialBinder) setPublished(selected.length);
       setBinder(undefined);
       setPricing(false);
@@ -396,6 +499,8 @@ export function CreateRequest({
         }
         onClick={() => {
           setPublished(0);
+          setBlocked([]);
+          void findDraft();
           sequence.current++;
           selecting.current?.abort();
           setSelectingAll(false);
@@ -440,6 +545,7 @@ export function CreateRequest({
           if (!busy) {
             sequence.current++;
             selecting.current?.abort();
+            keepDraft();
             setBinder(undefined);
             setPricing(false);
             setOpen(false);
@@ -488,8 +594,41 @@ export function CreateRequest({
           ) : undefined
         }
       >
+        {saved && (!selected.length || (!!card && !selected[0].price)) && (
+          <div className="yk-draft-banner">
+            <strong>{t("savedDraft", { count: saved.items.length })}</strong>
+            <button
+              type="button"
+              className="yk-order-link"
+              onClick={() => {
+                setSelected(saved.items);
+                setBinder(saved.binder);
+                setAutoCancel(saved.autoCancel);
+                setPricing(saved.pricing || !saved.binder);
+                setMissingOnly(saved.missingOnly);
+                setSaved(undefined);
+                setError("");
+              }}
+            >
+              {t("resumeDraft")}
+            </button>
+            <button
+              type="button"
+              className="yk-order-link"
+              onClick={discardSaved}
+            >
+              {t("forgetDraft")}
+            </button>
+          </div>
+        )}
         {pricing && (
           <RequestPricing
+            blocked={blocked}
+            onRemoveBlocked={() => {
+              setSelected(selected.filter(item => !blocked.includes(item.key)));
+              setBlocked([]);
+              setError("");
+            }}
             drafts={selected}
             autoCancel={autoCancel}
             onAutoCancel={setAutoCancel}
@@ -829,7 +968,13 @@ export default function MarketRequests({
   return (
     <MarketRequestsContent
       key={notice ?? String(mine) + params.get("status")}
-      initialStatus={params.get("status") === "filled" ? "filled" : ""}
+      initialStatus={
+        params.get("status") === "open"
+          ? "open"
+          : params.get("status") === "filled"
+            ? "filled"
+            : ""
+      }
       notice={notice}
       mine={mine}
       pageHeading={pageHeading}
@@ -849,7 +994,18 @@ function RequestAlerts({
   const message = useRequestError();
   const [pending, setPending] = useState<boolean>();
   const [error, setError] = useState("");
-  const [draft, setDraft] = useState<{ duplicates: boolean; price: string }>();
+  const [draft, setDraft] = useState<{
+    duplicates: boolean;
+    price: string;
+    filters: AlertFilters;
+  }>();
+  const [choosing, setChoosing] = useState(false);
+  const filters = page?.filters ?? {
+    rarities: [],
+    excluded: [],
+    bestOnly: false,
+    outbid: false
+  };
   const enabled = pending ?? page?.notificationsEnabled ?? false;
   const duplicates = page?.duplicatesOnly ?? false;
   const minimum = page?.minimumPrice ?? 10;
@@ -858,14 +1014,24 @@ function RequestAlerts({
   async function save(
     active: boolean,
     onlyDuplicates = duplicates,
-    price = minimum
+    price = minimum,
+    next = filters,
+    keepEditing = false
   ) {
     setPending(active);
     setError("");
     try {
-      await setRequestNotifications(active, onlyDuplicates, price);
+      await setRequestNotifications(active, onlyDuplicates, price, next);
       await refresh();
-      setDraft(undefined);
+      if (keepEditing)
+        setDraft(
+          previous =>
+            previous && {
+              ...previous,
+              filters: { ...previous.filters, outbid: next.outbid }
+            }
+        );
+      else setDraft(undefined);
     } catch (e) {
       setError(message(e));
     } finally {
@@ -894,7 +1060,11 @@ function RequestAlerts({
           aria-expanded={!!draft}
           aria-label={t("alertSettings")}
           onClick={() =>
-            setDraft(draft ? undefined : { duplicates, price: String(minimum) })
+            setDraft(
+              draft
+                ? undefined
+                : { duplicates, price: String(minimum), filters }
+            )
           }
         >
           {draft
@@ -921,7 +1091,12 @@ function RequestAlerts({
           onSubmit={event => {
             event.preventDefault();
             if (!disabled && isRequestPrice(draft.price))
-              void save(true, draft.duplicates, Number(draft.price));
+              void save(
+                true,
+                draft.duplicates,
+                Number(draft.price),
+                draft.filters
+              );
           }}
         >
           <fieldset disabled={disabled}>
@@ -956,6 +1131,80 @@ function RequestAlerts({
               {t("alertCurrency")}
             </span>
           </label>
+          <fieldset disabled={disabled}>
+            <legend>{t("alertRarities")}</legend>
+            <div className="yk-alert-rarities">
+              {["LR", "SSR", "SR", "R", "C"].map(r => {
+                const list = draft.filters.rarities,
+                  active = list.includes(r);
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        filters: {
+                          ...draft.filters,
+                          rarities: active
+                            ? list.filter(i => i !== r)
+                            : [...list, r]
+                        }
+                      })
+                    }
+                  >
+                    {r}
+                  </button>
+                );
+              })}
+            </div>
+            {!draft.filters.rarities.length && (
+              <small>{t("allRarities")}</small>
+            )}
+          </fieldset>
+          <label className="yk-request-switch">
+            {t("bestOnly")}
+            <input
+              type="checkbox"
+              checked={draft.filters.bestOnly}
+              disabled={disabled}
+              onChange={event =>
+                setDraft({
+                  ...draft,
+                  filters: { ...draft.filters, bestOnly: event.target.checked }
+                })
+              }
+            />
+          </label>
+          <div className="yk-excluded">
+            {draft.filters.excluded.map(name => (
+              <button
+                type="button"
+                disabled={disabled}
+                key={name}
+                onClick={() =>
+                  setDraft({
+                    ...draft,
+                    filters: {
+                      ...draft.filters,
+                      excluded: draft.filters.excluded.filter(x => x !== name)
+                    }
+                  })
+                }
+              >
+                {name} ×
+              </button>
+            ))}
+            <button
+              type="button"
+              className="yk-order-link"
+              disabled={disabled || draft.filters.excluded.length >= 100}
+              onClick={() => setChoosing(true)}
+            >
+              + {t("excludeLicense")}
+            </button>
+          </div>
           {!isRequestPrice(draft.price) && (
             <p role="alert">{t("alertRange")}</p>
           )}
@@ -965,18 +1214,117 @@ function RequestAlerts({
               disabled ||
               !isRequestPrice(draft.price) ||
               (Number(draft.price) === minimum &&
-                draft.duplicates === duplicates)
+                draft.duplicates === duplicates &&
+                JSON.stringify(draft.filters) === JSON.stringify(filters))
             }
           >
             {t("save")}
           </Button>
         </form>
       )}
+      {choosing && draft && (
+        <Modal
+          open
+          className="yk-request-catalogue-modal"
+          title={t("excludeLicense")}
+          onClose={() => setChoosing(false)}
+        >
+          <RequestBinders
+            onChoose={value => {
+              setDraft({
+                ...draft,
+                filters: {
+                  ...draft.filters,
+                  excluded: [
+                    ...new Set([...draft.filters.excluded, value.license])
+                  ]
+                }
+              });
+              setChoosing(false);
+            }}
+          />
+        </Modal>
+      )}
+      <label className="yk-request-switch yk-buyer-alert">
+        {t("notifyOutbid")}
+        <input
+          type="checkbox"
+          disabled={disabled}
+          checked={filters.outbid}
+          onChange={e =>
+            void save(
+              enabled,
+              duplicates,
+              minimum,
+              {
+                ...filters,
+                outbid: e.target.checked
+              },
+              true
+            )
+          }
+        />
+      </label>
       {error && <p role="alert">{error}</p>}
     </div>
   );
 }
 
+const timerListeners = new Set<() => void>();
+let tick = 0;
+let tickInterval: ReturnType<typeof setInterval> | undefined;
+function subscribeClock(listener: () => void) {
+  if (!timerListeners.size) {
+    tick = Date.now();
+    tickInterval = setInterval(() => {
+      tick = Date.now();
+      timerListeners.forEach(update => update());
+    }, 1000);
+  }
+  timerListeners.add(listener);
+  return () => {
+    timerListeners.delete(listener);
+    if (!timerListeners.size) clearInterval(tickInterval);
+  };
+}
+function RequestTimer({ expiresAt }: { expiresAt: string }) {
+  const t = useTranslations("marketRequests");
+  const now = useSyncExternalStore(
+    subscribeClock,
+    () => tick,
+    () => 0
+  );
+  const countdown = remaining(expiresAt, now),
+    seconds = countdown.seconds;
+  return (
+    <span
+      className={`yk-market-timer ${seconds < 300 ? "yk-urgency-critical" : seconds < 3600 ? "yk-urgency-soon" : ""}`}
+      aria-live="off"
+      aria-label={
+        now
+          ? t("remaining", {
+              days: Math.floor(seconds / 86400),
+              hours: Math.floor(seconds / 3600) % 24,
+              minutes: Math.floor(seconds / 60) % 60
+            })
+          : t("loading")
+      }
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" />
+      </svg>
+      {now ? countdown.text : "--:--:--"}
+    </span>
+  );
+}
 function MarketRequestsContent({
   initialStatus,
   mine,
@@ -1011,7 +1359,41 @@ function MarketRequestsContent({
   const [edition, setEdition] = useState<MarketRequest["card"]>();
   const [batchMode, setBatchMode] = useState(false);
   const [selected, setSelected] = useState<SelectedRequest[]>([]);
+  const [showSelected, setOnlySelected] = useState(false);
+  const onlySelected = showSelected && selected.length > 0;
+  const [pickedPage, setPickedPage] = useState(0);
+  const selectionPage = Math.min(
+    pickedPage,
+    Math.max(0, Math.ceil(selected.length / 50) - 1)
+  );
+  const [changes, setChanges] = useState("");
+  const describe = useSaleChanges();
+  const [search, setSearch] = useState("");
+  const reading = useRef<AbortController | null>(null);
+  const categories = useRef<string[] | undefined>(undefined);
+  const selectedIds = new Set(selected.map(item => item.request.id));
+  const hidden =
+    selected.length -
+    (page?.items.slice(0, 50).filter(r => selectedIds.has(r.id)).length ?? 0);
+  const snapshot = useRef(selected);
+  useEffect(() => {
+    snapshot.current = selected;
+  }, [selected]);
+  useEffect(() => {
+    if (query === search) return;
+    const id = setTimeout(
+      () => {
+        setSearch(query);
+        setPageNumber(0);
+        setEdition(undefined);
+      },
+      query ? 300 : 0
+    );
+    return () => clearTimeout(id);
+  }, [query, search]);
   function toggleBatch(enabled: boolean) {
+    setOnlySelected(false);
+    setChanges("");
     setBatchMode(enabled);
     setPageNumber(0);
     setSelected([]);
@@ -1023,7 +1405,7 @@ function MarketRequestsContent({
   const [success, setSuccess] = useState("");
   const filters = useCallback(
     () => ({
-      p_query: query,
+      p_query: search,
       p_owned: owned,
       ...(notice && { p_notice: notice }),
       p_mine: mine,
@@ -1045,7 +1427,7 @@ function MarketRequestsContent({
       })
     }),
     [
-      query,
+      search,
       owned,
       notice,
       mine,
@@ -1062,12 +1444,26 @@ function MarketRequestsContent({
   const observed = useRef(new Map<string, string>());
   const refresh = useCallback(async () => {
     const id = ++sequence.current;
+    reading.current?.abort();
+    const controller = new AbortController();
+    reading.current = controller;
+    const args = filters();
+    const skipCategories =
+      !!categories.current &&
+      !!(search || edition || category || rarities.length || args.p_card_id);
     try {
-      const next = await browseRequests({
-        ...filters(),
-        p_limit: 51,
-        p_offset: pageNumber * 50
-      });
+      const next = await browseRequests(
+        {
+          ...args,
+          p_options: { ...args.p_options, skipCategories },
+          p_limit: 51,
+          p_offset: pageNumber * 50
+        },
+        controller.signal
+      );
+      if (id !== sequence.current || controller.signal.aborted) return;
+      if (skipCategories) next.categories = categories.current;
+      else categories.current = next.categories;
       if (sequence.current === id) {
         for (const r of next.items) {
           if (
@@ -1080,20 +1476,61 @@ function MarketRequestsContent({
             );
           observed.current.set(r.id, r.status);
         }
+        setNow(Date.now());
         setPage(next);
         setError("");
+        const prior = snapshot.current;
+        if (batchMode && prior.length && !review) {
+          const checked = await refreshSales(prior, controller.signal);
+          if (
+            sequence.current === id &&
+            snapshot.current === prior &&
+            checked.changes.length
+          ) {
+            setSelected(checked.items);
+            setChanges(previous => previous + " " + describe(checked.changes));
+          }
+        }
       }
     } catch (e) {
-      if (sequence.current === id) setError(message(e));
+      if (!controller.signal.aborted && sequence.current === id)
+        setError(message(e));
     }
-  }, [filters, pageNumber, message]);
-  useEffect(() => startVisiblePolling(refresh, 15000), [refresh]);
+  }, [
+    filters,
+    pageNumber,
+    message,
+    batchMode,
+    review,
+    describe,
+    search,
+    edition,
+    category,
+    rarities
+  ]);
   useEffect(() => {
-    const update = () => setNow(Date.now());
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, []);
+    if (review?.action === "sell") return;
+    const stop = startVisiblePolling(() => void refresh(), 15000);
+    return () => {
+      stop();
+      reading.current?.abort();
+    };
+  }, [refresh, review]);
+  const expiryCount = page?.items.filter(
+    r => Date.parse(r.expiresAt) <= now
+  ).length;
+  useEffect(() => {
+    const current = Date.now();
+    const next = Math.min(
+      ...(page?.items ?? [])
+        .filter(r => r.status === "open")
+        .map(r => Date.parse(r.expiresAt))
+        .filter(time => time > current)
+    );
+    if (!Number.isFinite(next)) return;
+    const id = setTimeout(() => setNow(Date.now()), next - current + 5);
+    return () => clearTimeout(id);
+  }, [page, expiryCount]);
   async function cancel(id: string) {
     setBusy(true);
     try {
@@ -1106,8 +1543,34 @@ function MarketRequestsContent({
       setBusy(false);
     }
   }
-  function startReview(action: RequestAction, r?: MarketRequest) {
+  async function startReview(action: RequestAction, r?: MarketRequest) {
     setSuccess("");
+    if (action === "sell") {
+      setBusy(true);
+      setError("");
+      try {
+        reading.current?.abort();
+        const checked = await refreshSales(selected);
+        const notice = [changes, describe(checked.changes)]
+          .filter(Boolean)
+          .join(" ");
+        setSelected(checked.items);
+        setChanges(notice);
+        if (!checked.items.length) setOnlySelected(false);
+        if (checked.items.length)
+          setReview({
+            action,
+            items: checked.items,
+            notice,
+            balance: checked.balance
+          });
+      } catch (e) {
+        setError(message(e));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     setReview({ action, items: r ? [selectRequest(r)] : selected });
   }
   async function selectFiltered() {
@@ -1117,12 +1580,17 @@ function MarketRequestsContent({
     try {
       const items: SelectedRequest[] = [];
       const kind = status === "expired" ? "expired" : "open";
-      for (let offset = 0; ; offset += 100) {
+      for (let offset = 0; ; offset += MAX_REQUEST_BATCH) {
         const args = filters();
         const result = await browseRequests({
           ...args,
-          p_options: { ...args.p_options, status: kind },
-          p_limit: 100,
+          p_options: {
+            ...args.p_options,
+            status: kind,
+            bulk: true,
+            skipCategories: true
+          },
+          p_limit: MAX_REQUEST_BATCH,
           p_offset: offset
         });
         for (const r of result.items) {
@@ -1138,11 +1606,12 @@ function MarketRequestsContent({
             throw new Error("REQUEST_BATCH_TOO_LARGE");
           items.push(selectRequest(r));
         }
-        if (result.items.length < 100) break;
+        if (result.items.length < MAX_REQUEST_BATCH) break;
       }
       if (new Set(items.map(item => item.request.id)).size !== items.length)
         throw new Error("REQUEST_CATALOGUE_CHANGED");
       if (!items.length) setError(t("empty"));
+      setChanges("");
       setSelected(items);
     } catch (e) {
       setError(message(e));
@@ -1204,7 +1673,7 @@ function MarketRequestsContent({
           query={query}
           setQuery={value => {
             setQuery(value);
-            setPageNumber(0);
+            setOnlySelected(false);
           }}
           resetDisabled={
             !query &&
@@ -1219,6 +1688,8 @@ function MarketRequestsContent({
           }
           onReset={() => {
             setQuery("");
+            setSearch("");
+            setOnlySelected(false);
             setDuplicates(false);
             setStatus("");
             setBinder(undefined);
@@ -1310,6 +1781,18 @@ function MarketRequestsContent({
               <strong>
                 {t("reservedNow", { amount: page.summary.reserved })}
               </strong>
+              {page.summary.byRarity && (
+                <details className="yk-reserve-breakdown">
+                  <summary>{t("byRarityReserved")}</summary>
+                  {Object.entries(page.summary.byRarity).map(
+                    ([rarity, amount]) => (
+                      <p key={rarity}>
+                        {rarity} · {format.number(amount)} {t("alertCurrency")}
+                      </p>
+                    )
+                  )}
+                </details>
+              )}
               {(["open", "filled", "expired", "cancelled"] as const).map(
                 key => (
                   <button
@@ -1379,6 +1862,16 @@ function MarketRequestsContent({
             </div>
           )}
           {success && <p role="status">{success}</p>}
+          {!mine && !batchMode && !edition && !!page?.opportunities?.count && (
+            <p className="yk-opportunities">
+              {t("opportunities", page.opportunities)}
+            </p>
+          )}
+          {batchMode && changes && (
+            <p className="yk-sale-notice" role="status">
+              {changes}
+            </p>
+          )}
           {batchMode && (
             <div className="yk-duplicate-tools">
               <div className="yk-duplicate-tools-head">
@@ -1404,7 +1897,7 @@ function MarketRequestsContent({
                   {t("exitBatch")}
                 </Button>
               </div>
-              {!!page?.items.length && (
+              {!onlySelected && !!page?.items.length && (
                 <Button
                   className="yk-duplicate-select"
                   disabled={busy}
@@ -1434,9 +1927,26 @@ function MarketRequestsContent({
               )}
               {selected.length > 0 && (
                 <Button
+                  disabled={busy}
+                  variant="secondary"
+                  aria-pressed={onlySelected}
+                  onClick={() => {
+                    setPickedPage(0);
+                    setOnlySelected(!onlySelected);
+                  }}
+                >
+                  {t(onlySelected ? "seeAllRequests" : "showSelection")}
+                </Button>
+              )}
+              {selected.length > 0 && (
+                <Button
                   variant="secondary"
                   disabled={busy}
-                  onClick={() => setSelected([])}
+                  onClick={() => {
+                    setSelected([]);
+                    setOnlySelected(false);
+                    setChanges("");
+                  }}
                 >
                   <svg
                     aria-hidden="true"
@@ -1458,7 +1968,12 @@ function MarketRequestsContent({
           {batchMode && (!!page?.items.length || selected.length > 0) && (
             <div className="yk-order-batch yk-duplicate-summary">
               <div role="status">
-                <span>{t("selectionCount", { count: selected.length })}</span>
+                <span>
+                  {t("selectionCount", { count: selected.length })}
+                  {!onlySelected &&
+                    hidden > 0 &&
+                    " · " + t("notShown", { count: hidden })}
+                </span>
                 <strong>{t("payout", { amount: payout })}</strong>
               </div>
               <Button
@@ -1517,10 +2032,16 @@ function MarketRequestsContent({
               review={review}
               message={message}
               onClose={items => {
-                if (review.action === "sell") setSelected(items);
+                if (review.action === "sell") {
+                  setSelected(items);
+                  if (!items.length) {
+                    setOnlySelected(false);
+                    setChanges("");
+                  }
+                }
                 setReview(undefined);
               }}
-              onDone={() => {
+              onDone={count => {
                 setReview(undefined);
                 if (batchMode) toggleBatch(false);
                 else {
@@ -1528,14 +2049,12 @@ function MarketRequestsContent({
                   setPageNumber(0);
                   void refresh();
                 }
-                setSuccess(
-                  t("success." + review.action, { count: review.items.length })
-                );
+                setSuccess(t("success." + review.action, { count }));
               }}
             />
           )}
           {!page && !error && <p role="status">{t("loading")}</p>}
-          {page?.items.length === 0 && (
+          {!onlySelected && page?.items.length === 0 && (
             <p>
               {t(
                 batchMode
@@ -1551,7 +2070,12 @@ function MarketRequestsContent({
             </p>
           )}
           <ul className="yk-card-grid yk-market-list yk-request-list">
-            {page?.items.slice(0, 50).map(r => {
+            {(onlySelected
+              ? selected
+                  .slice(selectionPage * 50, selectionPage * 50 + 50)
+                  .map(item => item.request)
+              : page?.items.slice(0, 50)
+            )?.map(r => {
               const active =
                 r.status === "open" && (!now || Date.parse(r.expiresAt) > now);
               const selectable = mine
@@ -1560,9 +2084,7 @@ function MarketRequestsContent({
                   !r.mine &&
                   r.copies.length > 0 &&
                   (r.ownedCount ?? r.copies.length) > 1;
-              const checked = selected.some(item => item.request.id === r.id);
-              const countdown = remaining(r.expiresAt, now);
-              const seconds = countdown.seconds;
+              const checked = selectedIds.has(r.id);
               return (
                 <li
                   key={r.id}
@@ -1594,6 +2116,14 @@ function MarketRequestsContent({
                     {r.mine && r.status === "expired" && !r.renewable && (
                       <p className="text-xs text-ink-3">{t("cannotRenew")}</p>
                     )}
+                    {mine &&
+                      active &&
+                      !!r.competing &&
+                      r.competing > r.price && (
+                        <p className="yk-quote">
+                          {t("outbid", { amount: r.competing })}
+                        </p>
+                      )}
                     {r.paused && (
                       <span className="text-xs text-accent-gold">
                         {t("paused")}
@@ -1618,32 +2148,7 @@ function MarketRequestsContent({
                       data-large-price={r.price >= 1_000_000 ? "" : undefined}
                     >
                       {active ? (
-                        <span
-                          className={`yk-market-timer ${seconds < 300 ? "yk-urgency-critical" : seconds < 3600 ? "yk-urgency-soon" : ""}`}
-                          aria-live="off"
-                          aria-label={
-                            now
-                              ? t("remaining", {
-                                  days: Math.floor(seconds / 86400),
-                                  hours: Math.floor(seconds / 3600) % 24,
-                                  minutes: Math.floor(seconds / 60) % 60
-                                })
-                              : t("loading")
-                          }
-                        >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" />
-                          </svg>
-                          {now ? countdown.text : "--:--:--"}
-                        </span>
+                        <RequestTimer expiresAt={r.expiresAt} />
                       ) : (
                         <StatusPill tone="neutral">
                           {t(
@@ -1672,6 +2177,8 @@ function MarketRequestsContent({
                           }
                           onChange={() => {
                             setSuccess("");
+                            if (selected.length === 1 && checked)
+                              setOnlySelected(false);
                             setSelected(
                               checked
                                 ? selected.filter(
@@ -1709,6 +2216,7 @@ function MarketRequestsContent({
                       ) : r.copies.length > 0 ? (
                         <RequestSale
                           request={r}
+                          balance={page?.balance}
                           onChange={() => void refresh()}
                         />
                       ) : (
@@ -1755,7 +2263,23 @@ function MarketRequestsContent({
             })}
           </ul>
           <div className="flex flex-wrap gap-3">
-            {pageNumber > 0 && (
+            {onlySelected && selectionPage > 0 && (
+              <Button
+                variant="secondary"
+                onClick={() => setPickedPage(selectionPage - 1)}
+              >
+                {t("previous")}
+              </Button>
+            )}
+            {onlySelected && selected.length > (selectionPage + 1) * 50 && (
+              <Button
+                variant="secondary"
+                onClick={() => setPickedPage(selectionPage + 1)}
+              >
+                {t("more")}
+              </Button>
+            )}
+            {!onlySelected && pageNumber > 0 && (
               <Button
                 variant="secondary"
                 onClick={() => setPageNumber(n => n - 1)}
@@ -1763,7 +2287,7 @@ function MarketRequestsContent({
                 {t("previous")}
               </Button>
             )}
-            {page && page.items.length > 50 && (
+            {!onlySelected && page && page.items.length > 50 && (
               <Button
                 variant="secondary"
                 onClick={() => setPageNumber(n => n + 1)}

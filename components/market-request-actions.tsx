@@ -1,11 +1,12 @@
 "use client";
 import Image from "next/image";
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button, Field, Karas, Modal } from "@/components/ui";
 import {
   applyRequestAction,
+  refreshSales,
   type RequestAction,
   type SelectedRequest,
   type MarketRequest
@@ -15,7 +16,37 @@ import {
   isRequestPriceInput
 } from "@/lib/ui/market-request-drafts";
 
-export type Review = { action: RequestAction; items: SelectedRequest[] };
+export type Review = {
+  action: RequestAction;
+  items: SelectedRequest[];
+  balance?: number;
+  notice?: string;
+};
+export function CopySummary({ request: r }: { request: MarketRequest }) {
+  const t = useTranslations("marketRequests");
+  return (
+    <p className="yk-copy-summary">
+      {t("copiesLeft", {
+        count: Math.max(0, (r.ownedCount ?? r.copies.length) - 1)
+      })}
+      {!!r.lockedCount && <> · {t("lockedCount", { count: r.lockedCount })}</>}
+    </p>
+  );
+}
+export function useSaleChanges() {
+  const t = useTranslations("marketRequests");
+  return useCallback(
+    (changes: Awaited<ReturnType<typeof refreshSales>>["changes"]) =>
+      changes
+        .map(c =>
+          c.price === undefined
+            ? t("removedSale", { name: c.name })
+            : t("changedSale", { name: c.name, old: c.old, price: c.price })
+        )
+        .join(" "),
+    [t]
+  );
+}
 export function selectRequest(request: MarketRequest): SelectedRequest {
   return {
     request,
@@ -26,10 +57,12 @@ export function selectRequest(request: MarketRequest): SelectedRequest {
 function DuplicateSaleList({
   items,
   busy,
+  onRemove,
   onChoose
 }: {
   items: SelectedRequest[];
   busy: boolean;
+  onRemove: (index: number) => void;
   onChoose: (index: number, copyId: string) => void;
 }) {
   const t = useTranslations("marketRequests");
@@ -96,6 +129,7 @@ function DuplicateSaleList({
                     {card.anime && card.anime + " · "}
                     {cardRarityLabel(card.rarity, card.shiny, card.isEvolved)}
                   </p>
+                  <CopySummary request={r} />
                   <p>
                     {t("saleBuyer")} · <span>{r.buyer.pseudo}</span>
                   </p>
@@ -121,7 +155,17 @@ function DuplicateSaleList({
                   </select>
                 )}
               </div>
-              <Karas amount={r.price} />
+              <div className="yk-sale-cost">
+                <Karas amount={r.price} />
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onRemove(index)}
+                  aria-label={t("removeNamed", { name: card.name })}
+                >
+                  {t("removeSale")}
+                </button>
+              </div>
             </li>
           );
         })}
@@ -138,12 +182,16 @@ export function RequestReview({
 }: {
   review: Review;
   onClose: (items: SelectedRequest[]) => void;
-  onDone: () => void;
+  onDone: (count: number) => void;
   message: (e: unknown) => string;
 }) {
   const { action } = review;
   const t = useTranslations("marketRequests");
   const [items, setItems] = useState(review.items);
+  const describe = useSaleChanges();
+  const [notice, setNotice] = useState(review.notice);
+  const [balance, setBalance] = useState(review.balance);
+  const [accepted, setAccepted] = useState(false);
   const [price, setPrice] = useState(
     items.length === 1 ? String(items[0].request.price) : ""
   );
@@ -158,18 +206,55 @@ export function RequestReview({
     !editing ||
     (isRequestPrice(price) &&
       items.some(({ request }) => request.price !== Number(price)));
+  useEffect(() => {
+    if (!selling || busy || !items.length) return;
+    const controller = new AbortController();
+    async function check() {
+      if (document.hidden || lock.current) return;
+      try {
+        const result = await refreshSales(items, controller.signal);
+        if (controller.signal.aborted || lock.current) return;
+        setBalance(result.balance);
+        if (result.changes.length) {
+          setItems(result.items);
+          setNotice(describe(result.changes));
+          setAccepted(false);
+        }
+      } catch (e) {
+        if (!controller.signal.aborted) setError(message(e));
+      }
+    }
+    const timer = setInterval(check, 15000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [selling, busy, items, describe, message]);
   async function submit() {
-    if (!valid || lock.current) return;
+    if (!valid || !items.length || lock.current || (notice && !accepted))
+      return;
     lock.current = true;
     setBusy(true);
     setError("");
     try {
+      if (selling) {
+        const checked = await refreshSales(items);
+        setBalance(checked.balance);
+        setItems(checked.items);
+        if (checked.changes.length) {
+          setNotice(describe(checked.changes));
+          setAccepted(false);
+          return;
+        }
+      }
       await applyRequestAction(
         action,
         items,
         editing ? Number(price) : undefined
       );
-      onDone();
+      onDone(items.length);
     } catch (e) {
       setError(message(e));
     } finally {
@@ -191,6 +276,12 @@ export function RequestReview({
           <DuplicateSaleList
             items={items}
             busy={busy}
+            onRemove={index => {
+              const rest = items.filter((_, i) => i !== index);
+              setAccepted(false);
+              if (rest.length) setItems(rest);
+              else onClose([]);
+            }}
             onChoose={(index, copyId) =>
               setItems(
                 items.map((item, i) =>
@@ -199,6 +290,22 @@ export function RequestReview({
               )
             }
           />
+          {notice && (
+            <div className="yk-sale-notice">
+              <p role="alert">{notice}</p>
+              {items.length > 0 && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={accepted}
+                    disabled={busy}
+                    onChange={e => setAccepted(e.target.checked)}
+                  />{" "}
+                  {t("acceptChanges")}
+                </label>
+              )}
+            </div>
+          )}
           {error && (
             <p className="text-danger" role="alert">
               {error}
@@ -211,6 +318,9 @@ export function RequestReview({
                 <span aria-hidden="true" className="yk-karas-gem" />
                 {t("saleAmount", { amount: total })}
               </strong>
+              {balance != null && (
+                <p>{t("balanceAfterSale", { amount: balance + total })}</p>
+              )}
             </div>
             <div className="yk-sale-buttons">
               <Button
@@ -220,7 +330,10 @@ export function RequestReview({
               >
                 {t("saleBack")}
               </Button>
-              <Button disabled={busy} onClick={() => void submit()}>
+              <Button
+                disabled={busy || !items.length || (!!notice && !accepted)}
+                onClick={() => void submit()}
+              >
                 {t(busy ? "working" : "saleConfirm")}
               </Button>
             </div>
@@ -262,6 +375,25 @@ export function RequestReview({
               }
             />
           )}
+          {editing && items.length === 1 && !!items[0].request.competing && (
+            <p className="yk-quote">
+              {t("competing", { amount: items[0].request.competing })}{" "}
+              {items[0].request.competing < 2147483647 &&
+                items[0].request.competing >= items[0].request.price && (
+                  <button
+                    className="yk-order-link"
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      setPrice(String(items[0].request.competing! + 1))
+                    }
+                  >
+                    {t("beatOffer", { amount: items[0].request.competing + 1 })}
+                  </button>
+                )}
+            </p>
+          )}
+          {action === "renew" && <p>{t("renewPrevious")}</p>}
           {(!editing || isRequestPrice(price)) && (
             <strong>
               {t(

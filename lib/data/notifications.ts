@@ -3,6 +3,7 @@ import { readRequest } from "@/lib/data/read-request";
 import { createClient } from "@/utils/supabase/client";
 
 export type KnownNotificationType =
+  | "market_request_outbid"
   | "market_request_open"
   | "market_request_obtained"
   | "market_request_locked"

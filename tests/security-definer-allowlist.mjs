@@ -120,6 +120,10 @@ export const serverOnly = {
 };
 
 const allowlist = {
+  "public.market_request_quotes(jsonb)": ["authenticated"], // Visible competition and availability for the caller's drafts.
+  "public.set_market_request_notifications(boolean, boolean, integer, jsonb)": [
+    "authenticated"
+  ], // Own alert criteria only.
   "public.market_request_card_status(uuid, text, boolean, boolean)": [
     "authenticated"
   ], // One edition, own request and best accessible offer. No seller identities.

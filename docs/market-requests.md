@@ -4,6 +4,18 @@ Le bouton d’information du marché ouvre le guide d’achat et de vente. Dans 
 
 Dans un classeur personnel, « Manquantes éligibles » affiche les cartes absentes de la collection pour lesquelles une nouvelle demande est possible. La migration `20261212060000_requestable_binder_cards.sql` ajoute la lecture authentifiée `get_requestable_binder_cards_page`. Elle exclut les demandes actives du joueur et vérifie la disponibilité de l’édition de base avant la pagination. Les compteurs de progression portent toujours sur le classeur entier.
 
+## Comparaison des offres et suivi du lot
+
+La migration `20261212070000_market_request_improvements.sql` doit précéder la nouvelle interface. Elle conserve les réglages existants. Les filtres de vente peuvent limiter les alertes à certaines raretés, exclure des licences et retenir les meilleures offres. Sans rareté sélectionnée, toutes sont acceptées. L’alerte d’achat en cas d’offre supérieure est indépendante, désactivée par défaut et regroupée sur une heure. Elle ouvre les demandes actives du joueur.
+
+Le récapitulatif d’achat compare chaque prix à la meilleure offre concurrente visible pour la même carte et la même variante. Fermer la fenêtre garde le brouillon dans la session de l’onglet, séparément par compte et point d’entrée. La publication et la suppression explicite l’effacent. La vérification avant publication liste les cartes devenues indisponibles en une fois. Le joueur peut retirer ces cartes et revoir le total avant de publier. Les vérifications transactionnelles restent obligatoires.
+
+Le tableau de bord détaille les réserves par rareté. Une offre dépassée affiche le prix concurrent. Le raccourci de modification propose un Kara de plus et attend la confirmation du joueur. Un renouvellement conserve les prix précédents.
+
+Sur le marché public, les gains possibles additionnent une offre par carte vendable, en excluant les propres offres du joueur. Le mode doublons conserve la sélection lors des recherches et indique combien de cartes sont hors de la page. « Voir ma sélection » donne accès au lot complet, par pages de 50 cartes. La vérification du lot contrôle les identifiants sélectionnés indépendamment des filtres, y compris dans la fenêtre de confirmation et juste avant la vente. Une carte indisponible est retirée sans substitution. Un prix modifié ou un retrait automatique exige une nouvelle confirmation. Les copies verrouillées sont comptées séparément et restent absentes du choix des exemplaires.
+
+La recherche attend 300 ms après la frappe, interrompt les lectures obsolètes et réutilise la liste des catégories pour filtrer avant les vérifications de disponibilité. Les lectures groupées acceptent jusqu’à 1 000 cartes. Les compteurs de temps partagent une horloge et seuls les compteurs se mettent à jour chaque seconde.
+
 ## Gestion et ventes
 
 La migration `20261212040000_market_request_tools.sql` conserve les engagements existants. Pour une nouvelle demande sur une édition manquante, l’option d’annulation automatique est cochée par défaut. Une acquisition ailleurs rembourse la réserve en fin de transaction, y compris lors d’un transfert ou d’une évolution. Une vente qui satisfait la demande garde son règlement. Les notifications de remboursement pour acquisition et les reçus d’achat sont regroupés séparément pendant une heure par acheteur.

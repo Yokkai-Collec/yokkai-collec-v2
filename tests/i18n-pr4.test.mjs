@@ -28,6 +28,7 @@ vm.runInNewContext(
 
 test("all notification codes resolve in EN/FR without translating player or card data", () => {
   const types = [
+    "market_request_outbid",
     "market_request_open",
     "market_request_locked",
     "market_request_unavailable",
