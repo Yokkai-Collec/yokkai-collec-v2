@@ -1551,8 +1551,12 @@
     "notificationRequestLocked": "A player locked the last available copy of {cardName}. This card is no longer eligible. You received a refund of {karaAmount, number} Karas.",
     "notificationRequestUnavailable": "No other player has an unlocked copy of {cardName} left. You received a refund of {karaAmount, number} Karas.",
     "notificationRefundDismiss": "Got it",
-    "notificationRequestTitle": "New request",
-    "notificationRequestText": "A player is looking for {cardName} for {karaAmount, number} Karas."
+    "notificationRequestTitle": "A player wants your card",
+    "notificationRequestText": "A player offered {karaAmount, number} Karas for {cardName}. View request.",
+    "notificationRequestsClosed": "Offers unavailable",
+    "notificationRequestsClosedText": "None of these requests still match your available cards. Visit the market.",
+    "notificationRequestsTitle": "Your cards are in demand",
+    "notificationRequestsText": "{count, number} requests for your cards, up to {karaAmount, number} Karas per card. View offers."
   },
   "accountMenu": {
     "signIn": "Sign in",
@@ -5420,6 +5424,9 @@
     "invalidAuction": "Choose a valid starting price and auction duration."
   },
   "marketRequests": {
+    "sellerOffers": "Requests for your cards",
+    "seeAllRequests": "View all requests",
+    "noSellerOffers": "These requests have closed or you no longer have an eligible card to sell.",
     "marketOverline": "Buy and sell cards",
     "marketSections": "Choose a market",
     "auctionMarket": "Auction market",

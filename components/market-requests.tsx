@@ -611,9 +611,15 @@ export default function MarketRequests({
 }) {
   const params = useSearchParams();
   const mine = params.get("view") === "mine";
+  const id = params.get("notice");
+  const notice =
+    !mine && id && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)
+      ? id
+      : null;
   return (
     <MarketRequestsContent
-      key={String(mine)}
+      key={notice ?? String(mine)}
+      notice={notice}
       mine={mine}
       pageHeading={pageHeading}
     />
@@ -621,9 +627,11 @@ export default function MarketRequests({
 }
 function MarketRequestsContent({
   mine,
+  notice,
   pageHeading
 }: {
   mine: boolean;
+  notice: string | null;
   pageHeading?: ReactNode;
 }) {
   const t = useTranslations("marketRequests"),
@@ -650,6 +658,7 @@ function MarketRequestsContent({
       const next = await browseRequests({
         p_query: query,
         p_owned: owned,
+        ...(notice && { p_notice: notice }),
         p_mine: mine,
         p_rarity: cardFilterParam(rarities),
         p_category: category,
@@ -675,7 +684,17 @@ function MarketRequestsContent({
     } catch (e) {
       if (sequence.current === id) setError(message(e));
     }
-  }, [query, owned, mine, rarities, category, sort, pageNumber, message]);
+  }, [
+    query,
+    owned,
+    mine,
+    notice,
+    rarities,
+    category,
+    sort,
+    pageNumber,
+    message
+  ]);
   useEffect(() => startVisiblePolling(refresh, 15000), [refresh]);
   useEffect(() => {
     const update = () => setNow(Date.now());
@@ -765,18 +784,19 @@ function MarketRequestsContent({
           }}
           extras={
             <div className="yk-request-extras">
-              {" "}
-              <label className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={owned}
-                  onChange={e => {
-                    setOwned(e.target.checked);
-                    setPageNumber(0);
-                  }}
-                />
-                {t("owned")}
-              </label>
+              {!notice && (
+                <label className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={owned}
+                    onChange={e => {
+                      setOwned(e.target.checked);
+                      setPageNumber(0);
+                    }}
+                  />
+                  {t("owned")}
+                </label>
+              )}
               <label className="flex items-center gap-3">
                 <input
                   type="checkbox"
@@ -807,8 +827,27 @@ function MarketRequestsContent({
               {error}
             </p>
           )}
+          {notice && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-bold">{t("sellerOffers")}</h2>
+              <Link
+                href="/market/requests"
+                className="text-sm text-accent-gold underline underline-offset-4"
+              >
+                {t("seeAllRequests")}
+              </Link>
+            </div>
+          )}
           {!page && !error && <p role="status">{t("loading")}</p>}
-          {page?.items.length === 0 && <p>{t("empty")}</p>}
+          {page?.items.length === 0 && (
+            <p>
+              {t(
+                notice && !query && !rarities.length && !category && !pageNumber
+                  ? "noSellerOffers"
+                  : "empty"
+              )}
+            </p>
+          )}
           <ul className="yk-card-grid yk-market-list yk-request-list">
             {page?.items.slice(0, 50).map(r => {
               const active =

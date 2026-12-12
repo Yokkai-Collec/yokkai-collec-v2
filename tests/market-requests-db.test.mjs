@@ -73,6 +73,7 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
  'sales',(select coalesce(jsonb_agg(jsonb_build_array(id,seller_id,buyer_id,current_price) order by id),'[]') from public.auctions where buy_request_id is not null),
  'transfers',(select coalesce(jsonb_agg(jsonb_build_array(card_instance_id,from_user_id,to_user_id,auction_id,sale_karas) order by id),'[]') from public.regular_pack_card_transfers),
  'notifications',(select coalesce(jsonb_agg(jsonb_build_array(user_id,type,reference_id) order by id),'[]') from public.notifications),
+ 'alertItems',(select coalesce(jsonb_agg(jsonb_build_array(notice_id,request_id) order by notice_id,request_id),'[]') from public.market_request_alert_items),
  'notificationLimits',(select coalesce(jsonb_agg(jsonb_build_array(user_id,card_id,notified_at) order by user_id,card_id),'[]') from public.market_request_notification_limits)
  ) value`,
         [[buyer, seller, other, poor]]
@@ -100,6 +101,16 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       "available plus escrow is conserved"
     );
   };
+  const sellerAlerts = async user =>
+    (await rpc(user, "list_notifications()")).filter(
+      n => n.type === "market_request_open"
+    );
+  const ageSellerAlerts = () =>
+    db.query(
+      "update public.notifications set created_at=clock_timestamp()-interval '2 hours' where type='market_request_open'"
+    );
+  const offers = async (user, notice) =>
+    (await rpc(user, "browse_market_requests(p_notice=>$1)", [notice])).items;
   const sellerCopy = await copy(seller),
     otherCopy = await copy(other),
     wrong = await copy(seller, classic);
@@ -113,6 +124,19 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       const key = randomUUID(),
         id = await create(buyer, christmas, 8000, key);
       assert.equal(await balance(buyer), 42000);
+      for (const owner of [seller, other]) {
+        assert.equal(
+          (await rpc(owner, "browse_market_requests()")).notificationsEnabled,
+          true
+        );
+        const alerts = await sellerAlerts(owner);
+        assert.equal(alerts.length, 1);
+        assert.equal(alerts[0].referenceId, id);
+        assert.equal(alerts[0].requestCount, 1);
+        assert.equal(alerts[0].karaAmount, 8000);
+      }
+      assert.equal((await sellerAlerts(buyer)).length, 0);
+      assert.equal((await sellerAlerts(poor)).length, 0);
       await conservation();
       const before = await audit();
       assert.equal(await create(buyer, christmas, 8000, key), id);
@@ -301,10 +325,15 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
-    "opt-in owners only, exact editions, deduplication and 24-hour cooldown",
+    "explicit opt-out, exact editions, deduplication and 24-hour cooldown",
     async () => {
       await rpc(seller, "set_market_request_notifications(true)");
+      await ageSellerAlerts();
       await rpc(other, "set_market_request_notifications(false)");
+      assert.equal(
+        (await rpc(other, "browse_market_requests()")).notificationsEnabled,
+        false
+      );
       const available = await copy(seller, another);
       await copy(other, another);
       const id = await create(buyer, another, 1000);
@@ -359,6 +388,78 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         0
       );
       await cancel(buyer, lockedRequest);
+      await conservation();
+    }
+  );
+  await t.test(
+    "seller alerts group across buyers after reading and only open for their eligible recipient",
+    async () => {
+      await ageSellerAlerts();
+      const a = await card("Wanted One"),
+        b = await card("Wanted Two");
+      await copy(seller, a);
+      await copy(seller, a);
+      await copy(poor, a, false, true);
+      await copy(buyer, a);
+      const spare = await copy(seller, b);
+      await copy(buyer, b);
+      const id = await create(buyer, a, 700);
+      const [notice] = await sellerAlerts(seller);
+      assert.equal(notice.referenceId, id);
+      assert.equal(notice.requestCount, 1);
+      assert.ok(!(await sellerAlerts(buyer)).some(n => n.referenceId === id));
+      assert.ok(!(await sellerAlerts(poor)).some(n => n.referenceId === id));
+      await rpc(seller, "mark_notification_read($1)", [notice.id]);
+      await copy(poor, b);
+      await db.query(
+        "insert into public.user_blocks(blocker_id,blocked_id) values($1,$2)",
+        [poor, other]
+      );
+      const second = await create(other, b, 900);
+      assert.ok(
+        !(await sellerAlerts(poor)).some(n => n.referenceId === second)
+      );
+      await db.query(
+        "delete from public.user_blocks where blocker_id=$1 and blocked_id=$2",
+        [poor, other]
+      );
+      const [updated] = await sellerAlerts(seller);
+      assert.equal(updated.id, notice.id);
+      assert.ok(updated.readAt);
+      assert.equal(updated.createdAt, notice.createdAt);
+      assert.equal(updated.requestCount, 2);
+      assert.equal(updated.karaAmount, 900);
+      await db.exec("set role service_role");
+      try {
+        const push = (
+          await db.query(
+            "select public.get_push_notification($1,$2::timestamptz) value",
+            [notice.id, notice.createdAt]
+          )
+        ).rows[0].value;
+        assert.equal(push.notification.id, notice.id);
+        assert.equal(push.notification.requestCount, 2);
+        assert.equal(push.notification.karaAmount, 900);
+      } finally {
+        await db.exec("reset role");
+      }
+      assert.deepEqual(
+        (await offers(seller, notice.id)).map(r => r.id),
+        [second, id]
+      );
+      assert.deepEqual(await offers(buyer, notice.id), []);
+      await db.query(
+        "update public.user_cards set is_locked=true where id=$1",
+        [spare]
+      );
+      assert.deepEqual(
+        (await offers(seller, notice.id)).map(r => r.id),
+        [id]
+      );
+      assert.equal((await sellerAlerts(seller))[0].karaAmount, 700);
+      await cancel(buyer, id);
+      assert.equal((await sellerAlerts(seller))[0].requestCount, 0);
+      await cancel(other, second);
       await conservation();
     }
   );
@@ -636,7 +737,7 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       assert.equal(
         (
           await db.query(
-            "select has_function_privilege('anon','public.browse_market_requests(text,boolean,boolean,uuid,integer,integer,boolean,boolean,text,text,text)','execute') allowed"
+            "select has_function_privilege('anon','public.browse_market_requests(text,boolean,boolean,uuid,integer,integer,boolean,boolean,text,text,text,uuid)','execute') allowed"
           )
         ).rows[0].allowed,
         false
@@ -648,6 +749,7 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
   await t.test(
     "bulk creation reserves each price atomically; retries, rollback and ACL",
     async () => {
+      await ageSellerAlerts();
       const first = await card("Batch first"),
         second = await card("Batch second");
       const drafts = [
@@ -668,15 +770,21 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       const otherBalance = await balance(other);
       const ids = await batch(buyer, drafts);
       assert.equal(ids.length, 2);
-      assert.equal(
-        (
-          await db.query(
-            "select count(*)::int count from public.notifications where reference_id=any($1::uuid[]) and type='market_request_open' and user_id=$2",
-            [ids, seller]
-          )
-        ).rows[0].count,
-        2
+      const matching = (await sellerAlerts(seller)).filter(n =>
+        ids.includes(n.referenceId)
       );
+      assert.equal(matching.length, 1);
+      const [alert] = matching;
+      assert.equal(alert.requestCount, 2);
+      assert.equal(alert.karaAmount, 70);
+      const linked = await offers(seller, alert.id);
+      assert.deepEqual(
+        linked.map(r => r.price),
+        [70, 50]
+      );
+      assert.deepEqual(linked.map(r => r.id).sort(), [...ids].sort());
+      assert.deepEqual(await offers(buyer, alert.id), []);
+      assert.deepEqual(await offers(other, alert.id), []);
       assert.equal(await balance(buyer), initialBalance - 120);
       assert.equal(
         await balance(other),
@@ -706,6 +814,7 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         /REQUEST_RETRY_MISMATCH/
       );
       for (const id of ids) await cancel(buyer, id);
+      assert.deepEqual(await offers(seller, alert.id), []);
       assert.equal(await balance(buyer), initialBalance);
       await conservation();
 

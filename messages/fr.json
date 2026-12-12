@@ -1551,8 +1551,12 @@
     "notificationRequestLocked": "Un joueur a verrouillé le dernier exemplaire disponible de {cardName}. Cette carte n’est plus éligible. Tu as récupéré {karaAmount, number} Karas.",
     "notificationRequestUnavailable": "Aucun autre joueur ne possède encore d’exemplaire déverrouillé de {cardName}. Tu as récupéré {karaAmount, number} Karas.",
     "notificationRefundDismiss": "Compris",
-    "notificationRequestTitle": "Nouvelle demande",
-    "notificationRequestText": "Un joueur cherche {cardName} pour {karaAmount, number} Karas."
+    "notificationRequestTitle": "Une de tes cartes est recherchée",
+    "notificationRequestText": "Un joueur a proposé {karaAmount, number} Karas pour {cardName}. Voir la demande.",
+    "notificationRequestsClosed": "Offres indisponibles",
+    "notificationRequestsClosedText": "Aucune de ces demandes ne correspond encore à tes cartes disponibles. Voir le marché.",
+    "notificationRequestsTitle": "Tes cartes sont recherchées",
+    "notificationRequestsText": "{count, number} demandes pour tes cartes, jusqu’à {karaAmount, number} Karas par carte. Voir les offres."
   },
   "accountMenu": {
     "signIn": "Se connecter",
@@ -5420,6 +5424,9 @@
     "invalidAuction": "Choisissez un prix de départ et une durée valides."
   },
   "marketRequests": {
+    "sellerOffers": "Demandes pour tes cartes",
+    "seeAllRequests": "Voir toutes les demandes",
+    "noSellerOffers": "Tu n’as plus de carte à vendre pour ces demandes ou elles sont terminées.",
     "marketOverline": "Acheter et vendre des cartes",
     "marketSections": "Choisir un marché",
     "auctionMarket": "Marché des enchères",

@@ -109,6 +109,25 @@ test("all notification codes resolve in EN/FR without translating player or card
       );
       assert.ok(!missing.text.includes("null"));
     }
+    const closed = exports.notificationItem(
+      { ...input, type: "market_request_open", requestCount: 0 },
+      t
+    );
+    assert.equal(closed.href, "/market/requests");
+    assert.ok(!closed.text.includes("Karas"));
+    for (const requestCount of [1, 7]) {
+      const offer = exports.notificationItem(
+        { ...input, type: "market_request_open", requestCount },
+        t
+      );
+      assert.equal(offer.href, "/market/requests?notice=note");
+      assert.ok(offer.text.includes(requestCount === 1 ? input.cardName : "7"));
+      assert.ok(
+        offer.text.includes(
+          new Intl.NumberFormat(locale).format(input.karaAmount)
+        )
+      );
+    }
     assert.equal(
       exports.notificationItem({ ...input, type: "future_type" }, t).href,
       undefined

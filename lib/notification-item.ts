@@ -75,17 +75,33 @@ export function notificationItem(
       kind: "request-refund"
     };
   }
-  if (notification.type === "market_request_open")
+  if (notification.type === "market_request_open") {
+    const count = notification.requestCount ?? 1;
+    if (!count)
+      return {
+        ...common,
+        title: t("notificationRequestsClosed"),
+        text: t("notificationRequestsClosedText"),
+        href: "/market/requests",
+        kind: "wishlist"
+      };
+    const karaAmount = notification.karaAmount ?? 0;
     return {
       ...common,
-      title: t("notificationRequestTitle"),
-      text: t("notificationRequestText", {
-        cardName: notification.cardName ?? t("notificationCardFallback"),
-        karaAmount: notification.karaAmount ?? 0
-      }),
-      href: "/market/requests",
+      title: t(
+        count > 1 ? "notificationRequestsTitle" : "notificationRequestTitle"
+      ),
+      text:
+        count > 1
+          ? t("notificationRequestsText", { count, karaAmount })
+          : t("notificationRequestText", {
+              cardName: notification.cardName ?? t("notificationCardFallback"),
+              karaAmount
+            }),
+      href: `/market/requests?notice=${encodeURIComponent(notification.id)}`,
       kind: "wishlist"
     };
+  }
   if (notification.type === "referral_event_tier")
     return {
       ...common,

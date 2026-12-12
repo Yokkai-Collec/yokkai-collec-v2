@@ -50,6 +50,7 @@ export type AppNotification = {
   postId?: string;
   replyId?: string;
   karaAmount?: number | null;
+  requestCount?: number;
   refundCards?: { name: string; amount: number }[];
   referralReward?: number | null;
   referralPackCards?: number | null;

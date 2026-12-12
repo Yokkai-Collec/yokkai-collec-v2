@@ -508,6 +508,36 @@ console.log("PASS: last lock versus new order in both lock orders");
 console.log(
   "PASS: concurrent refunds from two sellers share the buyer's single alert"
 );
+{
+  const f = await fixture();
+  const publish = async () => {
+    const card = randomUUID();
+    await query(`insert into public.cards(id,source,source_id,nom,categorie,rarete_base,image_url) values('${card}','test','${card}','Alert','Anime','SSR','https://example.test/card.png');
+      insert into public.user_cards(user_id,card_id,rarity) values('${f.seller}','${card}','SSR');`);
+    return `select public.create_market_request('${card}',1000,'${randomUUID()}')`;
+  };
+  await query(
+    `update public.notifications set created_at=now()-interval '2 hours' where user_id='${f.seller}'`
+  );
+  await race(f.buyer, await publish(), f.secondBuyer, await publish());
+  assert.equal(
+    await query(`select public.market_request_notification_details(n)->>'requestCount' from public.notifications n
+    where n.user_id='${f.seller}' and type='market_request_open' and n.created_at>now()-interval '1 hour'`),
+    "2"
+  );
+  const state = await f.state();
+  assert.equal(state.buyer, 1000);
+  assert.equal(state.secondBuyer, 9000);
+  conserved({
+    ...state,
+    reserved: Number(
+      await query(
+        `select sum(price) from public.market_requests where buyer_id in ('${f.buyer}','${f.secondBuyer}') and status='open'`
+      )
+    )
+  });
+}
+console.log("PASS: concurrent buyers share a single seller alert");
 console.log(
   "All PostgreSQL 17 request races passed; balances, escrow, receipts and notifications checked after every race."
 );
