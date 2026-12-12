@@ -2313,7 +2313,7 @@ html:has(.yk-market) {
   gap: 6px 8px;
   margin-bottom: 12px;
 }
-.yk-duplicate-tools > .yk-button {
+.yk-duplicate-tools .yk-button {
   min-height: 32px;
   gap: 6px;
   padding: 5px 10px;
@@ -2331,15 +2331,8 @@ html:has(.yk-market) {
   background: color-mix(in srgb, currentColor 16%, var(--color-surface));
   border-color: currentColor;
 }
-@media (max-width: 420px) {
-  .yk-duplicate-tools > .yk-button {
-    padding-inline: 7px;
-    gap: 4px;
-    min-height: 36px;
-  }
-}
 @media (max-width: 360px) {
-  .yk-duplicate-tools > .yk-button svg {
+  .yk-duplicate-tools .yk-button svg {
     display: none;
   }
 }
@@ -2350,8 +2343,23 @@ html:has(.yk-market) {
   font-size: 17px;
   font-weight: 700;
 }
-.yk-duplicate-tools-head .yk-order-link {
-  color: var(--color-ink-2);
+@media (max-width: 420px) {
+  .yk-duplicate-tools .yk-button {
+    padding-inline: 7px;
+    gap: 4px;
+    min-height: 36px;
+  }
+  .yk-duplicate-tools-head {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .yk-duplicate-tools h3 {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  .yk-duplicate-tools-head .yk-button {
+    flex-shrink: 0;
+  }
 }
 .yk-order-batch.yk-duplicate-summary {
   justify-content: space-between;

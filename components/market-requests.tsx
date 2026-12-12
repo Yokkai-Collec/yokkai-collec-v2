@@ -1383,14 +1383,26 @@ function MarketRequestsContent({
             <div className="yk-duplicate-tools">
               <div className="yk-duplicate-tools-head">
                 <h3>{t("startBatch")}</h3>
-                <button
-                  type="button"
-                  className="yk-order-link"
+                <Button
+                  variant="secondary"
                   disabled={busy}
                   onClick={() => toggleBatch(false)}
                 >
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M7 2H3a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h4M6 8h8m-3-3 3 3-3 3" />
+                  </svg>
                   {t("exitBatch")}
-                </button>
+                </Button>
               </div>
               {!!page?.items.length && (
                 <Button
