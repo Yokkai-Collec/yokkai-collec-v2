@@ -120,6 +120,9 @@ export const serverOnly = {
 };
 
 const allowlist = {
+  "public.market_request_card_status(uuid, text, boolean, boolean)": [
+    "authenticated"
+  ], // One edition, own request and best accessible offer. No seller identities.
   "public.browse_market_requests(jsonb, text, boolean, boolean, uuid, integer, integer, boolean, boolean, text, text, text, uuid)":
     ["authenticated"], // Grouped public offers or own filtered history. Copies and notices are caller scoped.
   "public.manage_market_requests(text, jsonb)": ["authenticated"], // Caller-owned, price-checked edits, cancellations and renewals.

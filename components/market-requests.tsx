@@ -43,6 +43,8 @@ import {
   cancelRequest,
   createRequests,
   getRequestOwnedCounts,
+  getCardRequestStatus,
+  type CardRequestStatus,
   getRequestBinderCards,
   applyRequestAction,
   type SelectedRequest,
@@ -218,10 +220,12 @@ export function RequestSale({
 export function CreateRequest({
   card,
   initialBinder,
+  disabled,
   onChange
 }: {
   card?: Card & { isEvolved?: boolean };
   initialBinder?: BinderIdentity;
+  disabled?: boolean;
   onChange?: () => void;
 }) {
   const t = useTranslations("marketRequests"),
@@ -372,7 +376,13 @@ export function CreateRequest({
   return (
     <>
       <Button
-        variant={initialBinder ? "primary" : "secondary"}
+        variant={initialBinder || card ? "primary" : "secondary"}
+        disabled={disabled}
+        className={
+          card
+            ? "inline-flex w-full items-center justify-center gap-2"
+            : undefined
+        }
         onClick={() => {
           setPublished(0);
           sequence.current++;
@@ -392,6 +402,7 @@ export function CreateRequest({
           setOpen(true);
         }}
       >
+        {card && <span aria-hidden="true" className="yk-karas-gem" />}
         {t("create")}
       </Button>
       {published > 0 && (
@@ -655,32 +666,64 @@ export function CardRequests({
 }) {
   const t = useTranslations("marketRequests"),
     message = useRequestError();
-  const [best, setBest] = useState<MarketRequest>(),
+  const [status, setStatus] = useState<CardRequestStatus>(),
     [error, setError] = useState("");
+  const sequence = useRef(0);
   const refresh = useCallback(async () => {
+    const current = ++sequence.current;
     try {
-      const page = await browseRequests({
-        p_card_id: card.id,
-        p_owned: true,
-        p_shiny: !!card.shiny,
-        p_evolved: !!card.isEvolved,
-        p_rarity: card.rarity,
-        p_limit: 2
-      });
-      setBest(page.items.find(r => !r.mine));
+      const next = await getCardRequestStatus(
+        card.id,
+        card.rarity,
+        !!card.shiny,
+        !!card.isEvolved
+      );
+      if (current !== sequence.current) return;
+      setStatus(next);
       setError("");
     } catch (e) {
-      setError(message(e));
+      if (current === sequence.current) setError(message(e));
     }
   }, [card.id, card.rarity, card.shiny, card.isEvolved, message]);
   useEffect(() => startVisiblePolling(refresh, 15000), [refresh]);
+  const best = status?.best;
   return (
-    <section className="mt-4 flex flex-wrap gap-3" aria-label={t("title")}>
-      <CreateRequest card={card} onChange={() => void refresh()} />
+    <section
+      className="mt-3 flex w-full flex-wrap gap-2"
+      aria-label={t("title")}
+    >
+      <CreateRequest
+        card={card}
+        disabled={!status?.eligible || status.requestedPrice != null || !!error}
+        onChange={() => void refresh()}
+      />
+      {status &&
+        !error &&
+        (status.requestedPrice != null ? (
+          <p role="status" className="text-sm text-ink-2">
+            {t("alreadyRequested", { amount: status.requestedPrice })} ·{" "}
+            <Link
+              className="text-accent-gold underline"
+              href="/market/requests?view=mine"
+            >
+              {t("mine")}
+            </Link>
+          </p>
+        ) : (
+          !status.eligible && (
+            <p role="status" className="text-sm text-ink-2">
+              {t("noSeller")}
+            </p>
+          )
+        ))}
       {best && (
         <div className="w-full space-y-2">
           <p>{t("best", { amount: best.price })}</p>
-          <RequestSale request={best} onChange={() => void refresh()} />
+          <RequestSale
+            key={best.id}
+            request={best}
+            onChange={() => void refresh()}
+          />
         </div>
       )}
       {error && (

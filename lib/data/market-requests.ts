@@ -31,6 +31,9 @@ async function call<T>(name: string, args: Record<string, unknown>): Promise<T> 
   if(error) throw new Error(error.message, {cause:error.details});
   return data as T;
 }
+export type CardRequestStatus = {eligible:boolean; requestedPrice:number|null; best:MarketRequest|null};
+export const getCardRequestStatus = (id:string, rarity:Card["rarity"], shiny:boolean, evolved:boolean) =>
+  call<CardRequestStatus>("market_request_card_status",{p_card_id:id,p_rarity:rarity,p_shiny:shiny,p_evolved:evolved});
 export const browseRequests = (args: Record<string, unknown> = {}) => call<RequestPage>("browse_market_requests",args);
 export const getMarketCounts = () => call<MarketCounts>("get_market_counts",{});
 export const getRequestOwnedCounts = (ids: string[]) => call<Record<string,number>>("get_market_request_owned_counts",{p_card_ids:ids});

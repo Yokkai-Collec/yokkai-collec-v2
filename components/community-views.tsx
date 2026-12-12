@@ -369,6 +369,12 @@ export function CatalogueCardModal({
                 {tv("viewAuction")}
               </Link>
             ) : null}
+            {!adapter && (
+              <CardRequests
+                key={`${selected.id}:${selected.shiny}`}
+                card={selected}
+              />
+            )}
             <Button
               variant="secondary"
               disabled={!detail || busy}
@@ -385,12 +391,6 @@ export function CatalogueCardModal({
               className="mt-3 w-full"
               sendReport={adapter?.report}
             />
-            {!adapter && (
-              <CardRequests
-                key={`${selected.id}:${selected.shiny}`}
-                card={selected}
-              />
-            )}
             {error && (
               <p role="alert" className="mt-3 text-sm text-danger">
                 {tError(gameErrorKey(error))}

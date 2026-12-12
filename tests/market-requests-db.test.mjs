@@ -1417,6 +1417,38 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
+    "card sheet checks the exact edition, locked copies, own price and best sellable request",
+    async () => {
+      const id = await card("Card sheet");
+      const status = (player, shiny = false) =>
+        rpc(player, "market_request_card_status($1,'SSR',$2,false)", [
+          id,
+          shiny
+        ]);
+      const unavailable = { eligible: false, requestedPrice: null, best: null };
+      assert.deepEqual(await status(buyer), unavailable);
+      await copy(buyer, id);
+      await copy(seller, id, true);
+      assert.deepEqual(await status(buyer), unavailable);
+      await copy(seller, id, false, true);
+      assert.equal((await status(buyer, true)).eligible, true);
+      assert.deepEqual(await status(buyer), unavailable);
+      await copy(seller, id);
+      assert.equal((await status(buyer)).eligible, true);
+      const own = await create(buyer, id, 150),
+        competing = await create(other, id, 120);
+      const info = await status(buyer);
+      assert.equal(info.requestedPrice, 150);
+      assert.equal(info.best.id, competing);
+      assert.equal((await status(seller)).best.id, own);
+      assert.equal((await status(other)).best, null);
+      assert.equal((await status(buyer, true)).requestedPrice, null);
+      await cancel(buyer, own);
+      await cancel(other, competing);
+      await conservation();
+    }
+  );
+  await t.test(
     "automatic refunds follow exact acquisitions, honor opt-out and group without self-refunding a sale",
     async () => {
       const initial = await balance(buyer);

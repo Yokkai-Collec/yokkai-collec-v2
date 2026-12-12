@@ -3,6 +3,7 @@ import { formatLicenseName } from "@/lib/ui/license-name";
 import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations, useFormatter } from "next-intl";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CardReportButton } from "@/components/card-report-button";
@@ -15,6 +16,10 @@ import {
   type CardDiscovery,
   type CardOwner
 } from "@/lib/data/wishlist";
+
+const CardRequests = dynamic(() =>
+  import("@/components/market-requests").then(m => m.CardRequests)
+);
 
 function CardOwnerList({
   title,
@@ -67,6 +72,7 @@ export function CatalogueCardModal({
   ownedCopies,
   loadOwners,
   resolveCardId,
+  showRequests = true,
   className
 }: {
   selected: Card | null;
@@ -74,6 +80,7 @@ export function CatalogueCardModal({
   ownedCopies?: number;
   loadOwners?: LoadOwners;
   resolveCardId?: (card: Card) => Promise<string | null>;
+  showRequests?: boolean;
   className?: string;
   onWishlistChange?: (cardId: string, wishlisted: boolean) => void;
 }) {
@@ -253,6 +260,16 @@ export function CatalogueCardModal({
                     {tv("viewAuction")}
                   </Link>
                 ) : null}
+                {showRequests && cardId && (
+                  <CardRequests
+                    key={selectionKey}
+                    card={
+                      cardId === selected.id
+                        ? selected
+                        : { ...selected, id: cardId }
+                    }
+                  />
+                )}
                 <Button
                   variant="secondary"
                   disabled={!detail || !cardId || busy}
