@@ -28,7 +28,13 @@ import { binderIdentity, type BinderIdentity } from "@/lib/ui/binder-identity";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
 import { useFormatter, useTranslations } from "next-intl";
-import { Button, Modal, Karas, StatusPill } from "@/components/ui";
+import {
+  Button,
+  Modal,
+  Karas,
+  StatusPill,
+  NotificationBellIcon
+} from "@/components/ui";
 import { remaining } from "@/lib/ui/auction-presentation";
 import {
   invalidatePlayerSnapshots,
@@ -59,6 +65,7 @@ import {
   requestedPrice,
   collectRequestCards,
   isRequestPrice,
+  isRequestPriceInput,
   MAX_REQUEST_BATCH
 } from "@/lib/ui/market-request-drafts";
 
@@ -829,6 +836,147 @@ export default function MarketRequests({
     />
   );
 }
+function RequestAlerts({
+  page,
+  busy,
+  refresh
+}: {
+  page?: RequestPage;
+  busy: boolean;
+  refresh: () => Promise<void>;
+}) {
+  const t = useTranslations("marketRequests");
+  const message = useRequestError();
+  const [pending, setPending] = useState<boolean>();
+  const [error, setError] = useState("");
+  const [draft, setDraft] = useState<{ duplicates: boolean; price: string }>();
+  const enabled = pending ?? page?.notificationsEnabled ?? false;
+  const duplicates = page?.duplicatesOnly ?? false;
+  const minimum = page?.minimumPrice ?? 10;
+  const disabled = !page || busy || pending !== undefined;
+
+  async function save(
+    active: boolean,
+    onlyDuplicates = duplicates,
+    price = minimum
+  ) {
+    setPending(active);
+    setError("");
+    try {
+      await setRequestNotifications(active, onlyDuplicates, price);
+      await refresh();
+      setDraft(undefined);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setPending(undefined);
+    }
+  }
+
+  return (
+    <div className="yk-order-alerts" data-enabled={enabled}>
+      <label className="yk-request-switch">
+        <NotificationBellIcon size={16} filled={enabled} />
+        {t("alertToggle")}
+        <input
+          type="checkbox"
+          aria-label={t("notifications")}
+          checked={enabled}
+          disabled={disabled}
+          onChange={event => void save(event.target.checked)}
+        />
+      </label>
+      {enabled ? (
+        <button
+          className="yk-alert-summary"
+          type="button"
+          disabled={disabled}
+          aria-expanded={!!draft}
+          aria-label={t("alertSettings")}
+          onClick={() =>
+            setDraft(draft ? undefined : { duplicates, price: String(minimum) })
+          }
+        >
+          {draft
+            ? t("alertSettings")
+            : t("alertSummary", {
+                scope: t(duplicates ? "alertDuplicates" : "alertAll"),
+                amount: minimum
+              })}
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="m3 6 5 5 5-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            />
+          </svg>
+        </button>
+      ) : (
+        <p>{t("alertOff")}</p>
+      )}
+      {enabled && draft && (
+        <form
+          className="yk-alert-form"
+          onSubmit={event => {
+            event.preventDefault();
+            if (!disabled && isRequestPrice(draft.price))
+              void save(true, draft.duplicates, Number(draft.price));
+          }}
+        >
+          <fieldset disabled={disabled}>
+            <legend>{t("alertScope")}</legend>
+            <div className="yk-alert-scope">
+              {[false, true].map(only => (
+                <button
+                  key={String(only)}
+                  type="button"
+                  aria-pressed={draft.duplicates === only}
+                  onClick={() => setDraft({ ...draft, duplicates: only })}
+                >
+                  {t(only ? "alertDuplicates" : "alertAll")}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <label>
+            {t("minimum")}
+            <span className="yk-alert-price">
+              <input
+                inputMode="numeric"
+                disabled={disabled}
+                value={draft.price}
+                aria-invalid={!isRequestPrice(draft.price)}
+                onChange={event => {
+                  if (isRequestPriceInput(event.target.value))
+                    setDraft({ ...draft, price: event.target.value });
+                }}
+              />
+              <span className="yk-karas-gem" aria-hidden="true" />
+              {t("alertCurrency")}
+            </span>
+          </label>
+          {!isRequestPrice(draft.price) && (
+            <p role="alert">{t("alertRange")}</p>
+          )}
+          <Button
+            type="submit"
+            disabled={
+              disabled ||
+              !isRequestPrice(draft.price) ||
+              (Number(draft.price) === minimum &&
+                draft.duplicates === duplicates)
+            }
+          >
+            {t("save")}
+          </Button>
+        </form>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+
 function MarketRequestsContent({
   initialStatus,
   mine,
@@ -851,7 +999,6 @@ function MarketRequestsContent({
     [error, setError] = useState("");
   const [busy, setBusy] = useState(false),
     [now, setNow] = useState(0);
-  const [notificationPending, setNotificationPending] = useState<boolean>();
   const [rarities, setRarities] = useState<Rarity[]>([]);
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState<"desc" | "asc" | "end" | "popular">("desc");
@@ -862,7 +1009,6 @@ function MarketRequestsContent({
   const [binder, setBinder] = useState<PaniniAlbumProgress>(),
     [choosing, setChoosing] = useState(false);
   const [edition, setEdition] = useState<MarketRequest["card"]>();
-  const [minimum, setMinimum] = useState<string>();
   const [batchMode, setBatchMode] = useState(false);
   const [selected, setSelected] = useState<SelectedRequest[]>([]);
   function toggleBatch(enabled: boolean) {
@@ -1004,24 +1150,6 @@ function MarketRequestsContent({
       setBusy(false);
     }
   }
-  async function preference(
-    enabled: boolean,
-    onlyDuplicates = page?.duplicatesOnly ?? false,
-    threshold = page?.minimumPrice ?? 10
-  ) {
-    setNotificationPending(enabled);
-    setBusy(true);
-    try {
-      await setRequestNotifications(enabled, onlyDuplicates, threshold);
-      setMinimum(undefined);
-      await refresh();
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setNotificationPending(undefined);
-      setBusy(false);
-    }
-  }
   return (
     <section className="yk-market yk-market-requests" aria-label={t("title")}>
       <header className="yk-market-heading">
@@ -1119,8 +1247,23 @@ function MarketRequestsContent({
           extras={
             <div className="yk-request-extras">
               <CreateRequest onChange={() => void refresh()} />
+              {!notice && (
+                <label className="yk-request-switch">
+                  {t("owned")}
+                  <input
+                    type="checkbox"
+                    disabled={batchMode}
+                    checked={batchMode || owned}
+                    onChange={event => {
+                      setOwned(event.target.checked);
+                      setPageNumber(0);
+                    }}
+                  />
+                </label>
+              )}
               {!mine && (
-                <label className="flex items-center gap-3">
+                <label className="yk-request-switch">
+                  {t("duplicates")}
                   <input
                     type="checkbox"
                     disabled={batchMode}
@@ -1130,77 +1273,9 @@ function MarketRequestsContent({
                       setPageNumber(0);
                     }}
                   />
-                  {t("duplicates")}
                 </label>
               )}
-              {!notice && (
-                <label className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    disabled={batchMode}
-                    checked={batchMode || owned}
-                    onChange={e => {
-                      setOwned(e.target.checked);
-                      setPageNumber(0);
-                    }}
-                  />
-                  {t("owned")}
-                </label>
-              )}
-              <label className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  aria-label={t("notifications")}
-                  checked={
-                    notificationPending ?? page?.notificationsEnabled ?? false
-                  }
-                  disabled={!page || busy}
-                  onChange={e => void preference(e.target.checked)}
-                />
-                <span>{t("alertToggle")}</span>
-              </label>
-              {page?.notificationsEnabled && (
-                <details className="yk-order-alerts">
-                  <summary>{t("alertSettings")}</summary>
-                  <label>
-                    <input
-                      type="checkbox"
-                      disabled={busy}
-                      checked={page.duplicatesOnly ?? false}
-                      onChange={event =>
-                        void preference(true, event.target.checked)
-                      }
-                    />
-                    {t("alertDuplicates")}
-                  </label>
-                  <label>
-                    {t("minimum")}
-                    <input
-                      className="yk-field-control"
-                      inputMode="numeric"
-                      disabled={busy}
-                      value={minimum ?? String(page.minimumPrice ?? 10)}
-                      onChange={event => {
-                        if (/^\d{0,10}$/.test(event.target.value))
-                          setMinimum(event.target.value);
-                      }}
-                    />
-                  </label>
-                  <Button
-                    variant="secondary"
-                    disabled={busy || !minimum || !isRequestPrice(minimum)}
-                    onClick={() =>
-                      void preference(
-                        true,
-                        page.duplicatesOnly,
-                        Number(minimum)
-                      )
-                    }
-                  >
-                    {t("save")}
-                  </Button>
-                </details>
-              )}
+              <RequestAlerts page={page} busy={busy} refresh={refresh} />
             </div>
           }
           personal={

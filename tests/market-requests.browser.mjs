@@ -39,6 +39,8 @@ async function marketRequestsBrowser(page) {
   });
   let items = [make()],
     enabled = false,
+    duplicatesOnly = false,
+    minimumPrice = 10,
     filledCopy = "",
     createdPrice = 0,
     createdCard = "",
@@ -112,6 +114,8 @@ async function marketRequestsBrowser(page) {
           ? { open: 2, filled: 0, cancelled: 0, expired: 0, reserved: 16000 }
           : null,
         notificationsEnabled: enabled,
+        duplicatesOnly,
+        minimumPrice,
         items: items.filter(
           r =>
             (args.p_mine ? r.mine : r.status === "open") &&
@@ -163,6 +167,8 @@ async function marketRequestsBrowser(page) {
       value = "cancelled";
     } else if (name === "set_market_request_notifications") {
       enabled = args.p_enabled;
+      duplicatesOnly = args.p_duplicates;
+      minimumPrice = args.p_minimum;
       value = enabled;
     } else if (name === "get_market_request_owned_counts")
       value = Object.fromEntries(
@@ -303,6 +309,8 @@ async function marketRequestsBrowser(page) {
   for (const locale of ["en", "fr"]) {
     items = [make()];
     enabled = false;
+    duplicatesOnly = false;
+    minimumPrice = 10;
     previewBalance = 12000;
     failBalance = false;
     await page.context().addCookies([
@@ -651,6 +659,30 @@ async function marketRequestsBrowser(page) {
       .check();
     await saved;
     if (!enabled) throw new Error("Notification preference not saved");
+    const alerts = section.locator("#request-filters .yk-order-alerts");
+    const summary = alerts.locator(".yk-alert-summary");
+    await summary.click();
+    const threshold = alerts.getByRole("textbox");
+    const saveAlerts = alerts.locator("button[type=submit]");
+    await threshold.fill("9");
+    if (await saveAlerts.isEnabled())
+      throw new Error("Invalid alert price accepted");
+    await threshold.fill("250");
+    const scope = locale === "fr" ? "Doublons" : "Duplicates";
+    await alerts.getByRole("button", { name: scope, exact: true }).click();
+    if (
+      (await threshold.inputValue()) !== "250" ||
+      duplicatesOnly ||
+      minimumPrice !== 10
+    )
+      throw new Error("Draft must retain both settings until saved");
+    await saveAlerts.click();
+    await summary
+      .filter({ hasText: scope })
+      .filter({ hasText: "250" })
+      .waitFor();
+    if (!duplicatesOnly || minimumPrice !== 250)
+      throw new Error("Alert settings not saved together");
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.evaluate(() => {
       document.documentElement.style.zoom = "2";
