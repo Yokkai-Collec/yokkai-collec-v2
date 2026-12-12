@@ -1393,24 +1393,53 @@ function MarketRequestsContent({
                 </button>
               </div>
               {!!page?.items.length && (
-                <button
-                  className="yk-order-link"
-                  type="button"
+                <Button
+                  className="yk-duplicate-select"
                   disabled={busy}
+                  title={t("selectDuplicates")}
+                  aria-label={t("selectDuplicates")}
                   onClick={() => void selectFiltered()}
                 >
-                  {t("selectDuplicates")}
-                </button>
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="1.5" y="1.5" width="13" height="13" rx="3" />
+                    <path d="m4.5 8 2.4 2.5L12 5.4" />
+                  </svg>
+                  <span className="hidden sm:inline">
+                    {t("selectDuplicates")}
+                  </span>
+                  <span className="sm:hidden">{t("selectAllShort")}</span>
+                </Button>
               )}
               {selected.length > 0 && (
-                <button
-                  className="yk-order-link"
-                  type="button"
+                <Button
+                  variant="secondary"
                   disabled={busy}
                   onClick={() => setSelected([])}
                 >
+                  <svg
+                    aria-hidden="true"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  >
+                    <path d="m4 4 8 8m0-8-8 8" />
+                  </svg>
                   {t("clearSelection")}
-                </button>
+                </Button>
               )}
             </div>
           )}

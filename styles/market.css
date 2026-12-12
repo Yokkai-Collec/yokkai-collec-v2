@@ -1147,6 +1147,17 @@ html:has(.yk-market) {
     flex: 1 1 16rem;
   }
 }
+/* A wrapped filter panel must scroll away before the selection controls. */
+@media (min-width: 761px) {
+  .yk-market-requests > .yk-collection-layout {
+    container: request-layout / inline-size;
+  }
+  @container request-layout (max-width: 33rem) {
+    .yk-market-requests > .yk-collection-layout > .yk-market-sidebar {
+      position: static;
+    }
+  }
+}
 .yk-market-heading {
   display: grid;
   align-items: center;
@@ -2299,8 +2310,38 @@ html:has(.yk-market) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 20px;
-  margin-bottom: 8px;
+  gap: 6px 8px;
+  margin-bottom: 12px;
+}
+.yk-duplicate-tools > .yk-button {
+  min-height: 32px;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border-color: var(--color-veil-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+.yk-duplicate-tools > .yk-duplicate-select:not(:disabled) {
+  color: var(--color-accent-gold);
+  background: color-mix(in srgb, currentColor 8%, var(--color-surface));
+  border-color: color-mix(in srgb, currentColor 36%, transparent);
+}
+.yk-duplicate-tools > .yk-duplicate-select:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 16%, var(--color-surface));
+  border-color: currentColor;
+}
+@media (max-width: 420px) {
+  .yk-duplicate-tools > .yk-button {
+    padding-inline: 7px;
+    gap: 4px;
+    min-height: 36px;
+  }
+}
+@media (max-width: 360px) {
+  .yk-duplicate-tools > .yk-button svg {
+    display: none;
+  }
 }
 .yk-duplicate-tools-head {
   width: 100%;
