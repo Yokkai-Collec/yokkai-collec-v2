@@ -12,6 +12,8 @@ Dans le classeur, une édition déjà demandée indique son prix et reste exclue
 
 La liste publique regroupe les acheteurs par édition et présente la meilleure offre. Le détail donne accès aux autres offres. « Mes demandes » conserve les demandes individuelles, affiche le montant réservé global et filtre par état et classeur. La sélection groupée parcourt toutes les pages filtrées avec une limite de 1 000 demandes. Les modifications de prix ajustent la réserve de la différence et gardent l’échéance. Le renouvellement des demandes expirées crée de nouvelles réserves après vérification de la disponibilité.
 
+Sur la grille, le prix figure une seule fois à côté du temps restant. Le bouton « Vendre » conserve le montant dans son nom accessible. « Vendre mes doublons » limite les résultats à la meilleure offre par édition vendable en double. Un clic sur la carte ou sa case sélectionne une copie. Le gain prévu est recalculé avant « Vérifier la vente ». La sélection et l’ouverture du récapitulatif ne transfèrent aucune carte.
+
 Le filtre des doublons exige deux exemplaires de la même édition, dont au moins un vendable. Une vente individuelle du dernier exemplaire requiert une confirmation supplémentaire. Le lot sélectionne par défaut la copie disponible la plus récente. Le vendeur peut changer chaque copie avant de confirmer le montant total. Le serveur vérifie les prix, la propriété et le nombre restant sous verrou. Un changement incompatible annule toute la transaction.
 
 Les alertes de vente acceptent un prix minimal et un filtre limité aux doublons. Les offres suivantes sur la même carte pendant les 24 heures de temporisation mettent à jour l’alerte existante sans nouvel avertissement.

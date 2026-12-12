@@ -124,6 +124,7 @@ export function RequestSale({
     <>
       <Button
         className="yk-bid-quick yk-karas-gold"
+        aria-label={t("sell", { amount: request.price })}
         onClick={() => {
           setQuoted(request.price);
           setCopy(request.copies[0]?.id ?? "");
@@ -133,7 +134,7 @@ export function RequestSale({
         }}
         disabled={!request.copies.length}
       >
-        {t("sell", { amount: request.price })}
+        {t("sellShort")}
       </Button>
       <Modal
         className="yk-request-sale-modal"
@@ -206,9 +207,12 @@ export function RequestSale({
               disabled={
                 changed || busy || !selectedCopy || (last && !confirmed)
               }
+              aria-label={
+                busy ? t("working") : t("sell", { amount: request.price })
+              }
               onClick={() => void sell()}
             >
-              {busy ? t("working") : t("sell", { amount: request.price })}
+              {busy ? t("working") : t("confirmAction")}
             </Button>
           </div>
         </div>
@@ -859,7 +863,16 @@ function MarketRequestsContent({
     [choosing, setChoosing] = useState(false);
   const [edition, setEdition] = useState<MarketRequest["card"]>();
   const [minimum, setMinimum] = useState<string>();
+  const [batchMode, setBatchMode] = useState(false);
   const [selected, setSelected] = useState<SelectedRequest[]>([]);
+  function toggleBatch(enabled: boolean) {
+    setBatchMode(enabled);
+    setPageNumber(0);
+    setSelected([]);
+    setSuccess("");
+    setPage(undefined);
+  }
+  const payout = selected.reduce((sum, item) => sum + item.request.price, 0);
   const [review, setReview] = useState<Review>();
   const [success, setSuccess] = useState("");
   const filters = useCallback(
@@ -873,7 +886,7 @@ function MarketRequestsContent({
       p_sort: sort,
       p_options: {
         grouped: !mine && !edition,
-        duplicates,
+        duplicates: duplicates || batchMode,
         status,
         binder: binder ? binderIdentity(binder) : "",
         stable: process.env.NEXT_PUBLIC_STABLE_BINDERS_ENABLED === "true"
@@ -893,6 +906,7 @@ function MarketRequestsContent({
       rarities,
       category,
       sort,
+      batchMode,
       edition,
       duplicates,
       status,
@@ -967,6 +981,13 @@ function MarketRequestsContent({
         });
         for (const r of result.items) {
           if (kind === "expired" && !r.renewable) continue;
+          if (
+            !mine &&
+            (r.mine ||
+              !r.copies.length ||
+              (r.ownedCount ?? r.copies.length) < 2)
+          )
+            continue;
           if (items.length >= MAX_REQUEST_BATCH)
             throw new Error("REQUEST_BATCH_TOO_LARGE");
           items.push(selectRequest(r));
@@ -1019,9 +1040,33 @@ function MarketRequestsContent({
         </div>
       </header>
       <h2 className="sr-only">{t(mine ? "mine" : "open")}</h2>
-      <div className="yk-request-description">
-        <p>{t("description")}</p>
-        <RequestGuide />
+      <div className="yk-request-tools">
+        <div className="yk-request-description">
+          <p>{t(batchMode ? "batchHint" : "description")}</p>
+          <RequestGuide />
+        </div>
+        {!mine && !edition && !batchMode && (
+          <Button
+            className="yk-request-bulk-start"
+            onClick={() => toggleBatch(true)}
+          >
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            >
+              <rect x="8" y="3" width="12" height="15" rx="2" />
+              <path d="M5 6H4a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12" />
+              <path d="m11 10 2 2 4-4" />
+            </svg>
+            {t("startBatch")}
+          </Button>
+        )}
       </div>
       <div className="yk-collection-layout">
         <MarketFilterPanel
@@ -1073,11 +1118,13 @@ function MarketRequestsContent({
           }}
           extras={
             <div className="yk-request-extras">
+              <CreateRequest onChange={() => void refresh()} />
               {!mine && (
                 <label className="flex items-center gap-3">
                   <input
                     type="checkbox"
-                    checked={duplicates}
+                    disabled={batchMode}
+                    checked={batchMode || duplicates}
                     onChange={event => {
                       setDuplicates(event.target.checked);
                       setPageNumber(0);
@@ -1090,7 +1137,8 @@ function MarketRequestsContent({
                 <label className="flex items-center gap-3">
                   <input
                     type="checkbox"
-                    checked={owned}
+                    disabled={batchMode}
+                    checked={batchMode || owned}
                     onChange={e => {
                       setOwned(e.target.checked);
                       setPageNumber(0);
@@ -1102,13 +1150,14 @@ function MarketRequestsContent({
               <label className="flex items-center gap-3">
                 <input
                   type="checkbox"
+                  aria-label={t("notifications")}
                   checked={
                     notificationPending ?? page?.notificationsEnabled ?? false
                   }
                   disabled={!page || busy}
                   onChange={e => void preference(e.target.checked)}
                 />
-                {t("notifications")}
+                <span>{t("alertToggle")}</span>
               </label>
               {page?.notificationsEnabled && (
                 <details className="yk-order-alerts">
@@ -1152,7 +1201,6 @@ function MarketRequestsContent({
                   </Button>
                 </details>
               )}
-              <CreateRequest onChange={() => void refresh()} />
             </div>
           }
           personal={
@@ -1256,60 +1304,98 @@ function MarketRequestsContent({
             </div>
           )}
           {success && <p role="status">{success}</p>}
-          {selected.length > 0 ||
-          (mine &&
-            page?.items.length &&
-            (!status || status === "open" || status === "expired")) ||
-          (!mine && duplicates && !edition && !!page?.items.length) ? (
-            <div className="yk-order-batch">
-              {((mine &&
-                (!status || status === "open" || status === "expired")) ||
-                (!mine && duplicates && !edition)) && (
+          {batchMode && (
+            <div className="yk-duplicate-tools">
+              <div className="yk-duplicate-tools-head">
+                <h3>{t("startBatch")}</h3>
+                <button
+                  type="button"
+                  className="yk-order-link"
+                  disabled={busy}
+                  onClick={() => toggleBatch(false)}
+                >
+                  {t("exitBatch")}
+                </button>
+              </div>
+              {!!page?.items.length && (
                 <button
                   className="yk-order-link"
                   type="button"
                   disabled={busy}
                   onClick={() => void selectFiltered()}
                 >
-                  {t(
-                    !mine
-                      ? "selectDuplicates"
-                      : status === "expired"
-                        ? "selectExpired"
-                        : "selectActive"
-                  )}
+                  {t("selectDuplicates")}
                 </button>
               )}
               {selected.length > 0 && (
-                <>
-                  <strong>
-                    {t("selectionCount", { count: selected.length })}
-                  </strong>
-                  <button
-                    type="button"
-                    className="yk-order-link"
-                    onClick={() => setSelected([])}
-                  >
-                    {t("clearSelection")}
-                  </button>
-                  {(!mine
-                    ? (["sell"] as const)
-                    : selected[0].request.status === "expired"
-                      ? (["renew"] as const)
-                      : (["edit", "cancel"] as const)
-                  ).map(action => (
-                    <Button
-                      key={action}
-                      disabled={busy}
-                      onClick={() => startReview(action)}
-                    >
-                      {t("actions." + action)}
-                    </Button>
-                  ))}
-                </>
+                <button
+                  className="yk-order-link"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setSelected([])}
+                >
+                  {t("clearSelection")}
+                </button>
               )}
             </div>
-          ) : null}
+          )}
+          {batchMode && (!!page?.items.length || selected.length > 0) && (
+            <div className="yk-order-batch yk-duplicate-summary">
+              <div role="status">
+                <span>{t("selectionCount", { count: selected.length })}</span>
+                <strong>{t("payout", { amount: payout })}</strong>
+              </div>
+              <Button
+                disabled={busy || !selected.length}
+                onClick={() => startReview("sell")}
+              >
+                {t("reviewSale")}
+              </Button>
+            </div>
+          )}
+          {mine &&
+            (selected.length > 0 ||
+              (!!page?.items.length &&
+                (!status || status === "open" || status === "expired"))) && (
+              <div className="yk-order-batch">
+                {(!status || status === "open" || status === "expired") && (
+                  <button
+                    className="yk-order-link"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void selectFiltered()}
+                  >
+                    {t(status === "expired" ? "selectExpired" : "selectActive")}
+                  </button>
+                )}
+                {selected.length > 0 && (
+                  <>
+                    <strong>
+                      {t("selectionCount", { count: selected.length })}
+                    </strong>
+                    <button
+                      type="button"
+                      className="yk-order-link"
+                      onClick={() => setSelected([])}
+                    >
+                      {t("clearSelection")}
+                    </button>
+                    {(selected[0].request.status === "expired"
+                      ? (["renew"] as const)
+                      : (["edit", "cancel"] as const)
+                    ).map(action => (
+                      <Button
+                        key={action}
+                        disabled={busy}
+                        onClick={() => startReview(action)}
+                      >
+                        {t("actions." + action)}
+                      </Button>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
           {review && (
             <RequestReview
               review={review}
@@ -1317,12 +1403,15 @@ function MarketRequestsContent({
               onClose={() => setReview(undefined)}
               onDone={() => {
                 setReview(undefined);
-                setSelected([]);
-                setPageNumber(0);
+                if (batchMode) toggleBatch(false);
+                else {
+                  setSelected([]);
+                  setPageNumber(0);
+                  void refresh();
+                }
                 setSuccess(
                   t("success." + review.action, { count: review.items.length })
                 );
-                void refresh();
               }}
             />
           )}
@@ -1330,9 +1419,15 @@ function MarketRequestsContent({
           {page?.items.length === 0 && (
             <p>
               {t(
-                notice && !query && !rarities.length && !category && !pageNumber
-                  ? "noSellerOffers"
-                  : "empty"
+                batchMode
+                  ? "noDuplicates"
+                  : notice &&
+                      !query &&
+                      !rarities.length &&
+                      !category &&
+                      !pageNumber
+                    ? "noSellerOffers"
+                    : "empty"
               )}
             </p>
           )}
@@ -1350,7 +1445,12 @@ function MarketRequestsContent({
               const countdown = remaining(r.expiresAt, now);
               const seconds = countdown.seconds;
               return (
-                <li key={r.id} className="yk-market-tile yk-request-tile">
+                <li
+                  key={r.id}
+                  className="yk-market-tile yk-request-tile"
+                  data-picking={batchMode || undefined}
+                  data-picked={(batchMode && checked) || undefined}
+                >
                   <CardShell>
                     <YokaiCard {...r.card} imageSizes="100vw" />
                   </CardShell>
@@ -1372,18 +1472,6 @@ function MarketRequestsContent({
                         cosmetics={r.buyer.profileStyle}
                       />
                     </Link>
-                    {!mine && !edition && (r.demand ?? 1) > 1 && (
-                      <button
-                        type="button"
-                        className="yk-order-link"
-                        onClick={() => {
-                          setEdition(r.card);
-                          setPageNumber(0);
-                        }}
-                      >
-                        {t("allOffers", { count: r.demand! })}
-                      </button>
-                    )}
                     {r.mine && r.status === "expired" && !r.renewable && (
                       <p className="text-xs text-ink-3">{t("cannotRenew")}</p>
                     )}
@@ -1392,32 +1480,7 @@ function MarketRequestsContent({
                         {t("paused")}
                       </span>
                     )}
-                    {selectable && (
-                      <label className="yk-order-pick">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={
-                            busy ||
-                            (!checked &&
-                              !!selected.length &&
-                              selected[0].request.status !== r.status)
-                          }
-                          onChange={() => {
-                            setSuccess("");
-                            setSelected(
-                              checked
-                                ? selected.filter(
-                                    item => item.request.id !== r.id
-                                  )
-                                : [...selected, selectRequest(r)]
-                            );
-                          }}
-                        />
-                        {t(mine ? "selectOrder" : "addDuplicate")}
-                      </label>
-                    )}
-                    {r.copies.length > 0 && (
+                    {r.copies.length > 0 && !batchMode && (
                       <span className="yk-market-owned">
                         <svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
                           <path
@@ -1471,6 +1534,37 @@ function MarketRequestsContent({
                       )}
                       <Karas amount={r.price} className="yk-market-price" />
                     </div>
+                    {selectable && (mine || batchMode) && (
+                      <label className="yk-order-pick">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          aria-label={
+                            mine
+                              ? undefined
+                              : t("pickCopy", { name: r.card.name })
+                          }
+                          disabled={
+                            busy ||
+                            (!checked &&
+                              (selected.length >= MAX_REQUEST_BATCH ||
+                                (!!selected.length &&
+                                  selected[0].request.status !== r.status)))
+                          }
+                          onChange={() => {
+                            setSuccess("");
+                            setSelected(
+                              checked
+                                ? selected.filter(
+                                    item => item.request.id !== r.id
+                                  )
+                                : [...selected, selectRequest(r)]
+                            );
+                          }}
+                        />
+                        {t(batchMode && checked ? "picked" : "selectOrder")}
+                      </label>
+                    )}
                     {r.mine && (active || r.renewable) && (
                       <button
                         type="button"
@@ -1484,6 +1578,7 @@ function MarketRequestsContent({
                       </button>
                     )}
                     {active &&
+                      !batchMode &&
                       (r.mine ? (
                         <Button
                           variant="secondary"
@@ -1500,6 +1595,18 @@ function MarketRequestsContent({
                       ) : (
                         <p className="text-sm">{t("noCopy")}</p>
                       ))}
+                    {!mine && !batchMode && !edition && (r.demand ?? 1) > 1 && (
+                      <button
+                        type="button"
+                        className="yk-order-link yk-request-compare"
+                        onClick={() => {
+                          setEdition(r.card);
+                          setPageNumber(0);
+                        }}
+                      >
+                        {t("allOffers", { count: r.demand! })}
+                      </button>
+                    )}
                     {r.mine &&
                       (r.refundPending || (r.status === "open" && !active)) && (
                         <Button

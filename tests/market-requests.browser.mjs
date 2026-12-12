@@ -130,6 +130,8 @@ async function marketRequestsBrowser(page) {
     } else if (name === "manage_market_requests") {
       management = args;
       value = args.p_items.length;
+    } else if (name === "market_request_card_status") {
+      value = { eligible: true, requestedPrice: null, best: null };
     } else if (name === "market_card_sales") {
       value = [{ amount: 107, date: new Date().toISOString(), request: true }];
     } else if (name === "create_market_requests") {
@@ -1391,10 +1393,36 @@ async function marketRequestsBrowser(page) {
     }
   ];
   await page.goto(preview);
+  await section.locator(".yk-request-tile").first().waitFor();
+  if (await section.locator(".yk-order-pick").count())
+    throw new Error("Bulk controls must stay out of individual sales");
+  const guideButton = section.locator(".yk-request-info");
+  await guideButton.click();
+  const guide = page.locator("dialog[open].yk-request-guide");
+  await guide.waitFor();
+  if ((await guide.locator("summary").count()) !== 5)
+    throw new Error("Missing request guide topics");
+  await guide.locator("summary").last().focus();
+  await page.keyboard.press("Enter");
+  await guide.locator("details[open] p").waitFor();
+  await page.keyboard.press("Escape");
+  await guide.waitFor({ state: "hidden" });
+  if (!(await guideButton.evaluate(el => document.activeElement === el)))
+    throw new Error("Guide focus not restored");
+  const tile = section.locator(".yk-request-tile").first();
+  if (((await tile.innerText()).match(/8.000/g) ?? []).length !== 1)
+    throw new Error("Show the offer price only once per tile");
+  await section.getByRole("button", { name: "Vendre mes doublons" }).click();
   const picks = section.locator(".yk-order-pick input");
   await picks.first().check();
   await picks.last().check();
-  await section.getByRole("button", { name: "Vendre les doublons" }).click();
+  if (!lastOptions.duplicates || !lastOptions.grouped)
+    throw new Error("Only the best offer per duplicate should be selected");
+  await section
+    .locator(".yk-duplicate-summary")
+    .getByText(/16.000/)
+    .waitFor();
+  await section.getByRole("button", { name: "Vérifier la vente" }).click();
   const review = page
     .locator("dialog[open]")
     .filter({ has: page.locator(".yk-order-review") });
