@@ -119,13 +119,13 @@ async function race(firstUser, firstSQL, secondUser, secondSQL, expectedError) {
     if (!first.child.stdin.writableEnded) first.child.stdin.end("rollback;\n");
   }
 }
-async function fixture() {
+async function fixture(sameSeller = false) {
   const [buyer, secondBuyer, seller, secondSeller, card, copy, secondCopy] =
     Array.from({ length: 7 }, () => randomUUID());
   await query(`insert into auth.users(id,raw_user_meta_data) values ${[buyer, secondBuyer, seller, secondSeller].map(id => `('${id}','{"pseudo":"R${id.replaceAll("-", "").slice(0, 12)}"}')`).join(",")};
  update public.user_profiles set karas_balance=10000 where user_id in('${buyer}','${secondBuyer}');
  insert into public.cards(id,source,source_id,nom,categorie,rarete_base,image_url) values('${card}','test','${card}','Request race','Anime','SSR','https://example.test/card.png');
- insert into public.user_cards(id,user_id,card_id,rarity) values('${copy}','${seller}','${card}','SSR'),('${secondCopy}','${secondSeller}','${card}','SSR');`);
+ insert into public.user_cards(id,user_id,card_id,rarity) values('${copy}','${seller}','${card}','SSR'),('${secondCopy}','${sameSeller ? seller : secondSeller}','${card}','SSR');`);
   const create = async user =>
     query(
       `begin;${asPlayer(user, `select public.create_market_request('${card}',8000,'${randomUUID()}')`)};commit;`
@@ -538,6 +538,38 @@ console.log(
   });
 }
 console.log("PASS: concurrent buyers share a single seller alert");
+{
+  const f = await fixture();
+  const edit = `select public.manage_market_requests('edit','[{"id":"${f.id}","price":8000,"next_price":7000}]')`;
+  const sell = `select public.sell_request_copies('[{"id":"${f.id}","copy_id":"${f.copy}","price":8000}]',true)`;
+  await race(f.buyer, edit, f.seller, sell, /REQUEST_PRICE_CHANGED/);
+  const s = await f.state();
+  conserved(s);
+  assert.equal(s.reserved, 7000);
+  assert.equal(s.buyer, 3000);
+  assert.equal(s.sales, 0);
+}
+{
+  const f = await fixture(true);
+  const other = await f.create(f.secondBuyer);
+  const quote = (id, copy) =>
+    `select public.sell_request_copies('[{"id":"${id}","copy_id":"${copy}","price":8000}]',false)`;
+  await race(
+    f.seller,
+    quote(f.id, f.copy),
+    f.seller,
+    quote(other, f.secondCopy),
+    /REQUEST_LAST_COPY/
+  );
+  const s = await f.state();
+  conserved(s);
+  assert.equal(s.sales, 1);
+  assert.equal(s.seller, 8000);
+  assert.equal(s.reserved, 8000);
+}
+console.log(
+  "PASS: changing quotes and concurrent duplicate sales keep the agreed price and last copy safe"
+);
 console.log(
   "All PostgreSQL 17 request races passed; balances, escrow, receipts and notifications checked after every race."
 );

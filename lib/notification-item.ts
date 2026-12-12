@@ -48,6 +48,7 @@ export function notificationItem(
     read: !!notification.readAt
   };
   if (
+    notification.type === "market_request_obtained" ||
     notification.type === "market_request_locked" ||
     notification.type === "market_request_unavailable"
   ) {
@@ -60,14 +61,21 @@ export function notificationItem(
       ),
       text:
         count > 1
-          ? t("notificationRefundSummary", {
-              count,
-              karaAmount: notification.karaAmount ?? 0
-            })
+          ? t(
+              notification.type === "market_request_obtained"
+                ? "notificationAcquiredSummary"
+                : "notificationRefundSummary",
+              {
+                count,
+                karaAmount: notification.karaAmount ?? 0
+              }
+            )
           : t(
-              notification.type === "market_request_locked"
-                ? "notificationRequestLocked"
-                : "notificationRequestUnavailable",
+              notification.type === "market_request_obtained"
+                ? "notificationAcquired"
+                : notification.type === "market_request_locked"
+                  ? "notificationRequestLocked"
+                  : "notificationRequestUnavailable",
               {
                 cardName:
                   notification.cardName ?? t("notificationCardFallback"),
@@ -279,6 +287,17 @@ export function notificationItem(
       }),
       href: `/trades?offre=${notification.referenceId}`,
       kind: "trade-cancelled"
+    };
+  if (notification.type === "auction_won" && notification.purchaseCount)
+    return {
+      ...common,
+      title: t("notificationPurchases"),
+      text: t("notificationPurchasesText", {
+        count: notification.purchaseCount,
+        karaAmount: notification.karaAmount ?? 0
+      }),
+      kind: "won",
+      href: "/market/requests?view=mine&status=filled"
     };
   if (notification.type === "auction_won")
     return {

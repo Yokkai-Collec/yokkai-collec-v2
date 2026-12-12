@@ -57,6 +57,7 @@ export function useNotificationFeed(
                   scopes.add("balance");
                 } else if (
                   item.type === "outbid" ||
+                  item.type === "market_request_obtained" ||
                   item.type === "market_request_locked" ||
                   item.type === "market_request_unavailable"
                 )

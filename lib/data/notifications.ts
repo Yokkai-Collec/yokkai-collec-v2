@@ -4,6 +4,7 @@ import { createClient } from "@/utils/supabase/client";
 
 export type KnownNotificationType =
   | "market_request_open"
+  | "market_request_obtained"
   | "market_request_locked"
   | "market_request_unavailable"
   | "referral_event_tier"
@@ -52,6 +53,7 @@ export type AppNotification = {
   replyId?: string;
   karaAmount?: number | null;
   requestCount?: number;
+  purchaseCount?: number;
   requestCards?: {
     name: string;
     image: string;

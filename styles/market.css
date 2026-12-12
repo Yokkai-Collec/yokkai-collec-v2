@@ -2040,3 +2040,208 @@ html:has(.yk-market) {
   grid-column: 2;
   grid-row: 1;
 }
+
+/* Market request controls */
+.yk-order-line,
+.yk-order-batch,
+.yk-order-dashboard,
+.yk-order-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 13px;
+}
+.yk-order-line {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-veil);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.yk-order-line select {
+  max-width: 100%;
+  font-size: 13px;
+}
+.yk-order-dashboard,
+.yk-order-batch {
+  margin-bottom: 14px;
+}
+.yk-order-dashboard strong {
+  margin-right: auto;
+  color: var(--color-accent-gold);
+}
+.yk-order-dashboard button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-veil-strong);
+  border-radius: 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.yk-order-dashboard b {
+  margin-left: 4px;
+}
+.yk-order-dashboard button:is(:hover, [aria-pressed="true"]) {
+  color: var(--color-accent-gold);
+  border-color: currentColor;
+  background: var(--color-veil);
+}
+.yk-order-batch {
+  padding: 10px 12px;
+  border: 1px solid var(--color-veil-strong);
+  border-radius: 12px;
+  background: var(--color-night);
+}
+.yk-order-batch:has(strong) {
+  position: sticky;
+  top: 76px;
+  z-index: 5;
+}
+.yk-order-batch strong {
+  margin-right: auto;
+}
+.yk-order-link,
+.yk-order-alerts summary,
+.yk-order-rarities summary {
+  min-height: 36px;
+  cursor: pointer;
+  color: var(--color-accent-gold);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.yk-order-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.yk-order-link:disabled {
+  opacity: 0.55;
+}
+.yk-order-rarities summary,
+.yk-order-alerts summary {
+  padding: 10px 0;
+}
+.yk-order-options {
+  color: var(--color-ink-2);
+  gap: 4px 24px;
+}
+.yk-order-options label,
+.yk-order-pick,
+.yk-request-warning,
+.yk-order-alerts label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  cursor: pointer;
+  accent-color: var(--color-accent-gold);
+}
+.yk-order-options input[type="checkbox"],
+.yk-order-pick input,
+.yk-request-warning input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+.yk-order-alerts input.yk-field-control {
+  width: 100%;
+  margin: 8px 0;
+}
+.yk-order-alerts label:has(.yk-field-control) {
+  display: block;
+}
+.yk-order-pick {
+  font-size: 12px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.yk-order-rarities[open] {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.yk-order-rarities > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+.yk-order-rarities > div > div {
+  display: grid;
+  gap: 6px;
+  max-width: 255px;
+  min-width: 0;
+  align-content: start;
+}
+.yk-order-rarities > div label {
+  display: grid;
+}
+.yk-order-rarities .yk-button {
+  padding: 8px;
+  font-size: 12px;
+}
+@media (min-width: 761px) {
+  .yk-order-rarities > div > div:only-child {
+    max-width: none;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .yk-order-rarities > div > div:only-child label {
+    grid-template-columns: auto minmax(112px, 180px);
+  }
+}
+.yk-order-review {
+  max-height: 42dvh;
+  overflow: auto;
+  padding-right: 6px;
+}
+.yk-request-warning {
+  border: 1px solid currentColor;
+  padding: 12px;
+  border-radius: 10px;
+  color: var(--color-accent-gold);
+  font-size: 14px;
+}
+.yk-request-price-row .yk-request-price-card-caption span {
+  min-height: 0;
+}
+.yk-request-price-row .yk-request-price-fields > .yk-order-link {
+  margin-top: auto;
+}
+.yk-request-price-row .yk-order-link ~ .yk-request-individual-price {
+  margin-top: 0;
+}
+.yk-request-price-fields > .yk-order-link {
+  min-height: 30px;
+  font-size: 11px;
+}
+@media (max-width: 640px) {
+  .yk-order-batch:has(strong) {
+    position: static;
+  }
+  .yk-order-dashboard,
+  .yk-order-batch {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .yk-order-dashboard strong {
+    width: 100%;
+  }
+  .yk-order-dashboard button,
+  .yk-order-batch .yk-button {
+    flex-grow: 1;
+    padding: 6px 9px;
+  }
+  .yk-order-pick {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .yk-order-rarities > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .yk-order-rarities .yk-button {
+    white-space: normal;
+  }
+}

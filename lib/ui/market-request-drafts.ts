@@ -17,18 +17,27 @@ export async function collectRequestCards(
 ): Promise<Card[]> {
   const cards = new Map<string, Card>();
   let total: number | undefined;
+  let available: number | undefined;
   for (let page = 1; ; page++) {
     signal.throwIfAborted();
     const result = await loadPage({ ...filters, page, pageSize: 60 });
     signal.throwIfAborted();
-    if (result.total > MAX_REQUEST_BATCH)
-      throw new Error("REQUEST_BATCH_TOO_LARGE");
+    const count = (result as { available?: number }).available ?? result.total;
+    if (count > MAX_REQUEST_BATCH) throw new Error("REQUEST_BATCH_TOO_LARGE");
     total ??= result.total;
+    available ??= count;
+    if (available !== count) throw new Error("REQUEST_CATALOGUE_CHANGED");
     if (result.total !== total) throw new Error("REQUEST_CATALOGUE_CHANGED");
     for (const card of result.cards) cards.set(card.id, card);
     if (page * 60 >= total) break;
     if (!result.cards.length) throw new Error("REQUEST_CATALOGUE_CHANGED");
   }
   if (cards.size !== total) throw new Error("REQUEST_CATALOGUE_CHANGED");
-  return [...cards.values()];
+  const additions = [...cards.values()].filter(card => !requestedPrice(card));
+  if (additions.length !== available)
+    throw new Error("REQUEST_CATALOGUE_CHANGED");
+  return additions;
 }
+
+export const requestedPrice = (card: Card & { requestedPrice?: number }) =>
+  card.requestedPrice;

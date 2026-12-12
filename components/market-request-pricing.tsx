@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
-import { Button, Field, Karas, Pagination } from "@/components/ui";
+import { useFormatter, useTranslations } from "next-intl";
+import { Button, Field, Karas, Pagination, Modal } from "@/components/ui";
 import { CardShell } from "@/components/card-shell";
 import { YokaiCard } from "@/components/yokai-card";
-import type { RequestDraft } from "@/lib/data/market-requests";
+import {
+  cardSales,
+  type PricePoint,
+  type RequestDraft
+} from "@/lib/data/market-requests";
 import {
   isRequestPrice,
   isRequestPriceInput
@@ -92,13 +96,122 @@ function BudgetAmount({
   );
 }
 
+function PriceHistory({ card }: { card: RequestDraft["card"] }) {
+  const t = useTranslations("marketRequests"),
+    format = useFormatter();
+  const [open, setOpen] = useState(false);
+  const [sales, setSales] = useState<PricePoint[] | null>();
+  return (
+    <>
+      <button
+        type="button"
+        className="yk-order-link"
+        onClick={() => {
+          setOpen(true);
+          setSales(undefined);
+          void cardSales(card).then(setSales, () => setSales(null));
+        }}
+      >
+        {t("history")}
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t("history") + " · " + card.name}
+      >
+        {sales?.length ? (
+          <ul>
+            {sales.map((sale, index) => (
+              <li className="yk-order-line" key={index}>
+                <time>{format.dateTime(new Date(sale.date))}</time>
+                <span>{t(sale.request ? "requestSale" : "auctionSale")}</span>
+                <Karas amount={sale.amount} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p role="status">
+            {t(
+              sales === null ? "errors.generic" : sales ? "noSales" : "loading"
+            )}
+          </p>
+        )}
+      </Modal>
+    </>
+  );
+}
+function RarityPrices({
+  drafts,
+  busy,
+  onChange
+}: {
+  drafts: RequestDraft[];
+  busy: boolean;
+  onChange: (items: RequestDraft[]) => void;
+}) {
+  const t = useTranslations("marketRequests");
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  return (
+    <details className="yk-order-rarities">
+      <summary>{t("byRarity")}</summary>
+      <div>
+        {[...new Set(drafts.map(d => d.card.rarity))].map(rarity => {
+          const group = drafts.filter(d => d.card.rarity === rarity);
+          const price = prices[rarity] ?? "";
+          const valid = isRequestPrice(price);
+          const amount = valid
+            ? Number(price) * group.length
+            : group.reduce(
+                (sum, d) =>
+                  sum + (isRequestPrice(d.price) ? Number(d.price) : 0),
+                0
+              );
+          return (
+            <div key={rarity}>
+              <PriceField
+                label={rarity + " × " + group.length}
+                value={price}
+                onKeyDown={event => {
+                  if (event.key === "Enter") event.preventDefault();
+                }}
+                onChange={value => setPrices({ ...prices, [rarity]: value })}
+                disabled={busy}
+              />
+              <span>{t(valid ? "previewAmount" : "subtotal", { amount })}</span>
+              <Button
+                variant="secondary"
+                disabled={busy || !valid}
+                onClick={() => {
+                  onChange(
+                    drafts.map(d =>
+                      d.card.rarity === rarity && d.price !== price
+                        ? { ...d, price, key: crypto.randomUUID() }
+                        : d
+                    )
+                  );
+                  setPrices({ ...prices, [rarity]: "" });
+                }}
+              >
+                {t("applyRarity", { rarity })}
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+    </details>
+  );
+}
 export function RequestPricing({
+  autoCancel,
+  onAutoCancel,
   drafts,
   onChange,
   busy,
   error,
   onSubmit
 }: {
+  autoCancel: boolean;
+  onAutoCancel: (value: boolean) => void;
   drafts: RequestDraft[];
   onChange: (drafts: RequestDraft[]) => void;
   busy: boolean;
@@ -276,6 +389,20 @@ export function RequestPricing({
             </div>
           </div>
         )}
+        <div className="yk-order-options">
+          {drafts.length > 1 && (
+            <RarityPrices drafts={drafts} busy={busy} onChange={onChange} />
+          )}
+          <label>
+            <input
+              type="checkbox"
+              checked={autoCancel}
+              disabled={busy}
+              onChange={event => onAutoCancel(event.target.checked)}
+            />
+            {t("autoCancel")}
+          </label>
+        </div>
         <div
           id={listId}
           ref={list}
@@ -312,6 +439,7 @@ export function RequestPricing({
                       {item.card.isEvolved ? " Evolved" : ""}
                     </span>
                   </p>
+                  <PriceHistory card={item.card} />
                   <PriceField
                     className="yk-request-individual-price"
                     label={t("price")}

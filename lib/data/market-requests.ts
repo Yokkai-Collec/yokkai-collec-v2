@@ -16,10 +16,15 @@ export type MarketRequest = {
   createdAt: string;
   mine: boolean;
   saleId: string | null;
+  demand?: number;
+  ownedCount?: number;
+  paused?: boolean;
+  renewable?:boolean;
+  cancelOnAcquisition?: boolean;
   card: Card & { isEvolved: boolean };
   copies: { id: string; obtainedAt: string }[];
 };
-export type RequestPage = { items: MarketRequest[]; notificationsEnabled: boolean; categories?: string[] };
+export type RequestPage = { items: MarketRequest[]; notificationsEnabled: boolean; categories?: string[];duplicatesOnly?:boolean; minimumPrice?:number;summary?:{reserved:number;open:number;filled:number;expired:number;cancelled:number} };
 export type MarketCounts = { auctions: number; requests: number };
 async function call<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const {data,error} = await createClient().rpc(name,args);
@@ -29,14 +34,14 @@ async function call<T>(name: string, args: Record<string, unknown>): Promise<T> 
 export const browseRequests = (args: Record<string, unknown> = {}) => call<RequestPage>("browse_market_requests",args);
 export const getMarketCounts = () => call<MarketCounts>("get_market_counts",{});
 export const getRequestOwnedCounts = (ids: string[]) => call<Record<string,number>>("get_market_request_owned_counts",{p_card_ids:ids});
-export async function getRequestBinderCards(binder:string,missing:boolean,{query="",category="",rarity="",page=1,pageSize=24}:Parameters<typeof getCataloguePage>[0]={}):Promise<CataloguePage> {
+export async function getRequestBinderCards(binder:string,missing:boolean,{query="",category="",rarity="",page=1,pageSize=24}:Parameters<typeof getCataloguePage>[0]={}):Promise<CataloguePage & {available?:number}> {
   const size=Math.min(60,Math.max(1,Math.trunc(pageSize)));
-  const result=await call<{items:Card[];total:number}>("get_market_request_binder_cards_page",{
+  const result=await call<{items:Card[];total:number;available?:number}>("get_market_request_binder_cards_page",{
     p_binder:binder,p_stable:process.env.NEXT_PUBLIC_STABLE_BINDERS_ENABLED==="true",
     p_query:cardSearchTerms(query).join(" "),p_category:cardFilterParam(category),p_rarity:cardFilterParam(rarity),p_missing:missing,
     p_offset:(Math.max(1,Math.trunc(page))-1)*size,p_limit:size
   });
-  return {cards:result.items,total:result.total};
+  return {cards:result.items,total:result.total,available:result.available};
 }
 export async function getMissingRequestCataloguePage({query="",category="",rarity="",page=1,pageSize=24}:Parameters<typeof getCataloguePage>[0]={}):Promise<CataloguePage> {
   const size=Math.min(60,Math.max(1,Math.trunc(pageSize)));
@@ -46,15 +51,15 @@ export async function getMissingRequestCataloguePage({query="",category="",rarit
   });
   return {cards:result.items,total:result.total};
 }
-export const setRequestNotifications = (enabled: boolean) => call<boolean>("set_market_request_notifications",{p_enabled:enabled});
+export const setRequestNotifications = (enabled:boolean,duplicates=false,minimum=10) => call<boolean>("set_market_request_notifications",{p_enabled:enabled,p_duplicates:duplicates,p_minimum:minimum});
 export async function createRequest(card: Card & {isEvolved?: boolean}, price: number, key: string) {
   return call<string>("create_market_request",{p_card_id:card.id,p_price:price,p_client_key:key,p_shiny:!!card.shiny,p_evolved:!!card.isEvolved,p_rarity:card.rarity})
     .finally(()=>invalidatePlayerSnapshots(["balance"]));
 }
-export type RequestDraft = { card: Card & {isEvolved?: boolean}; price: string; key: string };
-export async function createRequests(items: readonly RequestDraft[]) {
+export type RequestDraft = { card: Card & {isEvolved?: boolean}; price: string; key: string; missing?:boolean };
+export async function createRequests(items: readonly RequestDraft[],autoCancel:boolean) {
   if(items.some(item=>!isRequestPrice(item.price))) throw new Error("INVALID_REQUEST");
-  return call<string[]>("create_market_requests",{p_requests:items.map(({card,price,key})=>({
+  return call<string[]>("create_market_requests",{p_requests:items.map(({card,price,key,missing})=>({cancel_on_acquisition:autoCancel,require_missing:missing,
     card_id:card.id,price:Number(price),client_key:key,shiny:!!card.shiny,evolved:!!card.isEvolved,rarity:card.rarity
   }))}).finally(()=>invalidatePlayerSnapshots(["balance"]));
 }
@@ -62,7 +67,13 @@ export async function cancelRequest(id: string) {
   return call<MarketRequest["status"]>("cancel_market_request",{p_id:id})
     .finally(()=>invalidatePlayerSnapshots(["balance"]));
 }
-export async function fillRequest(id: string, copyId: string) {
-  return call<{status:string;saleId?:string}>("fill_market_request",{p_id:id,p_copy_id:copyId})
-    .finally(()=>invalidatePlayerSnapshots(["balance","collection"]));
+export type RequestAction="cancel"|"renew"|"edit"|"sell";
+export type SelectedRequest={request:MarketRequest;key:string;copyId?:string};
+export async function applyRequestAction(action: RequestAction,items:SelectedRequest[],nextPrice?:number,allowLast=false){
+  try{
+    if(action==="sell")return await call<number>("sell_request_copies",{p_sales:items.map(({request,copyId})=>({id:request.id,price:request.price,copy_id:copyId})),p_allow_last:allowLast});
+    return await call<number>("manage_market_requests",{p_action:action,p_items:items.map(({request,key})=>({id:request.id,price:request.price,next_price:nextPrice,key}))});
+  }finally{invalidatePlayerSnapshots(action==="sell"?["balance","collection"]:["balance"])}
 }
+export type PricePoint={amount:number;date:string;request:boolean};
+export const cardSales=(card:RequestDraft["card"])=>call<PricePoint[]>("market_card_sales",{p_card:card.id,p_rarity:card.rarity,p_shiny:!!card.shiny,p_evolved:!!card.isEvolved});

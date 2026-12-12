@@ -1417,6 +1417,207 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
+    "automatic refunds follow exact acquisitions, honor opt-out and group without self-refunding a sale",
+    async () => {
+      const initial = await balance(buyer);
+      const cards = await Promise.all(
+        ["Auto A", "Auto B", "Opt out"].map(name => card(name))
+      );
+      for (const id of cards) await copy(seller, id);
+      const orders = cards.map((card_id, i) => ({
+        card_id,
+        price: 100 + i,
+        client_key: randomUUID(),
+        cancel_on_acquisition: i < 2
+      }));
+      const ids = await rpc(buyer, "create_market_requests($1::jsonb)", [
+        JSON.stringify(orders)
+      ]);
+      await copy(buyer, cards[0], false, true);
+      assert.equal(await balance(buyer), initial - 303);
+      for (const id of cards) await copy(buyer, id);
+      assert.equal(await balance(buyer), initial - 102);
+      const alerts = (await rpc(buyer, "list_notifications()")).filter(
+        n => n.type === "market_request_obtained"
+      );
+      assert.equal(alerts.length, 1);
+      assert.equal(alerts[0].karaAmount, 201);
+      assert.equal(alerts[0].refundCards.length, 2);
+      for (const id of ids) await cancel(buyer, id);
+      assert.equal(await balance(buyer), initial);
+      await conservation();
+    }
+  );
+  const board = (user, options = {}, mine = false, query = "Tools") =>
+    rpc(
+      user,
+      "browse_market_requests(p_options=>$1::jsonb,p_mine=>$2,p_query=>$3)",
+      [JSON.stringify(options), mine, query]
+    );
+  const manage = (user, action, items) =>
+    rpc(user, "manage_market_requests($1,$2::jsonb)", [
+      action,
+      JSON.stringify(items)
+    ]);
+  const sell = (items, allowLast = false) =>
+    rpc(seller, "sell_request_copies($1::jsonb,$2)", [
+      JSON.stringify(items),
+      allowLast
+    ]);
+  await t.test(
+    "group exact editions, preserve quotes, edit escrow by delta, renew and cancel only own matching orders",
+    async () => {
+      const a = await card("Tools first"),
+        b = await card("Tools second");
+      const ca = await copy(seller, a);
+      await copy(seller, b);
+      await db.query(
+        "insert into public.card_franchises(card_id,franchise,position) values($1,'Tools Binder',1),($2,'Tools Binder',1)",
+        [a, b]
+      );
+      const initial = await balance(buyer);
+      const key = randomUUID();
+      const id = await create(buyer, a, 70, key),
+        second = await create(other, a, 80);
+      const catalogue = await rpc(
+        buyer,
+        "get_market_request_binder_cards_page('Tools Binder')"
+      );
+      assert.equal(catalogue.available, 1);
+      assert.equal(catalogue.items.find(c => c.id === a).requestedPrice, 70);
+      const grouped = await board(seller, { grouped: true });
+      assert.equal(grouped.items.length, 1);
+      assert.equal(grouped.items[0].id, second);
+      assert.equal(grouped.items[0].demand, 2);
+      assert.equal((await board(seller, { duplicates: true })).items.length, 0);
+      await unchanged(
+        () => manage(other, "cancel", [{ id, price: 70 }]),
+        /REQUEST_NOT_OWNER/
+      );
+      await manage(buyer, "edit", [{ id, price: 70, next_price: 110 }]);
+      assert.equal(await create(buyer, a, 70, key), id);
+      assert.equal(await balance(buyer), initial - 110);
+      await unchanged(
+        () => sell([{ id, price: 70, copy_id: ca }], true),
+        /REQUEST_PRICE_CHANGED/
+      );
+      await unchanged(
+        () => sell([{ id, price: 110, copy_id: ca }]),
+        /REQUEST_LAST_COPY/
+      );
+      await unchanged(
+        () => manage(buyer, "edit", [{ id, price: 110, next_price: 500000 }]),
+        /INSUFFICIENT_KARAS/
+      );
+      const third = await create(buyer, b, 50);
+      await manage(buyer, "edit", [
+        { id, price: 110, next_price: 60 },
+        { id: third, price: 50, next_price: 65 }
+      ]);
+      assert.equal(await balance(buyer), initial - 125);
+      assert.equal(
+        (await board(buyer, { binder: "Tools Binder", status: "open" }, true))
+          .items.length,
+        2
+      );
+      await db.query(
+        "update public.market_requests set expires_at=now()-interval '1 minute' where id=$1",
+        [third]
+      );
+      const renewable = async () =>
+        (await board(buyer, { status: "expired" }, true)).items.find(
+          item => item.id === third
+        )?.renewable;
+      assert.equal(await renewable(), true);
+      const renewal = [{ id: third, price: 65, key: randomUUID() }];
+      await manage(buyer, "renew", renewal);
+      await manage(buyer, "renew", renewal);
+      assert.equal(await balance(buyer), initial - 125);
+      assert.equal(await renewable(), false);
+      const mine = await board(buyer, { status: "open" }, true);
+      assert.equal(mine.items.length, 2);
+      assert.equal(mine.summary.reserved, 125);
+      await manage(
+        buyer,
+        "cancel",
+        mine.items.map(({ id, price }) => ({ id, price }))
+      );
+      await cancel(other, second);
+      assert.equal(await balance(buyer), initial);
+      await conservation();
+    }
+  );
+  await t.test(
+    "seller thresholds, silent higher bids and atomic duplicate sales with grouped receipts and price history",
+    async () => {
+      await ageSellerAlerts();
+      await db.query(
+        "update public.notifications set created_at=now()-interval '3 hours' where type='auction_won'"
+      );
+      await rpc(seller, "set_market_request_notifications(true,true,80)");
+      const a = await card("Bundle first"),
+        b = await card("Bundle second");
+      const first = await copy(seller, a),
+        second = await copy(seller, b);
+      const before = (await sellerAlerts(seller)).length;
+      await cancel(buyer, await create(buyer, a, 100));
+      await copy(seller, a);
+      await cancel(buyer, await create(buyer, a, 50));
+      assert.equal((await sellerAlerts(seller)).length, before);
+      const id = await create(buyer, a, 100);
+      const [n] = await sellerAlerts(seller);
+      assert.equal(n.karaAmount, 100);
+      const better = await create(other, a, 200);
+      const [improved] = await sellerAlerts(seller);
+      assert.equal(improved.id, n.id);
+      assert.equal(improved.karaAmount, 200);
+      await cancel(other, better);
+      const [bid] = await rpc(buyer, "create_market_requests($1::jsonb)", [
+        JSON.stringify([
+          {
+            card_id: b,
+            client_key: randomUUID(),
+            price: 90,
+            cancel_on_acquisition: true
+          }
+        ])
+      ]);
+      const lot = [
+        { id, copy_id: first, price: 100 },
+        { id: bid, copy_id: second, price: 90 }
+      ];
+      await unchanged(() => sell(lot, true), /REQUEST_LAST_COPY/);
+      await copy(seller, b);
+      const previous = new Set(
+        (await rpc(buyer, "list_notifications()")).map(n => n.id)
+      );
+      const start = await balance(seller),
+        cash = await balance(buyer);
+      assert.equal(await sell(lot), 2);
+      assert.equal(await balance(seller), start + 190);
+      assert.equal(await balance(buyer), cash);
+      assert.equal(await sell(lot), 2);
+      assert.equal(await balance(seller), start + 190);
+      const purchases = (await rpc(buyer, "list_notifications()")).filter(
+        n => !previous.has(n.id) && n.purchaseCount > 1
+      );
+      assert.equal(purchases.length, 1);
+      assert.equal(purchases[0].purchaseCount, 2);
+      assert.equal(purchases[0].karaAmount, 190);
+      const history = await rpc(
+        buyer,
+        "market_card_sales($1,'SSR',false,false)",
+        [a]
+      );
+      assert.equal(history[0].amount, 100);
+      assert.deepEqual(
+        await rpc(buyer, "market_card_sales($1,'SSR',true,false)", [a]),
+        []
+      );
+      await conservation();
+    }
+  );
+  await t.test(
     "account deletion refunds open requests before its deletion fence",
     async () => {
       const id = await create(buyer);

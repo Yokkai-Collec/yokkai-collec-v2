@@ -4,7 +4,7 @@ async function sellerAlert(page) {
   const id = "2570d376-cdad-48e0-a352-d279a3b15bca";
   const createdAt = new Date().toISOString();
   const rpc =
-    /^http:\/\/127\.0\.0\.1:47321\/rest\/v1\/rpc\/(list_notifications|mark_notification_read|browse_market_requests|fill_market_request)$/;
+    /^http:\/\/127\.0\.0\.1:47321\/rest\/v1\/rpc\/(list_notifications|mark_notification_read|browse_market_requests|sell_request_copies|fill_market_request)$/;
   const results = [];
   const cards = ["HISOKA", "ASTA", "SHANKS", "NEZUKO", "BATMAN", "MAKIMA"].map(
     name => ({
@@ -32,7 +32,7 @@ async function sellerAlert(page) {
     if (req.method() === "OPTIONS")
       return route.fulfill({ status: 204, headers });
     const json = data => route.fulfill({ json: data, headers });
-    if (req.url().endsWith("fill_market_request")) {
+    if (/sell_request_copies|fill_market_request/.test(req.url())) {
       sold = true;
       return route.abort();
     }

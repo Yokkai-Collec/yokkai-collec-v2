@@ -1,8 +1,22 @@
-# Marché des demandes — V1
+# Marché des demandes
+
+## Gestion et ventes
+
+La migration `20261212040000_market_request_tools.sql` conserve les engagements existants. Pour une nouvelle demande sur une édition manquante, l’option d’annulation automatique est cochée par défaut. Une acquisition ailleurs rembourse la réserve en fin de transaction, y compris lors d’un transfert ou d’une évolution. Une vente qui satisfait la demande garde son règlement. Les notifications de remboursement pour acquisition et les reçus d’achat sont regroupés séparément pendant une heure par acheteur.
+
+Dans le classeur, une édition déjà demandée indique son prix et reste exclue de la sélection groupée. Le récapitulatif accepte un prix par rareté avec aperçu du sous-total. Les prix individuels restent modifiables. « Ventes récentes » affiche les dix derniers prix de la même édition, hors marché noir et enchères mystères.
+
+La liste publique regroupe les acheteurs par édition et présente la meilleure offre. Le détail donne accès aux autres offres. « Mes demandes » conserve les demandes individuelles, affiche le montant réservé global et filtre par état et classeur. La sélection groupée parcourt toutes les pages filtrées avec une limite de 1 000 demandes. Les modifications de prix ajustent la réserve de la différence et gardent l’échéance. Le renouvellement des demandes expirées crée de nouvelles réserves après vérification de la disponibilité.
+
+Le filtre des doublons exige deux exemplaires de la même édition, dont au moins un vendable. Une vente individuelle du dernier exemplaire requiert une confirmation supplémentaire. Le lot sélectionne par défaut la copie disponible la plus récente. Le vendeur peut changer chaque copie avant de confirmer le montant total. Le serveur vérifie les prix, la propriété et le nombre restant sous verrou. Un changement incompatible annule toute la transaction.
+
+Les alertes de vente acceptent un prix minimal et un filtre limité aux doublons. Les offres suivantes sur la même carte pendant les 24 heures de temporisation mettent à jour l’alerte existante sans nouvel avertissement.
+
+## Règles de règlement
 
 Une demande concerne une seule copie : identifiant catalogue, rareté, Shiny et Evolved doivent tous correspondre. Les éditions ont des identifiants distincts. La création retire le prix du solde disponible avec `debit_karas` ; le prix de la demande ouverte constitue la réserve. Le minimum de 10 Karas reprend celui du marché.
 
-Le classeur des demandes ne propose que les éditions dont un autre joueur détient au moins un exemplaire déverrouillé. La grille, le compteur, le filtre des cartes manquantes et la sélection de toutes les pages utilisent cette règle avant la pagination. Les couvertures et la progression des classeurs restent celles de la collection. Le marché public et ses compteurs écartent aussi les anciennes demandes sans offre possible. La migration conserve les réserves existantes et leur accès dans « Mes demandes ».
+Le classeur des demandes ne propose que les éditions dont un autre joueur détient au moins un exemplaire déverrouillé et disponible à la vente entre ces deux joueurs. Une indisponibilité temporaire, par exemple un échange en cours, masque la demande publique et la signale en attente dans « Mes demandes ». La grille, le compteur, le filtre des cartes manquantes et la sélection de toutes les pages utilisent cette règle avant la pagination. Les couvertures et la progression des classeurs restent celles de la collection. Le marché public et ses compteurs écartent aussi les anciennes demandes sans offre possible. La migration conserve les réserves existantes et leur accès dans « Mes demandes ».
 
 La création, y compris depuis une fiche ou en lot, revérifie cette disponibilité avant le débit. Un verrou consultatif par identifiant de carte synchronise publication et perte d’exemplaires. Si une carte est devenue indisponible pendant la saisie, le serveur refuse tout le lot sans réserver de Karas. Le récapitulatif retire la carte signalée du lot et garde les autres prix pour une nouvelle validation.
 

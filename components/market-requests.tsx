@@ -17,6 +17,11 @@ import {
 import { YokaiCard } from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
 import { MarketFilterPanel } from "@/components/market-filter-panel";
+import {
+  RequestReview,
+  selectRequest,
+  type Review
+} from "@/components/market-request-actions";
 import { RequestPricing } from "@/components/market-request-pricing";
 import { RequestBinders } from "@/components/market-request-binders";
 import { binderIdentity } from "@/lib/ui/binder-identity";
@@ -39,7 +44,9 @@ import {
   createRequests,
   getRequestOwnedCounts,
   getRequestBinderCards,
-  fillRequest,
+  applyRequestAction,
+  type SelectedRequest,
+  type RequestAction,
   setRequestNotifications,
   type MarketRequest,
   type RequestPage,
@@ -47,6 +54,7 @@ import {
 } from "@/lib/data/market-requests";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
 import {
+  requestedPrice,
   collectRequestCards,
   isRequestPrice,
   MAX_REQUEST_BATCH
@@ -82,18 +90,26 @@ export function RequestSale({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const selling = useRef(false);
-  const selectedCopy =
-    request.copies.find(item => item.id === copy) ?? request.copies[0];
+  const [confirmed, setConfirmed] = useState(false);
+  const [quoted, setQuoted] = useState(request.price);
+  const changed = quoted !== request.price;
+  const last = (request.ownedCount ?? request.copies.length) <= 1;
+  const selectedCopy = request.copies.find(item => item.id === copy);
   async function sell() {
-    if (selling.current || !selectedCopy) return;
+    if (changed || selling.current || !selectedCopy || (last && !confirmed))
+      return;
     selling.current = true;
     setBusy(true);
     setError("");
     try {
-      const result = await fillRequest(request.id, selectedCopy.id);
+      await applyRequestAction(
+        "sell",
+        [{ request, key: request.id, copyId: selectedCopy.id }],
+        undefined,
+        last && confirmed
+      );
       onChange();
-      if (result.status === "expired") setError(t("errors.REQUEST_CLOSED"));
-      else setOpen(false);
+      setOpen(false);
     } catch (e) {
       setError(message(e));
       onChange();
@@ -106,7 +122,13 @@ export function RequestSale({
     <>
       <Button
         className="yk-bid-quick yk-karas-gold"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setQuoted(request.price);
+          setCopy(request.copies[0]?.id ?? "");
+          setConfirmed(false);
+          setError("");
+          setOpen(true);
+        }}
         disabled={!request.copies.length}
       >
         {t("sell", { amount: request.price })}
@@ -139,6 +161,11 @@ export function RequestSale({
                 disabled={busy}
                 onChange={e => setCopy(e.target.value)}
               >
+                {!selectedCopy && (
+                  <option value="" disabled>
+                    {t("chooseCopy")}
+                  </option>
+                )}
                 {request.copies.map((item, index) => (
                   <option key={item.id} value={item.id}>
                     {t("copyNumber", { index: index + 1 })}
@@ -156,10 +183,27 @@ export function RequestSale({
             )}
             <p>{t("net", { amount: request.net })}</p>
             <p className="text-sm text-ink-3">{t("immediate")}</p>
-            {error && <p role="alert">{error}</p>}
+            {last && (
+              <label className="yk-request-warning">
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  disabled={busy}
+                  onChange={event => setConfirmed(event.target.checked)}
+                />
+                {t("lastCopy")}
+              </label>
+            )}
+            {changed ? (
+              <p role="alert">{t("errors.REQUEST_PRICE_CHANGED")}</p>
+            ) : (
+              error && <p role="alert">{error}</p>
+            )}
             <Button
               className="yk-bid-quick yk-karas-gold"
-              disabled={busy || !selectedCopy}
+              disabled={
+                changed || busy || !selectedCopy || (last && !confirmed)
+              }
               onClick={() => void sell()}
             >
               {busy ? t("working") : t("sell", { amount: request.price })}
@@ -185,6 +229,7 @@ export function CreateRequest({
     [error, setError] = useState("");
   const submitting = useRef(false);
   const [selected, setSelected] = useState<RequestDraft[]>([]);
+  const [autoCancel, setAutoCancel] = useState(true);
   const [pricing, setPricing] = useState(false);
   const [binder, setBinder] = useState<PaniniAlbumProgress>();
   const [matchingTotal, setMatchingTotal] = useState(0);
@@ -213,7 +258,7 @@ export function CreateRequest({
       const id = ++sequence.current;
       const result = await readCatalogue(args);
       if (sequence.current === id) {
-        setMatchingTotal(result.total);
+        setMatchingTotal(result.available ?? result.total);
       }
       try {
         const counts = await getRequestOwnedCounts(
@@ -251,6 +296,7 @@ export function CreateRequest({
       ...selected,
       ...additions.map(item => ({
         card: item,
+        missing: missingOnly || ownedCounts[item.id] === 0,
         price: "",
         key: crypto.randomUUID()
       }))
@@ -290,19 +336,26 @@ export function CreateRequest({
     setBusy(true);
     setError("");
     try {
-      await createRequests(selected);
+      await createRequests(selected, autoCancel);
       setOpen(false);
       setSelected([]);
       onChange?.();
     } catch (e) {
       const unavailable =
-        e instanceof Error && e.message === "REQUEST_NO_UNLOCKED_COPY"
+        e instanceof Error &&
+        [
+          "REQUEST_NO_UNLOCKED_COPY",
+          "REQUEST_ALREADY_OPEN",
+          "REQUEST_ALREADY_OWNED"
+        ].includes(e.message)
           ? selected.find(item => item.card.id === e.cause)
           : undefined;
       if (unavailable && selected.length > 1) {
         setSelected(selected.filter(item => item !== unavailable));
         setError(
-          t("errors.unavailableDraft", { cardName: unavailable.card.name })
+          e instanceof Error && e.message !== "REQUEST_NO_UNLOCKED_COPY"
+            ? unavailable.card.name + " · " + message(e)
+            : t("errors.unavailableDraft", { cardName: unavailable.card.name })
         );
       } else setError(message(e));
     } finally {
@@ -319,6 +372,7 @@ export function CreateRequest({
           selecting.current?.abort();
           setSelectingAll(false);
           setOwnedCounts({});
+          setAutoCancel(true);
           setMissingOnly(false);
           setBinder(undefined);
           setMatchingTotal(0);
@@ -393,6 +447,8 @@ export function CreateRequest({
         {pricing && (
           <RequestPricing
             drafts={selected}
+            autoCancel={autoCancel}
+            onAutoCancel={setAutoCancel}
             onChange={setSelected}
             busy={busy}
             error={error}
@@ -463,7 +519,10 @@ export function CreateRequest({
                       <button
                         type="button"
                         className="yk-catalogue-card yk-request-card-choice"
-                        disabled={missingOnly && ownedCounts[item.id] !== 0}
+                        disabled={
+                          !!requestedPrice(item) ||
+                          (missingOnly && ownedCounts[item.id] !== 0)
+                        }
                         aria-pressed={selected.some(
                           draft => draft.card.id === item.id
                         )}
@@ -496,7 +555,8 @@ export function CreateRequest({
                           className="yk-request-card-check"
                           aria-hidden="true"
                         >
-                          {selected.some(draft => draft.card.id === item.id)
+                          {requestedPrice(item) ||
+                          selected.some(draft => draft.card.id === item.id)
                             ? "✓"
                             : "+"}
                         </span>
@@ -508,13 +568,19 @@ export function CreateRequest({
                             : "yk-request-ownership-status"
                         }
                       >
-                        {ownedCounts[item.id] === undefined
-                          ? ownershipError
-                            ? t("ownershipUnavailable")
-                            : t("checkingOwned")
-                          : ownedCounts[item.id] > 0
-                            ? t("ownedCopies", { count: ownedCounts[item.id] })
-                            : t("notOwned")}
+                        {requestedPrice(item)
+                          ? t("alreadyRequested", {
+                              amount: requestedPrice(item)!
+                            })
+                          : ownedCounts[item.id] === undefined
+                            ? ownershipError
+                              ? t("ownershipUnavailable")
+                              : t("checkingOwned")
+                            : ownedCounts[item.id] > 0
+                              ? t("ownedCopies", {
+                                  count: ownedCounts[item.id]
+                                })
+                              : t("notOwned")}
                       </p>
                     </div>
                   )}
@@ -618,7 +684,8 @@ export default function MarketRequests({
       : null;
   return (
     <MarketRequestsContent
-      key={notice ?? String(mine)}
+      key={notice ?? String(mine) + params.get("status")}
+      initialStatus={params.get("status") === "filled" ? "filled" : ""}
       notice={notice}
       mine={mine}
       pageHeading={pageHeading}
@@ -626,10 +693,12 @@ export default function MarketRequests({
   );
 }
 function MarketRequestsContent({
+  initialStatus,
   mine,
   notice,
   pageHeading
 }: {
+  initialStatus: string;
   mine: boolean;
   notice: string | null;
   pageHeading?: ReactNode;
@@ -651,18 +720,58 @@ function MarketRequestsContent({
   const [sort, setSort] = useState<"desc" | "asc" | "end" | "popular">("desc");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const sequence = useRef(0);
+  const [status, setStatus] = useState(initialStatus),
+    [duplicates, setDuplicates] = useState(false);
+  const [binder, setBinder] = useState<PaniniAlbumProgress>(),
+    [choosing, setChoosing] = useState(false);
+  const [edition, setEdition] = useState<MarketRequest["card"]>();
+  const [minimum, setMinimum] = useState<string>();
+  const [selected, setSelected] = useState<SelectedRequest[]>([]);
+  const [review, setReview] = useState<Review>();
+  const [success, setSuccess] = useState("");
+  const filters = useCallback(
+    () => ({
+      p_query: query,
+      p_owned: owned,
+      ...(notice && { p_notice: notice }),
+      p_mine: mine,
+      p_rarity: cardFilterParam(rarities),
+      p_category: category,
+      p_sort: sort,
+      p_options: {
+        grouped: !mine && !edition,
+        duplicates,
+        status,
+        binder: binder ? binderIdentity(binder) : "",
+        stable: process.env.NEXT_PUBLIC_STABLE_BINDERS_ENABLED === "true"
+      },
+      ...(edition && {
+        p_card_id: edition.id,
+        p_shiny: !!edition.shiny,
+        p_evolved: !!edition.isEvolved,
+        p_rarity: edition.rarity
+      })
+    }),
+    [
+      query,
+      owned,
+      notice,
+      mine,
+      rarities,
+      category,
+      sort,
+      edition,
+      duplicates,
+      status,
+      binder
+    ]
+  );
   const observed = useRef(new Map<string, string>());
   const refresh = useCallback(async () => {
     const id = ++sequence.current;
     try {
       const next = await browseRequests({
-        p_query: query,
-        p_owned: owned,
-        ...(notice && { p_notice: notice }),
-        p_mine: mine,
-        p_rarity: cardFilterParam(rarities),
-        p_category: category,
-        p_sort: sort,
+        ...filters(),
         p_limit: 51,
         p_offset: pageNumber * 50
       });
@@ -684,17 +793,7 @@ function MarketRequestsContent({
     } catch (e) {
       if (sequence.current === id) setError(message(e));
     }
-  }, [
-    query,
-    owned,
-    mine,
-    notice,
-    rarities,
-    category,
-    sort,
-    pageNumber,
-    message
-  ]);
+  }, [filters, pageNumber, message]);
   useEffect(() => startVisiblePolling(refresh, 15000), [refresh]);
   useEffect(() => {
     const update = () => setNow(Date.now());
@@ -714,11 +813,53 @@ function MarketRequestsContent({
       setBusy(false);
     }
   }
-  async function preference(enabled: boolean) {
+  function startReview(action: RequestAction, r?: MarketRequest) {
+    setSuccess("");
+    setReview({ action, items: r ? [selectRequest(r)] : selected });
+  }
+  async function selectFiltered() {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      const items: SelectedRequest[] = [];
+      const kind = status === "expired" ? "expired" : "open";
+      for (let offset = 0; ; offset += 100) {
+        const args = filters();
+        const result = await browseRequests({
+          ...args,
+          p_options: { ...args.p_options, status: kind },
+          p_limit: 100,
+          p_offset: offset
+        });
+        for (const r of result.items) {
+          if (kind === "expired" && !r.renewable) continue;
+          if (items.length >= MAX_REQUEST_BATCH)
+            throw new Error("REQUEST_BATCH_TOO_LARGE");
+          items.push(selectRequest(r));
+        }
+        if (result.items.length < 100) break;
+      }
+      if (new Set(items.map(item => item.request.id)).size !== items.length)
+        throw new Error("REQUEST_CATALOGUE_CHANGED");
+      if (!items.length) setError(t("empty"));
+      setSelected(items);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function preference(
+    enabled: boolean,
+    onlyDuplicates = page?.duplicatesOnly ?? false,
+    threshold = page?.minimumPrice ?? 10
+  ) {
     setNotificationPending(enabled);
     setBusy(true);
     try {
-      await setRequestNotifications(enabled);
+      await setRequestNotifications(enabled, onlyDuplicates, threshold);
+      setMinimum(undefined);
       await refresh();
     } catch (e) {
       setError(message(e));
@@ -757,10 +898,22 @@ function MarketRequestsContent({
             setPageNumber(0);
           }}
           resetDisabled={
-            !query && !owned && !rarities.length && !category && sort === "desc"
+            !query &&
+            !owned &&
+            !duplicates &&
+            !status &&
+            !binder &&
+            !edition &&
+            !rarities.length &&
+            !category &&
+            sort === "desc"
           }
           onReset={() => {
             setQuery("");
+            setDuplicates(false);
+            setStatus("");
+            setBinder(undefined);
+            setEdition(undefined);
             setOwned(false);
             setRarities([]);
             setCategory("");
@@ -784,6 +937,19 @@ function MarketRequestsContent({
           }}
           extras={
             <div className="yk-request-extras">
+              {!mine && (
+                <label className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={duplicates}
+                    onChange={event => {
+                      setDuplicates(event.target.checked);
+                      setPageNumber(0);
+                    }}
+                  />
+                  {t("duplicates")}
+                </label>
+              )}
               {!notice && (
                 <label className="flex items-center gap-3">
                   <input
@@ -808,6 +974,48 @@ function MarketRequestsContent({
                 />
                 {t("notifications")}
               </label>
+              {page?.notificationsEnabled && (
+                <details className="yk-order-alerts">
+                  <summary>{t("alertSettings")}</summary>
+                  <label>
+                    <input
+                      type="checkbox"
+                      disabled={busy}
+                      checked={page.duplicatesOnly ?? false}
+                      onChange={event =>
+                        void preference(true, event.target.checked)
+                      }
+                    />
+                    {t("alertDuplicates")}
+                  </label>
+                  <label>
+                    {t("minimum")}
+                    <input
+                      className="yk-field-control"
+                      inputMode="numeric"
+                      disabled={busy}
+                      value={minimum ?? String(page.minimumPrice ?? 10)}
+                      onChange={event => {
+                        if (/^\d{0,10}$/.test(event.target.value))
+                          setMinimum(event.target.value);
+                      }}
+                    />
+                  </label>
+                  <Button
+                    variant="secondary"
+                    disabled={busy || !minimum || !isRequestPrice(minimum)}
+                    onClick={() =>
+                      void preference(
+                        true,
+                        page.duplicatesOnly,
+                        Number(minimum)
+                      )
+                    }
+                  >
+                    {t("save")}
+                  </Button>
+                </details>
+              )}
               <CreateRequest onChange={() => void refresh()} />
             </div>
           }
@@ -838,6 +1046,150 @@ function MarketRequestsContent({
               </Link>
             </div>
           )}
+          {mine && page?.summary && (
+            <div className="yk-order-dashboard">
+              <strong>
+                {t("reservedNow", { amount: page.summary.reserved })}
+              </strong>
+              {(["open", "filled", "expired", "cancelled"] as const).map(
+                key => (
+                  <button
+                    type="button"
+                    aria-pressed={status === key}
+                    key={key}
+                    onClick={() => {
+                      setStatus(status === key ? "" : key);
+                      setPageNumber(0);
+                      setSelected([]);
+                    }}
+                  >
+                    {t("dashboard." + key)} <b>{page.summary![key]}</b>
+                  </button>
+                )
+              )}
+              <button type="button" onClick={() => setChoosing(true)}>
+                {binder?.license ?? t("byBinder")}
+              </button>
+              {binder && (
+                <button
+                  type="button"
+                  aria-label={t("allBinders")}
+                  onClick={() => {
+                    setBinder(undefined);
+                    setPageNumber(0);
+                    setSelected([]);
+                  }}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          )}
+          {choosing && (
+            <Modal
+              open
+              className="yk-request-catalogue-modal"
+              title={t("byBinder")}
+              onClose={() => setChoosing(false)}
+            >
+              <RequestBinders
+                onChoose={value => {
+                  setBinder(value);
+                  setChoosing(false);
+                  setPageNumber(0);
+                  setSelected([]);
+                }}
+              />
+            </Modal>
+          )}
+          {edition && (
+            <div className="yk-order-line">
+              <button
+                type="button"
+                className="yk-order-link"
+                onClick={() => {
+                  setEdition(undefined);
+                  setPageNumber(0);
+                }}
+              >
+                ← {t("seeAllRequests")}
+              </button>
+              <strong>
+                {edition.name} · {edition.rarity}
+              </strong>
+            </div>
+          )}
+          {success && <p role="status">{success}</p>}
+          {selected.length > 0 ||
+          (mine &&
+            page?.items.length &&
+            (!status || status === "open" || status === "expired")) ||
+          (!mine && duplicates && !edition && !!page?.items.length) ? (
+            <div className="yk-order-batch">
+              {((mine &&
+                (!status || status === "open" || status === "expired")) ||
+                (!mine && duplicates && !edition)) && (
+                <button
+                  className="yk-order-link"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void selectFiltered()}
+                >
+                  {t(
+                    !mine
+                      ? "selectDuplicates"
+                      : status === "expired"
+                        ? "selectExpired"
+                        : "selectActive"
+                  )}
+                </button>
+              )}
+              {selected.length > 0 && (
+                <>
+                  <strong>
+                    {t("selectionCount", { count: selected.length })}
+                  </strong>
+                  <button
+                    type="button"
+                    className="yk-order-link"
+                    onClick={() => setSelected([])}
+                  >
+                    {t("clearSelection")}
+                  </button>
+                  {(!mine
+                    ? (["sell"] as const)
+                    : selected[0].request.status === "expired"
+                      ? (["renew"] as const)
+                      : (["edit", "cancel"] as const)
+                  ).map(action => (
+                    <Button
+                      key={action}
+                      disabled={busy}
+                      onClick={() => startReview(action)}
+                    >
+                      {t("actions." + action)}
+                    </Button>
+                  ))}
+                </>
+              )}
+            </div>
+          ) : null}
+          {review && (
+            <RequestReview
+              review={review}
+              message={message}
+              onClose={() => setReview(undefined)}
+              onDone={() => {
+                setReview(undefined);
+                setSelected([]);
+                setPageNumber(0);
+                setSuccess(
+                  t("success." + review.action, { count: review.items.length })
+                );
+                void refresh();
+              }}
+            />
+          )}
           {!page && !error && <p role="status">{t("loading")}</p>}
           {page?.items.length === 0 && (
             <p>
@@ -852,6 +1204,13 @@ function MarketRequestsContent({
             {page?.items.slice(0, 50).map(r => {
               const active =
                 r.status === "open" && (!now || Date.parse(r.expiresAt) > now);
+              const selectable = mine
+                ? active || r.renewable
+                : active &&
+                  !r.mine &&
+                  r.copies.length > 0 &&
+                  (r.ownedCount ?? r.copies.length) > 1;
+              const checked = selected.some(item => item.request.id === r.id);
               const countdown = remaining(r.expiresAt, now);
               const seconds = countdown.seconds;
               return (
@@ -877,6 +1236,51 @@ function MarketRequestsContent({
                         cosmetics={r.buyer.profileStyle}
                       />
                     </Link>
+                    {!mine && !edition && (r.demand ?? 1) > 1 && (
+                      <button
+                        type="button"
+                        className="yk-order-link"
+                        onClick={() => {
+                          setEdition(r.card);
+                          setPageNumber(0);
+                        }}
+                      >
+                        {t("allOffers", { count: r.demand! })}
+                      </button>
+                    )}
+                    {r.mine && r.status === "expired" && !r.renewable && (
+                      <p className="text-xs text-ink-3">{t("cannotRenew")}</p>
+                    )}
+                    {r.paused && (
+                      <span className="text-xs text-accent-gold">
+                        {t("paused")}
+                      </span>
+                    )}
+                    {selectable && (
+                      <label className="yk-order-pick">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={
+                            busy ||
+                            (!checked &&
+                              !!selected.length &&
+                              selected[0].request.status !== r.status)
+                          }
+                          onChange={() => {
+                            setSuccess("");
+                            setSelected(
+                              checked
+                                ? selected.filter(
+                                    item => item.request.id !== r.id
+                                  )
+                                : [...selected, selectRequest(r)]
+                            );
+                          }}
+                        />
+                        {t(mine ? "selectOrder" : "addDuplicate")}
+                      </label>
+                    )}
                     {r.copies.length > 0 && (
                       <span className="yk-market-owned">
                         <svg aria-hidden="true" viewBox="0 0 16 16" fill="none">
@@ -931,6 +1335,18 @@ function MarketRequestsContent({
                       )}
                       <Karas amount={r.price} className="yk-market-price" />
                     </div>
+                    {r.mine && (active || r.renewable) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="yk-order-link"
+                        onClick={() =>
+                          startReview(active ? "edit" : "renew", r)
+                        }
+                      >
+                        {t(active ? "actions.edit" : "actions.renew")}
+                      </button>
+                    )}
                     {active &&
                       (r.mine ? (
                         <Button

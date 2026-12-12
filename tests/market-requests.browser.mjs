@@ -51,6 +51,7 @@ async function marketRequestsBrowser(page) {
     binderFavorite = false,
     previewBalance = 12000,
     failBalance = false;
+  let lastOptions, sales, management;
   const catalogueCalls = [];
   const missingCalls = [];
   const binderCards = Array.from({ length: 75 }, (_, index) => ({
@@ -105,7 +106,11 @@ async function marketRequestsBrowser(page) {
         requests: items.filter(r => r.status === "open").length
       };
     } else if (name === "browse_market_requests") {
+      if (!args.p_card_id) lastOptions = args.p_options;
       value = {
+        summary: args.p_mine
+          ? { open: 2, filled: 0, cancelled: 0, expired: 0, reserved: 16000 }
+          : null,
         notificationsEnabled: enabled,
         items: items.filter(
           r =>
@@ -115,12 +120,18 @@ async function marketRequestsBrowser(page) {
             (!args.p_owned || r.copies.length > 0)
         )
       };
-    } else if (name === "fill_market_request") {
-      filledCopy = args.p_copy_id;
-      const r = items.find(r => r.id === args.p_id);
+    } else if (name === "sell_request_copies") {
+      sales = args;
+      filledCopy = args.p_sales[0].copy_id;
+      const r = items.find(r => r.id === args.p_sales[0].id);
       r.status = "filled";
       r.saleId = "sale-complete";
-      value = { status: "filled", saleId: r.saleId };
+      value = 1;
+    } else if (name === "manage_market_requests") {
+      management = args;
+      value = args.p_items.length;
+    } else if (name === "market_card_sales") {
+      value = [{ amount: 107, date: new Date().toISOString(), request: true }];
     } else if (name === "create_market_requests") {
       batchAttempts++;
       if (failBatch) {
@@ -1274,6 +1285,27 @@ async function marketRequestsBrowser(page) {
         exact: true
       })
       .click();
+    const rarity = creation.locator(".yk-order-rarities");
+    await rarity.locator("summary").click();
+    await rarity.locator("input").fill("20");
+    await rarity.getByRole("button").click();
+    if ((await individual.first().inputValue()) !== "20")
+      throw new Error("Missing rarity price");
+    await rarity.locator("summary").click();
+    await creation
+      .locator(".yk-request-price-fields .yk-order-link")
+      .first()
+      .click();
+    const history = page
+      .locator("dialog[open]")
+      .filter({ has: page.locator("time") })
+      .last();
+    await history
+      .getByText("107", { exact: true })
+      .first()
+      .waitFor({ timeout: 5000 });
+    await page.keyboard.press("Escape");
+    await history.waitFor({ state: "hidden", timeout: 5000 });
     await common.fill("20");
     await fillEmpty.click();
     await headerBack.click();
@@ -1310,6 +1342,7 @@ async function marketRequestsBrowser(page) {
       .click();
     await creation.waitFor({ state: "hidden" });
     if (
+      createdBatch.some(x => !x.cancel_on_acquisition || !x.require_missing) ||
       createdBatch.length !== 65 ||
       createdBatch.some(
         item =>
@@ -1325,6 +1358,104 @@ async function marketRequestsBrowser(page) {
       `${locale}: sale, cancellation, preference, 200% zoom, all filtered pages, ownership badges, numeric-only entry, 75-card bulk prices, compact pagination, missing-price editing, total, retry and 65 missing cards across pages passed`
     );
   }
+  items = [
+    { ...make(), demand: 2, ownedCount: 1, copies: make().copies.slice(0, 1) }
+  ];
+  const preview = origin + "/design-system/market-requests-preview";
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto(preview);
+  const section = page.locator(".yk-market-requests");
+  await section.getByText("Voir les 2 offres").click();
+  await section.getByText("←", { exact: false }).first().waitFor();
+  await section.locator(".yk-request-tile .yk-bid-quick").click();
+  const last = page
+    .locator("dialog[open]")
+    .filter({ has: page.locator(".yk-request-warning") });
+  const sell = last.locator(".yk-bid-quick");
+  if (!(await sell.isDisabled())) throw new Error("Missing last copy guard");
+  await last.getByRole("checkbox").check();
+  if (!(await sell.isEnabled()))
+    throw new Error("Last copy confirmation did not enable selling");
+  await sell.click();
+  await last.waitFor({ state: "hidden" });
+  if (!sales.p_allow_last || sales.p_sales[0].price !== 8000)
+    throw new Error("Missing price or consent");
+  items = [
+    make(),
+    {
+      ...make(),
+      id: "next",
+      card: { ...card, id: "second" },
+      copies: [{ ...make().copies[1], id: "other" }],
+      ownedCount: 2
+    }
+  ];
+  await page.goto(preview);
+  const picks = section.locator(".yk-order-pick input");
+  await picks.first().check();
+  await picks.last().check();
+  await section.getByRole("button", { name: "Vendre les doublons" }).click();
+  const review = page
+    .locator("dialog[open]")
+    .filter({ has: page.locator(".yk-order-review") });
+  await review.getByText(/16.000/).waitFor();
+  if (await review.evaluate(el => el.scrollWidth > el.clientWidth))
+    throw new Error("Review overflow");
+  await review.getByRole("button", { name: "Confirmer" }).click();
+  await review.waitFor({ state: "hidden" });
+  if (sales.p_allow_last || sales.p_sales.length !== 2)
+    throw new Error("Sold a last copy in a batch");
+  items = items.map(x => ({ ...x, mine: true, status: "open", copies: [] }));
+  await page.goto(preview + "?view=mine");
+  await section
+    .locator(".yk-order-dashboard")
+    .getByRole("button", { name: /Actives/ })
+    .click();
+  await section
+    .getByText("Sélectionner toutes les demandes actives filtrées")
+    .click();
+  await section
+    .locator(".yk-order-batch")
+    .getByText("Modifier le prix")
+    .click();
+  await review.locator("input").fill("8100");
+  await review.getByText(/200 Karas/).waitFor();
+  await review.getByRole("button", { name: "Confirmer" }).click();
+  await review.waitFor({ state: "hidden" });
+  if (
+    management.p_action !== "edit" ||
+    management.p_items.length !== 2 ||
+    management.p_items.some(x => x.next_price !== 8100)
+  )
+    throw new Error("Bulk price was not applied");
+  await section.getByText("Filtrer par classeur").click();
+  await page
+    .locator("dialog[open]")
+    .getByText("Test Binder", { exact: true })
+    .first()
+    .click();
+  await section
+    .locator(".yk-order-dashboard")
+    .getByText("Test Binder")
+    .waitFor();
+  await section
+    .getByText("Sélectionner toutes les demandes actives filtrées")
+    .click();
+  await section
+    .locator(".yk-order-batch")
+    .getByText("Annuler et rembourser")
+    .click();
+  await review.getByRole("button", { name: "Confirmer" }).click();
+  await review.waitFor({ state: "hidden" });
+  if (
+    management.p_action !== "cancel" ||
+    lastOptions.binder !== "Test Binder" ||
+    lastOptions.status !== "open"
+  )
+    throw new Error("Missing binder or status scope");
+  results.push(
+    "393px: grouped detail, last copy consent, batch sell, edit and binder cancellation"
+  );
   if (failures.length) throw new Error(failures.join("\n"));
   return results;
 }

@@ -1,5 +1,6 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
+  "public.cancel_acquired_requests()", // Deferred inventory trigger for opted-in exact editions only.
   "public.refund_unavailable_market_requests()", // Inventory trigger only; refund the buyer once when the last eligible copy disappears.
   "public.lock_market_request_accounts(uuid[])", // Shared account-deletion fences precede request/profile/card locks.
   "public.refund_deleting_market_requests()", // Deletion-fence trigger refunds before the account is marked deleted.
@@ -119,6 +120,14 @@ export const serverOnly = {
 };
 
 const allowlist = {
+  "public.browse_market_requests(jsonb, text, boolean, boolean, uuid, integer, integer, boolean, boolean, text, text, text, uuid)":
+    ["authenticated"], // Grouped public offers or own filtered history. Copies and notices are caller scoped.
+  "public.manage_market_requests(text, jsonb)": ["authenticated"], // Caller-owned, price-checked edits, cancellations and renewals.
+  "public.sell_request_copies(jsonb, boolean)": ["authenticated"], // Verified copies, prices and duplicate counts, settled through the existing sale routine.
+  "public.market_card_sales(uuid, text, boolean, boolean)": ["authenticated"], // Only completed public sales for an exact edition, no player identifiers.
+  "public.set_market_request_notifications(boolean, boolean, integer)": [
+    "authenticated"
+  ], // Own alert thresholds and duplicate preference only.
   "public.create_market_requests(jsonb)": ["authenticated"], // Atomic own-request reservations using the single-request guards.
   "public.create_market_request(uuid, integer, uuid, boolean, boolean, text)": [
     "authenticated"
