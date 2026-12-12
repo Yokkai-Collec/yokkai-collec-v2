@@ -229,6 +229,9 @@
 .yk-notification-list li[data-notification-kind="outbid"]::before {
   background: var(--color-danger);
 }
+.yk-notification-list li[data-notification-kind="request-offer"]::before {
+  background: #49ddc3;
+}
 .yk-notification-list li[data-notification-kind="wishlist"]::before,
 .yk-notification-list li[data-notification-kind="mission"]::before {
   background: var(--color-accent-gold);
@@ -242,6 +245,56 @@
 }
 .yk-notification-list li > a:hover {
   background: var(--color-veil);
+}
+.yk-notification-list .yk-offer-icon {
+  position: relative;
+  border-radius: 50%;
+  border: 1px solid #49ddc366;
+  background: #103339;
+}
+.yk-offer-icon .yk-karas-gem {
+  width: 13px;
+  height: 13px;
+}
+.yk-offer-icon::after {
+  content: "↗";
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #49ddc3;
+  color: #052127;
+  font: bold 13px/1 system-ui;
+}
+.yk-notification-cards {
+  display: flex;
+  gap: var(--spacing);
+  margin: calc(var(--spacing) * 2) 0;
+}
+.yk-notification-cards > span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  min-width: 0;
+  aspect-ratio: 5 / 7;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--color-veil-strong);
+  background: var(--color-veil);
+  color: var(--color-accent-gold);
+  font-weight: 700;
+}
+.yk-notification-cards img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.yk-notification-cards img:not([hidden]) + span {
+  display: none;
 }
 .yk-notification-state {
   display: grid;

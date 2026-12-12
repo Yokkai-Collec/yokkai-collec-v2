@@ -3,6 +3,7 @@ import type { AppNotification } from "@/lib/data/notifications";
 
 export const notificationStyle = {
   "request-refund": ["↩", "text-accent-gold bg-accent-gold/14"],
+  "request-offer": ["", "yk-offer-icon"],
   wishlist: ["♥", "text-rarity-ssr bg-rarity-ssr/14"],
   outbid: ["↑", "text-danger bg-danger/14"],
   trade: ["⇄", "text-accent-neon bg-accent-neon/14"],
@@ -27,6 +28,8 @@ export type NotificationItem = {
   read: boolean;
   progressCompletion?: boolean;
   profileOnly?: boolean;
+  requestCards?: AppNotification["requestCards"];
+  requestCount?: number;
   refundCards?: AppNotification["refundCards"];
   href?: string;
   kind: keyof typeof notificationStyle;
@@ -83,7 +86,7 @@ export function notificationItem(
         title: t("notificationRequestsClosed"),
         text: t("notificationRequestsClosedText"),
         href: "/market/requests",
-        kind: "wishlist"
+        kind: "request-offer"
       };
     const karaAmount = notification.karaAmount ?? 0;
     return {
@@ -99,7 +102,9 @@ export function notificationItem(
               karaAmount
             }),
       href: `/market/requests?notice=${encodeURIComponent(notification.id)}`,
-      kind: "wishlist"
+      kind: "request-offer",
+      requestCards: notification.requestCards,
+      requestCount: count
     };
   }
   if (notification.type === "referral_event_tier")

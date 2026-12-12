@@ -429,6 +429,15 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       assert.equal(updated.createdAt, notice.createdAt);
       assert.equal(updated.requestCount, 2);
       assert.equal(updated.karaAmount, 900);
+      assert.deepEqual(
+        updated.requestCards.map(card => card.name),
+        ["WANTED TWO", "WANTED ONE"]
+      );
+      assert.equal(
+        updated.requestCards[0].image,
+        "https://example.test/card.png"
+      );
+      assert.equal(updated.requestCards[0].rarity, "SSR");
       await db.exec("set role service_role");
       try {
         const push = (
@@ -456,9 +465,15 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         (await offers(seller, notice.id)).map(r => r.id),
         [id]
       );
-      assert.equal((await sellerAlerts(seller))[0].karaAmount, 700);
+      const [remaining] = await sellerAlerts(seller);
+      assert.equal(remaining.karaAmount, 700);
+      assert.deepEqual(
+        remaining.requestCards.map(card => card.name),
+        ["WANTED ONE"]
+      );
       await cancel(buyer, id);
       assert.equal((await sellerAlerts(seller))[0].requestCount, 0);
+      assert.deepEqual((await sellerAlerts(seller))[0].requestCards, []);
       await cancel(other, second);
       await conservation();
     }
@@ -1113,8 +1128,15 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         rpc(buyer, "create_market_requests($1::jsonb)", [
           JSON.stringify(drafts)
         ]);
+      await ageSellerAlerts();
       const ids = await batch();
       assert.equal(ids.length, 75);
+      const [alert] = await sellerAlerts(seller);
+      assert.equal(alert.requestCount, 75);
+      assert.deepEqual(
+        alert.requestCards.map(card => card.name),
+        ["BATCH SCALE 75", "BATCH SCALE 74", "BATCH SCALE 73", "BATCH SCALE 72"]
+      );
       assert.equal(await balance(buyer), initial - total);
       const history = (
         await db.query(

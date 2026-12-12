@@ -6,6 +6,18 @@ async function sellerAlert(page) {
   const rpc =
     /^http:\/\/127\.0\.0\.1:47321\/rest\/v1\/rpc\/(list_notifications|mark_notification_read|browse_market_requests|fill_market_request)$/;
   const results = [];
+  const cards = ["HISOKA", "ASTA", "SHANKS", "NEZUKO", "BATMAN", "MAKIMA"].map(
+    name => ({
+      name,
+      rarity: "LR",
+      shiny: false,
+      isEvolved: false,
+      image:
+        "/assets/events/christmas/cards/" +
+        name.toLowerCase() +
+        (name === "HISOKA" ? ".jpg" : ".webp")
+    })
+  );
   let count,
     read,
     stale,
@@ -39,14 +51,22 @@ async function sellerAlert(page) {
             readAt: read ? createdAt : null,
             cardName: "HISOKA",
             karaAmount: 850,
-            requestCount: count
+            requestCount: count,
+            requestCards: cards.slice(0, Math.min(4, count))
+          },
+          {
+            id: "reward",
+            type: "referral_event_tier",
+            referralReward: 100,
+            createdAt,
+            readAt: null
           }
         ]
       });
     }
     const items =
       req.postDataJSON().p_notice === id && !stale
-        ? ["HISOKA", "ASTA"].slice(0, count).map((name, i) => ({
+        ? cards.slice(0, count).map(({ name, image }, i) => ({
             id: name,
             buyerId: "buyer",
             buyer: { pseudo: "Acheteur", avatarUrl: null, profileStyle: {} },
@@ -61,11 +81,10 @@ async function sellerAlert(page) {
             card: {
               id: name,
               name,
-              rarity: "SSR",
+              rarity: "LR",
               category: "Anime",
               anime: "Christmas",
-              image:
-                "/assets/events/christmas/cards/" + name.toLowerCase() + ".jpg",
+              image,
               shiny: false,
               isEvolved: false
             },
@@ -84,7 +103,7 @@ async function sellerAlert(page) {
       ["en", 1024],
       ["fr", 393]
     ]) {
-      count = locale === "fr" ? 2 : 1;
+      count = width === 320 || width === 393 ? 6 : locale === "fr" ? 2 : 1;
       read = null;
       stale = false;
       await page.context().addCookies([
@@ -100,15 +119,43 @@ async function sellerAlert(page) {
         .locator('button[aria-controls="notifications-panel"]')
         .click({ timeout: 15000 });
       const link = page
-        .locator('[data-notification-kind="wishlist"] a')
+        .locator('[data-notification-kind="request-offer"] a')
         .filter({ hasText: "850" });
       await link.waitFor({ timeout: 7000 });
       if (
         !(await link.innerText()).includes(
-          count === 2 ? "2 demandes" : "HISOKA"
+          count > 1 ? count + " demandes" : "HISOKA"
         )
       )
         throw Error(await link.innerText());
+      await link.locator(".yk-offer-icon .yk-karas-gem").waitFor();
+      const reward = page.locator('[data-notification-kind="mission"]');
+      if (
+        !(await reward.innerText()).includes("✦") ||
+        (await reward.locator(".yk-offer-icon").count())
+      )
+        throw Error("Mission icon changed");
+      const previews = link.locator(".yk-notification-cards");
+      await previews.waitFor();
+      if ((await previews.locator("img").count()) !== Math.min(count, 4))
+        throw Error("Preview count");
+      await previews
+        .locator("img")
+        .evaluateAll(images =>
+          Promise.all(images.map(image => image.decode()))
+        );
+      if (count > 4 && !(await previews.innerText()).includes("+2"))
+        throw Error("Hidden cards count");
+      if (
+        await previews.evaluate(
+          row =>
+            row.scrollWidth > row.clientWidth ||
+            Array.from(row.children).some(
+              c => c.getBoundingClientRect().right > innerWidth
+            )
+        )
+      )
+        throw Error("Preview overflow");
       await link.click();
       await page.waitForURL(origin + "/market/requests?notice=" + id, {
         timeout: 10000

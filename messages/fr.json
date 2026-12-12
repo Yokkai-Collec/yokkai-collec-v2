@@ -1456,7 +1456,7 @@
     "soundOff": "Son coupé",
     "closeNotifications": "Fermer les notifications",
     "notifications": "Notifications",
-    "unread": "non lues",
+    "unread": "{count, plural, =1 {# non lue} other {# non lues}}",
     "markAllAsRead": "Tout marquer comme lu",
     "couldnTLoadYourNotifications": "Impossible de charger tes notifications",
     "tryAgain": "Réessayer",

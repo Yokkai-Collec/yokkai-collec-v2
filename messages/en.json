@@ -1456,7 +1456,7 @@
     "soundOff": "Sound off",
     "closeNotifications": "Close notifications",
     "notifications": "Notifications",
-    "unread": "unread",
+    "unread": "{count, plural, =1 {# unread} other {# unread}}",
     "markAllAsRead": "Mark all as read",
     "couldnTLoadYourNotifications": "Couldn't load your notifications",
     "tryAgain": "Try again",

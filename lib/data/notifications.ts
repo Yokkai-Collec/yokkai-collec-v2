@@ -1,3 +1,4 @@
+import type { Rarity } from "@/lib/data/cards";
 import { readRequest } from "@/lib/data/read-request";
 import { createClient } from "@/utils/supabase/client";
 
@@ -51,6 +52,13 @@ export type AppNotification = {
   replyId?: string;
   karaAmount?: number | null;
   requestCount?: number;
+  requestCards?: {
+    name: string;
+    image: string;
+    rarity: Rarity;
+    shiny: boolean;
+    isEvolved: boolean;
+  }[];
   refundCards?: { name: string; amount: number }[];
   referralReward?: number | null;
   referralPackCards?: number | null;

@@ -42,6 +42,10 @@ const RequestRefund = dynamic(
   () => import("@/components/market-request-refund")
 );
 
+const RequestCardPreviews = dynamic(
+  () => import("@/components/request-card-previews")
+);
+
 export function useNotificationItems(notifications?: AppNotification[]) {
   const t = useTranslations("topbar");
   const tAchievements = useTranslations("achievementUi");
@@ -428,11 +432,7 @@ export function Topbar({
                   <div className="yk-notification-head">
                     <div>
                       <h2>{t("notifications")}</h2>
-                      {shown && (
-                        <p>
-                          {(unread ?? 0).toLocaleString("en-US")} {t("unread")}
-                        </p>
-                      )}
+                      {shown && <p>{t("unread", { count: unread ?? 0 })}</p>}
                     </div>
                     {!!unread && (
                       <button onClick={() => void readAll()}>
@@ -479,13 +479,21 @@ export function Topbar({
                             <span
                               className={`flex size-9 shrink-0 items-center justify-center rounded-input ${color}`}
                             >
-                              {glyph}
+                              {glyph || (
+                                <span
+                                  aria-hidden="true"
+                                  className="yk-karas-gem"
+                                />
+                              )}
                             </span>
                             <span className="min-w-0 flex-1 text-xs leading-5">
                               <strong className="font-semibold text-ink">
                                 {n.title}
                               </strong>
                               <span className="block text-ink-2">{n.text}</span>
+                              {n.requestCards && (
+                                <RequestCardPreviews item={n} />
+                              )}
                               <span className="text-ink-3">{n.time}</span>
                             </span>
                             {!n.read && (
