@@ -1664,7 +1664,16 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         { id: bid, copy_id: second, price: 90 }
       ];
       await unchanged(() => sell(lot, true), /REQUEST_LAST_COPY/);
-      await copy(seller, b);
+      const spare = await copy(seller, b);
+      const offeredCopies = async () =>
+        (await board(seller, { duplicates: true }, false, "Bundle")).items
+          .find(item => item.id === bid)
+          .copies.map(copy => copy.id);
+      assert.ok((await offeredCopies()).includes(second));
+      await rpc(seller, "set_collection_card_locked($1,true)", [second]);
+      assert.deepEqual(await offeredCopies(), [spare]);
+      await unchanged(() => sell(lot), /REQUEST_COPY_UNAVAILABLE/);
+      await rpc(seller, "set_collection_card_locked($1,false)", [second]);
       const previous = new Set(
         (await rpc(buyer, "list_notifications()")).map(n => n.id)
       );

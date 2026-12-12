@@ -1459,12 +1459,35 @@ async function marketRequestsBrowser(page) {
     .locator("dialog[open]")
     .filter({ has: page.locator(".yk-order-review") });
   await review.getByText(/16.000/).waitFor();
+  const saleRows = review.locator(".yk-sale-row");
+  if (
+    (await saleRows.count()) !== 2 ||
+    (await saleRows.locator("img").count()) !== 2
+  )
+    throw new Error("Missing card previews in the sale review");
+  if (await saleRows.last().getByRole("combobox").count())
+    throw new Error("Do not offer a choice when only one copy can be sold");
+  const copyChoice = saleRows.first().getByRole("combobox");
+  if ((await copyChoice.inputValue()) !== "copy-2")
+    throw new Error("Unexpected default duplicate");
+  await copyChoice.selectOption("copy-1");
+  await review.getByRole("button", { name: "Retour" }).click();
+  await review.waitFor({ state: "hidden" });
+  await section.getByRole("button", { name: "Vérifier la vente" }).click();
+  await review.getByText(/16.000/).waitFor();
+  if ((await copyChoice.inputValue()) !== "copy-1")
+    throw new Error("Going back must preserve the chosen duplicate");
   if (await review.evaluate(el => el.scrollWidth > el.clientWidth))
     throw new Error("Review overflow");
   await review.getByRole("button", { name: "Confirmer" }).click();
   await review.waitFor({ state: "hidden" });
   if (sales.p_allow_last || sales.p_sales.length !== 2)
     throw new Error("Sold a last copy in a batch");
+  if (
+    sales.p_sales[0].copy_id !== "copy-1" ||
+    sales.p_sales[1].copy_id !== "other"
+  )
+    throw new Error("Wrong copies sold after the review");
   items = items.map(x => ({ ...x, mine: true, status: "open", copies: [] }));
   await page.goto(preview + "?view=mine");
   await section

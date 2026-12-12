@@ -1475,7 +1475,10 @@ function MarketRequestsContent({
             <RequestReview
               review={review}
               message={message}
-              onClose={() => setReview(undefined)}
+              onClose={items => {
+                if (review.action === "sell") setSelected(items);
+                setReview(undefined);
+              }}
               onDone={() => {
                 setReview(undefined);
                 if (batchMode) toggleBatch(false);
