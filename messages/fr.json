@@ -5437,12 +5437,12 @@
       "open": "Comment fonctionne le marché des demandes ?",
       "example": "Tu proposes 500 Karas pour une carte. Dès qu’un joueur accepte, tu reçois la carte et il reçoit les 500 Karas, sans frais. Tu n’as rien à confirmer de plus.",
       "choose": {
-        "title": "Choisis ton édition",
-        "body": "Clique sur « Créer une demande » dans le marché, dans un classeur ou sur la fiche d’une carte. Vérifie la rareté et les variantes Shiny ou évoluée. Seule l’édition exacte convient."
+        "title": "Choisis ta carte",
+        "body": "Clique sur « Faire une demande d’achat immédiat » dans le marché, dans un classeur ou sur la fiche d’une carte. Vérifie la rareté et les variantes Shiny ou évoluée. Seule la carte qui correspond exactement à ta demande peut être achetée."
       },
       "price": {
         "title": "Fixe ton prix et publie",
-        "body": "Consulte les ventes récentes, puis propose au moins 10 Karas par carte, en nombre entier. Vérifie le total avant de publier. Les Karas sont réservés immédiatement. Tu peux avoir une seule demande active par édition."
+        "body": "Consulte les ventes récentes, puis propose au moins 10 Karas par carte, en nombre entier. Vérifie le total avant de publier. Les Karas sont réservés immédiatement. Tu peux avoir une seule demande active par carte, pour une même rareté et une même variante."
       },
       "sell": {
         "title": "Pour vendre, choisis une offre",
@@ -5450,11 +5450,11 @@
       },
       "availability": {
         "title": "Pourquoi une carte n’apparaît pas ?",
-        "body": "Un autre joueur doit avoir un exemplaire déverrouillé et disponible. Les cartes aux enchères, engagées dans un échange ou bloquées sont exclues. Dans un classeur, « Manquantes éligibles » masque aussi tes cartes et les éditions que tu demandes déjà."
+        "body": "Un autre joueur doit avoir un exemplaire déverrouillé et disponible. Les cartes aux enchères, engagées dans un échange ou bloquées sont exclues. Dans un classeur, « Manquantes éligibles » masque aussi les cartes que tu possèdes et celles que tu demandes déjà."
       },
       "batch": {
         "title": "Comment acheter ou vendre plusieurs cartes ?",
-        "body": "« Tout sélectionner » inclut toutes les pages filtrées et ignore tes demandes actives. Tu peux publier jusqu’à 1 000 demandes à la fois, avec un prix commun, par rareté ou par carte. Chaque demande se conclut séparément. Clique sur « Vendre mes doublons », sélectionne les cartes, puis sur « Vérifier la vente ». Vérifie les exemplaires et le gain avant de confirmer. Tu gardes au moins un exemplaire de chaque édition."
+        "body": "« Tout sélectionner » inclut toutes les pages filtrées et ignore tes demandes actives. Tu peux publier jusqu’à 1 000 demandes à la fois, avec un prix commun, par rareté ou par carte. Chaque demande se conclut séparément. Clique sur « Vendre mes doublons », sélectionne les cartes, puis sur « Vérifier la vente ». Vérifie les exemplaires et le gain avant de confirmer. Tu gardes au moins un exemplaire de chaque carte."
       },
       "manage": {
         "title": "Comment changer le prix, annuler ou renouveler ?",
@@ -5462,27 +5462,27 @@
       },
       "refund": {
         "title": "Et si la carte devient indisponible ?",
-        "body": "Si tous les exemplaires sont temporairement indisponibles, ta demande passe en attente et les Karas restent réservés. Si le dernier exemplaire déverrouillé chez un autre joueur disparaît ou est verrouillé, ta demande est annulée et remboursée. Pour une carte manquante, l’option de remboursement automatique si tu obtiens cette édition ailleurs est cochée par défaut. Tu peux la décocher avant de publier."
+        "body": "Si tous les exemplaires sont temporairement indisponibles, ta demande passe en attente et les Karas restent réservés. Si le dernier exemplaire déverrouillé chez un autre joueur disparaît ou est verrouillé, ta demande est annulée et remboursée. Pour une carte manquante, l’option de remboursement automatique si tu obtiens cette carte ailleurs est cochée par défaut. Tu peux la décocher avant de publier."
       },
       "alerts": {
         "title": "Quelles notifications vais-je recevoir ?",
         "body": "Les alertes de vente sont activées par défaut. Dans les filtres du marché, tu peux les désactiver, fixer un prix minimum ou les limiter aux doublons. Les cartes verrouillées ne déclenchent aucune alerte. Les offres, les achats et les remboursements sont regroupés séparément sur une heure. Pour une même carte, les nouvelles offres actualisent l’alerte existante pendant 24 heures. Les remboursements restent immédiats, même si tu coupes les alertes de vente."
       }
     },
-    "noSeller": "Aucun exemplaire de cette édition n’est disponible à la vente pour le moment.",
+    "noSeller": "Demande d’achat impossible pour le moment. Soit aucun autre joueur ne possède cette carte, soit tous les exemplaires sont verrouillés ou indisponibles.",
     "published": "{count, plural, one {# demande publiée.} other {# demandes publiées.}}",
     "cannotRenew": "Renouvellement indisponible · vérifie tes demandes récentes et les exemplaires disponibles.",
-    "lastCopy": "C’est mon dernier exemplaire de cette édition. J’accepte de le retirer de ma collection.",
+    "lastCopy": "C’est mon dernier exemplaire de cette carte. J’accepte de le retirer de ma collection.",
     "alreadyRequested": "Déjà demandée · {amount, number} Karas",
     "history": "Ventes récentes",
     "requestSale": "Demande",
     "auctionSale": "Enchère",
-    "noSales": "Aucune vente enregistrée pour cette édition.",
+    "noSales": "Aucune vente enregistrée pour cette carte.",
     "byRarity": "Fixer les prix par rareté",
     "previewAmount": "Aperçu · {amount, number} Karas",
     "subtotal": "Sous-total · {amount, number} Karas",
     "applyRarity": "Appliquer aux {rarity}",
-    "autoCancel": "Pour les cartes manquantes, annuler et rembourser ma demande si j’obtiens cette édition ailleurs.",
+    "autoCancel": "Pour les cartes manquantes, annuler et rembourser ma demande si j’obtiens cette carte ailleurs.",
     "duplicates": "Mes doublons uniquement",
     "alertToggle": "Alertes de vente",
     "alertSettings": "Régler les alertes",
@@ -5507,7 +5507,7 @@
     "sellShort": "Vendre",
     "startBatch": "Vendre mes doublons",
     "exitBatch": "Quitter la sélection",
-    "batchHint": "Sélectionne les cartes à vendre à la meilleure offre. Tu gardes au moins un exemplaire de chaque édition.",
+    "batchHint": "Sélectionne les cartes à vendre à la meilleure offre. Tu gardes au moins un exemplaire de chaque carte.",
     "pickCopy": "Sélectionner un doublon de {name}",
     "picked": "Sélectionnée",
     "payout": "Gain prévu · {amount, number} Karas",
@@ -5516,7 +5516,7 @@
     "newPrice": "Nouveau prix par carte en Karas",
     "refundAmount": "Remboursement · {amount, number} Karas",
     "extraReserve": "À réserver en plus · {amount, number} Karas",
-    "duplicatesWarning": "Tu gardes au moins un exemplaire de chaque édition après la vente.",
+    "duplicatesWarning": "Tu gardes au moins un exemplaire de chaque carte après la vente.",
     "saleBuyer": "Acheteur",
     "saleCopy": "Exemplaire à vendre",
     "saleCopyDate": "N° {index} · obtenu le {date}",
@@ -5563,7 +5563,7 @@
     "owned": "Cartes que je possède",
     "ownedCard": "Vous possédez la carte",
     "notifications": "Me notifier des nouvelles demandes pour mes copies éligibles",
-    "create": "Créer une demande",
+    "create": "Faire une demande d’achat immédiat",
     "catalogueSearch": "Choisir une carte exacte du catalogue",
     "selectionStep": "Étape 1 sur 2 · Choisis tes cartes",
     "pricingStep": "Étape 2 sur 2 · Vérifie tes demandes",
@@ -5571,7 +5571,7 @@
     "selectAllShort": "Tout sélectionner",
     "allPagesHint": "Toutes les pages",
     "reserveLabel": "À réserver",
-    "chooseBinder": "Choisis un classeur pour retrouver ses cartes et créer tes demandes.",
+    "chooseBinder": "Choisis un classeur, puis les cartes que tu souhaites acheter.",
     "searchBinders": "Rechercher un classeur",
     "binderCategory": "Catégorie",
     "allCategories": "Toutes les catégories",
@@ -5586,7 +5586,7 @@
     "selectionCount": "{count, plural, one {# carte sélectionnée} other {# cartes sélectionnées}}",
     "selectPage": "Sélectionner la page",
     "selectMatching": "Tout sélectionner selon les filtres ({count, number})",
-    "eligibilityHint": "Seules les éditions disponibles chez un autre joueur apparaissent. La sélection groupée ignore tes demandes actives.",
+    "eligibilityHint": "Seules les cartes disponibles chez un autre joueur apparaissent. La sélection groupée ignore tes demandes actives.",
     "missingCards": "Cartes que je ne possède pas",
     "selectingMatching": "Sélection des résultats…",
     "ownedCopies": "{count, plural, one {Déjà possédée · # exemplaire} other {Déjà possédée · # exemplaires}}",
@@ -5647,7 +5647,7 @@
     "errors": {
       "REQUEST_LAST_COPY": "Cette vente retirerait ton dernier exemplaire. Vérifie ta sélection.",
       "REQUEST_PRICE_CHANGED": "L’offre a changé. Actualise ta sélection.",
-      "REQUEST_ALREADY_OWNED": "Tu possèdes déjà cette édition.",
+      "REQUEST_ALREADY_OWNED": "Tu possèdes déjà cette carte.",
       "REQUEST_BATCH_TOO_LARGE": "Sélectionne jusqu’à 1 000 cartes par publication.",
       "REQUEST_CATALOGUE_CHANGED": "Le catalogue a changé pendant la sélection. Réessaie ; ta sélection précédente est conservée.",
       "generic": "Impossible de terminer cette action. Réessaie.",
@@ -5665,7 +5665,7 @@
       "REQUEST_SELF_SALE": "Tu ne peux pas vendre à toi-même.",
       "REQUEST_CLOSED": "Cette demande est déjà conclue, annulée ou expirée.",
       "CARD_NOT_OWNED": "Tu ne possèdes plus cette copie.",
-      "REQUEST_WRONG_CARD": "Cette copie ne correspond pas à la carte et à l’édition exactes demandées.",
+      "REQUEST_WRONG_CARD": "Cet exemplaire ne correspond pas à la carte demandée. Vérifie sa rareté et sa variante.",
       "REQUEST_COPY_UNAVAILABLE": "Cette copie est verrouillée, en enchère, engagée dans un échange ou indisponible.",
       "CARD_LOCKED": "Cette copie est verrouillée.",
       "CARD_FROZEN": "Cette copie est déjà en enchère.",

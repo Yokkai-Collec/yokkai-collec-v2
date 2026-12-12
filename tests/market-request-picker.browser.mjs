@@ -19,12 +19,18 @@ async function checkRequestPicker(page) {
       await page
         .locator("#request-filters")
         .getByRole("button", {
-          name: locale === "fr" ? "Créer une demande" : "Create a request",
+          name:
+            locale === "fr"
+              ? "Faire une demande d’achat immédiat"
+              : "Place an instant buy request",
           exact: true
         })
         .click();
       const dialog = page.getByRole("dialog", {
-        name: locale === "fr" ? "Créer une demande" : "Create a request",
+        name:
+          locale === "fr"
+            ? "Faire une demande d’achat immédiat"
+            : "Place an instant buy request",
         exact: true
       });
       const cards = dialog.locator(".yk-catalogue-card");
@@ -219,7 +225,10 @@ async function checkRequestPicker(page) {
   await page.goto(origin + "/market/requests");
   await page
     .locator("#request-filters")
-    .getByRole("button", { name: "Créer une demande", exact: true })
+    .getByRole("button", {
+      name: "Faire une demande d’achat immédiat",
+      exact: true
+    })
     .click();
   await page
     .locator("dialog[open] .yk-request-binder-picker .yk-panini-album-open")

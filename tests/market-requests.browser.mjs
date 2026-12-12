@@ -401,11 +401,17 @@ async function marketRequestsBrowser(page) {
     await section
       .locator("#request-filters")
       .getByRole("button", {
-        name: locale === "fr" ? "Créer une demande" : "Create a request"
+        name:
+          locale === "fr"
+            ? "Faire une demande d’achat immédiat"
+            : "Place an instant buy request"
       })
       .click();
     const creation = page.getByRole("dialog", {
-      name: locale === "fr" ? "Créer une demande" : "Create a request"
+      name:
+        locale === "fr"
+          ? "Faire une demande d’achat immédiat"
+          : "Place an instant buy request"
     });
     const choice = creation.getByRole("button", {
       name: /^(Sélectionner|Select) Hisoka \(Christmas\)/
@@ -704,7 +710,10 @@ async function marketRequestsBrowser(page) {
       .locator("main > section")
       .last()
       .getByRole("button", {
-        name: locale === "fr" ? "Créer une demande" : "Create a request",
+        name:
+          locale === "fr"
+            ? "Faire une demande d’achat immédiat"
+            : "Place an instant buy request",
         exact: true
       })
       .click();
@@ -720,7 +729,10 @@ async function marketRequestsBrowser(page) {
     await section
       .locator("#request-filters")
       .getByRole("button", {
-        name: locale === "fr" ? "Créer une demande" : "Create a request",
+        name:
+          locale === "fr"
+            ? "Faire une demande d’achat immédiat"
+            : "Place an instant buy request",
         exact: true
       })
       .click();
@@ -832,7 +844,10 @@ async function marketRequestsBrowser(page) {
     await section
       .locator("#request-filters")
       .getByRole("button", {
-        name: locale === "fr" ? "Créer une demande" : "Create a request",
+        name:
+          locale === "fr"
+            ? "Faire une demande d’achat immédiat"
+            : "Place an instant buy request",
         exact: true
       })
       .click();
@@ -1242,7 +1257,10 @@ async function marketRequestsBrowser(page) {
     await section
       .locator("#request-filters")
       .getByRole("button", {
-        name: locale === "fr" ? "Créer une demande" : "Create a request",
+        name:
+          locale === "fr"
+            ? "Faire une demande d’achat immédiat"
+            : "Place an instant buy request",
         exact: true
       })
       .click();

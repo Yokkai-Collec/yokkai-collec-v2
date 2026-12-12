@@ -5437,12 +5437,12 @@
       "open": "How does the request market work?",
       "example": "You offer 500 Karas for a card. As soon as a player accepts, you get the card and they get all 500 Karas, with no fees. You don’t need to confirm again.",
       "choose": {
-        "title": "Choose your edition",
-        "body": "Select “Create a request” in the market, in a binder or on a card. Check the rarity and whether the card is Shiny or evolved. Only an exact match counts."
+        "title": "Choose your card",
+        "body": "Select “Place an instant buy request” in the market, in a binder or on a card. Check the rarity and whether the card is Shiny or evolved. Only a card that matches your request exactly can be purchased."
       },
       "price": {
         "title": "Set your price and publish",
-        "body": "Check recent sales, then offer at least 10 Karas per card in whole numbers. Review the total before publishing. Your Karas are reserved immediately. You can have one active request per edition."
+        "body": "Check recent sales, then offer at least 10 Karas per card in whole numbers. Review the total before publishing. Your Karas are reserved immediately. You can have one active request per card for a given rarity and variant."
       },
       "sell": {
         "title": "To sell, pick an offer",
@@ -5450,11 +5450,11 @@
       },
       "availability": {
         "title": "Why can’t I find a card?",
-        "body": "Another player must have an unlocked copy available. Copies at auction, in a trade or on hold are excluded. In a binder, “Eligible missing cards” also hides cards you own and editions you’ve already requested."
+        "body": "Another player must have an unlocked copy available. Copies at auction, in a trade or on hold are excluded. In a binder, “Eligible missing cards” also hides cards you own and cards you’ve already requested."
       },
       "batch": {
         "title": "Can I buy or sell several cards at once?",
-        "body": "Select all covers every filtered page and skips active requests. Publish up to 1,000 requests at once with a shared price, prices per rarity or individual prices. Each request settles separately. Choose “Sell my duplicates”, select cards and open “Review sale”. Check the copies and your earnings before confirming. You keep at least one copy of each edition."
+        "body": "Select all covers every filtered page and skips active requests. Publish up to 1,000 requests at once with a shared price, prices per rarity or individual prices. Each request settles separately. Choose “Sell my duplicates”, select cards and open “Review sale”. Check the copies and your earnings before confirming. You keep at least one copy of each card."
       },
       "manage": {
         "title": "How do I edit, cancel or renew a request?",
@@ -5462,27 +5462,27 @@
       },
       "refund": {
         "title": "What if the card becomes unavailable?",
-        "body": "If all copies are temporarily unavailable, your request is paused and your Karas stay reserved. If the last unlocked copy held by another player disappears or is locked, your request is cancelled and refunded. For a missing card, automatic refunds if you get the same edition elsewhere are on by default. You can turn this off before publishing."
+        "body": "If all copies are temporarily unavailable, your request is paused and your Karas stay reserved. If the last unlocked copy held by another player disappears or is locked, your request is cancelled and refunded. For a missing card, automatic refunds if you get the same card elsewhere are on by default. You can turn this off before publishing."
       },
       "alerts": {
         "title": "Which notifications will I receive?",
         "body": "Sale alerts are on by default. In the market filters, you can turn them off, set a minimum price or limit them to duplicates. Locked copies never trigger alerts. Sale alerts, purchases and refunds are grouped separately over one hour. For the same card, new offers update the original alert for 24 hours. Refunds are credited immediately, even with sale alerts off."
       }
     },
-    "noSeller": "No copies of this edition are available for sale right now.",
+    "noSeller": "You can’t request this card right now. Either no other player owns it, or all copies are locked or otherwise unavailable.",
     "published": "{count, plural, one {# request published.} other {# requests published.}}",
     "cannotRenew": "Renewal unavailable. Check your recent requests and available copies.",
-    "lastCopy": "This is my last copy of this edition. I agree to remove it from my collection.",
+    "lastCopy": "This is my last copy of this card. I agree to remove it from my collection.",
     "alreadyRequested": "Requested · {amount, number} Karas",
     "history": "Recent sales",
     "requestSale": "Request",
     "auctionSale": "Auction",
-    "noSales": "No sales recorded for this edition.",
+    "noSales": "No sales recorded for this card.",
     "byRarity": "Set prices by rarity",
     "previewAmount": "If applied · {amount, number} Karas",
     "subtotal": "Subtotal · {amount, number} Karas",
     "applyRarity": "Apply to {rarity}",
-    "autoCancel": "For missing cards, cancel and refund my request if I obtain the same edition elsewhere.",
+    "autoCancel": "For missing cards, cancel and refund my request if I obtain the same card elsewhere.",
     "duplicates": "My duplicates only",
     "alertToggle": "Sale alerts",
     "alertSettings": "Alert settings",
@@ -5507,7 +5507,7 @@
     "sellShort": "Sell",
     "startBatch": "Sell my duplicates",
     "exitBatch": "Exit selection",
-    "batchHint": "Select cards to sell at the best offer. You keep at least one copy of each edition.",
+    "batchHint": "Select cards to sell at the best offer. You keep at least one copy of each card.",
     "pickCopy": "Select a duplicate of {name}",
     "picked": "Selected",
     "payout": "Expected earnings · {amount, number} Karas",
@@ -5516,7 +5516,7 @@
     "newPrice": "New price per card in Karas",
     "refundAmount": "Refund · {amount, number} Karas",
     "extraReserve": "Additional reserve · {amount, number} Karas",
-    "duplicatesWarning": "You keep at least one copy of each edition after the sale.",
+    "duplicatesWarning": "You keep at least one copy of each card after the sale.",
     "saleBuyer": "Buyer",
     "saleCopy": "Copy to sell",
     "saleCopyDate": "#{index} · obtained {date}",
@@ -5563,7 +5563,7 @@
     "owned": "Cards I own",
     "ownedCard": "You own this card",
     "notifications": "Notify me about new requests for my eligible cards",
-    "create": "Create a request",
+    "create": "Place an instant buy request",
     "catalogueSearch": "Find an exact card in the catalogue",
     "selectionStep": "Step 1 of 2 · Choose your cards",
     "pricingStep": "Step 2 of 2 · Review your requests",
@@ -5571,7 +5571,7 @@
     "selectAllShort": "Select all",
     "allPagesHint": "All pages",
     "reserveLabel": "To reserve",
-    "chooseBinder": "Choose a binder to find its cards and create your requests.",
+    "chooseBinder": "Choose a binder, then select the cards you want to buy.",
     "searchBinders": "Search binders",
     "binderCategory": "Category",
     "allCategories": "All categories",
@@ -5586,7 +5586,7 @@
     "selectionCount": "{count, plural, one {# card selected} other {# cards selected}}",
     "selectPage": "Select this page",
     "selectMatching": "Select all matching cards ({count, number})",
-    "eligibilityHint": "Only editions available from another player appear here. Bulk selection skips your active requests.",
+    "eligibilityHint": "Only cards available from another player appear here. Bulk selection skips your active requests.",
     "missingCards": "Cards I don't own",
     "selectingMatching": "Selecting matching cards…",
     "ownedCopies": "{count, plural, one {Already owned · # copy} other {Already owned · # copies}}",
@@ -5647,7 +5647,7 @@
     "errors": {
       "REQUEST_LAST_COPY": "This sale would remove your last copy. Review your selection.",
       "REQUEST_PRICE_CHANGED": "The offer changed. Refresh your selection.",
-      "REQUEST_ALREADY_OWNED": "You already have this edition.",
+      "REQUEST_ALREADY_OWNED": "You already have this card.",
       "REQUEST_BATCH_TOO_LARGE": "Select up to 1,000 cards per publication.",
       "REQUEST_CATALOGUE_CHANGED": "The catalogue changed during selection. Try again; your previous selection has been kept.",
       "generic": "Could not complete the request. Please try again.",
@@ -5665,7 +5665,7 @@
       "REQUEST_SELF_SALE": "You cannot sell to yourself.",
       "REQUEST_CLOSED": "This request has already closed or expired.",
       "CARD_NOT_OWNED": "You no longer own this copy.",
-      "REQUEST_WRONG_CARD": "This copy does not match the exact card and edition requested.",
+      "REQUEST_WRONG_CARD": "This copy does not match the requested card. Check its rarity and variant.",
       "REQUEST_COPY_UNAVAILABLE": "This copy is locked, listed, involved in a trade, or otherwise unavailable.",
       "CARD_LOCKED": "This copy is locked.",
       "CARD_FROZEN": "This copy is already listed.",
