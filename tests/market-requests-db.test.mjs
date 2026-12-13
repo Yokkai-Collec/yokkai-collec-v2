@@ -398,6 +398,21 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         );
         assert.deepEqual(await visible(), [first]);
         assert.equal(await counted(), 1);
+        // The cron worker has no player session. The last candidate is
+        // visible to poor but cannot be seen by a player blocking other.
+        await db.exec(
+          "select set_config('request.jwt.claim.sub','',false); select public.refresh_market_counts()"
+        );
+        assert.equal(await counted(), 1);
+        await db.query(
+          "insert into public.user_blocks(blocker_id,blocked_id) values($1,$2)",
+          [poor, other]
+        );
+        assert.equal(await counted(), 0);
+        await db.query("delete from public.user_blocks where blocker_id=$1", [
+          poor
+        ]);
+        await db.exec("delete from public.market_count_snapshot");
         await db.query(
           "insert into public.user_blocks(blocker_id,blocked_id) values($1,$2)",
           [poor, buyer]
@@ -965,7 +980,9 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       const before = await audit();
       const counts = await rpc(seller, "get_market_counts()");
       assert.equal(counts.requests, initial.requests + 1);
-      await db.query("select public.refresh_market_counts()");
+      await db.exec(
+        "select set_config('request.jwt.claim.sub','',false); select public.refresh_market_counts()"
+      );
       assert.deepEqual(await rpc(seller, "get_market_counts()"), counts);
       await assert.rejects(
         rpc(seller, "refresh_market_counts()"),
