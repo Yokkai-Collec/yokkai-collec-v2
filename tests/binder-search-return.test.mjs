@@ -7,7 +7,7 @@ import ts from "typescript";
 
 // Exercise the real event handlers and loading effects with deterministic hooks,
 // fake debounce timers and in-memory loaders (never a live Supabase request).
-function collection(readOnly = false) {
+function collection(readOnly = false, binderKey) {
   let index = 0,
     tree,
     dirty = true,
@@ -43,7 +43,8 @@ function collection(readOnly = false) {
     }
   };
   const modules = new Map();
-  const jsx = (type, props) => ({ type, props });
+  const jsx = (type, props) =>
+    typeof type === "function" ? type(props) : { type, props };
   const require = name => {
     if (name.endsWith(".css")) return {};
     if (name === "next-intl") return intl;
@@ -85,6 +86,8 @@ function collection(readOnly = false) {
     if (name === "@/lib/data/wishlist")
       return { getCardDiscovery: () => assert.fail("No live data") };
     if (name === "next/link") return { default: "a" };
+    if (name === "@/components/binder-album-tile")
+      return load("components/binder-album-tile.tsx");
     if (name.startsWith("@/components/"))
       return new Proxy({}, { get: (_target, key) => key });
     assert.fail(`Unexpected import: ${name}`);
@@ -147,6 +150,7 @@ function collection(readOnly = false) {
       return {
         items: [
           {
+            binderKey,
             license: "Black Butler",
             total: 10,
             owned: 0,
@@ -194,6 +198,9 @@ function collection(readOnly = false) {
   return {
     calls,
     flush,
+    requestBinder: () =>
+      nodes(tree).find(node => node.type === "CreateRequest")?.props
+        .initialBinder,
     byClass,
     find,
     search,
@@ -207,6 +214,47 @@ function collection(readOnly = false) {
     }
   };
 }
+
+test("les cartes manquantes éligibles se filtrent côté serveur et excluent le mode possédé", async () => {
+  const c = collection(false);
+  await c.flush();
+  await c.click("yk-panini-mode");
+  await c.click("yk-panini-album-open");
+  const toggle = "yk-panini-owned-toggle yk-panini-requestable";
+  await c.click("yk-panini-owned-toggle");
+  await c.click(toggle);
+  assert.equal(c.calls.at(-1).requestableOnly, true);
+  assert.equal(c.calls.at(-1).ownedOnly, false);
+  assert.equal(c.calls.at(-1).page, 1);
+  await c.click("yk-panini-owned-toggle");
+  assert.equal(c.calls.at(-1).ownedOnly, true);
+  assert.ok(!c.calls.at(-1).requestableOnly);
+  await c.click(toggle);
+  await c.click("yk-filter-reset");
+  assert.ok(!c.calls.at(-1).requestableOnly);
+});
+
+test("les demandes depuis un classeur personnel ciblent sa clé exacte et restent absentes en lecture seule", async () => {
+  const stable = "source:" + "a".repeat(64);
+  for (const [readOnly, key] of [
+    [false, undefined],
+    [false, stable],
+    [true, stable]
+  ]) {
+    const c = collection(readOnly, key);
+    await c.flush();
+    await c.click("yk-panini-mode");
+    assert.equal(c.requestBinder(), undefined);
+    await c.click("yk-panini-album-open");
+    if (readOnly) assert.equal(c.requestBinder(), undefined);
+    else {
+      assert.equal(c.requestBinder().binderKey, key ?? "Black Butler");
+      assert.equal(c.requestBinder().license, "Black Butler");
+    }
+    await c.click("yk-panini-back");
+    assert.equal(c.requestBinder(), undefined);
+  }
+});
 
 for (const readOnly of [false, true]) {
   test(`retour aux classeurs ${readOnly ? "d'un autre joueur" : "personnels"} : recherche, page et favoris conservés`, async () => {

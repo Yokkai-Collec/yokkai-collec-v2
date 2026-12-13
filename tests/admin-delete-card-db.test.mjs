@@ -58,7 +58,7 @@ test("admin_delete_card retire les copies et nettoie atomiquement leurs usages",
   await db.query(
     `insert into public.trade_offers(from_user,to_user,offered_card_ids)
      values ($1,$2,$3::uuid[])`,
-    [owner, bidder, [copies[1]]]
+    [bidder, owner, [copies[1]]]
   );
   const pack = (
     await db.query(

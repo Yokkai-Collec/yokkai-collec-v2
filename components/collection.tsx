@@ -1,12 +1,12 @@
 "use client";
+import { CardRequests, CreateRequest } from "@/components/market-requests";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations, useFormatter } from "next-intl";
 
-import { BinderCover } from "@/components/binder-cover";
+import { BinderAlbumTile } from "@/components/binder-album-tile";
 import { CollectionCoverEditor } from "@/components/collection-cover-editor";
 import { binderCover, binderHref } from "@/lib/ui/binder-discovery";
-import "@/styles/binder-discovery.css";
 import { BinderFavoriteReview } from "@/components/binder-favorite-review";
 import { LicenseFolderManager } from "@/components/license-folders";
 
@@ -87,7 +87,12 @@ import {
   useCollectionPages,
   type CollectionPagesSource
 } from "@/lib/ui/collection-pages";
-import { FilterSection, RarityChips } from "@/components/collection-filters";
+import {
+  FilterSection,
+  RarityChips,
+  FilterResetIcon,
+  FilterSearchIcon
+} from "@/components/collection-filters";
 import { orderEvolutionCopies } from "@/lib/ui/evolution-images";
 import { useCollectionSort } from "@/hooks/use-collection-sort";
 import { addBinderToWishlist, getCardDiscovery } from "@/lib/data/wishlist";
@@ -315,6 +320,7 @@ export function CollectionView({
     category?: CardFilter;
     rarity?: CardFilter;
     ownedOnly?: boolean;
+    requestableOnly?: boolean;
     page?: number;
     pageSize?: number;
     sort?: CollectionSort;
@@ -518,11 +524,17 @@ export function CollectionView({
   );
   const [selectedLicense, setSelectedLicense] = useState<string | null>(null);
   const [linkedBinderName, setLinkedBinderName] = useState("");
+  const [requestableOnly, setRequestableOnly] = useState(false);
+  const [requestRevision, setRequestRevision] = useState(0);
+  const refreshRequestable = () => {
+    if (requestableOnly) setRequestRevision(n => n + 1);
+  };
   const [completedOnly, setCompletedOnly] = useState(false);
   const td = useTranslations("binderDiscovery");
   useEffect(() => {
     if (readOnly) return;
     const sync = () => {
+      setRequestableOnly(false);
       const p = new URLSearchParams(window.location.search);
       if (pathname === "/collection") {
         setCosmeticFilter(
@@ -545,6 +557,7 @@ export function CollectionView({
     return () => window.removeEventListener("popstate", sync);
   }, [readOnly, pathname]);
   function navigateBinder(binder?: { binderKey?: string; license: string }) {
+    setRequestableOnly(false);
     setCosmeticFilter(null);
     setViewMode("panini");
     setSelectedLicense(binder ? (binder.binderKey ?? binder.license) : null);
@@ -881,6 +894,13 @@ export function CollectionView({
     (selectedLicense?.match(/^(series|source):/)
       ? tc("binder")
       : selectedLicense);
+  const missingCardsLabel = hideMissingCards
+    ? tc("showMissingCards")
+    : tc("hideMissingCards");
+  const albumOwned =
+    selectedAlbum?.owned ?? paniniCards.binderOwned ?? selectedLicenseOwned;
+  const albumTotal =
+    selectedAlbum?.total ?? paniniCards.binderTotal ?? paniniCards.total;
   const paniniPageCount = Math.max(
     1,
     Math.ceil(paniniCards.total / paniniPageSize)
@@ -989,6 +1009,7 @@ export function CollectionView({
           category,
           rarity,
           ownedOnly: hideMissingCards,
+          ...(requestableOnly ? { requestableOnly: true } : {}),
           page: activePaniniPage,
           pageSize: paniniPageSize,
           sort
@@ -1080,6 +1101,8 @@ export function CollectionView({
     duplicatesOnly,
     activePaniniPage,
     category,
+    requestableOnly,
+    requestRevision,
     hideMissingCards,
     loadPaniniAlbumCards,
     paniniPageSize,
@@ -1576,6 +1599,7 @@ export function CollectionView({
     setFolder("");
     setAuctionOnly(false);
     setLockedOnly(false);
+    setRequestableOnly(false);
     setDuplicatesOnly(false);
     setPage(1);
     setPaniniPage(1);
@@ -1593,39 +1617,18 @@ export function CollectionView({
             shinyOnly ||
             folder ||
             auctionOnly ||
+            requestableOnly ||
             lockedOnly ||
             duplicatesOnly
           )
         }
         onClick={resetFilters}
       >
-        <svg
-          aria-hidden="true"
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-        >
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-          <path d="M3 3v5h5" />
-        </svg>
+        <FilterResetIcon />
         {tc("resetFilters")}
       </button>
       <div className="yk-filter-search">
-        <svg
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-4-4" />
-        </svg>
+        <FilterSearchIcon />
         <label className="sr-only" htmlFor="collection-query">
           {tc("searchCollection")}
         </label>
@@ -1660,6 +1663,7 @@ export function CollectionView({
           className="yk-shiny-toggle"
           aria-checked={duplicatesOnly}
           onClick={() => {
+            setRequestableOnly(false);
             setDuplicatesOnly(current => !current);
             setSelection(new Set());
             setPaniniCards({ items: [], total: 0 });
@@ -1892,6 +1896,7 @@ export function CollectionView({
         type="button"
         aria-pressed={viewMode !== "panini"}
         onClick={() => {
+          setRequestableOnly(false);
           setViewMode("grid");
           setSelectedLicense(null);
           setCosmeticFilter(null);
@@ -1975,6 +1980,7 @@ export function CollectionView({
         shinyOnly ||
         folder ||
         auctionOnly ||
+        requestableOnly ||
         lockedOnly ||
         duplicatesOnly ? (
           <span>•</span>
@@ -2020,6 +2026,7 @@ export function CollectionView({
             disabled={bulkBusy}
             onClick={() => {
               setBulkLockError("");
+              setRequestableOnly(false);
               setSelecting(!selecting);
               setSelection(new Set());
             }}
@@ -2148,125 +2155,175 @@ export function CollectionView({
                   {selectedLicense ? (
                     <>
                       <div className="yk-panini-album-head">
-                        <button
-                          type="button"
-                          className="yk-panini-back"
-                          onClick={() => {
-                            navigateBinder();
-                            setBinderWishlist({});
-                            setQuery(albumSearchBeforeOpen);
-                            setPaniniPage(1);
-                          }}
-                        >
-                          {tc("allBinders")}
-                        </button>
-                        <div>
-                          <p className="yk-section-title">{tc("binder")}</p>
-                          <h2>{formatLicenseName(selectedAlbumName)}</h2>
-                        </div>
-                        <p>
-                          {selectedAlbum?.owned ??
-                            paniniCards.binderOwned ??
-                            selectedLicenseOwned}{" "}
-                          /{" "}
-                          {format.number(
-                            selectedAlbum?.total ??
-                              paniniCards.binderTotal ??
-                              paniniCards.total
-                          )}{" "}
-                          {(selectedAlbum?.total ??
-                            paniniCards.binderTotal ??
-                            paniniCards.total) === 1
-                            ? tc("countPluralOneCardOtherCards", {
-                                count:
-                                  selectedAlbum?.total ??
-                                  paniniCards.binderTotal ??
-                                  paniniCards.total
-                              })
-                            : tc("countPluralOneCardOtherCards", {
-                                count:
-                                  selectedAlbum?.total ??
-                                  paniniCards.binderTotal ??
-                                  paniniCards.total
-                              })}
-                        </p>
-                      </div>
-                      <div className="yk-panini-controls">
-                        <label className="yk-panini-search">
-                          <span className="sr-only">
-                            {tc("searchCardsInThisLicense")}
-                          </span>
-                          <svg
-                            aria-hidden="true"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                          >
-                            <circle cx="11" cy="11" r="7" />
-                            <path d="m20 20-4-4" />
-                          </svg>
-                          <input
-                            type="search"
-                            value={query}
-                            onChange={event => {
-                              setQuery(event.target.value);
+                        <div className="yk-panini-identity">
+                          <button
+                            type="button"
+                            className="yk-panini-back"
+                            onClick={() => {
+                              navigateBinder();
+                              setBinderWishlist({});
+                              setQuery(albumSearchBeforeOpen);
                               setPaniniPage(1);
                             }}
-                            placeholder={tc("searchCards")}
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="yk-panini-owned-toggle"
-                          aria-pressed={hideMissingCards}
-                          onClick={() => {
-                            setHideMissingCards(current => !current);
-                            setPaniniPage(1);
-                          }}
-                        >
-                          <span aria-hidden="true">
-                            {hideMissingCards ? "✓" : "○"}
-                          </span>
-                          {hideMissingCards
-                            ? tc("showMissingCards")
-                            : tc("hideMissingCards")}
-                        </button>
+                          >
+                            {tc("allBinders")}
+                          </button>
+
+                          <div className="yk-panini-title">
+                            <h2>{formatLicenseName(selectedAlbumName)}</h2>
+                            <p>
+                              {format.number(albumOwned)} /{" "}
+                              {format.number(albumTotal)}{" "}
+                              {tc("countPluralOneCardOtherCards", {
+                                count: albumTotal
+                              })}
+                            </p>
+                          </div>
+                        </div>
                         {!readOnly && (
+                          <div className="yk-panini-navigation">
+                            <button
+                              type="button"
+                              className="yk-button yk-button-secondary"
+                              disabled={binderWishlist.busy}
+                              onClick={async () => {
+                                setBinderWishlist({ busy: true });
+                                try {
+                                  const added =
+                                    await addBinderToWishlist(selectedLicense);
+                                  setBinderWishlist({
+                                    message: added
+                                      ? "collectionUi.wishlistAdded"
+                                      : "collectionUi.everyMissingCardIsAlreadyInYourWishlist",
+                                    messageCount: added
+                                  });
+                                } catch (error) {
+                                  setBinderWishlist({
+                                    error: true,
+                                    message:
+                                      error instanceof Error
+                                        ? error.message
+                                        : "collectionUi.couldntUpdateYourWishlist"
+                                  });
+                                }
+                              }}
+                            >
+                              <svg
+                                aria-hidden="true"
+                                width="17"
+                                height="17"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinejoin="round"
+                              >
+                                <path d="M20.5 5.5a5.3 5.3 0 0 0-7.5 0L12 6.6l-1-1.1a5.3 5.3 0 0 0-7.5 7.6L12 21l8.5-7.9a5.3 5.3 0 0 0 0-7.6Z" />
+                              </svg>
+                              {binderWishlist.busy
+                                ? tc("adding")
+                                : tc("addMissingCardsToWishlist")}
+                            </button>
+                            {!previewOnly && (
+                              <CreateRequest
+                                onChange={refreshRequestable}
+                                key={selectedLicense}
+                                initialBinder={{
+                                  binderKey: selectedLicense,
+                                  license: formatLicenseName(selectedAlbumName)
+                                }}
+                              />
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <div className="yk-panini-controls">
+                        <div className="yk-panini-card-filters">
+                          <label className="yk-panini-search">
+                            <span className="sr-only">
+                              {tc("searchCardsInThisLicense")}
+                            </span>
+                            <svg
+                              aria-hidden="true"
+                              width="16"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                            >
+                              <circle cx="11" cy="11" r="7" />
+                              <path d="m20 20-4-4" />
+                            </svg>
+                            <input
+                              type="search"
+                              value={query}
+                              onChange={event => {
+                                setQuery(event.target.value);
+                                setPaniniPage(1);
+                              }}
+                              placeholder={tc("search")}
+                            />
+                          </label>
                           <button
                             type="button"
                             className="yk-panini-owned-toggle"
-                            disabled={binderWishlist.busy}
-                            onClick={async () => {
-                              setBinderWishlist({ busy: true });
-                              try {
-                                const added =
-                                  await addBinderToWishlist(selectedLicense);
-                                setBinderWishlist({
-                                  message: added
-                                    ? "collectionUi.wishlistAdded"
-                                    : "collectionUi.everyMissingCardIsAlreadyInYourWishlist",
-                                  messageCount: added
-                                });
-                              } catch (error) {
-                                setBinderWishlist({
-                                  error: true,
-                                  message:
-                                    error instanceof Error
-                                      ? error.message
-                                      : "collectionUi.couldntUpdateYourWishlist"
-                                });
-                              }
+                            title={missingCardsLabel}
+                            aria-pressed={hideMissingCards}
+                            onClick={() => {
+                              setRequestableOnly(false);
+                              setHideMissingCards(current => !current);
+                              setPaniniPage(1);
                             }}
                           >
-                            <span aria-hidden="true">♡</span>
-                            {binderWishlist.busy
-                              ? tc("adding")
-                              : tc("addMissingCardsToWishlist")}
+                            <svg
+                              aria-hidden="true"
+                              width="17"
+                              height="17"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                              <circle cx="12" cy="12" r="3" />
+                              {!hideMissingCards && <path d="M3 3l18 18" />}
+                            </svg>
+                            <span>{missingCardsLabel}</span>
                           </button>
-                        )}
+                          {!readOnly && !previewOnly && !selecting && (
+                            <button
+                              type="button"
+                              className="yk-panini-owned-toggle yk-panini-requestable"
+                              title={tc("requestableHint")}
+                              aria-pressed={requestableOnly}
+                              onClick={() => {
+                                setHideMissingCards(false);
+                                setDuplicatesOnly(false);
+                                setRequestableOnly(current => !current);
+                                setPaniniPage(1);
+                              }}
+                            >
+                              <svg
+                                aria-hidden="true"
+                                width="17"
+                                height="17"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <path d="M8 5H5v16h14V5h-3M8 11h8m-8 4h5" />
+                                <rect x="8" y="2" width="8" height="5" rx="1" />
+                              </svg>
+                              {tc("requestableOnly")}
+                            </button>
+                          )}
+                        </div>
                         {!readOnly && !previewOnly && (
                           <CollectionCoverEditor
                             targetKey={selectedLicense}
@@ -2305,12 +2362,26 @@ export function CollectionView({
                           <strong>{tc("loadingBinder")}</strong>
                         </div>
                       )}
+                      {requestableOnly &&
+                        !paniniBusy &&
+                        !paniniError &&
+                        paniniCards.total > 0 && (
+                          <p role="status" className="mb-4 text-sm text-ink-2">
+                            {tc("requestableCount", {
+                              count: paniniCards.total
+                            })}
+                          </p>
+                        )}
                       {!paniniBusy &&
                         !paniniError &&
                         paniniCards.total === 0 && (
                           <div className="yk-panini-empty">
                             <strong>{tc("noCardsFound")}</strong>
-                            <p>{tc("tryAnotherCharacterName")}</p>
+                            <p>
+                              {requestableOnly
+                                ? tc("noRequestable")
+                                : tc("tryAnotherCharacterName")}
+                            </p>
                           </div>
                         )}
                       <ul
@@ -2623,105 +2694,29 @@ export function CollectionView({
                           className="yk-panini-grid"
                         >
                           {paniniAlbums.items.map(item => (
-                            <li
+                            <BinderAlbumTile
                               key={item.binderKey ?? item.license}
-                              className={
-                                item.favorite
-                                  ? "yk-panini-album-item is-favorite"
-                                  : "yk-panini-album-item"
+                              item={item}
+                              image={binderCover(item, cards)}
+                              onOpen={() => {
+                                setAlbumSearchBeforeOpen(query);
+                                setBinderWishlist({});
+                                navigateBinder(item);
+                                setQuery("");
+                                setPaniniPage(1);
+                              }}
+                              favoriteBusy={favoriteLicenseBusy !== null}
+                              onFavorite={
+                                onSetPaniniAlbumFavorite
+                                  ? () => {
+                                      void togglePaniniAlbumFavorite(
+                                        item.binderKey ?? item.license,
+                                        !item.favorite
+                                      );
+                                    }
+                                  : undefined
                               }
-                            >
-                              <button
-                                type="button"
-                                className="yk-panini-album-open"
-                                onClick={() => {
-                                  setAlbumSearchBeforeOpen(query);
-                                  setBinderWishlist({});
-                                  navigateBinder(item);
-                                  setQuery("");
-                                  setPaniniPage(1);
-                                }}
-                                aria-label={tc("viewLicense", {
-                                  license: formatLicenseName(item.license),
-                                  owned: format.number(item.owned),
-                                  total: format.number(item.total),
-                                  count: item.total
-                                })}
-                              >
-                                <BinderCover
-                                  image={binderCover(item, cards)}
-                                  frame={item.coverFrame}
-                                  license={formatLicenseName(item.license)}
-                                />
-                                <span className="yk-panini-details">
-                                  <strong
-                                    data-long-title={
-                                      Array.from(item.license).length > 32
-                                    }
-                                  >
-                                    {formatLicenseName(item.license)}
-                                  </strong>
-                                  <span className="yk-panini-count">
-                                    <span className="yk-panini-count-values">
-                                      <b>{format.number(item.owned)}</b>
-                                      <span className="yk-panini-count-separator">
-                                        /
-                                      </span>
-                                      <span>{format.number(item.total)}</span>
-                                    </span>
-                                    <span className="yk-panini-count-label">
-                                      {tc("countPluralOneCardOtherCards", {
-                                        count: item.total
-                                      })}
-                                    </span>
-                                  </span>
-
-                                  <span className="yk-panini-progress">
-                                    <i style={{ width: `${item.percent}%` }} />
-                                  </span>
-                                  <small>
-                                    {item.percent}
-                                    {tc("complete")}
-                                  </small>
-                                </span>
-                              </button>
-                              {onSetPaniniAlbumFavorite && (
-                                <button
-                                  type="button"
-                                  className="yk-panini-favorite"
-                                  aria-label={tc("favoriteAria", {
-                                    favorite: String(item.favorite),
-                                    license: formatLicenseName(item.license)
-                                  })}
-                                  aria-pressed={item.favorite}
-                                  disabled={favoriteLicenseBusy !== null}
-                                  onPointerDown={event =>
-                                    event.stopPropagation()
-                                  }
-                                  onClick={event => {
-                                    event.stopPropagation();
-                                    void togglePaniniAlbumFavorite(
-                                      item.binderKey ?? item.license,
-                                      !item.favorite
-                                    );
-                                  }}
-                                >
-                                  <svg
-                                    aria-hidden="true"
-                                    width="19"
-                                    height="19"
-                                    viewBox="0 0 24 24"
-                                    fill={
-                                      item.favorite ? "currentColor" : "none"
-                                    }
-                                    stroke="currentColor"
-                                    strokeWidth="1.8"
-                                  >
-                                    <path d="m12 2.8 2.75 5.57 6.15.9-4.45 4.33 1.05 6.12L12 16.83l-5.5 2.89 1.05-6.12L3.1 9.27l6.15-.9L12 2.8Z" />
-                                  </svg>
-                                </button>
-                              )}
-                            </li>
+                            />
                           ))}
                         </ul>
                       ) : null}
@@ -3264,7 +3259,7 @@ export function CollectionView({
                   {tc("offerATrade")}
                 </Link>
               )}
-              {!readOnly && (onCreateAuction || canEvolve) && (
+              {!readOnly && (onCreateAuction || canEvolve || !customizing) && (
                 <div className="yk-detail-actions">
                   {onCreateAuction && (
                     <Button
@@ -3278,6 +3273,9 @@ export function CollectionView({
                           ? tc("cardFrozenWhileInAuction")
                           : tc("listForAuction")}
                     </Button>
+                  )}
+                  {!customizing && (
+                    <CardRequests key={selected.instanceId} card={selected} />
                   )}
                   {canEvolve && (
                     <div className="yk-detail-evolve">
@@ -4085,6 +4083,7 @@ export function CollectionView({
       </Modal>
       <CatalogueCardModal
         selected={selectedMissingCard}
+        onRequestChange={refreshRequestable}
         onClose={() => setSelectedMissingCard(null)}
       />
       <Modal

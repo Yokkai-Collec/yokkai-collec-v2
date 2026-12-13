@@ -243,6 +243,41 @@
 .yk-notification-list li > a:hover {
   background: var(--color-veil);
 }
+.yk-offer-icon {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%231a2b47' stroke='%23abc8ff' stroke-width='1.8' d='M4 7a3 3 0 0 1 3-3h10q1.6 0 2.8 1.2l12 12a3.5 3.5 0 0 1 0 5L22.2 32a3.5 3.5 0 0 1-5 0L5.2 20Q4 18.8 4 17Z'/%3E%3Ccircle cx='10.5' cy='10.5' r='2.3' fill='%23c9dcff'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.yk-offer-icon .yk-karas-gem {
+  width: 30%;
+  height: 30%;
+  translate: 25% 25%;
+}
+.yk-notification-cards {
+  display: flex;
+  gap: var(--spacing);
+  margin: calc(var(--spacing) * 2) 0;
+}
+.yk-notification-cards > span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  min-width: 0;
+  aspect-ratio: 5 / 7;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--color-veil-strong);
+  background: var(--color-veil);
+  color: var(--color-accent-gold);
+  font-weight: 700;
+}
+.yk-notification-cards img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.yk-notification-cards img:not([hidden]) + span {
+  display: none;
+}
 .yk-notification-state {
   display: grid;
   min-height: calc(var(--spacing) * 56);
@@ -597,4 +632,14 @@
       opacity: 1;
     }
   }
+}
+
+.yk-modal.yk-request-refund {
+  width: min(460px, calc(100% - 24px));
+  padding: clamp(16px, 5vw, 24px);
+  overflow-wrap: anywhere;
+}
+.yk-request-refund > ul {
+  max-height: 48dvh;
+  overflow-y: auto;
 }

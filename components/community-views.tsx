@@ -1,5 +1,6 @@
 "use client";
 import { EventsHub } from "@/components/events-hub";
+import { CardRequests } from "@/components/market-requests";
 import { ExploreNavigation } from "@/components/explore-navigation";
 import { MysteryAuctionTile } from "@/components/mystery-auction";
 import { CardFranchise } from "@/components/card-franchise";
@@ -51,6 +52,7 @@ import {
 } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
+import { MarketFilterPanel } from "@/components/market-filter-panel";
 import { CardReportButton } from "@/components/card-report-button";
 import { GifPicker, type GifChoice } from "@/components/gif-picker";
 import { CARD_PAGE_SIZES } from "@/lib/ui/pagination";
@@ -101,6 +103,8 @@ import { matchesCardSearch, toggleFilterValue } from "@/lib/ui/card-search";
 import {
   FilterGroup,
   FilterSection as CatalogueFilterSection,
+  FilterResetIcon,
+  FilterSearchIcon,
   RarityChips
 } from "@/components/collection-filters";
 
@@ -121,7 +125,9 @@ const AuctionStatus = dynamic(() =>
   import("@/components/auction-outcome").then(module => module.AuctionStatus)
 );
 const AuctionOutcome = dynamic(() => import("@/components/auction-outcome"));
-const MarketListings = dynamic(() => import("@/components/market-listings"));
+const MarketListings = dynamic(() =>
+  import("@/components/market-listings").then(m => m.MarketListingsRoute)
+);
 
 const ProfileExperience = dynamic(
   () => import("@/components/profile").then(module => module.ProfileExperience),
@@ -365,6 +371,12 @@ export function CatalogueCardModal({
                 {tv("viewAuction")}
               </Link>
             ) : null}
+            {!adapter && (
+              <CardRequests
+                key={`${selected.id}:${selected.shiny}`}
+                card={selected}
+              />
+            )}
             <Button
               variant="secondary"
               disabled={!detail || busy}
@@ -696,6 +708,7 @@ export function compareMarketAuctions(
 }
 export function MarketView({
   initialSection = "browse",
+  navigation,
   browseOnly = false,
   browseHeading,
   browseEmpty,
@@ -714,6 +727,7 @@ export function MarketView({
   onLoadMore
 }: {
   initialSection?: "browse" | "mine";
+  navigation?: (section: "browse" | "mine", filters?: boolean) => ReactNode;
   browseOnly?: boolean;
   browseHeading?: ReactNode;
   browseEmpty?: ReactNode;
@@ -866,135 +880,6 @@ export function MarketView({
               }
         )
       : undefined;
-  const filters = (
-    <>
-      <button
-        type="button"
-        className="yk-filter-reset"
-        disabled={
-          !(
-            filtered ||
-            (!cardPreview &&
-              (section === "browse" ? sort !== defaultSort : mineTab !== "all"))
-          )
-        }
-        onClick={() => {
-          setQuery("");
-          setRarity([]);
-          setCategory("");
-          setSort(defaultSort);
-          setMineTab("all");
-        }}
-      >
-        <svg
-          aria-hidden="true"
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-        >
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-          <path d="M3 3v5h5" />
-        </svg>
-        {tm("reset")}
-      </button>
-      <div className="yk-filter-search">
-        <svg
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-4-4" />
-        </svg>
-        <label className="sr-only" htmlFor="market-query">
-          {tm("search")}
-        </label>
-        <input
-          id="market-query"
-          type="search"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          placeholder={tm("searchPlaceholder")}
-        />
-      </div>
-      <div className="yk-market-filter-scroll">
-        {section === "browse" && !cardPreview && (
-          <FilterGroup title={tm("sort")}>
-            {(
-              [
-                ["end", "Ending soon"],
-                ["asc", "Price: low to high"],
-                ["desc", "Price: high to low"],
-                ["popular", "Most popular"]
-              ] as const
-            )
-              .filter(([key]) => !sharedDeadline || key !== "end")
-              .map(([key, label]) => (
-                <button
-                  type="button"
-                  key={key}
-                  className="yk-filter-option"
-                  aria-pressed={sort === key}
-                  onClick={() => setSort(key)}
-                >
-                  <span className="yk-filter-check" />
-                  <span>{tm(labelKeys[label])}</span>
-                </button>
-              ))}
-          </FilterGroup>
-        )}
-        {section === "mine" && (
-          <CatalogueFilterSection title="Status">
-            {mineTabs.map(([key, label]) => (
-              <button
-                type="button"
-                key={key}
-                className="yk-filter-option"
-                aria-pressed={mineTab === key}
-                onClick={() => setMineTab(key)}
-              >
-                <span className="yk-filter-check" />
-                <span>{tm(labelKeys[label])}</span>
-                {mineCounts?.[key] != null && (
-                  <strong>{format.number(mineCounts[key])}</strong>
-                )}
-              </button>
-            ))}
-          </CatalogueFilterSection>
-        )}
-        <CatalogueFilterSection title="Rarity" count={rarity.length}>
-          <RarityChips
-            selected={rarity}
-            options={rarityOptions}
-            onToggle={r => setRarity(current => toggleFilterValue(current, r))}
-          />
-        </CatalogueFilterSection>
-        <CatalogueFilterSection title="Category" count={category ? 1 : 0}>
-          {categories.map(item => (
-            <button
-              type="button"
-              key={item}
-              className="yk-filter-option"
-              aria-pressed={category === item}
-              onClick={() =>
-                setCategory(current => (current === item ? "" : item))
-              }
-            >
-              <span className="yk-filter-check" />
-              <span>{item}</span>
-            </button>
-          ))}
-        </CatalogueFilterSection>
-      </div>
-    </>
-  );
   const toolbar = (
     <div className="yk-collection-toolbar yk-market-toolbar-band">
       <button
@@ -1030,37 +915,39 @@ export function MarketView({
           ))
         ) : (
           <>
-            <div
-              className="yk-market-sections"
-              role="tablist"
-              aria-label={tm("sections")}
-            >
-              {(
-                [
+            {navigation?.(section) ?? (
+              <div
+                className="yk-market-sections"
+                role="tablist"
+                aria-label={tm("sections")}
+              >
+                {(
                   [
-                    "browse",
-                    "Auctions",
-                    counts?.active ?? lists?.active.length
-                  ],
-                  ["mine", "My auctions", mineCount]
-                ] as const
-              ).map(([key, label, count]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={section === key}
-                  className="yk-market-section"
-                  onClick={() => {
-                    setSection(key);
-                    setCategory("");
-                  }}
-                >
-                  {tm(labelKeys[label])}
-                  {count != null && <span>{count}</span>}
-                </button>
-              ))}
-            </div>
+                    [
+                      "browse",
+                      "Auctions",
+                      counts?.active ?? lists?.active.length
+                    ],
+                    ["mine", "My auctions", mineCount]
+                  ] as const
+                ).map(([key, label, count]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={section === key}
+                    className="yk-market-section"
+                    onClick={() => {
+                      setSection(key);
+                      setCategory("");
+                    }}
+                  >
+                    {tm(labelKeys[label])}
+                    {count != null && <span>{count}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="yk-market-band-actions">
               <StatusPill>
                 {tm("activeListings", { count: activeSales ?? "—" })}
@@ -1135,32 +1022,68 @@ export function MarketView({
           </div>
         </div>
       )}
-      {filtersOpen && (
-        <button
-          type="button"
-          className="yk-filter-backdrop"
-          aria-label={tm("closeFilters")}
-          onClick={() => setFiltersOpen(false)}
-        />
-      )}
       <div className="yk-collection-layout">
-        <aside
+        <MarketFilterPanel
           id="market-filters"
-          className={`yk-collection-sidebar yk-market-sidebar ${filtersOpen ? "yk-sidebar-open" : ""}`}
-          aria-label={tm("filterLabel")}
+          open={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          query={query}
+          setQuery={setQuery}
+          resetDisabled={
+            !(
+              filtered ||
+              (!cardPreview &&
+                (section === "browse"
+                  ? sort !== defaultSort
+                  : mineTab !== "all"))
+            )
+          }
+          onReset={() => {
+            setQuery("");
+            setRarity([]);
+            setCategory("");
+            setSort(defaultSort);
+            setMineTab("all");
+          }}
+          rarity={rarity}
+          rarityOptions={rarityOptions}
+          toggleRarity={r =>
+            setRarity(current => toggleFilterValue(current, r))
+          }
+          categories={categories}
+          category={category}
+          setCategory={setCategory}
+          personal={!cardPreview ? navigation?.(section, true) : undefined}
+          sort={sort}
+          sortOptions={
+            section === "browse" && !cardPreview
+              ? (["end", "asc", "desc", "popular"] as const).filter(
+                  key => !sharedDeadline || key !== "end"
+                )
+              : undefined
+          }
+          setSort={setSort}
         >
-          <div className="yk-sidebar-mobile-head">
-            <strong>{tm("filters")}</strong>
-            <button
-              type="button"
-              aria-label={tm("closeFilters")}
-              onClick={() => setFiltersOpen(false)}
-            >
-              ×
-            </button>
-          </div>
-          {filters}
-        </aside>
+          {section === "mine" && (
+            <CatalogueFilterSection title="Status">
+              {mineTabs.map(([key, label]) => (
+                <button
+                  type="button"
+                  key={key}
+                  className="yk-filter-option"
+                  aria-pressed={mineTab === key}
+                  onClick={() => setMineTab(key)}
+                >
+                  <span className="yk-filter-check" />
+                  <span>{tm(labelKeys[label])}</span>
+                  {mineCounts?.[key] != null && (
+                    <strong>{format.number(mineCounts[key])}</strong>
+                  )}
+                </button>
+              ))}
+            </CatalogueFilterSection>
+          )}
+        </MarketFilterPanel>
         <div className="yk-collection-main">
           {!pageHeading && !browseOnly && toolbar}
           {cardPreview ? (
@@ -2294,6 +2217,12 @@ export function ProfileView({
 
 export function SearchView(
   props: {
+    renderCard?: (card: Card) => ReactNode;
+    renderActions?: (
+      filters: Parameters<typeof getCataloguePage>[0],
+      loading: boolean,
+      resetPage: () => void
+    ) => ReactNode;
     loadPage?: typeof getCataloguePage;
     previewCategories?: string[];
     pageHeading?: ReactNode;
@@ -2322,16 +2251,15 @@ function SearchViewFromUrl(props: Parameters<typeof SearchView>[0]) {
 
 function SearchViewContent({
   loadPage = getCataloguePage,
+  renderCard,
+  renderActions,
   initialCategory = "",
   initialQuery = "",
   previewCategories,
   pageHeading
-}: {
+}: Parameters<typeof SearchView>[0] & {
   initialCategory?: string;
   initialQuery?: string;
-  loadPage?: typeof getCataloguePage;
-  previewCategories?: string[];
-  pageHeading?: ReactNode;
 } = {}) {
   const tError = useTranslations();
   const tv = useTranslations("catalogueUi");
@@ -2440,17 +2368,10 @@ function SearchViewContent({
       window.clearTimeout(timer);
     };
   }, [query, category, rarity, page, pageSize, loadPage]);
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const resetPage = () => {
     setPageOffset(0);
     setSearching(true);
     setSearchError("");
-  };
-  const resetFilters = () => {
-    setQuery("");
-    setCategory([]);
-    setRarity([]);
-    resetPage();
   };
   const filters = (
     <>
@@ -2458,35 +2379,18 @@ function SearchViewContent({
         type="button"
         className="yk-filter-reset"
         disabled={!(query || category.length || rarity.length)}
-        onClick={resetFilters}
+        onClick={() => {
+          setQuery("");
+          setCategory([]);
+          setRarity([]);
+          resetPage();
+        }}
       >
-        <svg
-          aria-hidden="true"
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-        >
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-          <path d="M3 3v5h5" />
-        </svg>
+        <FilterResetIcon />
         {tv("resetFilters")}
       </button>
       <div className="yk-filter-search">
-        <svg
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-4-4" />
-        </svg>
+        <FilterSearchIcon />
         <label className="sr-only" htmlFor="catalogue-query">
           {tv("searchCatalog")}
         </label>
@@ -2577,6 +2481,7 @@ function SearchViewContent({
                   ? tv("cardCountUnavailable")
                   : tv("cardCount", { count: total })}
             </p>
+            {renderActions?.({ query, category, rarity }, searching, resetPage)}
             <button
               type="button"
               className="yk-mobile-filter-trigger"
@@ -2618,20 +2523,28 @@ function SearchViewContent({
           >
             {results.map(card => (
               <li key={card.id}>
-                <button
-                  type="button"
-                  className="yk-catalogue-card"
-                  onClick={() => setSelected(card)}
-                  aria-label={tv("viewCard", {
-                    name: card.name,
-                    rarity: card.rarity
-                  })}
-                  aria-haspopup="dialog"
-                >
-                  <CardShell>
-                    <YokaiCard {...card} animated={false} imageSizes="100vw" />
-                  </CardShell>
-                </button>
+                {renderCard ? (
+                  renderCard(card)
+                ) : (
+                  <button
+                    type="button"
+                    className="yk-catalogue-card"
+                    onClick={() => setSelected(card)}
+                    aria-label={tv("viewCard", {
+                      name: card.name,
+                      rarity: card.rarity
+                    })}
+                    aria-haspopup="dialog"
+                  >
+                    <CardShell>
+                      <YokaiCard
+                        {...card}
+                        animated={false}
+                        imageSizes="100vw"
+                      />
+                    </CardShell>
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -2639,7 +2552,7 @@ function SearchViewContent({
         <div className="yk-collection-pagination yk-catalogue-pagination">
           <Pagination
             page={page}
-            pageCount={pageCount}
+            pageCount={Math.max(1, Math.ceil(total / pageSize))}
             scrollTargetId="catalog-cards-list"
             onPageChange={number => {
               setPageOffset((number - 1) * pageSize);
@@ -2819,18 +2732,7 @@ export function WishlistView({
         {tv("resetFilters")}
       </button>
       <div className="yk-filter-search">
-        <svg
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-4-4" />
-        </svg>
+        <FilterSearchIcon />
         <label className="sr-only" htmlFor="wishlist-query">
           {tv("searchWishlist")}
         </label>
@@ -3392,15 +3294,18 @@ export function CommunityView({
           {screen === "friends" && (children ?? <FriendsView />)}
           {screen === "feed" && children}
           {screen === "events" && <EventsHub />}
-          {screen === "market" && (
-            <MarketListings
-              view={MarketView}
-              buildAuctionLists={buildAuctionLists}
-              viewerId={viewerId ?? viewer}
-              pageHeading={pageHeading}
-              onError={setError}
-            />
-          )}
+          {screen === "market" &&
+            (children ? (
+              children
+            ) : (
+              <MarketListings
+                view={MarketView}
+                buildAuctionLists={buildAuctionLists}
+                viewerId={viewerId ?? viewer}
+                pageHeading={pageHeading}
+                onError={setError}
+              />
+            ))}
           {screen === "auction" && (
             <AuctionView
               auction={

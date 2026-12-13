@@ -10,6 +10,10 @@ const collection = readFileSync(
   new URL("../components/collection.tsx", import.meta.url),
   "utf8"
 );
+const binderTile = readFileSync(
+  new URL("../components/binder-album-tile.tsx", import.meta.url),
+  "utf8"
+);
 const profile = readFileSync(
   new URL("../components/profile.tsx", import.meta.url),
   "utf8"
@@ -42,8 +46,9 @@ test("la Collection essaie la pagination serveur avec les classeurs stables", ()
 });
 
 test("les classeurs personnels peuvent être placés en favoris", () => {
-  assert.match(collection, /className="yk-panini-favorite"/);
-  assert.match(collection, /aria-pressed=\{item\.favorite\}/);
+  assert.match(collection, /<BinderAlbumTile/);
+  assert.match(binderTile, /className="yk-panini-favorite"/);
+  assert.match(binderTile, /aria-pressed=\{item\.favorite\}/);
   assert.match(collection, /togglePaniniAlbumFavorite/);
   assert.match(
     readFileSync(new URL("../lib/data/cards.ts", import.meta.url), "utf8"),
@@ -54,13 +59,14 @@ test("les classeurs personnels peuvent être placés en favoris", () => {
     /togglePaniniAlbumFavorite[^]*catch \(error\) \{[^]*setFavoriteError\(/
   );
   assert.match(
-    collection,
+    binderTile,
     /onPointerDown=\{event =>\s*event\.stopPropagation\(\)\s*\}/
   );
   assert.match(
-    collection,
-    /onClick=\{event => \{\s*event\.stopPropagation\(\);[^]*togglePaniniAlbumFavorite/
+    binderTile,
+    /onClick=\{event => \{\s*event\.stopPropagation\(\);[^]*onFavorite\(\)/
   );
+  assert.match(collection, /onFavorite=\{[^]*togglePaniniAlbumFavorite/);
   assert.match(collectionStyles, /\.yk-panini-favorite\s*\{[^}]*z-index:\s*2;/);
   assert.match(collection, /tc\("favoritesOnly"\)/);
   assert.match(collection, /aria-pressed=\{favoritesOnly\}/);

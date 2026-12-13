@@ -1,5 +1,13 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
+  "public.cancel_acquired_requests()", // Deferred inventory trigger for opted-in exact editions only.
+  "public.refund_unavailable_market_requests()", // Inventory trigger only; refund the buyer once when the last eligible copy disappears.
+  "public.lock_market_request_accounts(uuid[])", // Shared account-deletion fences precede request/profile/card locks.
+  "public.refund_deleting_market_requests()", // Deletion-fence trigger refunds before the account is marked deleted.
+  "public.lock_trade_offer_inventory()", // Trade admission trigger: revalidates ownership under existing profile/card locks.
+  "public.close_market_request(uuid, text)", // Private transactional refund, reached only through authorized cancel/create/expiry.
+  "public.expire_market_requests()", // Owner cron only; bounded and idempotent refund worker.
+  "public.market_request_notification_details(notifications)", // Private enrichment of already authorized notifications.
   "public.record_referral_pack_card_removals()", // Statement trigger only; records one removal per deleted copy.
   "public.queue_deleted_banner_checks()", // Statement trigger only; queues affected banner owners.
   "public.finish_deleted_banner_check()", // Deferred trigger only; rechecks final ownership before clearing a banner.
@@ -112,6 +120,36 @@ export const serverOnly = {
 };
 
 const allowlist = {
+  "public.get_active_market_request_count()": ["authenticated"], // Caller’s active orders across all binders.
+  "public.market_request_quotes(jsonb)": ["authenticated"], // Visible competition and availability for the caller's drafts.
+  "public.set_market_request_notifications(boolean, boolean, integer, jsonb)": [
+    "authenticated"
+  ], // Own alert criteria only.
+  "public.market_request_card_status(uuid, text, boolean, boolean)": [
+    "authenticated"
+  ], // One edition, own request and best accessible offer. No seller identities.
+  "public.browse_market_requests(jsonb, text, boolean, boolean, uuid, integer, integer, boolean, boolean, text, text, text, uuid)":
+    ["authenticated"], // Grouped public offers or own filtered history. Copies and notices are caller scoped.
+  "public.manage_market_requests(text, jsonb)": ["authenticated"], // Caller-owned, price-checked edits, cancellations and renewals.
+  "public.sell_request_copies(jsonb, boolean)": ["authenticated"], // Verified copies, prices and duplicate counts, settled through the existing sale routine.
+  "public.market_card_sales(uuid, text, boolean, boolean)": ["authenticated"], // Only completed public sales for an exact edition, no player identifiers.
+  "public.set_market_request_notifications(boolean, boolean, integer)": [
+    "authenticated"
+  ], // Own alert thresholds and duplicate preference only.
+  "public.create_market_requests(jsonb)": ["authenticated"], // Atomic own-request reservations using the single-request guards.
+  "public.create_market_request(uuid, integer, uuid, boolean, boolean, text)": [
+    "authenticated"
+  ], // Own prepaid exact-card order only.
+  "public.cancel_market_request(uuid)": ["authenticated"], // Own request, one transactional refund.
+  "public.fill_market_request(uuid, uuid)": ["authenticated"], // Atomic exact-copy settlement, all ownership and eligibility rechecked.
+  "public.get_market_counts()": ["authenticated"], // Global public-market totals only; no player balances or identities.
+  "public.get_requestable_binder_cards_page(text, boolean, text, text, text, integer, integer, text)":
+    ["authenticated"], // Own binder completion and missing cards with an eligible seller. No seller identities.
+  "public.get_market_request_binder_cards_page(text, boolean, text, text, text, boolean, integer, integer)":
+    ["authenticated"], // Public binder membership and the caller's own missing-card filter only.
+  "public.browse_market_requests(text, boolean, boolean, uuid, integer, integer, boolean, boolean, text, text, text, uuid)":
+    ["authenticated"], // Active public requests and own history; only caller's eligible copies.
+  "public.set_market_request_notifications(boolean)": ["authenticated"], // Own sale alert preference only.
   "public.admin_configure_black_market(boolean)": ["authenticated"], // Admin-only event and automatic recovery switch.
   "public.admin_schedule_black_market_edition(date, uuid[])": ["authenticated"], // Admin-only scheduling of recovered copies with fixed edition terms.
   "public.admin_schedule_black_market_edition(date, uuid[], integer[])": [

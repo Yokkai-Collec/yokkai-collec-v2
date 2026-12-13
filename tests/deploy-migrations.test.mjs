@@ -473,11 +473,31 @@ test("drift detects changed, missing and extra cron jobs", async t => {
       active: true
     });
   }
+  const requestJobs = new Map([
+    [
+      "expire-market-requests@postgres",
+      ["5 seconds", "select public.expire_market_requests()"]
+    ],
+    [
+      "market-request-alerts@postgres",
+      ["2 seconds", "select public.process_market_request_alerts()"]
+    ]
+  ]);
+  for (const [name, [schedule, command]] of requestJobs) {
+    assert.deepEqual(jobs.find(job => job.name === name)?.value, {
+      schedule,
+      command,
+      username: "postgres",
+      database: "postgres",
+      active: true
+    });
+  }
   const existingJobs = jobs.filter(
     job =>
       job !== blackoutJob &&
       !anticheatJobs.has(job.name) &&
       !blackMarketJobs.has(job.name) &&
+      !requestJobs.has(job.name) &&
       !christmasJobs.has(job.name)
   );
   assert.deepEqual(

@@ -46,8 +46,8 @@ test("deleted smurfs: exact historical recovery preserves buyers, requires evide
         [owner, card]
       )
     ).rows[0].id;
-  const owned = await copy(primary),
-    sold = await copy(buyer),
+  const owned = await copy(smurf),
+    sold = await copy(smurf),
     legacyOwned = await copy(primary),
     legitimate = await copy(primary);
   const trade = (
@@ -60,6 +60,15 @@ test("deleted smurfs: exact historical recovery preserves buyers, requires evide
     "update public.trade_offers set status='accepted',updated_at=clock_timestamp() where id=$1",
     [trade]
   );
+  // Reproduce the transfer and subsequent resale after admission.
+  await db.query("update public.user_cards set user_id=$1 where id=$2", [
+    primary,
+    owned
+  ]);
+  await db.query("update public.user_cards set user_id=$1 where id=$2", [
+    buyer,
+    sold
+  ]);
   // This fixture predates anti-cheat observability: no accepted-pair event was
   // captured. The real deletion pipeline below still preserves its anonymous trade.
   await db.exec(

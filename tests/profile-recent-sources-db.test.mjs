@@ -42,7 +42,7 @@ test("recent profile cards distinguish recorded pack drops and accepted trades w
     [copies[0], card, owner, copies[1], other]
   );
   await db.query(
-    "insert into public.trade_offers(from_user,to_user,offered_card_ids,status,updated_at) values($1,$2,$3,'accepted','2026-11-06T10:01:00Z'),($1,$2,$4,'pending','2026-11-06T10:02:00Z')",
+    "insert into public.trade_offers(from_user,to_user,offered_card_ids,status,updated_at) values($1,$2,$3,'accepted','2026-11-06T10:01:00Z'),($2,$1,$4,'pending','2026-11-06T10:02:00Z')",
     [other, owner, [copies[1]], [copies[2]]]
   );
   const pack = (

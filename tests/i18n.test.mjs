@@ -183,8 +183,12 @@ test("ambiguous GoTrue errors keep distinct keys, cooldown parameters and exact 
 
 test("French player copy follows the pack glossary and uses tutoiement", () => {
   const french = flatten(JSON.parse(readFileSync("messages/fr.json", "utf8")));
-  for (const [key, text] of Object.entries(french))
-    assert.doesNotMatch(text, /\b(?:vous|votre|vos|boosters?)\b/i, key);
+  for (const [key, text] of Object.entries(french)) {
+    // The requested ownership label explicitly uses this wording.
+    if (key === "marketRequests.ownedCard")
+      assert.equal(text, "Vous possédez la carte", key);
+    else assert.doesNotMatch(text, /\b(?:vous|votre|vos|boosters?)\b/i, key);
+  }
 });
 
 test("explicit locale export keeps the original builder body and only adds locale", () => {

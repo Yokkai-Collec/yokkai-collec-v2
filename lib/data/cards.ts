@@ -328,6 +328,7 @@ export async function getPaniniAlbumCardsPage({
   query = "",
   category = "",
   rarity = "",
+  requestableOnly = false,
   ownedOnly = false,
   page = 1,
   pageSize = 24,
@@ -337,6 +338,7 @@ export async function getPaniniAlbumCardsPage({
   query?: string;
   category?: CardFilter;
   rarity?: CardFilter;
+  requestableOnly?: boolean;
   ownedOnly?: boolean;
   page?: number;
   pageSize?: number;
@@ -346,7 +348,10 @@ export async function getPaniniAlbumCardsPage({
   const safePage = Math.max(1, Math.trunc(page));
   const safePageSize = Math.min(60, Math.max(1, Math.trunc(pageSize)));
   const stable = typeof process !== "undefined" && process.env.NEXT_PUBLIC_STABLE_BINDERS_ENABLED === "true";
-  const { data, error } = await db().rpc(stable ? "get_binder_cards_page" : "get_panini_album_cards_page", stable ? {
+  const { data, error } = requestableOnly ? await db().rpc("get_requestable_binder_cards_page", {
+    p_binder: license, p_stable: stable, p_query: query, p_category: cardFilterParam(category),
+    p_rarity: rarityParam, p_offset: (safePage - 1) * safePageSize, p_limit: safePageSize, p_sort: sort
+  }) : await db().rpc(stable ? "get_binder_cards_page" : "get_panini_album_cards_page", stable ? {
     p_owner_id: null, p_binder_key: license, p_query: query, p_category: cardFilterParam(category),
     p_owned_only: ownedOnly, p_offset: (safePage - 1) * safePageSize, p_limit: safePageSize, p_rarity: rarityParam, p_sort: sort
   } : {

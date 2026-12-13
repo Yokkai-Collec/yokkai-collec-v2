@@ -179,6 +179,26 @@ function load(relative) {
 const render = (component, props) =>
   renderToStaticMarkup(React.createElement(component, props));
 
+test("a field with a currency unit keeps its label and error description accessible", () => {
+  const { Field } = load("components/ui/index.tsx");
+  const html = render(Field, {
+    label: "Price in Karas",
+    suffix: "Karas",
+    error: "Invalid price",
+    inputMode: "numeric"
+  });
+  const id = html.match(/<input id="([^"]+)"/)[1];
+  assert.ok(html.includes(`for="${id}"`));
+  assert.ok(html.includes(`aria-describedby="${id}-description"`));
+  assert.ok(html.includes(`id="${id}-description"`));
+  assert.match(html, /aria-invalid="true"/);
+  assert.match(html, /class="yk-field-suffix" aria-hidden="true">Karas/);
+  assert.doesNotMatch(
+    render(Field, { label: "Search", type: "search" }),
+    /yk-field-control-wrap|yk-field-suffix/
+  );
+});
+
 test("revealed cards show the requested duplicate and wishlist captions without leaking pending cards", () => {
   const { BoosterReveal } = load("components/boosters.tsx");
   const make = (instanceId, extra) => ({
@@ -1828,7 +1848,7 @@ test("barre d'outils Collection compacte sur mobile et tiroir fermé même en mo
   );
 });
 
-test("Collection, Catalogue et Marché partagent une seule échelle de colonnes", () => {
+test("Collection, Catalogue et Marché gardent leur échelle commune avec trois colonnes demandées sur grand téléphone", () => {
   const ui = readFileSync(path.join(root, "styles/ui.css"), "utf8");
   assert.match(
     normalizeWhitespace(ui),
@@ -1860,11 +1880,20 @@ test("Collection, Catalogue et Marché partagent une seule échelle de colonnes"
     ),
     normalizeWhitespace(/className="yk-card-grid yk-wishlist-grid"/)
   );
-  // No page may redefine its own column count for these grids (the 1280px :not() override broke mobile).
+  // Only the requested phone override may differ from the shared grid scale.
+  const phoneMarketColumns = normalizeWhitespace(
+    /@media \(min-width: 390px\) and \(max-width: 760px\) \{ \.yk-card-browse-page \.yk-market-list\.yk-card-grid, \.yk-request-catalogue-modal \.yk-catalogue \.yk-catalogue-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \} \}/
+  );
   for (const file of ["collection", "community", "market"]) {
-    const css = readFileSync(path.join(root, `styles/${file}.css`), "utf8");
+    let css = normalizeWhitespace(
+      readFileSync(path.join(root, `styles/${file}.css`), "utf8")
+    );
+    if (file === "market") {
+      assert.match(css, phoneMarketColumns);
+      css = css.replace(phoneMarketColumns, "");
+    }
     assert.doesNotMatch(
-      normalizeWhitespace(css),
+      css,
       normalizeWhitespace(
         /\.yk-(?:collection-grid|catalogue-grid|market-list|wishlist-grid)(?::not\([^)]*\))? \{[^}]*grid-template-columns: repeat/
       )
@@ -2908,7 +2937,7 @@ test("Phase 6 : liste du marché, suivi et Mes enchères", () => {
     normalizeWhitespace(source),
     normalizeWhitespace(/"Vendues"/)
   );
-  // One sidebar for both tabs; My auctions swaps the price sort for a Status section.
+  // Personal views live under Sort by; My auctions keeps its Status section.
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
@@ -2918,18 +2947,41 @@ test("Phase 6 : liste du marché, suivi et Mes enchères", () => {
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /<div className="yk-market-filter-scroll">\{section==="browse"&&!cardPreview&&\(?<FilterGroup title=\{tm\("sort"\)\}>/
+      /personal=\{!cardPreview\?navigation\?\.\(section,true\):undefined\}/
     )
+  );
+  assert.match(
+    normalizeWhitespace(source),
+    normalizeWhitespace(
+      /sortOptions=\{section==="browse"&&!cardPreview\?\(?\["end","asc","desc","popular"\]/
+    )
+  );
+  const sharedFilters = readFileSync(
+    path.join(root, "components/market-filter-panel.tsx"),
+    "utf8"
+  );
+  assert.match(
+    normalizeWhitespace(sharedFilters),
+    normalizeWhitespace(/<FilterGroup title=\{t\("sort"\)\}>\{personal\}/)
+  );
+  assert.match(
+    readFileSync(path.join(root, "components/market-requests.tsx"), "utf8"),
+    /<MarketFilterPanel/
   );
   // Same layout as Collection/Catalogue: the sidebar stays in normal page flow without its own scroll area.
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /<div className="yk-collection-layout">\s*<aside id="market-filters"/
+      /<div className="yk-collection-layout">\s*<MarketFilterPanel id="market-filters"/
     )
   );
   assert.match(
-    normalizeWhitespace(source),
+    normalizeWhitespace(
+      readFileSync(
+        path.join(root, "components/market-filter-panel.tsx"),
+        "utf8"
+      )
+    ),
     normalizeWhitespace(/className="yk-market-filter-scroll"/)
   );
   assert.match(
@@ -2979,8 +3031,15 @@ test("la recherche du marché filtre en mémoire par nom et franchise", () => {
     )
   );
   assert.match(
-    normalizeWhitespace(source),
-    normalizeWhitespace(/id="market-query" type="search" value=\{query\}/)
+    normalizeWhitespace(
+      readFileSync(
+        path.join(root, "components/market-filter-panel.tsx"),
+        "utf8"
+      )
+    ),
+    normalizeWhitespace(
+      /id=\{id.replace\("-filters","-query"\)\} type="search" value=\{query\}/
+    )
   );
   assert.match(
     normalizeWhitespace(source),

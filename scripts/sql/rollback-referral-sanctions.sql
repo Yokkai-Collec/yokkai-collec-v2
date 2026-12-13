@@ -20,7 +20,10 @@ begin
     -- Recoveries must never grant achievement rewards for re-inserting copies.
     alter table public.user_cards disable trigger user_cards_inserted_achievements;
     insert into public.user_cards select * from jsonb_populate_recordset(null::public.user_cards,receipt.metadata->'removed_cards');
+    -- Finish the acquisition checks before changing triggers on user_cards.
+    set constraints public.acquired_request_insert immediate;
     alter table public.user_cards enable trigger user_cards_inserted_achievements;
+    set constraints public.acquired_request_insert deferred;
     update public.user_profiles set karas_balance=receipt.kara_balance_before,
       banner_card_id=(receipt.metadata->'profile_before'->>'banner_card_id')::uuid,
       banner_url=receipt.metadata->'profile_before'->>'banner_url',

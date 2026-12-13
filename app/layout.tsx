@@ -20,6 +20,7 @@ import { AccountSanctionNotice } from "@/components/account-sanction-notice";
 import { PlayerWarningNotice } from "@/components/player-warning-notice";
 import { ChristmasTreeMilestoneNotice } from "@/components/christmas-tree-milestone-notice";
 import { christmasEnabled } from "@/lib/data/christmas-season";
+import { MarketReleaseAnnouncementGate } from "@/components/market-release-announcement-gate";
 import { BinderReleaseAnnouncementGate } from "@/components/binder-release-announcement-gate";
 import { NetworkSecurityObserver } from "@/components/network-security-observer";
 import "./globals.css";
@@ -140,6 +141,7 @@ export default async function RootLayout({
       "authTurnstile",
       "signOutButton",
       "topbar",
+      "marketRequests",
       "playerTitles",
       "authCardCustomization",
       "authCardCarousel",
@@ -156,6 +158,7 @@ export default async function RootLayout({
       "mysteryAnnouncement",
       "packsMarketAnnouncement",
       "shopReleaseAnnouncement",
+      "marketReleaseAnnouncement",
       "binderReleaseAnnouncement",
       "accountSanctions",
       "playerWarnings",
@@ -239,6 +242,7 @@ export default async function RootLayout({
                 <PlayerWarningNotice />
                 {christmasEnabled && <ChristmasTreeMilestoneNotice />}
                 <Suspense fallback={null}>
+                  <MarketReleaseAnnouncementGate />
                   <BinderReleaseAnnouncementGate />
                 </Suspense>
                 <ReferralReminder />

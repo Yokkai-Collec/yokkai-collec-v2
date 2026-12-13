@@ -28,6 +28,10 @@ vm.runInNewContext(
 
 test("all notification codes resolve in EN/FR without translating player or card data", () => {
   const types = [
+    "market_request_outbid",
+    "market_request_open",
+    "market_request_locked",
+    "market_request_unavailable",
     "wall_post_reply",
     "private_message_received",
     "friend_request",
@@ -87,6 +91,9 @@ test("all notification codes resolve in EN/FR without translating player or card
           "auction_won",
           "auction_sold",
           "auction_chat_mention",
+          "market_request_open",
+          "market_request_locked",
+          "market_request_unavailable",
           "wishlist_card_on_auction"
         ].includes(type)
       )
@@ -102,6 +109,25 @@ test("all notification codes resolve in EN/FR without translating player or card
         t
       );
       assert.ok(!missing.text.includes("null"));
+    }
+    const closed = exports.notificationItem(
+      { ...input, type: "market_request_open", requestCount: 0 },
+      t
+    );
+    assert.equal(closed.href, "/market/requests");
+    assert.ok(!closed.text.includes("Karas"));
+    for (const requestCount of [1, 7]) {
+      const offer = exports.notificationItem(
+        { ...input, type: "market_request_open", requestCount },
+        t
+      );
+      assert.equal(offer.href, "/market/requests?notice=note");
+      assert.ok(offer.text.includes(requestCount === 1 ? input.cardName : "7"));
+      assert.ok(
+        offer.text.includes(
+          new Intl.NumberFormat(locale).format(input.karaAmount)
+        )
+      );
     }
     assert.equal(
       exports.notificationItem({ ...input, type: "future_type" }, t).href,
@@ -275,7 +301,8 @@ test("social ICU counts and interpolated player names resolve in both languages"
 // The Christmas card effect adds its owned-card setting to those previews.
 const golden = {
   "components/community-views.tsx":
-    "15f0f4c8b6b53eef826b53565d42f41acbb3386659d53b2ab723212762303880",
+    // The optional catalogue card renderer adds a conditional; default card/RPC signatures only change indentation.
+    "405356b4f38f1b0082c40276c24d5a4edd422c202feee3aa99d95d49590223b3",
   "components/trades.tsx":
     "7d40dec00e9e3094ee74a289d6a384f83309d229059713774318c8f9f2680e3e",
   "components/collection.tsx":
@@ -334,6 +361,7 @@ test("Social transpiled-source gzip growth stays below the feature budget", () =
   const sourceFiles = [
     "components/collection-leaderboard.tsx",
     "components/community-views.tsx",
+    "components/market-filter-panel.tsx",
     "components/conversation-trade.tsx",
     "components/friends.tsx",
     "components/leaderboard-stats.tsx",

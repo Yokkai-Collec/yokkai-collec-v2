@@ -1,0 +1,134 @@
+.yk-modal.yk-market-intro {
+  width: min(670px, calc(100% - 24px));
+  padding: 28px;
+  border-color: var(--color-veil-strong);
+  background:
+    radial-gradient(ellipse at 90% 0, #223859, transparent 48%),
+    var(--color-surface);
+}
+.yk-market-intro > div:first-child {
+  position: absolute;
+  right: 13px;
+  top: 13px;
+  z-index: 2;
+}
+.yk-market-intro header {
+  position: relative;
+  padding: 0 182px 20px 0;
+  border-bottom: 1px solid var(--color-veil-strong);
+  margin-bottom: 20px;
+}
+.yk-market-intro small {
+  color: var(--color-accent-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 11px;
+  font-weight: 700;
+}
+.yk-market-intro h2 {
+  font: 750 clamp(24px, 4vw, 32px)/1.15 var(--font-display);
+  margin: 7px 0 10px;
+  letter-spacing: -0.04em;
+}
+.yk-market-intro p {
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--color-ink-2);
+}
+.yk-intro-cards {
+  position: absolute;
+  right: 26px;
+  top: 12px;
+  width: 132px;
+  height: 110px;
+}
+.yk-intro-cards i {
+  position: absolute;
+  width: 74px;
+  height: 104px;
+  left: 30px;
+  border-radius: 8px;
+  box-shadow: 0 5px 16px #0009;
+  background: center/cover url(/assets/events/christmas/cards/asta.webp);
+  border: 2px solid #ffda84;
+  z-index: 1;
+}
+.yk-intro-cards i:first-child {
+  transform: translate(-34px, 8px) rotate(-17deg);
+  background-image: url(/assets/events/christmas/cards/hisoka.jpg);
+  border-color: #b3bfff;
+  z-index: 0;
+}
+.yk-intro-cards i:last-child {
+  transform: translate(34px, 8px) rotate(17deg);
+  background-image: url(/assets/events/christmas/cards/makima.webp);
+  border-color: #ffc1ab;
+  z-index: 0;
+}
+.yk-market-intro section,
+.yk-intro-refund {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 16px;
+}
+.yk-market-intro section svg {
+  width: 24px;
+  flex: none;
+  color: var(--color-accent-gold);
+}
+.yk-market-intro h3 {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 3px;
+}
+.yk-market-intro .yk-intro-refund {
+  padding: 12px 14px;
+  background: #ffcd6610;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--color-ink);
+  align-items: center;
+}
+.yk-intro-refund .yk-karas-gem {
+  flex: none;
+}
+.yk-market-intro footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+@media (max-width: 600px) {
+  .yk-modal.yk-market-intro {
+    padding: 18px;
+  }
+  .yk-intro-cards {
+    display: none;
+  }
+  .yk-market-intro header {
+    padding: 6px 0 14px;
+    margin-bottom: 12px;
+  }
+  .yk-market-intro small {
+    font-size: 10px;
+  }
+  .yk-market-intro h2 {
+    margin-top: 16px;
+  }
+  .yk-market-intro p {
+    font-size: 13px;
+  }
+  .yk-market-intro section {
+    margin-top: 12px;
+    gap: 10px;
+  }
+  .yk-market-intro footer {
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .yk-market-intro footer > * {
+    flex: auto;
+    padding-inline: 10px;
+  }
+}

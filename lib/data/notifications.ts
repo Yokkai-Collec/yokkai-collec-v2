@@ -1,7 +1,13 @@
+import type { Rarity } from "@/lib/data/cards";
 import { readRequest } from "@/lib/data/read-request";
 import { createClient } from "@/utils/supabase/client";
 
 export type KnownNotificationType =
+  | "market_request_outbid"
+  | "market_request_open"
+  | "market_request_obtained"
+  | "market_request_locked"
+  | "market_request_unavailable"
   | "referral_event_tier"
   | "mystery_auction_started"
   | "mystery_auction_result"
@@ -47,6 +53,16 @@ export type AppNotification = {
   postId?: string;
   replyId?: string;
   karaAmount?: number | null;
+  requestCount?: number;
+  purchaseCount?: number;
+  requestCards?: {
+    name: string;
+    image: string;
+    rarity: Rarity;
+    shiny: boolean;
+    isEvolved: boolean;
+  }[];
+  refundCards?: { name: string; amount: number }[];
   referralReward?: number | null;
   referralPackCards?: number | null;
 };

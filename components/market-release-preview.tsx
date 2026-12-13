@@ -85,6 +85,7 @@ export function MarketReleasePreview({ mode }: { mode: string }) {
       <main className="p-4">
         <CatalogueCardModal
           selected={card}
+          showRequests={false}
           ownedCopies={1}
           onClose={() => {}}
         />

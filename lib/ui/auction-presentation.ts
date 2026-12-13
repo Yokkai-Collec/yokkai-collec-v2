@@ -1,7 +1,7 @@
 import type { AuctionData, AuctionDetail } from "@/lib/data/market";
 import type { AuctionPresentation } from "@/components/community-views";
 
-const remaining = (endsAt: string, now = Date.now()) => {
+export const remaining = (endsAt: string, now = Date.now()) => {
   const seconds = Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 1000));
   return {
     seconds,

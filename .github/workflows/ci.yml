@@ -87,6 +87,10 @@ jobs:
         env:
           TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/postgres17-collection-order.mjs
+      - name: Immediate buy requests, refunds and crossed market/trade inventory locks
+        env:
+          TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/postgres17-market-requests.mjs
       - name: Economic maintenance admission and natural drain (production PostgreSQL image)
         env:
           TEST_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
