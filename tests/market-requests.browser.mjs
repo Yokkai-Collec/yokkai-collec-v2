@@ -775,6 +775,7 @@ async function marketRequestsBrowser(page) {
         name: /^(Tout sélectionner selon les filtres|Select all matching cards)/
       })
       .click();
+    await selection.getByRole("status").filter({ hasText: /25/ }).waitFor();
     if (
       (await creation
         .locator('.yk-request-card-choice[aria-pressed="true"]')

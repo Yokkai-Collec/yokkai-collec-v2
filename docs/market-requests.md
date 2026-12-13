@@ -4,6 +4,14 @@ Le bouton d’information du marché ouvre le guide d’achat et de vente. Dans 
 
 Dans un classeur personnel, « Manquantes éligibles » affiche les cartes absentes de la collection pour lesquelles une nouvelle demande est possible. La migration `20261212060000_requestable_binder_cards.sql` ajoute la lecture authentifiée `get_requestable_binder_cards_page`. Elle exclut les demandes actives du joueur et vérifie la disponibilité de l’édition de base avant la pagination. Les compteurs de progression portent toujours sur le classeur entier.
 
+## Disponibilité et mise en production
+
+Appliquer les migrations dans l’ordre avant de publier le client, jusqu’à `20261212080000_market_request_limits.sql` puis `20261212090000_market_request_supply_reads.sql`. Ces deux migrations ont été testées en local uniquement.
+
+La liste et le compteur global cherchent un vendeur par variante de carte et vérifient les blocages par paire de joueurs. Si ce vendeur est l’acheteur, est bloqué ou n’est pas visible, la recherche vérifie les autres vendeurs pour cet acheteur. Le calcul est refait à chaque lecture. Le règlement vérifie toujours l’exemplaire choisi au moment de la vente.
+
+Avant l’ouverture, contrôler la durée configurée et le job `expire-market-requests`. Suivre le nombre de demandes ouvertes dont l’échéance est passée, l’âge de la plus ancienne et le délai effectif de remboursement. Tester plusieurs lecteurs simultanés avec des collections, des blocages et des échanges représentatifs. Les lectures synthétiques avec un seul client ne mesurent pas la capacité du VPS.
+
 ## Comparaison des offres et suivi du lot
 
 La migration `20261212070000_market_request_improvements.sql` doit précéder la nouvelle interface. Elle conserve les réglages existants. Les filtres de vente peuvent limiter les alertes à certaines raretés, exclure des licences et retenir les meilleures offres. Sans rareté sélectionnée, toutes sont acceptées. L’alerte d’achat en cas d’offre supérieure est indépendante, désactivée par défaut et regroupée sur une heure. Elle ouvre les demandes actives du joueur.

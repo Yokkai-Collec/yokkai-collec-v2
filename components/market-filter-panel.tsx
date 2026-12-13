@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   FilterGroup,
+  FilterResetIcon,
+  FilterSearchIcon,
   FilterSection,
   RarityChips
 } from "@/components/collection-filters";
@@ -82,33 +84,11 @@ export function MarketFilterPanel({
           disabled={resetDisabled}
           onClick={onReset}
         >
-          <svg
-            aria-hidden="true"
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-          >
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-            <path d="M3 3v5h5" />
-          </svg>
+          <FilterResetIcon />
           {t("reset")}
         </button>
         <div className="yk-filter-search">
-          <svg
-            aria-hidden="true"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
+          <FilterSearchIcon />
           <input
             id={id.replace("-filters", "-query")}
             type="search"

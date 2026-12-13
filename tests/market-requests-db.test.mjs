@@ -212,6 +212,48 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     }
   );
   await t.test(
+    "shared supply keeps buyer-specific alternatives, locks and viewer blocks",
+    async () => {
+      await db.exec("begin");
+      try {
+        const first = await create(buyer, christmas, 100);
+        const second = await create(other, christmas, 120);
+        const visible = async () =>
+          (await rpc(poor, "browse_market_requests()")).items
+            .map(r => r.id)
+            .sort();
+        const counted = async () =>
+          (await rpc(poor, "get_market_counts()")).requests;
+        assert.deepEqual(await visible(), [first, second].sort());
+        assert.equal(await counted(), 2);
+        // The buyer can still use the other seller. The other player cannot sell to themselves.
+        await db.query(
+          "insert into public.user_blocks(blocker_id,blocked_id) values($1,$2),($2,$3)",
+          [buyer, seller, other]
+        );
+        assert.deepEqual(await visible(), [first]);
+        assert.equal(await counted(), 1);
+        await db.query(
+          "insert into public.user_blocks(blocker_id,blocked_id) values($1,$2)",
+          [poor, buyer]
+        );
+        assert.deepEqual(await visible(), []);
+        await db.query("delete from public.user_blocks where blocker_id=$1", [
+          poor
+        ]);
+        await db.query(
+          "update public.user_cards set is_locked=true where id=$1",
+          [otherCopy]
+        );
+        assert.deepEqual(await visible(), []);
+        assert.equal(await counted(), 0);
+        assert.equal(await rpc(buyer, "get_active_market_request_count()"), 1);
+      } finally {
+        await db.exec("rollback");
+      }
+    }
+  );
+  await t.test(
     "create reserves full price; retry and unique exact-card constraint",
     async () => {
       const key = randomUUID(),
