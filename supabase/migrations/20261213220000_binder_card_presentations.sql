@@ -28,10 +28,8 @@ begin
       $old$'customImageUrl',custom_image_url,'owned',owned)$old$,
       $new$'customImageUrl',custom_image_url,'owned',owned) || public.binder_card_presentation(owner_id,id)$new$),
     ('public.get_friend_panini_album_cards_page(uuid,text,text,text,boolean,integer,integer,text)',
-      $old$'image', selected.image_url, 'owned', selected.owned
-      )$old$,
-      $new$'image', selected.image_url, 'owned', selected.owned
-      ) || public.binder_card_presentation(p_friend_id,selected.id)$new$),
+      $old$'owned', selected.owned$old$,
+      $new$'owned', selected.owned, 'cosmetics', public.binder_card_presentation(p_friend_id,selected.id)->'cosmetics'$new$),
     ('public.get_license_folder_cards(uuid,text,boolean,integer,integer)',
       $old$'catalogueImage', c.image_url, 'customImageUrl', art.custom_image_url, 'owned', c.owned
         )$old$,
