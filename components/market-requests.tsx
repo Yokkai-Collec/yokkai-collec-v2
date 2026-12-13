@@ -1625,10 +1625,28 @@ function MarketRequestsContent({
     const id = setTimeout(() => setNow(Date.now()), next - current + 5);
     return () => clearTimeout(id);
   }, [page, expiryCount]);
+  function hideCancelled(ids: string[]) {
+    const cancelled = new Set(ids);
+    setPage(
+      previous =>
+        previous && {
+          ...previous,
+          items: previous.items.filter(item => !cancelled.has(item.id))
+        }
+    );
+    setSelected(previous =>
+      previous.filter(item => !cancelled.has(item.request.id))
+    );
+  }
   async function cancel(id: string) {
     setBusy(true);
+    setSuccess("");
     try {
       const status = await cancelRequest(id);
+      if (status === "cancelled") {
+        hideCancelled([id]);
+        setSuccess(t("status.cancelled"));
+      }
       await refresh();
       if (status === "filled") setError(t("errors.REQUEST_CLOSED"));
     } catch (e) {
@@ -1893,22 +1911,20 @@ function MarketRequestsContent({
                   )}
                 </details>
               )}
-              {(["open", "filled", "expired", "cancelled"] as const).map(
-                key => (
-                  <button
-                    type="button"
-                    aria-pressed={status === key}
-                    key={key}
-                    onClick={() => {
-                      setStatus(status === key ? "" : key);
-                      setPageNumber(0);
-                      setSelected([]);
-                    }}
-                  >
-                    {t("dashboard." + key)} <b>{page.summary![key]}</b>
-                  </button>
-                )
-              )}
+              {(["open", "filled", "expired"] as const).map(key => (
+                <button
+                  type="button"
+                  aria-pressed={status === key}
+                  key={key}
+                  onClick={() => {
+                    setStatus(status === key ? "" : key);
+                    setPageNumber(0);
+                    setSelected([]);
+                  }}
+                >
+                  {t("dashboard." + key)} <b>{page.summary![key]}</b>
+                </button>
+              ))}
               <button type="button" onClick={() => setChoosing(true)}>
                 {binder?.license ?? t("byBinder")}
               </button>
@@ -2144,6 +2160,8 @@ function MarketRequestsContent({
               }}
               onDone={count => {
                 setReview(undefined);
+                if (review.action === "cancel")
+                  hideCancelled(review.items.map(item => item.request.id));
                 if (batchMode) toggleBatch(false);
                 else {
                   setSelected([]);

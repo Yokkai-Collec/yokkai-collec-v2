@@ -122,7 +122,7 @@ async function marketRequestsBrowser(page) {
       if (!args.p_card_id) lastOptions = args.p_options;
       value = {
         summary: args.p_mine
-          ? { open: 2, filled: 0, cancelled: 0, expired: 0, reserved: 16000 }
+          ? { open: 2, filled: 0, expired: 0, reserved: 16000 }
           : null,
         notificationsEnabled: enabled,
         filters: { rarities: [], excluded: [], bestOnly: false, outbid },
@@ -130,7 +130,9 @@ async function marketRequestsBrowser(page) {
         minimumPrice,
         items: items.filter(
           r =>
-            (args.p_mine ? r.mine : r.status === "open") &&
+            (args.p_mine
+              ? r.mine && r.status !== "cancelled"
+              : r.status === "open") &&
             (!args.p_query ||
               r.card.name.toLowerCase().includes(args.p_query.toLowerCase())) &&
             (!args.p_owned || r.copies.length > 0)
@@ -655,6 +657,16 @@ async function marketRequestsBrowser(page) {
         name: locale === "fr" ? "Annuler et rembourser" : "Cancel and refund"
       })
       .click();
+    await section
+      .locator(".yk-request-list > li")
+      .waitFor({ state: "detached" });
+    if (
+      await section
+        .locator(".yk-order-dashboard button")
+        .filter({ hasText: /Annulées|Cancelled/ })
+        .count()
+    )
+      throw new Error("Cancelled history should be hidden");
     await section
       .getByText(
         locale === "fr"

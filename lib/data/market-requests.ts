@@ -57,7 +57,6 @@ export type RequestPage = {
     open: number;
     filled: number;
     expired: number;
-    cancelled: number;
   };
 };
 export type MarketCounts = { auctions: number; requests: number };

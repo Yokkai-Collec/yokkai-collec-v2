@@ -5495,7 +5495,7 @@
       },
       "manage": {
         "title": "Comment changer le prix, annuler ou renouveler ?",
-        "body": "Si tu modifies un prix, seule la différence est réservée ou rendue. En cas d’annulation ou d’expiration (après 3 jours par défaut), tu récupères tous les Karas réservés. Une demande annulée disparaît aussitôt du marché et reste dans l’historique de « Mes demandes ». Sélectionne « Actives » pour voir uniquement tes demandes en cours. Tu peux renouveler ta dernière demande expirée si elle reste éligible. Le prix est alors réservé à nouveau."
+        "body": "Si tu modifies un prix, seule la différence est réservée ou rendue. En cas d’annulation ou d’expiration (après 3 jours par défaut), tu récupères tous les Karas réservés. Dès que l’annulation est confirmée, la demande disparaît du marché et de « Mes demandes ». Tu peux renouveler ta dernière demande expirée si elle reste éligible. Le prix est alors réservé à nouveau."
       },
       "refund": {
         "title": "Et si la carte devient indisponible ?",
@@ -5567,8 +5567,7 @@
     "dashboard": {
       "open": "Actives",
       "filled": "Achetées",
-      "expired": "Expirées",
-      "cancelled": "Annulées"
+      "expired": "Expirées"
     },
     "actions": {
       "sell": "Vendre les doublons",

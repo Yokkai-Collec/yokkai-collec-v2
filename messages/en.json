@@ -5495,7 +5495,7 @@
       },
       "manage": {
         "title": "How do I edit, cancel or renew a request?",
-        "body": "When you change a price, only the difference is reserved or returned. If you cancel a request or it expires (after 3 days by default), you get all reserved Karas back. Cancelled requests leave the market immediately and stay in your history under “My requests”. Select “Active” to see only your open requests. You can renew your latest expired request if it’s still eligible. The price is reserved again."
+        "body": "When you change a price, only the difference is reserved or returned. If you cancel a request or it expires (after 3 days by default), you get all reserved Karas back. As soon as cancellation is confirmed, the request disappears from the market and from “My requests”. You can renew your latest expired request if it’s still eligible. The price is reserved again."
       },
       "refund": {
         "title": "What if the card becomes unavailable?",
@@ -5567,8 +5567,7 @@
     "dashboard": {
       "open": "Active",
       "filled": "Purchased",
-      "expired": "Expired",
-      "cancelled": "Cancelled"
+      "expired": "Expired"
     },
     "actions": {
       "sell": "Sell duplicates",

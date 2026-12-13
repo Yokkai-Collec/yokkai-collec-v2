@@ -1925,6 +1925,19 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         "cancel",
         mine.items.map(({ id, price }) => ({ id, price }))
       );
+      const remaining = await board(buyer, {}, true);
+      assert.equal(remaining.summary.reserved, 0);
+      assert.ok(!("cancelled" in remaining.summary));
+      assert.ok(remaining.items.every(item => item.status !== "cancelled"));
+      assert.ok(
+        remaining.items.some(
+          item => item.id === third && item.status === "expired"
+        )
+      );
+      assert.deepEqual(
+        (await board(buyer, { status: "cancelled" }, true)).items,
+        []
+      );
       await cancel(other, second);
       assert.equal(await balance(buyer), initial);
       await conservation();
