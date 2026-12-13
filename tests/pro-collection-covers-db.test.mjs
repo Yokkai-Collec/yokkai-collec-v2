@@ -49,6 +49,9 @@ test("personal covers require own Pro media, respect privacy and expire without 
     as(id, "select public.get_collection_covers($1,$2) v", [owner, keys]);
   const readFrames = (id, keys) =>
     as(id, "select public.get_collection_cover_frames($1,$2) v", [owner, keys]);
+  const assets = (id, keys) =>
+    as(id, "select public.get_collection_cover_assets($1,$2) v", [owner, keys]);
+  assert.deepEqual(await assets(owner, [key]), {});
   await assert.rejects(
     save(owner, key, "https://example.test/arbitrary.gif"),
     /PRO_REQUIRED/
@@ -80,6 +83,10 @@ test("personal covers require own Pro media, respect privacy and expire without 
     y: 74,
     zoom: 1.8,
     rotation: 90
+  });
+  assert.deepEqual(await assets(owner, [key]), {
+    images: await read(owner, [key]),
+    frames: await readFrames(owner, [key])
   });
   assert.deepEqual(await readFrames(owner, [key]), {
     [key]: { x: 22, y: 74, zoom: 1.8, rotation: 90 }
@@ -132,6 +139,7 @@ test("personal covers require own Pro media, respect privacy and expire without 
   assert.deepEqual(await read(other, [folderKey]), { [folderKey]: url });
   await as(owner, "select public.set_profile_privacy(false)");
   await assert.rejects(read(other, [key]), /PROFILE_PRIVATE/);
+  await assert.rejects(assets(other, [key]), /PROFILE_PRIVATE/);
   await assert.rejects(
     read(owner, Array(201).fill(key)),
     /COLLECTION_COVER_INVALID/

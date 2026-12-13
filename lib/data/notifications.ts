@@ -69,6 +69,8 @@ export type AppNotification = {
 export type NotificationFeed = {
   items: AppNotification[];
   progressUnread: number | null;
+  unread?: number;
+  changes?: Pick<AppNotification, "id" | "type" | "createdAt" | "referenceId">[];
 };
 export class NotificationRequestError extends Error {
   code?: string;
@@ -87,6 +89,14 @@ export class NotificationRequestError extends Error {
 }
 let client: ReturnType<typeof createClient> | undefined;
 const db = () => (client ??= createClient());
+export async function getNotificationBadge(): Promise<NotificationFeed> {
+  const {data,error} = await readRequest(signal =>
+    db().rpc("get_notification_badge").abortSignal(signal)
+  );
+  if(error?.code==="PGRST202") return getNotifications();
+  if(error) throw new NotificationRequestError("Couldn't load notifications.",error);
+  return data as NotificationFeed;
+}
 export async function getNotifications(): Promise<NotificationFeed> {
   const request = (withProgress: boolean) =>
     readRequest(signal =>

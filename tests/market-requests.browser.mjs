@@ -233,10 +233,11 @@ async function marketRequestsBrowser(page) {
               ],
         total: 1
       };
-    } else if (name === "get_collection_covers") {
-      value = { "Test Binder": "/assets/premium-examples/gojo-custom.gif" };
-    } else if (name === "get_collection_cover_frames") {
-      value = { "Test Binder": { x: 25, y: 70, zoom: 1.4, rotation: 90 } };
+    } else if (name === "get_collection_cover_assets") {
+      value = {
+        images: { "Test Binder": "/assets/premium-examples/gojo-custom.gif" },
+        frames: { "Test Binder": { x: 25, y: 70, zoom: 1.4, rotation: 90 } }
+      };
     } else if (
       name === "get_market_request_binder_cards_page" &&
       args.p_missing

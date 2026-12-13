@@ -89,6 +89,8 @@ export function Topbar({
   infoError,
   onRetryInfo,
   notifications,
+  notificationUnread,
+  onNotificationPanel,
   progressUnread,
   unseenTitleCount: providedUnseenTitleCount,
   playerTitleId,
@@ -125,6 +127,8 @@ export function Topbar({
   infoError?: string;
   onRetryInfo?: () => void;
   notifications?: NotificationItem[];
+  notificationUnread?: number;
+  onNotificationPanel?: (open: boolean) => void;
   progressUnread?: number | null;
   unseenTitleCount?: number;
   playerTitleId?: string;
@@ -148,16 +152,28 @@ export function Topbar({
   const avatarUrl = profile?.avatarUrl ?? undefined;
   const newTitleCount =
     providedUnseenTitleCount ?? profile?.unseenTitleIds?.length ?? 0;
-  const feed = useNotificationFeed(!notifications && secondaryReady);
+  const feed = useNotificationFeed(
+    !notifications && secondaryReady,
+    undefined,
+    true
+  );
+  const setNotificationPanel = onNotificationPanel ?? feed.setPanelOpen;
+  useEffect(() => {
+    if (panel !== "notifications") setNotificationPanel(false);
+  }, [panel, setNotificationPanel]);
   const social = useSocialUnread(
     socialUnread,
     secondaryReady && (!!socialUnread || !notifications)
   );
   const loaded = useNotificationItems(feed.notifications);
   const allNotifications = notifications ?? loaded;
-  const shown = allNotifications?.filter(n => !n.profileOnly);
+  const badge = notifications ? notificationUnread : feed.unread;
+  const shown =
+    panel === "notifications" && badge !== undefined
+      ? undefined
+      : allNotifications?.filter(n => !n.profileOnly);
   const visibleNotificationError = externalNotificationError ?? feed.error;
-  const unread = shown?.filter(n => !n.read).length;
+  const unread = badge ?? shown?.filter(n => !n.read).length;
   const unreadProgress =
     progressUnread ??
     feed.progressUnread ??
@@ -219,6 +235,7 @@ export function Topbar({
       setPanel(null);
       return;
     }
+    setNotificationPanel(true);
     setPanel("notifications");
     if (notifications) onRefreshNotifications?.();
     else void feed.refresh();

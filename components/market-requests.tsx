@@ -68,7 +68,10 @@ import {
   type RequestPage,
   type RequestDraft
 } from "@/lib/data/market-requests";
-import { startVisiblePolling } from "@/lib/ui/visible-polling";
+import {
+  startVisiblePolling,
+  startMarketPolling
+} from "@/lib/ui/visible-polling";
 import {
   requestedPrice,
   collectRequestCards,
@@ -962,7 +965,7 @@ export function CardRequests({
       if (current === sequence.current) setError(message(e));
     }
   }, [card.id, card.rarity, card.shiny, card.isEvolved, message]);
-  useEffect(() => startVisiblePolling(refresh, 15000), [refresh]);
+  useEffect(() => startMarketPolling(refresh, 15000), [refresh]);
   const best = status?.best;
   return (
     <section
@@ -1604,7 +1607,7 @@ function MarketRequestsContent({
   ]);
   useEffect(() => {
     if (review?.action === "sell") return;
-    const stop = startVisiblePolling(() => void refresh(), 15000);
+    const stop = startMarketPolling(refresh, 15000);
     return () => {
       stop();
       reading.current?.abort();

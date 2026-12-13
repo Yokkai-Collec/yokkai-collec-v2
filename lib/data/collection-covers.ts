@@ -9,38 +9,16 @@ export async function withCollectionCovers<
   try {
     const keys = [...new Set(items.map(key))].slice(0, 200);
     const client = createClient();
-    const [covers, frames] = await Promise.all([
-      readRequest(signal =>
-        client
-          .rpc("get_collection_covers", {
-            p_owner_id: ownerId ?? null,
-            p_target_keys: keys
-          })
-          .abortSignal(signal)
-      ),
-      readRequest(signal =>
-        client
-          .rpc("get_collection_cover_frames", {
-            p_owner_id: ownerId ?? null,
-            p_target_keys: keys
-          })
-          .abortSignal(signal)
-      )
-    ]);
-    const images =
-      !covers.error &&
-      covers.data &&
-      typeof covers.data === "object" &&
-      !Array.isArray(covers.data)
-        ? (covers.data as Record<string, string>)
-        : {};
-    const coverFrames =
-      !frames.error &&
-      frames.data &&
-      typeof frames.data === "object" &&
-      !Array.isArray(frames.data)
-        ? (frames.data as Record<string, CollectionCoverFrame>)
-        : {};
+    const args = {p_owner_id:ownerId??null,p_target_keys:keys};
+    const read=(name:string)=>readRequest(signal=>client.rpc(name,args).abortSignal(signal));
+    const result=await read("get_collection_cover_assets");
+    let assets=result.data;
+    if(result.error?.code==="PGRST202"){
+      const [covers,frames]=await Promise.all([read("get_collection_covers"),read("get_collection_cover_frames")]);
+      assets={images:covers.data,frames:frames.data};
+    }else if(result.error) return items;
+    const images:Record<string,string>=assets?.images??{};
+    const coverFrames:Record<string,CollectionCoverFrame>=assets?.frames??{};
     return items.map(item => {
       const itemKey = key(item);
       const image = images[itemKey];
