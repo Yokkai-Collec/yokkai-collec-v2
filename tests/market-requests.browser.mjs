@@ -39,6 +39,7 @@ async function marketRequestsBrowser(page) {
     ]
   });
   let items = [make()],
+    outbid = false,
     enabled = false,
     duplicatesOnly = false,
     minimumPrice = 10,
@@ -124,6 +125,7 @@ async function marketRequestsBrowser(page) {
           ? { open: 2, filled: 0, cancelled: 0, expired: 0, reserved: 16000 }
           : null,
         notificationsEnabled: enabled,
+        filters: { rarities: [], excluded: [], bestOnly: false, outbid },
         duplicatesOnly,
         minimumPrice,
         items: items.filter(
@@ -181,6 +183,7 @@ async function marketRequestsBrowser(page) {
       value = "cancelled";
     } else if (name === "set_market_request_notifications") {
       enabled = args.p_enabled;
+      outbid = args.p_filters.outbid;
       duplicatesOnly = args.p_duplicates;
       minimumPrice = args.p_minimum;
       value = enabled;
@@ -323,6 +326,7 @@ async function marketRequestsBrowser(page) {
   for (const locale of ["en", "fr"]) {
     items = [make()];
     enabled = false;
+    outbid = false;
     duplicatesOnly = false;
     minimumPrice = 10;
     previewBalance = 12000;
@@ -665,6 +669,24 @@ async function marketRequestsBrowser(page) {
         .querySelector("#request-filters")
         ?.classList.contains("yk-sidebar-open")
     );
+    const purchaseGroup = section
+      .locator("#request-filters")
+      .getByRole("group", {
+        name: locale === "fr" ? "Alertes d’achat" : "Purchase alerts"
+      });
+    const purchaseSwitch = purchaseGroup.getByRole("checkbox", {
+      name:
+        locale === "fr"
+          ? "Me prévenir si un joueur propose plus que moi"
+          : "Notify me if another player offers more than I do"
+    });
+    const purchaseSaved = page.waitForResponse(response =>
+      response.url().endsWith("/set_market_request_notifications")
+    );
+    await purchaseSwitch.check();
+    await purchaseSaved;
+    if (enabled || !outbid)
+      throw new Error("Purchase alerts must work independently");
     const saved = page.waitForResponse(response =>
       response.url().endsWith("/set_market_request_notifications")
     );
@@ -678,7 +700,8 @@ async function marketRequestsBrowser(page) {
       })
       .check();
     await saved;
-    if (!enabled) throw new Error("Notification preference not saved");
+    if (!enabled || !outbid)
+      throw new Error("Notification preference not saved");
     const alerts = section.locator("#request-filters .yk-order-alerts");
     const summary = alerts.locator(".yk-alert-summary");
     await summary.click();

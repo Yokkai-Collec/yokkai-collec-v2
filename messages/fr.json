@@ -5467,7 +5467,8 @@
     "allRarities": "Toutes les raretés",
     "bestOnly": "Meilleures offres uniquement",
     "excludeLicense": "Exclure une licence",
-    "notifyOutbid": "M’alerter si mon offre est dépassée",
+    "purchaseAlerts": "Alertes d’achat",
+    "notifyOutbid": "Me prévenir si un joueur propose plus que moi",
     "guide": {
       "title": "Guide des demandes",
       "open": "Comment fonctionne le marché des demandes ?",

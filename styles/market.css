@@ -232,7 +232,7 @@ html:has(.yk-market) {
 }
 .yk-order-alerts {
   margin-top: 8px;
-  padding: 0 11px;
+  padding: 0 9px;
   border: 1px solid var(--color-veil);
   border-radius: var(--radius-input);
   background: var(--color-night);
@@ -247,8 +247,9 @@ html:has(.yk-market) {
   );
 }
 .yk-order-alerts .yk-request-switch {
+  gap: 4px;
   color: var(--color-ink);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 650;
 }
 .yk-order-alerts svg {
@@ -3044,8 +3045,14 @@ html:has(.yk-market) {
   border-color: currentColor;
 }
 .yk-buyer-alert {
-  border-top: 1px solid var(--color-veil);
-  padding-block: 10px;
+  display: block;
+  cursor: pointer;
+}
+.yk-buyer-alert-description {
+  display: block;
+  padding-bottom: 12px;
+  color: var(--color-ink-2);
+  font-size: 12px;
 }
 .yk-order-alerts .yk-request-switch input {
   flex-shrink: 0;

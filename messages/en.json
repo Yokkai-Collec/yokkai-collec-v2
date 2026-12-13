@@ -5467,7 +5467,8 @@
     "allRarities": "All rarities",
     "bestOnly": "Best offers only",
     "excludeLicense": "Exclude a franchise",
-    "notifyOutbid": "Alert me when someone offers more",
+    "purchaseAlerts": "Purchase alerts",
+    "notifyOutbid": "Notify me if another player offers more than I do",
     "guide": {
       "title": "Request market guide",
       "open": "How does the request market work?",

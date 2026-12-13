@@ -1054,7 +1054,10 @@ function RequestAlerts({
 }) {
   const t = useTranslations("marketRequests");
   const message = useRequestError();
-  const [pending, setPending] = useState<boolean>();
+  const [pending, setPending] = useState<{
+    sales: boolean;
+    purchases: boolean;
+  }>();
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<{
     duplicates: boolean;
@@ -1068,7 +1071,8 @@ function RequestAlerts({
     bestOnly: false,
     outbid: false
   };
-  const enabled = pending ?? page?.notificationsEnabled ?? false;
+  const enabled = pending?.sales ?? page?.notificationsEnabled ?? false;
+  const purchases = pending?.purchases ?? filters.outbid;
   const duplicates = page?.duplicatesOnly ?? false;
   const minimum = page?.minimumPrice ?? 10;
   const disabled = !page || busy || pending !== undefined;
@@ -1080,7 +1084,7 @@ function RequestAlerts({
     next = filters,
     keepEditing = false
   ) {
-    setPending(active);
+    setPending({ sales: active, purchases: next.outbid });
     setError("");
     try {
       await setRequestNotifications(active, onlyDuplicates, price, next);
@@ -1102,233 +1106,261 @@ function RequestAlerts({
   }
 
   return (
-    <div className="yk-order-alerts" data-enabled={enabled}>
-      <label className="yk-request-switch">
-        <NotificationBellIcon size={16} filled={enabled} />
-        {t("alertToggle")}
-        <input
-          type="checkbox"
-          aria-label={t("notifications")}
-          checked={enabled}
-          disabled={disabled}
-          onChange={event => void save(event.target.checked)}
-        />
-      </label>
-      {enabled ? (
-        <button
-          className="yk-alert-summary"
-          type="button"
-          disabled={disabled}
-          aria-expanded={!!draft}
-          aria-label={t("alertSettings")}
-          onClick={() =>
-            setDraft(
-              draft
-                ? undefined
-                : { duplicates, price: String(minimum), filters }
-            )
-          }
-        >
-          {draft
-            ? t("alertSettings")
-            : t("alertSummary", {
-                scope: t(duplicates ? "alertDuplicates" : "alertAll"),
-                amount: minimum
-              })}
-          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="m3 6 5 5 5-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            />
-          </svg>
-        </button>
-      ) : (
-        <p>{t("alertOff")}</p>
-      )}
-      {enabled && draft && (
-        <form
-          className="yk-alert-form"
-          onSubmit={event => {
-            event.preventDefault();
-            if (!disabled && isRequestPrice(draft.price))
-              void save(
-                true,
-                draft.duplicates,
-                Number(draft.price),
-                draft.filters
-              );
-          }}
-        >
-          <fieldset disabled={disabled}>
-            <legend>{t("alertScope")}</legend>
-            <div className="yk-alert-scope">
-              {[false, true].map(only => (
-                <button
-                  key={String(only)}
-                  type="button"
-                  aria-pressed={draft.duplicates === only}
-                  onClick={() => setDraft({ ...draft, duplicates: only })}
-                >
-                  {t(only ? "alertDuplicates" : "alertAll")}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <label>
-            {t("minimum")}
-            <span className="yk-alert-price">
-              <input
-                inputMode="numeric"
-                disabled={disabled}
-                value={draft.price}
-                aria-invalid={!isRequestPrice(draft.price)}
-                onChange={event => {
-                  if (isRequestPriceInput(event.target.value))
-                    setDraft({ ...draft, price: event.target.value });
-                }}
+    <>
+      <div
+        className="yk-order-alerts"
+        data-enabled={enabled}
+        role="group"
+        aria-label={t("alertToggle")}
+      >
+        <label className="yk-request-switch">
+          <NotificationBellIcon size={16} filled={enabled} />
+          {t("alertToggle")}
+          <input
+            type="checkbox"
+            aria-label={t("notifications")}
+            checked={enabled}
+            disabled={disabled}
+            onChange={event => void save(event.target.checked)}
+          />
+        </label>
+        {enabled ? (
+          <button
+            className="yk-alert-summary"
+            type="button"
+            disabled={disabled}
+            aria-expanded={!!draft}
+            aria-label={t("alertSettings")}
+            onClick={() =>
+              setDraft(
+                draft
+                  ? undefined
+                  : { duplicates, price: String(minimum), filters }
+              )
+            }
+          >
+            {draft
+              ? t("alertSettings")
+              : t("alertSummary", {
+                  scope: t(duplicates ? "alertDuplicates" : "alertAll"),
+                  amount: minimum
+                })}
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="m3 6 5 5 5-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
               />
-              <span className="yk-karas-gem" aria-hidden="true" />
-              {t("alertCurrency")}
-            </span>
-          </label>
-          <fieldset disabled={disabled}>
-            <legend>{t("alertRarities")}</legend>
-            <div className="yk-alert-rarities">
-              {["LR", "SSR", "SR", "R", "C"].map(r => {
-                const list = draft.filters.rarities,
-                  active = list.includes(r);
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() =>
-                      setDraft({
-                        ...draft,
-                        filters: {
-                          ...draft.filters,
-                          rarities: active
-                            ? list.filter(i => i !== r)
-                            : [...list, r]
-                        }
-                      })
-                    }
-                  >
-                    {r}
-                  </button>
+            </svg>
+          </button>
+        ) : (
+          <p>{t("alertOff")}</p>
+        )}
+        {enabled && draft && (
+          <form
+            className="yk-alert-form"
+            onSubmit={event => {
+              event.preventDefault();
+              if (!disabled && isRequestPrice(draft.price))
+                void save(
+                  true,
+                  draft.duplicates,
+                  Number(draft.price),
+                  draft.filters
                 );
-              })}
-            </div>
-            {!draft.filters.rarities.length && (
-              <small>{t("allRarities")}</small>
-            )}
-          </fieldset>
-          <label className="yk-request-switch">
-            {t("bestOnly")}
-            <input
-              type="checkbox"
-              checked={draft.filters.bestOnly}
-              disabled={disabled}
-              onChange={event =>
-                setDraft({
-                  ...draft,
-                  filters: { ...draft.filters, bestOnly: event.target.checked }
-                })
-              }
-            />
-          </label>
-          <div className="yk-excluded">
-            {draft.filters.excluded.map(name => (
-              <button
-                type="button"
+            }}
+          >
+            <fieldset disabled={disabled}>
+              <legend>{t("alertScope")}</legend>
+              <div className="yk-alert-scope">
+                {[false, true].map(only => (
+                  <button
+                    key={String(only)}
+                    type="button"
+                    aria-pressed={draft.duplicates === only}
+                    onClick={() => setDraft({ ...draft, duplicates: only })}
+                  >
+                    {t(only ? "alertDuplicates" : "alertAll")}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <label>
+              {t("minimum")}
+              <span className="yk-alert-price">
+                <input
+                  inputMode="numeric"
+                  disabled={disabled}
+                  value={draft.price}
+                  aria-invalid={!isRequestPrice(draft.price)}
+                  onChange={event => {
+                    if (isRequestPriceInput(event.target.value))
+                      setDraft({ ...draft, price: event.target.value });
+                  }}
+                />
+                <span className="yk-karas-gem" aria-hidden="true" />
+                {t("alertCurrency")}
+              </span>
+            </label>
+            <fieldset disabled={disabled}>
+              <legend>{t("alertRarities")}</legend>
+              <div className="yk-alert-rarities">
+                {["LR", "SSR", "SR", "R", "C"].map(r => {
+                  const list = draft.filters.rarities,
+                    active = list.includes(r);
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          filters: {
+                            ...draft.filters,
+                            rarities: active
+                              ? list.filter(i => i !== r)
+                              : [...list, r]
+                          }
+                        })
+                      }
+                    >
+                      {r}
+                    </button>
+                  );
+                })}
+              </div>
+              {!draft.filters.rarities.length && (
+                <small>{t("allRarities")}</small>
+              )}
+            </fieldset>
+            <label className="yk-request-switch">
+              {t("bestOnly")}
+              <input
+                type="checkbox"
+                checked={draft.filters.bestOnly}
                 disabled={disabled}
-                key={name}
-                onClick={() =>
+                onChange={event =>
                   setDraft({
                     ...draft,
                     filters: {
                       ...draft.filters,
-                      excluded: draft.filters.excluded.filter(x => x !== name)
+                      bestOnly: event.target.checked
                     }
                   })
                 }
+              />
+            </label>
+            <div className="yk-excluded">
+              {draft.filters.excluded.map(name => (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  key={name}
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      filters: {
+                        ...draft.filters,
+                        excluded: draft.filters.excluded.filter(x => x !== name)
+                      }
+                    })
+                  }
+                >
+                  {name} ×
+                </button>
+              ))}
+              <button
+                type="button"
+                className="yk-order-link"
+                disabled={disabled || draft.filters.excluded.length >= 100}
+                onClick={() => setChoosing(true)}
               >
-                {name} ×
+                + {t("excludeLicense")}
               </button>
-            ))}
-            <button
-              type="button"
-              className="yk-order-link"
-              disabled={disabled || draft.filters.excluded.length >= 100}
-              onClick={() => setChoosing(true)}
+            </div>
+            {!isRequestPrice(draft.price) && (
+              <p role="alert">{t("alertRange")}</p>
+            )}
+            <Button
+              type="submit"
+              disabled={
+                disabled ||
+                !isRequestPrice(draft.price) ||
+                (Number(draft.price) === minimum &&
+                  draft.duplicates === duplicates &&
+                  JSON.stringify(draft.filters) === JSON.stringify(filters))
+              }
             >
-              + {t("excludeLicense")}
-            </button>
-          </div>
-          {!isRequestPrice(draft.price) && (
-            <p role="alert">{t("alertRange")}</p>
-          )}
-          <Button
-            type="submit"
-            disabled={
-              disabled ||
-              !isRequestPrice(draft.price) ||
-              (Number(draft.price) === minimum &&
-                draft.duplicates === duplicates &&
-                JSON.stringify(draft.filters) === JSON.stringify(filters))
-            }
+              {t("save")}
+            </Button>
+          </form>
+        )}
+        {choosing && draft && (
+          <Modal
+            open
+            className="yk-request-catalogue-modal"
+            title={t("excludeLicense")}
+            onClose={() => setChoosing(false)}
           >
-            {t("save")}
-          </Button>
-        </form>
+            <RequestBinders
+              onChoose={value => {
+                setDraft({
+                  ...draft,
+                  filters: {
+                    ...draft.filters,
+                    excluded: [
+                      ...new Set([...draft.filters.excluded, value.license])
+                    ]
+                  }
+                });
+                setChoosing(false);
+              }}
+            />
+          </Modal>
+        )}
+      </div>
+      <div
+        className="yk-order-alerts"
+        data-enabled={purchases}
+        role="group"
+        aria-label={t("purchaseAlerts")}
+      >
+        <label className="yk-buyer-alert">
+          <span className="yk-request-switch">
+            <NotificationBellIcon size={16} filled={purchases} />
+            {t("purchaseAlerts")}
+            <input
+              type="checkbox"
+              disabled={disabled}
+              checked={purchases}
+              aria-label={t("notifyOutbid")}
+              onChange={e =>
+                void save(
+                  enabled,
+                  duplicates,
+                  minimum,
+                  {
+                    ...filters,
+                    outbid: e.target.checked
+                  },
+                  true
+                )
+              }
+            />
+          </span>
+          <span className="yk-buyer-alert-description">
+            {t("notifyOutbid")}
+          </span>
+        </label>
+      </div>
+      {error && (
+        <p className="text-danger" role="alert">
+          {error}
+        </p>
       )}
-      {choosing && draft && (
-        <Modal
-          open
-          className="yk-request-catalogue-modal"
-          title={t("excludeLicense")}
-          onClose={() => setChoosing(false)}
-        >
-          <RequestBinders
-            onChoose={value => {
-              setDraft({
-                ...draft,
-                filters: {
-                  ...draft.filters,
-                  excluded: [
-                    ...new Set([...draft.filters.excluded, value.license])
-                  ]
-                }
-              });
-              setChoosing(false);
-            }}
-          />
-        </Modal>
-      )}
-      <label className="yk-request-switch yk-buyer-alert">
-        {t("notifyOutbid")}
-        <input
-          type="checkbox"
-          disabled={disabled}
-          checked={filters.outbid}
-          onChange={e =>
-            void save(
-              enabled,
-              duplicates,
-              minimum,
-              {
-                ...filters,
-                outbid: e.target.checked
-              },
-              true
-            )
-          }
-        />
-      </label>
-      {error && <p role="alert">{error}</p>}
-    </div>
+    </>
   );
 }
 

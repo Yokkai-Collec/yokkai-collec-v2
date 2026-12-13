@@ -2027,7 +2027,11 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
           JSON.stringify(options)
         ]);
       await save(seller, { rarities: ["LR"] });
-      await save(buyer, { outbid: true });
+      await rpc(
+        buyer,
+        "set_market_request_notifications(false,false,10,$1::jsonb)",
+        [JSON.stringify({ outbid: true })]
+      );
       const countNotices = async (who, type) =>
         Number(
           (
