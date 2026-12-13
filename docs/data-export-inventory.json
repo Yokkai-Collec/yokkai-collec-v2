@@ -301,6 +301,22 @@
   "public.auction_watchers": {
     "sections": ["watched_auctions"]
   },
+  "public.market_requests": { "sections": ["market_requests"] },
+  "public.market_request_preferences": {
+    "sections": ["market_request_preferences"]
+  },
+  "public.market_request_config": {
+    "excluded": "Shared market configuration without player data."
+  },
+  "public.market_request_alert_items": {
+    "excluded": "Internal notice routing links to other players’ offers."
+  },
+  "public.market_request_alert_queue": {
+    "excluded": "Transient delivery work derived from the exported requests."
+  },
+  "public.market_request_notification_limits": {
+    "excluded": "Internal per-card notification deduplication timestamps."
+  },
   "public.auctions": {
     "sections": ["auctions"],
     "note": "Own involvement only; counterparties reduced to existing public presentation."

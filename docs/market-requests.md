@@ -6,7 +6,7 @@ Dans un classeur personnel, « Manquantes éligibles » affiche les cartes absen
 
 ## Disponibilité et mise en production
 
-Appliquer les migrations dans l’ordre avant de publier le client, jusqu’à `20261212130000_market_request_hide_cancelled.sql` incluse. Les demandes annulées sont exclues de « Mes demandes » avant pagination. Les enregistrements restent en base pour garantir un seul remboursement. Vérifier que pg_cron accepte les intervalles en secondes et que le rôle de migration est celui qui possède déjà le job. Cette migration a été testée en local uniquement.
+Appliquer les migrations dans l’ordre avant de publier le client, jusqu’à `20261212140000_market_request_compatibility.sql` incluse. Les demandes annulées sont exclues de « Mes demandes » avant pagination. Les enregistrements restent en base pour garantir un seul remboursement. Vérifier que pg_cron accepte les intervalles en secondes et que le rôle de migration est celui qui possède déjà le job. Cette migration a été testée en local uniquement.
 
 La liste et le compteur global cherchent un vendeur par variante de carte et vérifient les blocages par paire de joueurs. Si ce vendeur est l’acheteur, est bloqué ou n’est pas visible, la recherche vérifie les autres vendeurs pour cet acheteur. Le calcul est refait à chaque lecture. Le règlement vérifie toujours l’exemplaire choisi au moment de la vente.
 

@@ -126,6 +126,8 @@ test("unrelated Game renders neither cancel nor repeat binder reads; filters, pa
     activePaniniPage: 1,
     paniniPageSize: 24,
     hideMissingCards: false,
+    requestableOnly: false,
+    requestRevision: 0,
     loadPaniniAlbumCards: options =>
       new Promise(resolve => calls.push({ options, resolve })),
     setPaniniBusy: value => busy.push(value),
