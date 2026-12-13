@@ -597,6 +597,74 @@ console.log(
     "PASS: concurrent creations at 249 active requests allow one debit and one new order"
   );
 }
+{
+  const f = await fixture();
+  const second = await f.create(f.secondBuyer);
+  await query(
+    `update public.market_requests set expires_at=now()-interval '1 second' where id in ('${f.id}','${second}')`
+  );
+  const busy = session(
+    `begin;select 1 from public.user_profiles where user_id='${f.buyer}' for update;select 'READY';`
+  );
+  try {
+    await until(() => busy.output().includes("READY"));
+    assert.equal(
+      await query(
+        "set statement_timeout='3s';set role postgres;select public.expire_market_requests()"
+      ),
+      "1"
+    );
+    const partial = await f.state();
+    conserved(partial);
+    assert.equal(partial.buyer, 2000);
+    assert.equal(partial.secondBuyer, 10000);
+    assert.equal(partial.status, "open");
+  } finally {
+    busy.child.stdin.end("commit;\n");
+    await busy.done;
+  }
+  assert.equal(
+    await query("set role postgres;select public.expire_market_requests()"),
+    "1"
+  );
+  const done = await f.state();
+  conserved(done);
+  assert.equal(done.buyer, 10000);
+  assert.equal(done.status, "expired");
+}
+console.log(
+  "PASS: busy wallets do not delay other buyers and are refunded on the next pass"
+);
+{
+  // Exercise the real batch bound without leaving load fixtures behind.
+  const result = await query(`begin;
+    create temporary table refund_buyers as select i,gen_random_uuid() id from generate_series(1,40) i;
+    insert into auth.users(id,raw_user_meta_data)
+      select id,jsonb_build_object('pseudo','RefundPeak'||i) from refund_buyers;
+    update public.user_profiles set karas_balance=10000 where user_id in (select id from refund_buyers);
+    with cards as (
+      insert into public.cards(source,source_id,nom,categorie,rarete_base,image_url)
+      select 'test','expiry-'||i,'Peak '||i,'Anime','SSR','https://example.test/card.png' from generate_series(1,250) i returning id
+    )
+    insert into public.market_requests(buyer_id,card_id,rarity,price,client_key,expires_at)
+      select b.id,c.id,'SSR',100+b.i,gen_random_uuid(),now()+interval '1 hour' from refund_buyers b cross join cards c;
+    -- Keep future-dated statistics, as happens just before a spike in expirations.
+    analyze public.market_requests;
+    update public.market_requests set expires_at=now()-interval '1 second' where buyer_id in (select id from refund_buyers);
+    set local role postgres;
+    set local statement_timeout='10s';
+    select public.expire_market_requests();
+    select public.expire_market_requests();
+    select public.expire_market_requests();
+    reset role;
+    select count(*) from public.user_profiles p join refund_buyers b on p.user_id=b.id where p.karas_balance=10000+250*(100+b.i);
+    select count(*) from public.market_requests r join refund_buyers b on r.buyer_id=b.id where r.status='expired' and r.closed_at>=r.expires_at;
+    rollback;`);
+  assert.deepEqual(result.split(/\s+/).map(Number), [5000, 5000, 0, 40, 10000]);
+}
+console.log(
+  "PASS: 10,000 simultaneous expirations refund 40 exact balances in two bounded passes"
+);
 console.log(
   "All PostgreSQL 17 request races passed; balances, escrow, receipts and notifications checked after every race."
 );

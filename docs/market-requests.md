@@ -6,7 +6,7 @@ Dans un classeur personnel, « Manquantes éligibles » affiche les cartes absen
 
 ## Disponibilité et mise en production
 
-Appliquer les migrations dans l’ordre avant de publier le client, jusqu’à `20261212080000_market_request_limits.sql` puis `20261212090000_market_request_supply_reads.sql`. Ces deux migrations ont été testées en local uniquement.
+Appliquer les migrations dans l’ordre avant de publier le client, jusqu’à `20261212100000_market_request_fast_refunds.sql` incluse. Vérifier que pg_cron accepte les intervalles en secondes et que le rôle de migration est celui qui possède déjà le job. Cette migration a été testée en local uniquement.
 
 La liste et le compteur global cherchent un vendeur par variante de carte et vérifient les blocages par paire de joueurs. Si ce vendeur est l’acheteur, est bloqué ou n’est pas visible, la recherche vérifie les autres vendeurs pour cet acheteur. Le calcul est refait à chaque lecture. Le règlement vérifie toujours l’exemplaire choisi au moment de la vente.
 
@@ -54,7 +54,25 @@ Le règlement reprend le journal `auctions`, lié par `buy_request_id`. La trans
 
 Les annulations et expirations remboursent avec `credit_karas` une seule fois. La suppression d'un compte ferme et rembourse ses demandes avant l'enregistrement de sa clôture. Les créations utilisent une clé client conservée lors d'un retry ; le même identifiant de demande/copie rend aussi une vente répétée idempotente. Une expiration est revérifiée après l'attente des verrous et avant la conclusion, même sans passage du cron.
 
-La migration `20261212080000_market_request_limits.sql` fixe la durée à 3 jours (72 heures) pour les publications et renouvellements à venir. Les échéances déjà annoncées sont conservées. Chaque joueur peut avoir 250 demandes actives au maximum, tous classeurs et variantes confondus. Une demande temporairement indisponible compte tant qu’elle reste ouverte et non expirée. Une demande expirée libère immédiatement sa place, même avant le remboursement. Le contrôle sous verrou intervient après la reconnaissance des tentatives déjà traitées et avant le débit. Un dépassement refuse tout le lot. La vente des doublons et la gestion des demandes existantes conservent leurs limites propres. L'opérateur peut modifier `market_request_config.lifetime` pour les futures demandes, sans accès joueur à cette configuration. Le job privé `expire-market-requests` traite jusqu'à 100 demandes par minute. La date limite interdit la vente immédiatement ; le remboursement automatique suit au passage du job. Les demandes expirées de l'acheteur proposent aussi le remboursement dans l'interface.
+La migration `20261212080000_market_request_limits.sql` fixe la durée à 3 jours (72 heures) pour les publications et renouvellements à venir. Les échéances déjà annoncées sont conservées. Chaque joueur peut avoir 250 demandes actives au maximum, tous classeurs et variantes confondus. Une demande temporairement indisponible compte tant qu’elle reste ouverte et non expirée. Une demande expirée libère immédiatement sa place, même avant le remboursement. Le contrôle sous verrou intervient après la reconnaissance des tentatives déjà traitées et avant le débit. Un dépassement refuse tout le lot. La vente des doublons et la gestion des demandes existantes conservent leurs limites propres. L'opérateur peut modifier `market_request_config.lifetime` pour les futures demandes, sans accès joueur à cette configuration. La vente devient impossible dès l’échéance. Le joueur peut aussi réclamer le remboursement dans « Mes demandes ».
+
+### Remboursements automatiques
+
+La migration `20261212100000_market_request_fast_refunds.sql` remplace la fréquence du job privé `expire-market-requests`. Toutes les 5 secondes, il traite jusqu’à 5 000 demandes expirées, les plus anciennes en premier. Il ignore les demandes et les soldes occupés et les réessaie au passage suivant. Il additionne les prix des demandes effectivement clôturées et crédite chaque joueur une fois par lot dans la même transaction. Une erreur de crédit annule tout le lot. Un solde proche du maximum entier ne reçoit que les remboursements qui tiennent en entier. Les autres restent réservés jusqu’à ce que le solde le permette.
+
+Après déploiement, vérifier qu’un seul job est actif, que les passages réussissent et que la file se résorbe. Une file qui persiste justifie de contrôler les erreurs du job, les verrous, la maintenance économique et les soldes proches de la limite. Utiliser une transaction en lecture seule sur le VPS.
+
+```sql
+select jobid, username, schedule, active, command
+from cron.job where jobname = 'expire-market-requests';
+
+select status, start_time, end_time, return_message
+from cron.job_run_details join cron.job using (jobid)
+where jobname = 'expire-market-requests' order by start_time desc limit 10;
+
+select count(*) as pending, now() - min(expires_at) as oldest_delay
+from public.market_requests where status = 'open' and expires_at <= now();
+```
 
 À la publication, la cloche et le push existant préviennent les autres joueurs qui peuvent vendre un exemplaire de l’édition exacte. Les alertes sont activées par défaut et se désactivent dans Demandes. Les refus existants sont conservés. Les relations bloquées, les cartes verrouillées et les copies déjà engagées sont exclues. Une même carte du catalogue est signalée au plus une fois par joueur sur 24 heures. Les demandes éligibles de la première heure sont regroupées par vendeur, même si la première alerte a déjà été lue. La cloche distingue les offres avec une étiquette de prix bleue ornée du diamant des Karas. Elle affiche les visuels des quatre meilleures offres encore accessibles puis le nombre de demandes supplémentaires. Les miniatures sont chargées à l’ouverture du panneau. Le lien affiche uniquement les demandes de cette alerte encore ouvertes pour lesquelles le destinataire possède une copie vendable. La vente reste à confirmer. Les notifications de règlement vont à l’acheteur et au vendeur.
 

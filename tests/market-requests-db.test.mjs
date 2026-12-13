@@ -119,6 +119,76 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     [poor, christmas]
   );
   await t.test(
+    "one private five-second refund job, correct totals, wallet ceiling and atomic rollback",
+    async () => {
+      assert.deepEqual(
+        (
+          await db.query(
+            "select schedule,active,command from cron.job where jobname='expire-market-requests'"
+          )
+        ).rows,
+        [
+          {
+            schedule: "5 seconds",
+            active: true,
+            command: "select public.expire_market_requests()"
+          }
+        ]
+      );
+      const expire = async () =>
+        (await db.query("select public.expire_market_requests() n")).rows[0].n;
+      await db.exec("begin");
+      try {
+        const first = await create(buyer, christmas, 100);
+        const next = await create(buyer, classic, 200);
+        const parallel = await create(other, christmas, 300);
+        const future = await create(other, classic, 400);
+        await db.query(
+          "update public.market_requests set expires_at=now()-interval '2 seconds' where id=$1",
+          [first]
+        );
+        await db.query(
+          "update public.market_requests set expires_at=now()-interval '1 second' where id in ($1,$2)",
+          [next, parallel]
+        );
+        const before = await audit();
+        await db.exec(
+          "savepoint failure;create function public.reject_test_credit() returns trigger language plpgsql as $$begin raise exception 'CREDIT_FAILED';end$$;create trigger reject_test_credit before update of karas_balance on public.user_profiles for each row execute function public.reject_test_credit()"
+        );
+        await assert.rejects(expire, /CREDIT_FAILED/);
+        await db.exec("rollback to failure;release failure");
+        assert.deepEqual(await audit(), before);
+        await db.query(
+          "update public.user_profiles set karas_balance=2147483647-200 where user_id=$1",
+          [buyer]
+        );
+        assert.equal(await expire(), 2);
+        assert.equal(await balance(buyer), 2147483647 - 100);
+        assert.equal(await balance(other), 49600);
+        assert.equal(await expire(), 0);
+        assert.deepEqual(
+          (
+            await db.query(
+              "select id from public.market_requests where status='open'"
+            )
+          ).rows
+            .map(r => r.id)
+            .sort(),
+          [next, future].sort()
+        );
+        await db.query(
+          "update public.user_profiles set karas_balance=karas_balance-100 where user_id=$1",
+          [buyer]
+        );
+        assert.equal(await expire(), 1);
+        assert.equal(await balance(buyer), 2147483647);
+        assert.equal(await expire(), 0);
+      } finally {
+        await db.exec("rollback");
+      }
+    }
+  );
+  await t.test(
     "72-hour lifetime, 250 active requests across binders, atomic overflow and renewals",
     async () => {
       const active = user => rpc(user, "get_active_market_request_count()");
