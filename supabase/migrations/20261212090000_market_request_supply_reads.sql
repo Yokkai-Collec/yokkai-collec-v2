@@ -19,8 +19,12 @@ $fn$;
 -- seller per requested variant for this statement only. Never cache eligibility
 -- across players or statements. A buyer who cannot use that seller still gets
 -- the full, buyer-specific check for alternatives.
+-- A generic plan estimates 10 IDs even for 25,000 requests and can join
+-- every order to every variant. Plan this query for the actual input size.
 create or replace function public.market_request_supplied_ids(p_ids uuid[],p_viewer uuid)
-returns table(id uuid) language sql stable set search_path='' as $$
+returns table(id uuid) language plpgsql stable set search_path='' set plan_cache_mode=force_custom_plan as $s$
+begin
+ return query
  with orders as materialized (
    select r.id,r.buyer_id,r.card_id,r.rarity,r.is_shiny,r.is_evolved
    from unnest(p_ids) wanted(id) join public.market_requests r on r.id=wanted.id
@@ -40,16 +44,20 @@ returns table(id uuid) language sql stable set search_path='' as $$
    select seller,public.wall_actor_visible(seller) as visible
    from (select distinct seller from supply) s
  ), matched as materialized (
-   select o.*,s.seller from orders o join buyers using(buyer_id)
+   select o.*,s.seller,v.visible from orders o join buyers using(buyer_id)
    join supply s using(card_id,rarity,is_shiny,is_evolved)
- ), pairs as materialized (
-   select p.*,s.visible and p.buyer_id<>p.seller and not public.users_blocked(p.buyer_id,p.seller) as allowed
-   from (select distinct buyer_id,seller from matched) p join sellers s using(seller)
+   join sellers v on v.seller=s.seller
  )
- select m.id from matched m join pairs p using(buyer_id,seller)
- where case when p.allowed then true else
-   public.market_request_has_seller(m.buyer_id,m.card_id,m.rarity,m.is_shiny,m.is_evolved) end
-$$;
+ select m.id from matched m
+ -- Same symmetric, non-null keys as users_blocked. Resolve the two sets once
+ -- rather than calling a security-definer function for every buyer/seller pair.
+ where case when m.visible and m.buyer_id<>m.seller
+   and (m.buyer_id,m.seller) not in (select blocker_id,blocked_id from public.user_blocks)
+   and (m.seller,m.buyer_id) not in (select blocker_id,blocked_id from public.user_blocks)
+   then true else
+   public.market_request_has_seller(m.buyer_id,m.card_id,m.rarity,m.is_shiny,m.is_evolved) end;
+end;
+$s$;
 revoke all on function public.market_request_supplied_ids(uuid[],uuid) from public,anon,authenticated,service_role;
 
 create or replace function public.get_market_counts() returns jsonb
