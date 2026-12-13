@@ -30,6 +30,29 @@ test("binder reads skip the hidden grid, reuse initial counts and refresh counts
     }).outputText,
     { exports: loadedModule.exports, require: () => react }
   );
+  const reads = [];
+  const loadPage = loadedModule.exports.collectionPageReader(
+    {
+      async page(_, options) {
+        reads.push(options);
+        if (reads.length === 3) throw new Error("offline");
+        return { next: "cursor" };
+      }
+    },
+    JSON.stringify({ filters: {}, pageSize: 24 })
+  );
+  const first = loadPage(1);
+  assert.equal(first, loadPage(1));
+  await first;
+  await loadPage(2);
+  assert.equal(reads[1].after, "cursor");
+  assert.equal(first, loadPage(1));
+  await assert.rejects(loadPage(3), /offline/);
+  await loadPage(3);
+  await loadPage(4);
+  await loadPage(5);
+  assert.notEqual(first, loadPage(1));
+  assert.equal(reads.length, 7);
   const calls = [];
   const adapter = Object.fromEntries(
     ["page", "counts", "ownedCopies", "licenseCopies"].map(name => [

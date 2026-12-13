@@ -414,9 +414,11 @@ export function CollectionView({
         });
     };
     loadInventory();
-    const unsubscribe = subscribePlayerSnapshotInvalidation(scopes => {
-      if (scopes.includes("collection")) loadInventory();
-    });
+    const unsubscribe = subscribePlayerSnapshotInvalidation(
+      (scopes, reason) => {
+        if (reason !== "lock" && scopes.includes("collection")) loadInventory();
+      }
+    );
     return () => {
       request?.abort();
       unsubscribe();

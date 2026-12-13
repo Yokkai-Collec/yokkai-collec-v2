@@ -1539,75 +1539,97 @@ function MarketRequestsContent({
     ]
   );
   const observed = useRef(new Map<string, string>());
-  const refresh = useCallback(async () => {
-    const id = ++sequence.current;
-    reading.current?.abort();
-    const controller = new AbortController();
-    reading.current = controller;
-    const args = filters();
-    const skipCategories =
-      !!categories.current &&
-      !!(search || edition || category || rarities.length || args.p_card_id);
-    try {
-      const next = await browseRequests(
-        {
-          ...args,
-          p_options: { ...args.p_options, skipCategories },
-          p_limit: 51,
-          p_offset: pageNumber * 50
-        },
-        controller.signal
-      );
-      if (id !== sequence.current || controller.signal.aborted) return;
-      if (skipCategories) next.categories = categories.current;
-      else categories.current = next.categories;
-      if (sequence.current === id) {
-        for (const r of next.items) {
-          if (
-            r.mine &&
-            observed.current.get(r.id) === "open" &&
-            r.status !== "open"
-          )
-            invalidatePlayerSnapshots(
-              r.status === "filled" ? ["balance", "collection"] : ["balance"]
-            );
-          observed.current.set(r.id, r.status);
-        }
-        setNow(Date.now());
-        setPage(next);
-        setError("");
-        const prior = snapshot.current;
-        if (batchMode && prior.length && !review) {
-          const checked = await refreshSales(prior, controller.signal);
-          if (
-            sequence.current === id &&
-            snapshot.current === prior &&
-            checked.changes.length
-          ) {
-            setSelected(checked.items);
-            setChanges(previous => previous + " " + describe(checked.changes));
+  const opportunityCache = useRef<{
+    key: string;
+    until: number;
+    value: RequestPage["opportunities"];
+  } | null>(null);
+  const refresh = useCallback(
+    async (background = false) => {
+      const id = ++sequence.current;
+      reading.current?.abort();
+      const controller = new AbortController();
+      reading.current = controller;
+      const args = filters();
+      const key = JSON.stringify(args);
+      const cached = opportunityCache.current;
+      const reuse =
+        background && cached?.key === key && cached.until > Date.now();
+      const skipOpportunities = batchMode || reuse;
+      const skipCategories =
+        !!categories.current &&
+        !!(search || edition || category || rarities.length || args.p_card_id);
+      try {
+        const next = await browseRequests(
+          {
+            ...args,
+            p_options: { ...args.p_options, skipCategories, skipOpportunities },
+            p_limit: 51,
+            p_offset: pageNumber * 50
+          },
+          controller.signal
+        );
+        if (id !== sequence.current || controller.signal.aborted) return;
+        if (reuse) next.opportunities = cached.value;
+        else if (!batchMode)
+          opportunityCache.current = {
+            key,
+            until: Date.now() + 60_000,
+            value: next.opportunities
+          };
+        if (skipCategories) next.categories = categories.current;
+        else categories.current = next.categories;
+        if (sequence.current === id) {
+          for (const r of next.items) {
+            if (
+              r.mine &&
+              observed.current.get(r.id) === "open" &&
+              r.status !== "open"
+            )
+              invalidatePlayerSnapshots(
+                r.status === "filled" ? ["balance", "collection"] : ["balance"]
+              );
+            observed.current.set(r.id, r.status);
+          }
+          setNow(Date.now());
+          setPage(next);
+          setError("");
+          const prior = snapshot.current;
+          if (batchMode && prior.length && !review) {
+            const checked = await refreshSales(prior, controller.signal);
+            if (
+              sequence.current === id &&
+              snapshot.current === prior &&
+              checked.changes.length
+            ) {
+              setSelected(checked.items);
+              setChanges(
+                previous => previous + " " + describe(checked.changes)
+              );
+            }
           }
         }
+      } catch (e) {
+        if (!controller.signal.aborted && sequence.current === id)
+          setError(message(e));
       }
-    } catch (e) {
-      if (!controller.signal.aborted && sequence.current === id)
-        setError(message(e));
-    }
-  }, [
-    filters,
-    pageNumber,
-    message,
-    batchMode,
-    review,
-    describe,
-    search,
-    edition,
-    category,
-    rarities
-  ]);
+    },
+    [
+      filters,
+      pageNumber,
+      message,
+      batchMode,
+      review,
+      describe,
+      search,
+      edition,
+      category,
+      rarities
+    ]
+  );
   useEffect(() => {
     if (review?.action === "sell") return;
-    const stop = startMarketPolling(refresh, 15000);
+    const stop = startMarketPolling(() => refresh(true), 15000);
     return () => {
       stop();
       reading.current?.abort();

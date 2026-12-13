@@ -15,6 +15,18 @@ export type FavoriteConflict = {
 // Editorial catalogue changes reach open tabs within this delay.
 export const BINDER_METADATA_TTL_MS = 5 * 60_000;
 const binderMetadata = new Map<string, { binders: CardBinder[]; expires: number }>();
+const readBatch = (batch:string[]) => readRequest(signal =>
+  createClient().rpc("get_card_binder_metadata", {p_card_ids:batch}).abortSignal(signal));
+const pendingBatches = new Map<string,ReturnType<typeof readBatch>>();
+
+function sharedBatch(batch:string[]) {
+  const key=JSON.stringify(batch.slice().sort());
+  const pending=pendingBatches.get(key);
+  if(pending) return pending;
+  const request=readBatch(batch).finally(()=>pendingBatches.delete(key));
+  pendingBatches.set(key,request);
+  return request;
+}
 
 export async function withBinderMetadata<T extends { id: string }>(cards: T[], includeLegacy = false): Promise<(T & { binders?: CardBinder[] })[]> {
   if ((!stableBindersEnabled() && !includeLegacy) || !cards.length) return cards;
@@ -31,7 +43,7 @@ export async function withBinderMetadata<T extends { id: string }>(cards: T[], i
   try {
     for (let i = 0; i < ids.length; i += 500) {
       const batch = ids.slice(i, i + 500);
-      const { data, error } = await readRequest(signal => createClient().rpc("get_card_binder_metadata", { p_card_ids: batch }).abortSignal(signal));
+      const { data, error } = await sharedBatch(batch);
       // Binders only enrich the cards: a failed lookup must never hide the collection.
       if (error) { console.warn("Binder metadata unavailable", error); return cards; }
       for (const row of (data ?? []) as { card_id: string; binders: CardBinder[] }[]) byId.set(row.card_id, row.binders);

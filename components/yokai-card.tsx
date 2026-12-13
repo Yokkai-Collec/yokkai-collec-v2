@@ -130,6 +130,30 @@ const spots = [
   [58, 70]
 ];
 
+let gridObserver: IntersectionObserver | undefined;
+function observeGridCard(card: HTMLDivElement | null) {
+  if (
+    !card?.closest(".yk-card-grid") ||
+    typeof IntersectionObserver === "undefined"
+  )
+    return;
+  const observer = (gridObserver ??= new IntersectionObserver(
+    entries => {
+      for (const { target, isIntersecting } of entries) {
+        target.toggleAttribute("data-offscreen", !isIntersecting);
+        const video = target.querySelector("video[autoplay]");
+        if (video instanceof HTMLVideoElement) {
+          if (isIntersecting) void video.play().catch(() => undefined);
+          else video.pause();
+        }
+      }
+    },
+    { rootMargin: "80px" }
+  ));
+  observer.observe(card);
+  return () => observer.unobserve(card);
+}
+
 let consumedCardObserver: IntersectionObserver | undefined;
 let observedConsumedCards = 0;
 
@@ -555,6 +579,7 @@ export function YokaiCard({
   };
   return (
     <div
+      ref={observeGridCard}
       data-cosmetic-filter={cosmetics?.filter}
       data-sunset={sunset || undefined}
       data-blackout={blackout || undefined}

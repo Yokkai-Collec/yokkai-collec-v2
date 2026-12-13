@@ -32,7 +32,7 @@ import {
   readMarketReturnContent,
   rememberMarketReturn
 } from "@/lib/ui/market-return";
-import { startVisiblePolling } from "@/lib/ui/visible-polling";
+import { startMarketPolling } from "@/lib/ui/visible-polling";
 import { useSearchParams } from "next/navigation";
 import {
   MarketNavigation,
@@ -199,7 +199,7 @@ export default function MarketListings({
       }
     };
     // #388: the list is not live; actions and invalidations refresh it sooner.
-    const stop = startVisiblePolling(() => void refresh(), 30_000);
+    const stop = startMarketPolling(refresh, 30_000);
     const unsubscribe = subscribePlayerSnapshotInvalidation(scopes => {
       if (scopes.includes("collection")) void refresh();
     });

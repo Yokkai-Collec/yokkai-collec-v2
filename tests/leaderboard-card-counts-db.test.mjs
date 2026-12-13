@@ -61,6 +61,7 @@ test("leaderboard SR/SSR/LR totals count every copy, include special cards once 
   const expected = { sr: 12, ssr: 12, lr: 16, infinity: 10, shiny: 2 };
   const result = await read();
   await db.query("select public.fold_collection_score_changes()");
+  assert.deepEqual((await read()).mine, result.mine);
   assert.deepEqual((await read()).cardCounts, result.cardCounts);
   await db.exec("begin");
   await add(1, "LR", 1);
