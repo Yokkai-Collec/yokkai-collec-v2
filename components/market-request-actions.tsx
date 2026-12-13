@@ -12,6 +12,7 @@ import {
   type MarketRequest
 } from "@/lib/data/market-requests";
 import {
+  MAX_ACTIVE_REQUESTS,
   isRequestPrice,
   isRequestPriceInput
 } from "@/lib/ui/market-request-drafts";
@@ -175,11 +176,13 @@ function DuplicateSaleList({
 }
 
 export function RequestReview({
+  activeCount,
   review,
   onClose,
   onDone,
   message
 }: {
+  activeCount?: number;
   review: Review;
   onClose: (items: SelectedRequest[]) => void;
   onDone: (count: number) => void;
@@ -202,10 +205,15 @@ export function RequestReview({
     selling = action === "sell";
   const total = items.reduce((sum, { request }) => sum + request.price, 0);
   const delta = editing ? Number(price) * items.length - total : total;
+  const excess =
+    action === "renew"
+      ? items.length - Math.max(0, MAX_ACTIVE_REQUESTS - (activeCount ?? 0))
+      : 0;
   const valid =
-    !editing ||
-    (isRequestPrice(price) &&
-      items.some(({ request }) => request.price !== Number(price)));
+    excess <= 0 &&
+    (!editing ||
+      (isRequestPrice(price) &&
+        items.some(({ request }) => request.price !== Number(price))));
   useEffect(() => {
     if (!selling || busy || !items.length) return;
     const controller = new AbortController();
@@ -394,6 +402,7 @@ export function RequestReview({
             </p>
           )}
           {action === "renew" && <p>{t("renewPrevious")}</p>}
+          {excess > 0 && <p role="alert">{t("tooMany", { count: excess })}</p>}
           {(!editing || isRequestPrice(price)) && (
             <strong>
               {t(

@@ -4,7 +4,9 @@ import type {
 } from "@/lib/data/market-requests";
 import type { Card, getCataloguePage } from "@/lib/data/cards";
 
+// Selling and managing existing orders retain their independent batch limit.
 export const MAX_REQUEST_BATCH = 1000;
+export const MAX_ACTIVE_REQUESTS = 250;
 export function isRequestPrice(value: string): boolean {
   return (
     /^\d+$/.test(value) && Number(value) >= 10 && Number(value) <= 2147483647

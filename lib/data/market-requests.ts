@@ -94,6 +94,8 @@ export const browseRequests = (
   args: Record<string, unknown> = {},
   signal?: AbortSignal
 ) => call<RequestPage>("browse_market_requests", args, signal);
+export const getActiveRequestCount = () =>
+  call<number>("get_active_market_request_count", {});
 export const getMarketCounts = () =>
   call<MarketCounts>("get_market_counts", {});
 export const getRequestOwnedCounts = (ids: string[]) =>

@@ -12,6 +12,7 @@ import {
   type RequestDraft
 } from "@/lib/data/market-requests";
 import {
+  MAX_ACTIVE_REQUESTS,
   isRequestPrice,
   isRequestPriceInput
 } from "@/lib/ui/market-request-drafts";
@@ -203,6 +204,7 @@ function RarityPrices({
   );
 }
 export function RequestPricing({
+  activeCount,
   blocked,
   onRemoveBlocked,
   autoCancel,
@@ -213,6 +215,7 @@ export function RequestPricing({
   error,
   onSubmit
 }: {
+  activeCount?: number;
   blocked: string[];
   onRemoveBlocked: () => void;
   autoCancel: boolean;
@@ -224,6 +227,8 @@ export function RequestPricing({
   onSubmit: (event: React.FormEvent) => void;
 }) {
   const t = useTranslations("marketRequests");
+  const excess =
+    drafts.length - Math.max(0, MAX_ACTIVE_REQUESTS - (activeCount ?? 0));
   const [common, setCommon] = useState("");
   const [offers, setOffers] = useState<Record<string, number | null>>({});
   const currentDrafts = useRef(drafts);
@@ -556,7 +561,18 @@ export function RequestPricing({
             {t("removeBlocked", { count: blocked.length })}
           </button>
         )}
-        <p className="yk-request-reservation">{t("reservation")}</p>
+        <p className="yk-request-reservation">
+          {activeCount != null && (
+            <strong className="yk-request-capacity">
+              {t("capacity", {
+                count: activeCount,
+                limit: MAX_ACTIVE_REQUESTS
+              })}{" "}
+              ·{" "}
+            </strong>
+          )}
+          {t("reservation")}
+        </p>
         <div
           className="yk-request-budget"
           aria-live="polite"
@@ -603,7 +619,18 @@ export function RequestPricing({
             </div>
           )}
         </div>
-        {error && <p role="alert">{error}</p>}
+        {excess > 0 ? (
+          <p role="alert">
+            {t(
+              activeCount != null && activeCount >= MAX_ACTIVE_REQUESTS
+                ? "errors.REQUEST_ACTIVE_LIMIT"
+                : "tooMany",
+              { count: excess }
+            )}
+          </p>
+        ) : (
+          error && <p role="alert">{error}</p>
+        )}
         <div className="yk-request-price-actions">
           {drafts.length > 1 && (
             <span className="yk-request-price-summary" role="status">
@@ -618,6 +645,7 @@ export function RequestPricing({
             }
             disabled={
               busy ||
+              excess > 0 ||
               overBudget ||
               !drafts.length ||
               ready.length !== drafts.length

@@ -570,6 +570,33 @@ console.log("PASS: concurrent buyers share a single seller alert");
 console.log(
   "PASS: changing quotes and concurrent duplicate sales keep the agreed price and last copy safe"
 );
+{
+  const f = await fixture();
+  const a = randomUUID(),
+    b = randomUUID();
+  await query(`with seeded as (
+    insert into public.cards(source,source_id,nom,categorie,rarete_base,image_url)
+    select 'test','quota-'||i,'Quota '||i,'Anime','SSR','https://example.test/card.png'
+    from generate_series(1,248) i returning id
+  ) insert into public.market_requests(buyer_id,card_id,rarity,price,client_key,expires_at)
+    select '${f.buyer}',id,'SSR',10,gen_random_uuid(),now()+interval '3 days' from seeded;
+    insert into public.cards(id,source,source_id,nom,categorie,rarete_base,image_url)
+    select id,'test',id::text,'Final slot','Anime','SSR','https://example.test/card.png' from unnest(array['${a}'::uuid,'${b}'::uuid]) id;
+    insert into public.user_cards(user_id,card_id,rarity) values ('${f.seller}','${a}','SSR'),('${f.seller}','${b}','SSR');`);
+  const order = id =>
+    `select public.create_market_request('${id}',10,'${randomUUID()}')`;
+  await race(f.buyer, order(a), f.buyer, order(b), /REQUEST_ACTIVE_LIMIT/);
+  assert.equal(
+    await query(
+      `select count(*) from public.market_requests where buyer_id='${f.buyer}' and status='open'`
+    ),
+    "250"
+  );
+  assert.equal((await f.state()).buyer, 1990);
+  console.log(
+    "PASS: concurrent creations at 249 active requests allow one debit and one new order"
+  );
+}
 console.log(
   "All PostgreSQL 17 request races passed; balances, escrow, receipts and notifications checked after every race."
 );

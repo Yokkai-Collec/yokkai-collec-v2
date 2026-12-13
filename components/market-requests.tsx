@@ -55,6 +55,7 @@ import {
   browseRequests,
   cancelRequest,
   createRequests,
+  getActiveRequestCount,
   getRequestOwnedCounts,
   getCardRequestStatus,
   type CardRequestStatus,
@@ -73,6 +74,7 @@ import {
   collectRequestCards,
   isRequestPrice,
   isRequestPriceInput,
+  MAX_ACTIVE_REQUESTS,
   MAX_REQUEST_BATCH
 } from "@/lib/ui/market-request-drafts";
 
@@ -261,6 +263,27 @@ export function CreateRequest({
     [error, setError] = useState("");
   const submitting = useRef(false);
   const [selected, setSelected] = useState<RequestDraft[]>([]);
+  const [activeCount, setActiveCount] = useState<number>();
+  const free = Math.max(0, MAX_ACTIVE_REQUESTS - (activeCount ?? 0));
+  const overLimit = selected.length > free;
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    const stop = startVisiblePolling(() => {
+      void getActiveRequestCount().then(
+        count => {
+          if (active && Number.isInteger(count)) setActiveCount(count);
+        },
+        () => {
+          /* The server still enforces the limit if the counter is unavailable. */
+        }
+      );
+    }, 30000);
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [open]);
   const [autoCancel, setAutoCancel] = useState(true);
   const [pricing, setPricing] = useState(false);
   const [binder, setBinder] = useState<BinderIdentity>();
@@ -384,12 +407,19 @@ export function CreateRequest({
     },
     [readCatalogue]
   );
+  function showCapacityError() {
+    setError(
+      free === 0
+        ? t("errors.REQUEST_ACTIVE_LIMIT")
+        : t("selectionTooLarge", { count: Math.max(0, free - selected.length) })
+    );
+  }
   function addCards(cards: Card[]) {
     const additions = cards.filter(
       item => !selected.some(draft => draft.card.id === item.id)
     );
-    if (selected.length + additions.length > MAX_REQUEST_BATCH) {
-      setError(t("errors.REQUEST_BATCH_TOO_LARGE"));
+    if (selected.length + additions.length > free) {
+      showCapacityError();
       return;
     }
     setSelected([
@@ -407,6 +437,10 @@ export function CreateRequest({
     setError("");
   }
   async function selectAll(filters: Parameters<typeof getCataloguePage>[0]) {
+    if (matchingTotal > free) {
+      showCapacityError();
+      return;
+    }
     const controller = new AbortController();
     selecting.current?.abort();
     selecting.current = controller;
@@ -431,7 +465,7 @@ export function CreateRequest({
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (submitting.current || !selected.length) return;
+    if (submitting.current || !selected.length || overLimit) return;
     if (selected.some(item => !isRequestPrice(item.price))) {
       setError(t("errors.INVALID_REQUEST"));
       return;
@@ -499,6 +533,7 @@ export function CreateRequest({
         }
         onClick={() => {
           setPublished(0);
+          setActiveCount(undefined);
           setBlocked([]);
           void findDraft();
           sequence.current++;
@@ -623,6 +658,7 @@ export function CreateRequest({
         )}
         {pricing && (
           <RequestPricing
+            activeCount={activeCount}
             blocked={blocked}
             onRemoveBlocked={() => {
               setSelected(selected.filter(item => !blocked.includes(item.key)));
@@ -771,6 +807,18 @@ export function CreateRequest({
               </fieldset>
             </div>
             <footer className="yk-request-selection-bar">
+              {activeCount !== undefined && (
+                <p className="yk-request-capacity">
+                  {t("capacity", {
+                    count: activeCount,
+                    limit: MAX_ACTIVE_REQUESTS
+                  })}{" "}
+                  ·{" "}
+                  {t("slotsLeft", {
+                    count: Math.max(0, free - selected.length)
+                  })}
+                </p>
+              )}
               <div className="yk-request-selection-summary">
                 <div className="yk-request-selection-count">
                   <strong role="status">
@@ -789,7 +837,7 @@ export function CreateRequest({
                 </div>
                 <Button
                   className="yk-request-next-step"
-                  disabled={selectingAll || !selected.length}
+                  disabled={selectingAll || !selected.length || overLimit}
                   onClick={() => {
                     sequence.current++;
                     setError("");
@@ -800,7 +848,13 @@ export function CreateRequest({
                   <span aria-hidden="true">→</span>
                 </Button>
               </div>
-              {error && <p role="alert">{error}</p>}
+              {overLimit ? (
+                <p role="alert">
+                  {t("tooMany", { count: selected.length - free })}
+                </p>
+              ) : (
+                error && <p role="alert">{error}</p>
+              )}
             </footer>
           </div>
         )}
@@ -1781,6 +1835,12 @@ function MarketRequestsContent({
               <strong>
                 {t("reservedNow", { amount: page.summary.reserved })}
               </strong>
+              <span className="yk-request-capacity">
+                {t("capacity", {
+                  count: page.summary.open,
+                  limit: MAX_ACTIVE_REQUESTS
+                })}
+              </span>
               {page.summary.byRarity && (
                 <details className="yk-reserve-breakdown">
                   <summary>{t("byRarityReserved")}</summary>
@@ -2030,6 +2090,7 @@ function MarketRequestsContent({
           {review && (
             <RequestReview
               review={review}
+              activeCount={page?.summary?.open}
               message={message}
               onClose={items => {
                 if (review.action === "sell") {

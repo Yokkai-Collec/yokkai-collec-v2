@@ -119,6 +119,99 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     [poor, christmas]
   );
   await t.test(
+    "72-hour lifetime, 250 active requests across binders, atomic overflow and renewals",
+    async () => {
+      const active = user => rpc(user, "get_active_market_request_count()");
+      // Isolate notifications, cooldowns and fixtures from the other scenarios.
+      await db.exec("begin");
+      const rejected = async (sql, params) => {
+        const before = await audit();
+        await db.exec("savepoint quota");
+        await db.query("select set_config('request.jwt.claim.sub',$1,true)", [
+          buyer
+        ]);
+        await db.exec("set local role authenticated");
+        await assert.rejects(
+          db.query("select public." + sql, params),
+          /REQUEST_ACTIVE_LIMIT/
+        );
+        await db.exec("rollback to quota;release quota");
+        assert.deepEqual(await audit(), before);
+      };
+      try {
+        const before = await balance(buyer);
+        await db.query(
+          `with seeded as (
+        insert into public.cards(source,source_id,nom,categorie,rarete_base,image_url,franchise)
+        select 'test','quota-'||i,'Quota '||i,'ANIME/MANGA','SSR','https://example.test/card.png','Binder '||(i%4)
+        from generate_series(1,249) i returning id
+      ) insert into public.market_requests(buyer_id,card_id,rarity,price,client_key,expires_at)
+        select $1,id,'SSR',10,gen_random_uuid(),now()+interval '7 days' from seeded`,
+          [buyer]
+        );
+        await copy(seller, another);
+        assert.equal(await active(buyer), 249);
+        assert.equal(await active(other), 0);
+        const key = randomUUID();
+        await rejected("create_market_requests($1::jsonb)", [
+          JSON.stringify(
+            [christmas, classic].map(card_id => ({
+              card_id,
+              price: 10,
+              client_key: randomUUID()
+            }))
+          )
+        ]);
+        const id = await create(buyer, christmas, 10, key);
+        const duration = async id =>
+          Number(
+            (
+              await db.query(
+                "select extract(epoch from expires_at-created_at) s from public.market_requests where id=$1",
+                [id]
+              )
+            ).rows[0].s
+          );
+        assert.ok(Math.abs((await duration(id)) - 72 * 3600) < 1);
+        assert.equal(await active(buyer), 250);
+        assert.equal(await create(buyer, christmas, 10, key), id);
+        await rejected("create_market_request($1,$2,$3,$4)", [
+          another,
+          10,
+          randomUUID(),
+          false
+        ]);
+        const independent = await create(other, another, 10);
+        await cancel(other, independent);
+        await db.query(
+          "update public.market_requests set expires_at=now()-interval '1 second' where id=$1",
+          [id]
+        );
+        assert.equal(await active(buyer), 249);
+        const last = await create(buyer, classic, 10);
+        const renewArgs = [
+          "manage_market_requests('renew',$1::jsonb)",
+          [JSON.stringify([{ id, price: 10, key: randomUUID() }])]
+        ];
+        await rejected(...renewArgs);
+        await cancel(buyer, last);
+        assert.equal(await rpc(buyer, ...renewArgs), 1);
+        assert.equal(await active(buyer), 250);
+        const renewed = (
+          await db.query(
+            "select id from public.market_requests where buyer_id=$1 and card_id=$2 and status='open'",
+            [buyer, christmas]
+          )
+        ).rows[0].id;
+        assert.ok(Math.abs((await duration(renewed)) - 72 * 3600) < 1);
+        await cancel(buyer, renewed);
+        assert.equal(await balance(buyer), before);
+      } finally {
+        await db.exec("rollback");
+      }
+    }
+  );
+  await t.test(
     "create reserves full price; retry and unique exact-card constraint",
     async () => {
       const key = randomUUID(),

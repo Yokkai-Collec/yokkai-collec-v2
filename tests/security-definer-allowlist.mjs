@@ -120,6 +120,7 @@ export const serverOnly = {
 };
 
 const allowlist = {
+  "public.get_active_market_request_count()": ["authenticated"], // Caller’s active orders across all binders.
   "public.market_request_quotes(jsonb)": ["authenticated"], // Visible competition and availability for the caller's drafts.
   "public.set_market_request_notifications(boolean, boolean, integer, jsonb)": [
     "authenticated"

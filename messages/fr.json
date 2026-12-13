@@ -5434,6 +5434,10 @@
     "invalidAuction": "Choisissez un prix de départ et une durée valides."
   },
   "marketRequests": {
+    "capacity": "{count, number} / {limit, number} demandes actives",
+    "selectionTooLarge": "{count, plural, =0 {Ta sélection utilise toutes les places restantes.} one {Tu peux encore sélectionner # carte. Affine tes filtres ou choisis tes cartes une par une.} other {Tu peux encore sélectionner # cartes. Affine tes filtres ou choisis tes cartes une par une.}}",
+    "slotsLeft": "{count, plural, =0 {Aucune place restante} one {Encore # place} other {Encore # places}}",
+    "tooMany": "Retire {count, plural, one {# carte} other {# cartes}} de ta sélection pour respecter la limite de 250 demandes actives.",
     "copiesLeft": "{count, plural, =0 {Dernier exemplaire} one {Il te restera # exemplaire} other {Il te restera # exemplaires}}",
     "lockedCount": "{count, plural, one {# verrouillé et exclu} other {# verrouillés et exclus}}",
     "removedSale": "{name} a été retirée du lot car l’offre ou l’exemplaire n’est plus disponible.",
@@ -5485,11 +5489,11 @@
       },
       "batch": {
         "title": "Comment acheter ou vendre plusieurs cartes ?",
-        "body": "« Tout sélectionner » inclut toutes les pages filtrées et ignore tes demandes actives. Tu peux publier jusqu’à 1 000 demandes à la fois, avec un prix commun, par rareté ou par carte. Chaque demande se conclut séparément. Clique sur « Vendre mes doublons », sélectionne les cartes, puis sur « Vérifier la vente ». Vérifie les exemplaires et le gain avant de confirmer. Tu gardes au moins un exemplaire de chaque carte."
+        "body": "« Tout sélectionner » inclut toutes les pages filtrées et ignore tes demandes actives. Tu peux avoir jusqu’à 250 demandes actives, tous classeurs confondus. Choisis un prix commun, par rareté ou par carte. Chaque demande se conclut séparément. Clique sur « Vendre mes doublons », sélectionne les cartes, puis sur « Vérifier la vente ». Vérifie les exemplaires et le gain avant de confirmer. Tu gardes au moins un exemplaire de chaque carte."
       },
       "manage": {
         "title": "Comment changer le prix, annuler ou renouveler ?",
-        "body": "Dans « Mes demandes », retrouve tes achats et tes demandes actives, expirées ou annulées. Si tu modifies un prix, seule la différence est réservée ou rendue. Par défaut, ta demande expire après 7 jours. Si tu l’annules ou qu’elle expire, tu récupères tous les Karas réservés. Tu peux renouveler ta dernière demande expirée si elle reste éligible. Le prix est alors réservé à nouveau."
+        "body": "Dans « Mes demandes », retrouve tes achats et tes demandes actives, expirées ou annulées. Si tu modifies un prix, seule la différence est réservée ou rendue. Par défaut, ta demande expire après 3 jours. Si tu l’annules ou qu’elle expire, tu récupères tous les Karas réservés. Tu peux renouveler ta dernière demande expirée si elle reste éligible. Le prix est alors réservé à nouveau."
       },
       "refund": {
         "title": "Et si la carte devient indisponible ?",
@@ -5651,7 +5655,7 @@
     "publishMany": "{count, plural, one {Publier la demande et réserver les Karas} other {Publier # demandes et réserver les Karas}}",
     "publishShort": "Publier",
     "price": "Prix en Karas",
-    "reservation": "Tes Karas sont réservés dès la publication et intégralement remboursés en cas d’annulation ou d’expiration (7 jours par défaut). Tu peux modifier le prix dans « Mes demandes ».",
+    "reservation": "Tes Karas sont réservés dès la publication et intégralement remboursés en cas d’annulation ou d’expiration (3 jours par défaut). Tu peux modifier le prix dans « Mes demandes ».",
     "publish": "Publier et réserver les Karas",
     "working": "Un instant…",
     "confirmSale": "Confirmer la vente immédiate",
@@ -5679,7 +5683,8 @@
       "REQUEST_LAST_COPY": "Cette vente retirerait ton dernier exemplaire. Vérifie ta sélection.",
       "REQUEST_PRICE_CHANGED": "L’offre a changé. Actualise ta sélection.",
       "REQUEST_ALREADY_OWNED": "Tu possèdes déjà cette carte.",
-      "REQUEST_BATCH_TOO_LARGE": "Sélectionne jusqu’à 1 000 cartes par publication.",
+      "REQUEST_ACTIVE_LIMIT": "Tu as atteint la limite de 250 demandes actives. Annule une demande ou attends qu’une place se libère.",
+      "REQUEST_BATCH_TOO_LARGE": "Sélectionne jusqu’à 1 000 cartes par opération.",
       "REQUEST_CATALOGUE_CHANGED": "Le catalogue a changé pendant la sélection. Réessaie ; ta sélection précédente est conservée.",
       "generic": "Impossible de terminer cette action. Réessaie.",
       "AUTH_REQUIRED": "Connecte-toi pour continuer.",

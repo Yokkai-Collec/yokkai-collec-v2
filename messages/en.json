@@ -5434,6 +5434,10 @@
     "invalidAuction": "Choose a valid starting price and auction duration."
   },
   "marketRequests": {
+    "capacity": "{count, number} / {limit, number} active requests",
+    "selectionTooLarge": "{count, plural, =0 {Your selection uses every remaining slot.} one {You can select # more card. Narrow your filters or pick cards individually.} other {You can select # more cards. Narrow your filters or pick cards individually.}}",
+    "slotsLeft": "{count, plural, =0 {No slots left} one {# slot left} other {# slots left}}",
+    "tooMany": "Remove {count, plural, one {# card} other {# cards}} from your selection to stay within the limit of 250 active requests.",
     "copiesLeft": "{count, plural, =0 {Last copy} one {# copy left after sale} other {# copies left after sale}}",
     "lockedCount": "{count, plural, one {# locked copy excluded} other {# locked copies excluded}}",
     "removedSale": "{name} was removed because the offer or copy is no longer available.",
@@ -5485,11 +5489,11 @@
       },
       "batch": {
         "title": "Can I buy or sell several cards at once?",
-        "body": "Select all covers every filtered page and skips active requests. Publish up to 1,000 requests at once with a shared price, prices per rarity or individual prices. Each request settles separately. Choose “Sell my duplicates”, select cards and open “Review sale”. Check the copies and your earnings before confirming. You keep at least one copy of each card."
+        "body": "Select all covers every filtered page and skips active requests. You can have up to 250 active requests across all binders. Set a shared price, prices per rarity or individual prices. Each request settles separately. Choose “Sell my duplicates”, select cards and open “Review sale”. Check the copies and your earnings before confirming. You keep at least one copy of each card."
       },
       "manage": {
         "title": "How do I edit, cancel or renew a request?",
-        "body": "My requests shows purchases and active, expired or cancelled requests. When you change a price, only the difference is reserved or returned. Cancellation or expiry after 7 days by default returns all reserved Karas. You can renew your latest expired request if it’s still eligible. The price is reserved again."
+        "body": "My requests shows purchases and active, expired or cancelled requests. When you change a price, only the difference is reserved or returned. Cancellation or expiry after 3 days by default returns all reserved Karas. You can renew your latest expired request if it’s still eligible. The price is reserved again."
       },
       "refund": {
         "title": "What if the card becomes unavailable?",
@@ -5651,7 +5655,7 @@
     "publishMany": "{count, plural, one {Publish the request and reserve Karas} other {Publish # requests and reserve Karas}}",
     "publishShort": "Publish",
     "price": "Price in Karas",
-    "reservation": "Your Karas are reserved when you publish and fully refunded if you cancel or the request expires (after 7 days by default). You can change the price in “My requests”.",
+    "reservation": "Your Karas are reserved when you publish and fully refunded if you cancel or the request expires (after 3 days by default). You can change the price in “My requests”.",
     "publish": "Publish and reserve Karas",
     "working": "Please wait…",
     "confirmSale": "Confirm immediate sale",
@@ -5679,7 +5683,8 @@
       "REQUEST_LAST_COPY": "This sale would remove your last copy. Review your selection.",
       "REQUEST_PRICE_CHANGED": "The offer changed. Refresh your selection.",
       "REQUEST_ALREADY_OWNED": "You already have this card.",
-      "REQUEST_BATCH_TOO_LARGE": "Select up to 1,000 cards per publication.",
+      "REQUEST_ACTIVE_LIMIT": "You have reached the limit of 250 active requests. Cancel a request or wait for a slot to open.",
+      "REQUEST_BATCH_TOO_LARGE": "Select up to 1,000 cards per operation.",
       "REQUEST_CATALOGUE_CHANGED": "The catalogue changed during selection. Try again; your previous selection has been kept.",
       "generic": "Could not complete the request. Please try again.",
       "AUTH_REQUIRED": "Sign in to continue.",

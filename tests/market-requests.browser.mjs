@@ -12,6 +12,7 @@ async function marketRequestsBrowser(page) {
     shiny: false,
     isEvolved: false
   };
+  let activeOverride;
   const make = () => ({
     id: "request-open",
     buyerId: "buyer",
@@ -29,7 +30,7 @@ async function marketRequestsBrowser(page) {
     status: "open",
     refundPending: false,
     createdAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+    expiresAt: new Date(Date.now() + 3 * 86400000).toISOString(),
     saleId: null,
     card,
     copies: [
@@ -102,7 +103,16 @@ async function marketRequestsBrowser(page) {
       return route.fulfill({ status: 204, headers });
     const args = request.postDataJSON() || {};
     let value;
-    if (name === "get_market_counts") {
+    if (name === "get_active_market_request_count")
+      value =
+        activeOverride ??
+        items.filter(
+          r =>
+            r.mine &&
+            r.status === "open" &&
+            Date.parse(r.expiresAt) > Date.now()
+        ).length;
+    else if (name === "get_market_counts") {
       value = {
         auctions: 12,
         requests: items.filter(r => r.status === "open").length
@@ -710,6 +720,7 @@ async function marketRequestsBrowser(page) {
     await page.evaluate(() => {
       document.documentElement.style.zoom = "";
     });
+    activeOverride = 250;
     await page
       .locator("main > section")
       .last()
@@ -722,6 +733,21 @@ async function marketRequestsBrowser(page) {
       })
       .click();
     await creation.locator(".yk-request-individual-price input").waitFor();
+    await creation
+      .locator(".yk-request-capacity")
+      .filter({ hasText: "250 / 250" })
+      .waitFor();
+    await creation.locator(".yk-request-individual-price input").fill("100");
+    await creation.getByRole("alert").filter({ hasText: "250" }).waitFor();
+    if (
+      !(await creation
+        .getByRole("button", { name: /^(Publier|Publish)/ })
+        .isDisabled())
+    )
+      throw new Error(
+        "Cannot publish a preselected card at the active request limit"
+      );
+    activeOverride = undefined;
     if (await creation.locator(".yk-catalogue-grid").count())
       throw new Error(
         "Creation from a card detail must keep that card preselected"

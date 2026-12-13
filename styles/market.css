@@ -3102,3 +3102,13 @@ html:has(.yk-market) {
     grid-column: 1/-1;
   }
 }
+
+.yk-request-capacity {
+  color: var(--color-accent-gold);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.yk-request-selection-bar > .yk-request-capacity {
+  margin-bottom: 4px;
+}
