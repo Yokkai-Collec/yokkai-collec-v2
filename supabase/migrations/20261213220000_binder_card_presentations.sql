@@ -31,11 +31,9 @@ begin
       $old$'owned', selected.owned$old$,
       $new$'owned', selected.owned, 'cosmetics', public.binder_card_presentation(p_friend_id,selected.id)->'cosmetics'$new$),
     ('public.get_license_folder_cards(uuid,text,boolean,integer,integer)',
-      $old$'catalogueImage', c.image_url, 'customImageUrl', art.custom_image_url, 'owned', c.owned
-        )$old$,
-      $new$'catalogueImage', c.image_url, 'customImageUrl', art.custom_image_url, 'owned', c.owned
-        ) || public.binder_card_presentation(folder.user_id,c.id)$new$)
-    ,('public.get_friend_collection(uuid)',
+      $old$'owned', c.owned$old$,
+      $new$'owned', c.owned, 'cosmetics', public.binder_card_presentation(folder.user_id,c.id)->'cosmetics'$new$),
+    ('public.get_friend_collection(uuid)',
       $old$'folderId',null$old$,
       $new$'folderId',null,'cosmetics',(public.profile_card_json(c,uc)->'cosmetics')$new$)
   ) as patches(signature,old_text,new_text) loop
