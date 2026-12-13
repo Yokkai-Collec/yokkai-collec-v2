@@ -25,6 +25,7 @@ type CompactContext = Pick<TradeContext, "friend" | "balance"> & {
   cosmetics?: Record<string, NonNullable<CollectedCard["cosmetics"]>>;
   other: Copy[];
   owned: [cataloguePosition: number, flags: number, count: number][];
+  friendOwned?: CompactContext["owned"];
 };
 
 type ContextRpc = (
@@ -76,6 +77,13 @@ export async function readCompactTradeContext(
       balance: compact.balance,
       ownCards: compact.own.map(expand),
       friendCards: compact.other.map(expand),
+      friendOwnedVariants: compact.friendOwned?.map(([position, flags, count]) => ({
+        id: catalogue[position].id,
+        rarity: catalogue[position].rarity,
+        shiny: (flags & 1) !== 0,
+        isEvolved: (flags & 2) !== 0,
+        count
+      })),
       ownedVariants: compact.owned.map(([position, flags, count]) => ({
         id: catalogue[position].id,
         rarity: catalogue[position].rarity,

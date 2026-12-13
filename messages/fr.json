@@ -4664,6 +4664,7 @@
     "title": "Tes échanges",
     "subtitle": "Compare les deux lots. Trouve ton prochain coup de cœur.",
     "secure": "Échange sécurisé",
+    "alreadyOwnedBy": "Déjà possédée par {name} · {count}",
     "alreadyOwned": "Déjà possédée · {count}",
     "firstOwnerShort": "1er propriétaire",
     "cardCount": "{count, plural, =0 {Aucune carte} one {# carte} other {# cartes}}"
