@@ -302,7 +302,7 @@
     "sections": ["watched_auctions"]
   },
   "public.market_count_snapshot": {
-    "excluded": "Global counts of auctions and purchase requests without any player identifiers or individual records."
+    "excluded": "Transient internal cache of auction totals and potential sellers for open requests. Candidate matches are not sales or player actions."
   },
   "public.market_requests": { "sections": ["market_requests"] },
   "public.market_request_preferences": {
