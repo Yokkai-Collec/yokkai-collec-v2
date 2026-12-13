@@ -72,6 +72,7 @@ export async function renderSanctionPage(
               occurredAt: "2026-11-02T12:00:00Z",
               actor: { id, pseudo: "Example player" },
               counterparty: { id: other, pseudo: "Primary collector" },
+              ...options.trade,
               cardCount: 1,
               amount: 70,
               subjects: [],
@@ -450,6 +451,31 @@ test("trade searches only fetch the active view and pass both players before pag
   );
   assert.match(html, /value="Alpha"/);
   assert.match(html, /value="Beta"/);
+});
+test("manual sanction starts with an explicit pair and excludes deleted, missing or already settled targets", async () => {
+  const active = await renderSanctionPage("fr", "active", "smurf", {
+    params: {}
+  });
+  assert.match(active, /popover[Tt]arget="trade-sanction-1"/);
+  assert.doesNotMatch(active, /name="smurf_user_id"/);
+  for (const trade of [
+    { sanctionApplied: true },
+    { counterparty: null },
+    {
+      actor: {
+        id: "archived",
+        pseudo: "Archived",
+        accountState: { deleted: true }
+      }
+    }
+  ]) {
+    const html = await renderSanctionPage("en", "active", "smurf", {
+      params: {},
+      trade
+    });
+    assert.match(html, /BROLY/);
+    assert.doesNotMatch(html, /trade-sanction-1/);
+  }
 });
 test("unified sanction page shows one case action, named cards and named network counterparts in both locales", async () => {
   for (const locale of ["en", "fr"])

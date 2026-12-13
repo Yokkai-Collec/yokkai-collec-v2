@@ -20,7 +20,11 @@ const user = {
   role: "authenticated",
   email: "fixture@example.invalid",
   app_metadata: { provider: "email" },
-  user_metadata: { pseudo: "FixtureAdmin" },
+  user_metadata: {
+    pseudo: "FixtureAdmin",
+    yokkai_seen_binder_release: "2026-12-binder-management",
+    yokkai_seen_market_release: "2026-12-market-requests"
+  },
   created_at: now
 };
 const trades = {
@@ -288,6 +292,30 @@ try {
     await reviewsTab.waitFor();
     await tradesView.locator("summary").click();
     assert.ok(await tradesView.getByText("BROLY", { exact: true }).isVisible());
+    const sanction = tradesView.getByRole("button", {
+      name: "Sanctionner",
+      exact: true
+    });
+    await sanction.click();
+    const dialog = tradesView.getByRole("dialog", {
+      name: "Quel compte veux-tu bannir ?"
+    });
+    await dialog.waitFor();
+    for (const [pseudo, subject, primary] of [
+      ["FixtureAdmin", admin, member],
+      ["FixtureMember", member, admin]
+    ]) {
+      assert.equal(
+        await dialog.getByRole("link", { name: pseudo }).getAttribute("href"),
+        `/admin/security?sanction=${subject}&primary=${primary}&role=smurf#sanction-preview`
+      );
+    }
+    assert.ok(
+      await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
+    );
+    await dialog.getByRole("button", { name: "Annuler" }).click();
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(page.url(), `${origin}/admin/security`);
     assert.equal(
       await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth + 1

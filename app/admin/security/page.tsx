@@ -2400,6 +2400,7 @@ export default async function AdminSecurityPage({
                     ];
                     const detail = event.detail;
                     const sides = [event.actor, event.counterparty];
+                    const sanctionDialog = `trade-sanction-${event.id}`;
                     const pair =
                       event.actor?.id && event.counterparty?.id
                         ? `/admin/security?user=${event.actor.id}&partner=${event.counterparty.id}`
@@ -2533,6 +2534,82 @@ export default async function AdminSecurityPage({
                                 }}
                               />
                             )}
+                            {pair &&
+                              !event.sanctionApplied &&
+                              event.actor?.id !== event.counterparty?.id &&
+                              sides.every(
+                                party =>
+                                  !party?.accountState?.deleted &&
+                                  (party?.accountState?.pseudo || party?.pseudo)
+                              ) && (
+                                <>
+                                  <button
+                                    type="button"
+                                    popoverTarget={sanctionDialog}
+                                    className="ml-auto inline-flex min-h-9 items-center gap-2 rounded-lg border border-rose-400/40 bg-rose-500/10 px-3 text-sm font-bold text-rose-200 transition hover:border-rose-300 hover:bg-rose-500/20 focus-visible:outline-2 focus-visible:outline-rose-200"
+                                  >
+                                    <svg
+                                      aria-hidden="true"
+                                      className="size-4"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                    >
+                                      <circle cx="12" cy="12" r="9" />
+                                      <path d="m6 6 12 12" />
+                                    </svg>
+                                    {t("prepareSanction")}
+                                  </button>
+                                  <div
+                                    popover="auto"
+                                    id={sanctionDialog}
+                                    role="dialog"
+                                    aria-labelledby={`${sanctionDialog}-title`}
+                                    className="fixed inset-0 m-auto h-fit w-[min(26rem,calc(100%-2rem))] rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 shadow-2xl backdrop:bg-slate-950/75"
+                                  >
+                                    <h3
+                                      id={`${sanctionDialog}-title`}
+                                      className="text-lg font-bold"
+                                    >
+                                      {t("workspace.sanctionTarget")}
+                                    </h3>
+                                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                                      {t("workspace.sanctionHint")}
+                                    </p>
+                                    <div className="mt-4 grid gap-2">
+                                      {sides.map(
+                                        (party, index) =>
+                                          party && (
+                                            <Link
+                                              key={party.id}
+                                              prefetch={false}
+                                              href={`/admin/security?sanction=${party.id}&primary=${sides[1 - index]?.id}&role=smurf#sanction-preview`}
+                                              className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-600 bg-slate-950/60 px-3 py-2 font-semibold hover:border-rose-300 hover:bg-rose-500/10"
+                                            >
+                                              {party.accountState?.pseudo ||
+                                                party.pseudo}
+                                              <span
+                                                aria-hidden="true"
+                                                className="text-rose-200"
+                                              >
+                                                →
+                                              </span>
+                                            </Link>
+                                          )
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      popoverTarget={sanctionDialog}
+                                      popoverTargetAction="hide"
+                                      className="mt-3 min-h-10 w-full rounded-lg font-semibold text-slate-300 hover:bg-slate-800"
+                                    >
+                                      {t("workspace.cancel")}
+                                    </button>
+                                  </div>
+                                </>
+                              )}
                           </div>
                           {eventReasons.length > 0 && (
                             <div className="mt-2 flex flex-wrap gap-1.5">
