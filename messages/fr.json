@@ -5495,7 +5495,7 @@
       },
       "manage": {
         "title": "Comment changer le prix, annuler ou renouveler ?",
-        "body": "Dans « Mes demandes », retrouve tes achats et tes demandes actives, expirées ou annulées. Si tu modifies un prix, seule la différence est réservée ou rendue. Par défaut, ta demande expire après 3 jours. Si tu l’annules ou qu’elle expire, tu récupères tous les Karas réservés. Tu peux renouveler ta dernière demande expirée si elle reste éligible. Le prix est alors réservé à nouveau."
+        "body": "Si tu modifies un prix, seule la différence est réservée ou rendue. En cas d’annulation ou d’expiration (après 3 jours par défaut), tu récupères tous les Karas réservés. Une demande annulée disparaît aussitôt du marché et reste dans l’historique de « Mes demandes ». Sélectionne « Actives » pour voir uniquement tes demandes en cours. Tu peux renouveler ta dernière demande expirée si elle reste éligible. Le prix est alors réservé à nouveau."
       },
       "refund": {
         "title": "Et si la carte devient indisponible ?",
@@ -5503,7 +5503,7 @@
       },
       "alerts": {
         "title": "Quelles notifications vais-je recevoir ?",
-        "body": "Les alertes de vente sont activées par défaut. Dans les filtres du marché, tu peux les désactiver, fixer un prix minimum ou les limiter aux doublons. Les cartes verrouillées ne déclenchent aucune alerte. Les offres, les achats et les remboursements sont regroupés séparément sur une heure. Pour une même carte, les nouvelles offres actualisent l’alerte existante pendant 24 heures. Les remboursements restent immédiats, même si tu coupes les alertes de vente."
+        "body": "Les alertes de vente sont activées par défaut. Dans les filtres du marché, tu peux les désactiver, fixer un prix minimum ou les limiter aux doublons. Tu ne reçois pas d’alerte de vente pour une carte qui figure dans au moins un de tes classeurs favoris. Tu peux toujours la vendre manuellement. Les exemplaires verrouillés ne déclenchent aucune alerte. Les offres, les achats et les remboursements sont regroupés séparément sur une heure. Pour une même carte, les nouvelles offres actualisent l’alerte existante pendant 24 heures. Les remboursements restent immédiats, même si tu coupes les alertes de vente."
       }
     },
     "noSeller": "Demande d’achat impossible pour le moment. Soit aucun autre joueur ne possède cette carte, soit tous les exemplaires sont verrouillés ou indisponibles.",

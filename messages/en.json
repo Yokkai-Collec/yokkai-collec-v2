@@ -5495,7 +5495,7 @@
       },
       "manage": {
         "title": "How do I edit, cancel or renew a request?",
-        "body": "My requests shows purchases and active, expired or cancelled requests. When you change a price, only the difference is reserved or returned. Cancellation or expiry after 3 days by default returns all reserved Karas. You can renew your latest expired request if it’s still eligible. The price is reserved again."
+        "body": "When you change a price, only the difference is reserved or returned. If you cancel a request or it expires (after 3 days by default), you get all reserved Karas back. Cancelled requests leave the market immediately and stay in your history under “My requests”. Select “Active” to see only your open requests. You can renew your latest expired request if it’s still eligible. The price is reserved again."
       },
       "refund": {
         "title": "What if the card becomes unavailable?",
@@ -5503,7 +5503,7 @@
       },
       "alerts": {
         "title": "Which notifications will I receive?",
-        "body": "Sale alerts are on by default. In the market filters, you can turn them off, set a minimum price or limit them to duplicates. Locked copies never trigger alerts. Sale alerts, purchases and refunds are grouped separately over one hour. For the same card, new offers update the original alert for 24 hours. Refunds are credited immediately, even with sale alerts off."
+        "body": "Sale alerts are on by default. In the market filters, you can turn them off, set a minimum price or limit them to duplicates. You won’t get sale alerts for a card in any of your favorite binders. You can still sell it manually. Locked copies never trigger alerts. Sale alerts, purchases and refunds are grouped separately over one hour. For the same card, new offers update the original alert for 24 hours. Refunds are credited immediately, even with sale alerts off."
       }
     },
     "noSeller": "You can’t request this card right now. Either no other player owns it, or all copies are locked or otherwise unavailable.",
