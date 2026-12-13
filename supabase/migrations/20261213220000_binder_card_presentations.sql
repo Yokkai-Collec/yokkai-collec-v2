@@ -9,10 +9,9 @@ returns jsonb language sql stable set search_path = '' as $$
     select public.profile_card_json(c, uc)
     from public.user_cards uc join public.cards c on c.id = uc.card_id
     where uc.user_id = p_owner and uc.card_id = p_card
-    order by (exists(select 1 from public.card_cosmetic_equipment e
-                where e.card_id = uc.id and e.user_id = uc.user_id)
-              or nullif(btrim(uc.custom_image_url), '') is not null) desc,
-      uc.date_obtention desc, uc.id desc
+      and exists(select 1 from public.card_cosmetic_equipment e
+        where e.card_id = uc.id and e.user_id = uc.user_id)
+    order by uc.date_obtention desc, uc.id desc
     limit 1
   ), '{}'::jsonb)
 $$;
