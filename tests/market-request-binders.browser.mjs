@@ -19,8 +19,7 @@ async function checkRequestBinders(page) {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(origin + "/market/requests");
     const listRead = read("get_panini_albums_page"),
-      coverRead = read("get_collection_covers"),
-      frameRead = read("get_collection_cover_frames");
+      coverRead = read("get_collection_cover_assets");
     const create =
       locale === "fr"
         ? "Faire une demande d’achat immédiat"
@@ -33,8 +32,7 @@ async function checkRequestBinders(page) {
     const picker = dialog.locator(".yk-request-binder-picker");
     await picker.locator(".yk-panini-album-open").first().waitFor();
     const albums = await (await listRead).json(),
-      covers = await (await coverRead).json(),
-      frames = await (await frameRead).json();
+      { images: covers = {}, frames = {} } = await (await coverRead).json();
     const expected = albums.items.map(item => item.binderKey ?? item.license);
     const actual = await picker
       .locator("[data-binder-key]")

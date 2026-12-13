@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { getMarketCounts, type MarketCounts } from "@/lib/data/market-requests";
-import { startVisiblePolling } from "@/lib/ui/visible-polling";
+import { startMarketPolling } from "@/lib/ui/visible-polling";
 
 export type MarketSection =
   "auctions" | "requests" | "myAuctions" | "myRequests";
@@ -15,8 +15,8 @@ export function MarketNavigation({ active }: { active: MarketSection }) {
   const [counts, setCounts] = useState<MarketCounts>();
   useEffect(() => {
     let active = true;
-    const stop = startVisiblePolling(() => {
-      void getMarketCounts().then(
+    const stop = startMarketPolling(async () => {
+      await getMarketCounts().then(
         value => {
           if (active) setCounts(value);
         },

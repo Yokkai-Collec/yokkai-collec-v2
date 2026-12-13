@@ -434,6 +434,9 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         assert.equal(alerts[0].referenceId, id);
         assert.equal(alerts[0].requestCount, 1);
         assert.equal(alerts[0].karaAmount, 8000);
+        const compact = await rpc(owner, "get_notification_badge()");
+        assert.ok(compact.unread > 0);
+        assert.ok(!compact.items.some(n => n.type === "market_request_open"));
       }
       assert.equal((await sellerAlerts(buyer)).length, 0);
       assert.equal((await sellerAlerts(poor)).length, 0);
@@ -962,6 +965,15 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       const before = await audit();
       const counts = await rpc(seller, "get_market_counts()");
       assert.equal(counts.requests, initial.requests + 1);
+      await db.query("select public.refresh_market_counts()");
+      assert.deepEqual(await rpc(seller, "get_market_counts()"), counts);
+      await assert.rejects(
+        rpc(seller, "refresh_market_counts()"),
+        /permission denied/
+      );
+      await db.query(
+        "update public.market_count_snapshot set measured_at=now()-interval '1 minute'"
+      );
       await rpc(
         seller,
         "browse_market_requests('NoMatch',false,false,null,1,99)"
@@ -1285,6 +1297,18 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       assert.equal(notice.length, 1);
       assert.equal(notice[0].cardName, "ELIGIBLE EDITION");
       assert.equal(notice[0].karaAmount, 1000);
+      const badge = await rpc(buyer, "get_notification_badge()");
+      assert.equal(
+        badge.unread,
+        (await rpc(buyer, "list_notifications(30,true)")).items.filter(
+          n => !n.readAt
+        ).length
+      );
+      assert.equal(
+        badge.items.find(n => n.id === notice[0].id)?.karaAmount,
+        1000
+      );
+      assert.ok(badge.changes.some(n => n.id === notice[0].id));
       assert.equal(notice[0].readAt, null);
       assert.ok(
         !(await rpc(seller, "list_notifications()")).some(

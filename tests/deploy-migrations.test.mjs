@@ -475,6 +475,10 @@ test("drift detects changed, missing and extra cron jobs", async t => {
   }
   const requestJobs = new Map([
     [
+      "refresh-market-counts@postgres",
+      ["15 seconds", "select public.refresh_market_counts()"]
+    ],
+    [
       "expire-market-requests@postgres",
       ["5 seconds", "select public.expire_market_requests()"]
     ],

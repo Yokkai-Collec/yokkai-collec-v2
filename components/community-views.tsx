@@ -3143,7 +3143,7 @@ export function CommunityView({
       unsubscribe();
     };
   }, [screen, isMe]);
-  const feed = useNotificationFeed();
+  const feed = useNotificationFeed(true, undefined, true);
   async function refreshAuction() {
     if (!auctionId) return;
     receiveAuction(await getAuction(auctionId));
@@ -3204,6 +3204,8 @@ export function CommunityView({
         name={isMe ? name : undefined}
         karas={karas}
         notifications={notificationItems}
+        notificationUnread={feed.unread}
+        onNotificationPanel={feed.setPanelOpen}
         progressUnread={feed.progressUnread}
         notificationError={feed.error || undefined}
         onRetryNotifications={feed.retry}

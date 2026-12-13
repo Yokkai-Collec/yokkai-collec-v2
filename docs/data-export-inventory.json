@@ -301,6 +301,9 @@
   "public.auction_watchers": {
     "sections": ["watched_auctions"]
   },
+  "public.market_count_snapshot": {
+    "excluded": "Global counts of auctions and purchase requests without any player identifiers or individual records."
+  },
   "public.market_requests": { "sections": ["market_requests"] },
   "public.market_request_preferences": {
     "sections": ["market_request_preferences"]

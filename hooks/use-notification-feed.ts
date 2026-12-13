@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getNotifications,
+  getNotificationBadge,
   NotificationRequestError,
   subscribeNotifications,
   type AppNotification,
@@ -20,31 +21,47 @@ const POLL_INTERVAL_MS = 60_000;
 // An event received during a request queues one follow-up to avoid a stale badge.
 export function useNotificationFeed(
   enabled = true,
-  load: () => Promise<NotificationFeed | AppNotification[]> = getNotifications
+  load: () => Promise<NotificationFeed | AppNotification[]> = getNotifications,
+  compact = false
 ) {
+  const panelOpen = useRef(false);
+  const setPanelOpen = useCallback((open: boolean) => {
+    panelOpen.current = open;
+    if (open && inFlight.current) eventRefreshPending.current = true;
+  }, []);
+  const [unread, setUnread] = useState<number>();
   const [notifications, setNotifications] = useState<AppNotification[]>();
   const [progressUnread, setProgressUnread] = useState<number | null>(null);
   const [error, setError] = useState("");
   const inFlight = useRef(false);
   const mounted = useRef(true);
   const eventRefreshPending = useRef(false);
-  const seen = useRef(new Map<string, number | null | undefined>());
+  const seen = useRef(new Map<string, string>());
   const refresh = useCallback(
     function refreshFeed() {
       if (!enabled || document.hidden || inFlight.current)
         return Promise.resolve();
       inFlight.current = true;
-      return load()
+      const badge = compact && !panelOpen.current && load === getNotifications;
+      return (badge ? getNotificationBadge() : load())
         .then(
           result => {
             if (mounted.current) {
               const items = Array.isArray(result) ? result : result.items;
+              const changes = Array.isArray(result)
+                ? items
+                : (result.changes ?? items);
+              setUnread(Array.isArray(result) ? undefined : result.unread);
               const scopes = new Set<PlayerSnapshotScope>();
-              for (const item of items) {
-                if (
-                  seen.current.has(item.id) &&
-                  seen.current.get(item.id) === item.karaAmount
-                )
+              // Grouped sales and refunds can replace the reference in place.
+              const revisions = new Map(
+                changes.map(item => [
+                  item.id,
+                  JSON.stringify([item.createdAt, item.referenceId])
+                ])
+              );
+              for (const item of changes) {
+                if (seen.current.get(item.id) === revisions.get(item.id))
                   continue;
                 if (
                   [
@@ -63,9 +80,7 @@ export function useNotificationFeed(
                 )
                   scopes.add("balance");
               }
-              seen.current = new Map(
-                items.map(item => [item.id, item.karaAmount])
-              );
+              seen.current = revisions;
               setNotifications(items);
               setProgressUnread(
                 Array.isArray(result) ? null : result.progressUnread
@@ -96,7 +111,7 @@ export function useNotificationFeed(
           }
         });
     },
-    [enabled, load]
+    [enabled, load, compact]
   );
   useEffect(() => {
     if (!enabled) return;
@@ -146,5 +161,14 @@ export function useNotificationFeed(
     if (inFlight.current) eventRefreshPending.current = true;
     else void refresh();
   }, [refresh]);
-  return { notifications, progressUnread, markAllRead, error, refresh, retry };
+  return {
+    notifications,
+    progressUnread,
+    markAllRead,
+    error,
+    refresh,
+    retry,
+    unread,
+    setPanelOpen
+  };
 }
