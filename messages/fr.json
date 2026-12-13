@@ -713,6 +713,20 @@
     "batchDetails": "{cards, plural, one {# carte} other {# cartes}} · {packs, plural, one {# pack} other {# packs}}",
     "favoriteCollection": "Collection favorite"
   },
+  "marketReleaseAnnouncement": {
+    "label": "Nouveau sur le marché",
+    "title": "Le marché des demandes",
+    "lead": "Il te manque une carte ? Propose ton prix. Dès qu’un joueur accepte, la carte rejoint ta collection.",
+    "buy": "Complète tes classeurs",
+    "buyBody": "Choisis une ou plusieurs cartes et fixe ton prix pour chacune. Tu peux avoir jusqu’à 250 demandes actives.",
+    "sell": "Vends tes doublons",
+    "sellBody": "Accepte une ou plusieurs offres à la fois. Avant de confirmer, vérifie ton gain net après la taxe de 5 % (minimum 1 Kara par carte).",
+    "alerts": "Choisis tes alertes",
+    "alertsBody": "Reçois une alerte si un joueur propose plus que toi ou recherche une de tes cartes. Tes classeurs favoris sont exclus des alertes de vente.",
+    "refund": "Ta demande dure 3 jours. Tes Karas sont réservés. Si tu annules ou si ta demande expire, tu récupères la totalité.",
+    "close": "Fermer",
+    "go": "Voir les demandes"
+  },
   "binderReleaseAnnouncement": {
     "update": "Nouveautés collection",
     "title": "Tes classeurs, plus faciles à gérer",

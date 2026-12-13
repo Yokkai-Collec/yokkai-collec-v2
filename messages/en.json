@@ -713,6 +713,20 @@
     "batchDetails": "{cards, plural, one {# card} other {# cards}} · {packs, plural, one {# pack} other {# packs}}",
     "favoriteCollection": "Favorite collection"
   },
+  "marketReleaseAnnouncement": {
+    "label": "New on the market",
+    "title": "The request market",
+    "lead": "Missing a card? Name your price. As soon as a player accepts, the card joins your collection.",
+    "buy": "Complete your binders",
+    "buyBody": "Choose one or more cards and set a price for each. You can have up to 250 active requests.",
+    "sell": "Sell your duplicates",
+    "sellBody": "Pick the offers you like and sell several cards at once. Check your earnings after the 5% fee (minimum 1 Kara per card) before confirming.",
+    "alerts": "Choose your alerts",
+    "alertsBody": "Get notified when someone offers more than you or wants one of your cards. Cards in your favorite binders are excluded from sale alerts.",
+    "refund": "Your Karas are held for up to 3 days. You get a full refund if you cancel or your request expires.",
+    "close": "Close",
+    "go": "View requests"
+  },
   "binderReleaseAnnouncement": {
     "update": "Collection update",
     "title": "Your binders, easier to manage",
