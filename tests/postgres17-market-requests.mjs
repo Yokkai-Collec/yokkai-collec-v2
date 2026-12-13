@@ -517,9 +517,26 @@ console.log(
     return `select public.create_market_request('${card}',1000,'${randomUUID()}')`;
   };
   await query(
-    `update public.notifications set created_at=now()-interval '2 hours' where user_id='${f.seller}'`
+    `set role postgres;do $flush$ begin while public.process_market_request_alerts()>0 loop null; end loop; end $flush$;update public.notifications set created_at=now()-interval '2 hours' where user_id='${f.seller}'`
   );
-  await race(f.buyer, await publish(), f.secondBuyer, await publish());
+  // Publishing no longer locks the shared seller. The second buyer must
+  // be able to commit while the first transaction is still open.
+  const first = session(
+    `begin;${asPlayer(f.buyer, await publish())};select 'READY';`
+  );
+  try {
+    await until(() => first.output().includes("READY"));
+    await query(
+      `begin;set local lock_timeout='3s';${asPlayer(f.secondBuyer, await publish())};commit;`
+    );
+    first.child.stdin.end("commit;\n");
+    await first.done;
+  } finally {
+    if (!first.child.stdin.writableEnded) first.child.stdin.end("rollback;\n");
+  }
+  await query(
+    "set role postgres;select public.process_market_request_alerts()"
+  );
   assert.equal(
     await query(`select public.market_request_notification_details(n)->>'requestCount' from public.notifications n
     where n.user_id='${f.seller}' and type='market_request_open' and n.created_at>now()-interval '1 hour'`),

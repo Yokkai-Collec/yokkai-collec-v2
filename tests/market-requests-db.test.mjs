@@ -35,7 +35,7 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         [owner, id, locked, shiny]
       )
     ).rows[0].id;
-  const rpc = async (user, sql, params = []) => {
+  const call = async (user, sql, params = []) => {
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
       user ?? ""
     ]);
@@ -46,6 +46,13 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     } finally {
       await db.exec("reset role");
     }
+  };
+  const drain = () => db.exec("select public.process_market_request_alerts()");
+  const rpc = async (user, sql, params = []) => {
+    const value = await call(user, sql, params);
+    if (/^(create_market_request|manage_market_requests)/.test(sql))
+      await drain();
+    return value;
   };
   const create = (
     user,
@@ -117,6 +124,81 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
   await db.query(
     "insert into public.wishlists(user_id,card_id) values($1,$2)",
     [poor, christmas]
+  );
+  await t.test(
+    "queued alerts exclude seller favorites and cancelled requests without hiding other matches",
+    async () => {
+      await db.exec("begin");
+      try {
+        await db.query(
+          "insert into public.card_franchises(card_id,franchise,position) values($1,'Favorite test',1)",
+          [christmas]
+        );
+        await db.query(
+          "insert into public.binder_favorite_preferences(user_id,binder_key,favorite) select $1,binder_key,true from public.catalogue_binder_links where card_id=$2 limit 1",
+          [seller, christmas]
+        );
+        await copy(seller, another);
+        const publish = id =>
+          call(buyer, "create_market_request($1,$2,$3,$4)", [
+            id,
+            100,
+            randomUUID(),
+            false
+          ]);
+        await call(buyer, "create_market_requests($1::jsonb)", [
+          JSON.stringify(
+            [christmas, classic].map(card_id => ({
+              card_id,
+              price: 100,
+              client_key: randomUUID()
+            }))
+          )
+        ]);
+        const [fav, allowed] = (
+          await db.query(
+            "select id from public.market_requests where buyer_id=$1 order by card_id=$2 desc",
+            [buyer, christmas]
+          )
+        ).rows.map(r => r.id);
+        await cancel(buyer, await publish(another));
+        assert.equal((await sellerAlerts(seller)).length, 0);
+        await db.exec(
+          "create function public.reject_test_alert() returns trigger language plpgsql as $test$begin raise exception 'TEST_ALERT_FAILURE';end$test$;create trigger reject_test_alert before insert on public.notifications for each row execute function public.reject_test_alert()"
+        );
+        await drain();
+        assert.equal(
+          (
+            await db.query(
+              "select count(*)::int n from public.market_request_alert_queue where attempts=1 and ready_at>now()"
+            )
+          ).rows[0].n,
+          1
+        );
+        assert.equal((await sellerAlerts(seller)).length, 0);
+        await db.exec(
+          "drop trigger reject_test_alert on public.notifications;update public.market_request_alert_queue set ready_at=now()"
+        );
+        await drain();
+        await drain();
+        const matches = async user =>
+          (
+            await db.query(
+              "select request_id from public.market_request_alert_items i join public.notifications n on n.id=i.notice_id where n.user_id=$1",
+              [user]
+            )
+          ).rows.map(r => r.request_id);
+        assert.deepEqual(await matches(seller), [allowed]);
+        assert.deepEqual(await matches(other), [fav]);
+        assert.equal(
+          (await db.query("select * from public.market_request_alert_queue"))
+            .rows.length,
+          0
+        );
+      } finally {
+        await db.exec("rollback");
+      }
+    }
   );
   await t.test(
     "one private five-second refund job, correct totals, wallet ceiling and atomic rollback",
