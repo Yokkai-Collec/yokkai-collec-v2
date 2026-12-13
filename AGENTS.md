@@ -5,9 +5,9 @@
 ## Git, PR et CI
 
 - Commencer par `git status` et `git fetch origin`. Créer les nouvelles branches `<initiales>/<description>` depuis `origin/master`. Réutiliser la branche de la PR quand la tâche concerne une PR existante.
-- Ouvrir ou mettre à jour une PR pour chaque tâche. Regrouper les pushes et communiquer le lien de la PR. Ne jamais pousser sur `master`. Aucune PR mergée sans CI GitHub Actions verte sur la branche à jour avec origin/master.
+- Ouvrir ou mettre à jour une PR pour chaque tâche. Regrouper les pushes et communiquer le lien de la PR. Ne jamais pousser sur `master`. Avant toute migration VPS liée à une PR et avant sa fusion, exiger une CI GitHub Actions verte sur la branche à jour avec `origin/master`. Si la facturation bloque le démarrage des jobs, la [CI locale complète](docs/verification-locale.md#ci-locale-obligatoire-en-cas-de-blocage-de-facturation) doit réussir avant ces deux opérations.
 - Conserver les hooks Git. Si nécessaire, activer les hooks avec `npm run setup`. Le hook pre-commit formate les fichiers indexés. Ne jamais le contourner avec `--no-verify`.
-- Exécuter des vérifications ciblées en local. Réserver `npm run verify`, `npm run ci` et `npm run ci:db` à la CI GitHub pour les agents. Garder les triggers de CI actifs sauf accord explicite de PhyesGG. Après le push, PhyesGG surveille les runs. Consulter la CI ou ses logs uniquement à sa demande.
+- Exécuter des vérifications ciblées en local. En dehors du blocage de facturation confirmé, les agents se limitent aux vérifications locales ciblées. Garder les triggers de CI actifs sauf accord explicite de PhyesGG. Après le push, PhyesGG surveille les runs. Consulter la CI ou ses logs uniquement à sa demande.
 - Ne pas affaiblir les tests. Signaler toute modification d’une assertion qui protège une décision produit dans la PR et obtenir la validation de PhyesGG.
 - Dans la PR, résumer les contrôles passés ou les causes d’échec. Lister les migrations et préciser leur état sur le VPS. Consulter le [processus de migration](docs/COLLABORATION.md#6-migrations-supabase) avant toute intervention en production.
 

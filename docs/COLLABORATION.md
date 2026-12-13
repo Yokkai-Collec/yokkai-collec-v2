@@ -14,14 +14,14 @@ npm run setup
 les dépendances étaient déjà installées. Vérifier :
 `git config core.hooksPath` doit afficher `.githooks`.
 
-> **État actuel : le dépôt est public et la CI GitHub Actions est automatique.** Une Pull Request
+> **GitHub Actions déclenche la CI automatiquement.** Une Pull Request
 > vers `master` déclenche les contrôles complets ; un push sur `master` les rejoue après le merge.
 > La protection de branche doit être configurée côté GitHub pour rendre ces contrôles obligatoires.
 
 Ne jamais utiliser `--no-verify`, pour les humains comme pour les agents. Le hook pre-commit utilise Prettier déjà installé, respecte `.prettierignore`, réindexe uniquement le contenu staged et préserve les modifications non indexées et les fichiers non suivis.
 
 > La protection de branche (« Require a pull request before merging » et contrôles requis) est
-> disponible pour ce dépôt public et doit rester activée dans les paramètres GitHub.
+> à conserver dans les paramètres GitHub.
 
 Le hook pre-push et la CI sont deux garde-fous distincts : le hook local bloque un push direct sur
 `master`, tandis que la CI vérifie le code d'une PR et surveille aussi les pushes sur `master`.
@@ -58,16 +58,17 @@ recoupement : se coordonner sur Discord avant de commencer.
 ## 4. Merge via Pull Request uniquement
 
 - Jamais de merge local poussé directement sur `master`.
-- Ne jamais merger une PR dont la vérification CI est rouge, même si GitHub propose le bouton de
-  merge en l'absence de protection de branche.
+- Tout échec d’un contrôle CI exécuté bloque la fusion. Si la facturation empêche les jobs de démarrer, appliquer la procédure de CI locale obligatoire.
 - Ouvrir la PR **dès que le travail est prêt à être relu**, pas en fin de chantier (une PR en
   draft est très bien).
 - Remplir le template de PR, en particulier la liste des fichiers/zones touchées et les
   migrations.
 
-## CI — GitHub Actions uniquement
+## CI — GitHub Actions et blocage de facturation
 
-[AGENTS.md](../AGENTS.md) définit les contrôles à lancer et qui surveille la CI.
+[AGENTS.md](../AGENTS.md) définit les contrôles à lancer et qui surveille la CI. En cas de blocage de facturation confirmé, suivre la [procédure de CI locale obligatoire](verification-locale.md#ci-locale-obligatoire-en-cas-de-blocage-de-facturation). Après validation, appliquer les migrations VPS nécessaires selon la section 6, puis fusionner via la PR.
+
+Si un contrôle GitHub requis empêche encore la fusion, seul un mainteneur habilité peut utiliser une dérogation ponctuelle limitée à cette PR. Sans dérogation disponible, attendre le rétablissement de GitHub Actions pour fusionner.
 
 ## 5. Pushes groupés
 
