@@ -182,7 +182,7 @@ export async function EventDetail({ detail }: { detail?: EventAssetDetail }) {
   return (
     <div className="min-w-0 space-y-3 border-t border-slate-700 pt-3 [overflow-wrap:anywhere]">
       {detail.kind === "trade" ? (
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-1">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           {[
             {
               from: detail.fromState?.pseudo ?? detail.fromName,

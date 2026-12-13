@@ -35,6 +35,7 @@ export async function renderSanctionPage(
     fs.readFileSync(`messages/${locale}.json`, "utf8")
   );
   const rpc = async (name, args) => {
+    options.calls?.push([name, args]);
     if (name === "admin_list_anticheat_events")
       assert.equal(args.p_event_type, "trade_accepted");
     if (name === "admin_preview_sanction" && mode === "active") {
@@ -346,8 +347,10 @@ export async function renderSanctionPage(
           if (module === "next/link")
             return {
               __esModule: true,
-              default: ({ children, ...props }) =>
-                React.createElement("a", props, children)
+              default: ({ children, ...props }) => {
+                delete props.prefetch;
+                return React.createElement("a", props, children);
+              }
             };
           if (module === "next/headers") return { cookies: async () => ({}) };
           if (module === "@/lib/auth/admin")
@@ -415,21 +418,57 @@ export async function renderSanctionPage(
     return React.cloneElement(node, {}, await resolve(node.props.children));
   }
   const page = await load("app/admin/security/page.tsx").default({
-    searchParams: Promise.resolve({
-      sanction: id,
-      primary: other,
-      mode,
-      role: role === "missing" ? undefined : role,
-      source_account: mode === "deleted" ? other : undefined,
-      source: id
-    })
+    searchParams: Promise.resolve(
+      options.params ?? {
+        sanction: id,
+        primary: other,
+        mode,
+        role: role === "missing" ? undefined : role,
+        source_account: mode === "deleted" ? other : undefined,
+        source: id
+      }
+    )
   });
   return renderToStaticMarkup(await resolve(page));
 }
+test("trade searches only fetch the active view and pass both players before pagination", async () => {
+  const calls = [];
+  const html = await renderSanctionPage("fr", "active", "smurf", {
+    params: { player: " Alpha ", partner: "Beta", page: "2" },
+    calls
+  });
+  assert.deepEqual(calls.map(([name]) => name).sort(), [
+    "admin_anticheat_inbox",
+    "admin_find_anticheat_trades"
+  ]);
+  const [, args] = calls.find(
+    ([name]) => name === "admin_find_anticheat_trades"
+  );
+  assert.deepEqual(
+    { ...args },
+    { p_player: "Alpha", p_partner: "Beta", p_limit: 20, p_offset: 20 }
+  );
+  assert.match(html, /value="Alpha"/);
+  assert.match(html, /value="Beta"/);
+});
 test("unified sanction page shows one case action, named cards and named network counterparts in both locales", async () => {
   for (const locale of ["en", "fr"])
     for (const mode of ["active", "deleted"]) {
-      const html = await renderSanctionPage(locale, mode);
+      const inspection = await renderSanctionPage(locale, mode);
+      const players = await renderSanctionPage(locale, mode, "smurf", {
+        params: { view: "players" }
+      });
+      const trades = await renderSanctionPage(locale, mode, "smurf", {
+        params: {}
+      });
+      assert.match(trades, /name="anticheat-event"/);
+      assert.match(trades, /BROLY/);
+      assert.match(players, /id="anticheat-cases"/);
+      assert.doesNotMatch(
+        inspection,
+        /id="anticheat-cases"|name="anticheat-event"/
+      );
+      const html = inspection + players + trades;
       assert.doesNotMatch(
         html,
         /MISSING_MESSAGE|INVALID_MESSAGE|adminSecurity\./

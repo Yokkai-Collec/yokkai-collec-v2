@@ -4196,6 +4196,24 @@
     "blackMarket": "Le marché noir"
   },
   "adminSecurity": {
+    "workspace": {
+      "trades": "Échanges",
+      "players": "Joueurs",
+      "review": "À traiter",
+      "groups": "Groupes",
+      "accepted": "Échanges acceptés",
+      "player": "Joueur",
+      "partner": "Deuxième joueur (facultatif)",
+      "placeholder": "Pseudo exact",
+      "search": "Rechercher",
+      "unknown": "Vérifie les pseudos et choisis deux joueurs différents si tu recherches un duo.",
+      "empty": "Aucun échange accepté pour cette recherche.",
+      "duo": "Voir les échanges du duo",
+      "inspectTrades": "Voir les échanges",
+      "accounts": "Comptes liés et sanctions",
+      "more": "Signaux et historique du dossier",
+      "flow": "Transferts déséquilibrés répétés"
+    },
     "metadataTitle": "Admin · Anti-triche",
     "eyebrow": "Administration",
     "title": "Surveillance anti-triche",
@@ -4621,6 +4639,7 @@
       "deleted": "Compte supprimé · origine non tracée"
     },
     "relatedAccounts": {
+      "duo": "Voir les échanges du duo",
       "flowLevel": {
         "WATCH": "Surveillance · 30 derniers jours",
         "HIGH": "Risque élevé · 30 derniers jours",

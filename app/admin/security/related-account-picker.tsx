@@ -300,6 +300,15 @@ export async function RelatedAccountPicker({
                     </dd>
                   </div>
                 </dl>
+                {account.acceptedTrades > 0 && (
+                  <Link
+                    prefetch={false}
+                    className="block text-center text-sm font-bold text-cyan-200 hover:underline"
+                    href={`/admin/security?user=${subjectId}&partner=${account.userId}`}
+                  >
+                    {t("duo")}
+                  </Link>
+                )}
                 {canInspect ? (
                   <Link
                     className="yk-button min-h-11 w-full whitespace-normal text-center"

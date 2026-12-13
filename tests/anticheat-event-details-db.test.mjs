@@ -68,6 +68,46 @@ test("event details preserve named card snapshots and exact two-way Karas throug
     }
   };
   await assert.rejects(read(to), /ADMIN_REQUIRED/);
+  const search = async (viewer, player, partner = "", offset = 0) => {
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      viewer
+    ]);
+    await db.exec("set role authenticated");
+    try {
+      return (
+        await db.query(
+          "select public.admin_find_anticheat_trades($1,$2,1,$3) as result",
+          [player, partner, offset]
+        )
+      ).rows[0].result;
+    } finally {
+      await db.exec("reset role");
+    }
+  };
+  await assert.rejects(search(to, from), /ADMIN_REQUIRED/);
+  await assert.rejects(
+    db.query("select public.admin_anticheat_inbox()"),
+    /ADMIN_REQUIRED/
+  );
+  await db.query(
+    "insert into public.anticheat_events(event_type,actor_user_id,counterparty_user_id,subject_id) values ('trade_accepted',$1,$2,gen_random_uuid()),('trade_accepted',$2,$1,gen_random_uuid()),('trade_accepted',$1,$3,gen_random_uuid())",
+    [from, to, admin]
+  );
+  const pair = await search(admin, "eventsender", "EventRecipient");
+  assert.equal(pair.player, "EventSender");
+  assert.equal(pair.partner, "EventRecipient");
+  assert.equal(pair.total, 2);
+  assert.equal(pair.events.length, 1);
+  assert.equal(pair.events[0].actor.accountState.pseudo, "EventRecipient");
+  assert.equal((await search(admin, to, from, 1)).events[0].actor.id, from);
+  assert.equal((await search(admin, from)).total, 3);
+  assert.equal((await search(admin, "Event%")).unknown, true);
+  assert.equal((await search(admin, to, to)).unknown, true);
+  assert.deepEqual(
+    (await db.query("select public.admin_anticheat_inbox() as result")).rows[0]
+      .result,
+    { awaitingReview: 0, pendingAppeals: 0 }
+  );
   let events = await read(admin);
   const created = events.find(
     e => e.subjectId === trade && e.type === "trade_created"
@@ -125,6 +165,14 @@ test("event details preserve named card snapshots and exact two-way Karas throug
   await db.exec("reset role");
   await db.query("delete from auth.users where id=$1", [from]);
   const after = await read(admin);
+  const archived = await search(admin, from, to);
+  assert.equal(archived.total, 3);
+  assert.equal(archived.events[0].actor.accountState.deleted, true);
+  assert.equal(
+    archived.events[0].detail.offeredCards[0].name,
+    "LATER EDITED NAME"
+  );
+  assert.equal(archived.events[0].detail.requestedKaras, 5);
   const retained = after.find(e => e.id === created.id).detail;
   assert.equal(retained.fromName, null);
   assert.equal(retained.toName, "EventRecipient");

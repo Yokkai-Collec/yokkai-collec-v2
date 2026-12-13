@@ -13,6 +13,12 @@ test("existing and deleted sources share a named, explicit, searchable view in E
   for (const locale of ["en", "fr"]) {
     const html = await renderRelated(locale);
     assert.match(html, /Faker/);
+    assert.ok(
+      html.includes(`/admin/security?user=${subject}&amp;partner=${active}`)
+    );
+    assert.ok(
+      html.includes(`/admin/security?user=${subject}&amp;partner=${deleted}`)
+    );
     assert.match(
       html,
       locale === "fr" ? /8 échanges déséquilibrés/ : /8 uneven trades/

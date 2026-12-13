@@ -23,15 +23,54 @@ const user = {
   user_metadata: { pseudo: "FixtureAdmin" },
   created_at: now
 };
+const trades = {
+  total: 1,
+  events: [
+    {
+      id: 1,
+      type: "trade_accepted",
+      occurredAt: now,
+      actor: { id: admin, pseudo: "FixtureAdmin" },
+      counterparty: { id: member, pseudo: "FixtureMember" },
+      subjects: [{ riskPoints: 12, reasonCodes: [] }],
+      detail: {
+        kind: "trade",
+        available: true,
+        source: "captured",
+        fromName: "FixtureAdmin",
+        toName: "FixtureMember",
+        offeredCount: 1,
+        requestedCount: 0,
+        offeredKaras: 70,
+        requestedKaras: 5,
+        offeredCards: [
+          {
+            instanceId: receipt,
+            name: "BROLY",
+            franchise: "Dragon Ball",
+            rarity: "LR"
+          }
+        ],
+        requestedCards: []
+      }
+    }
+  ]
+};
 const responses = {
   is_current_user_admin: true,
   get_game_info: { user: { name: "FixtureAdmin" }, karasBalance: 42 },
   admin_list_anticheat_cases: { cases: [], summary: {} },
-  admin_list_anticheat_events: { events: [] },
+  admin_list_anticheat_events: trades,
+  admin_find_anticheat_trades: {
+    ...trades,
+    player: "FixtureAdmin",
+    partner: "FixtureMember"
+  },
+  admin_anticheat_inbox: { awaitingReview: 2, pendingAppeals: 1 },
   admin_list_anticheat_quarantines: {
     items: [
       ["AWAITING_REVIEW", ["SHARED_NETWORK_BROWSER_ONE_WAY_TRANSFER"]],
-      ["AWAITING_REVIEW", []],
+      ["AWAITING_REVIEW", ["REPEATED_PAIR_FLOW"]],
       ["CANCELLED", ["SHARED_NETWORK_AND_BROWSER_TRADE_SANCTION"]]
     ].map(([status, reasonCodes], i) => ({
       id: `ad560000-0000-4000-8000-00000000001${i}`,
@@ -232,19 +271,58 @@ try {
       { name: "sb-127-auth-token", value: session, url: origin },
       { name: "yokkai_locale", value: "v1:manual:fr:seen", url: origin }
     ]);
-    await page.goto(`${origin}/admin/security?cluster=${cluster}`, {
+
+    await page.goto(`${origin}/admin/security`, {
       waitUntil: "domcontentloaded",
       timeout: 90000
     });
-    const groups = page.locator("#anticheat-clusters");
+    const tradesView = page.locator("#anticheat-events");
+    await tradesView.waitFor();
+    assert.equal(
+      await page
+        .locator("#anticheat-clusters,#anticheat-quarantines,#anticheat-cases")
+        .count(),
+      0
+    );
+    const reviewsTab = page.getByRole("link", { name: /À traiter\s*3/ });
+    await reviewsTab.waitFor();
+    await tradesView.locator("summary").click();
+    assert.ok(await tradesView.getByText("BROLY", { exact: true }).isVisible());
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth + 1
+      ),
+      false
+    );
+    const screenshotStyle = "nextjs-portal { visibility: hidden !important; }";
+    const capture = (width === 375 || width === 1440) && zoom === 1;
+    if (capture)
+      await tradesView.screenshot({
+        path: join(output, `trades-${width}.png`),
+        style: screenshotStyle
+      });
+    await tradesView
+      .getByRole("link", { name: "Voir les échanges du duo" })
+      .click();
+    await page.waitForURL(/partner=/);
+    await page.locator('input[name="player"]').fill("FixtureAdmin");
+    await page.locator('input[name="partner"]').fill("FixtureMember");
+    await tradesView.getByRole("button", { name: "Rechercher" }).click();
+    await page.waitForURL(/player=FixtureAdmin&partner=FixtureMember/);
+    await reviewsTab.click();
+    await page.locator("#anticheat-quarantines").waitFor();
+    assert.equal(
+      await page.locator('[name="quarantine_status"]').inputValue(),
+      "AWAITING_REVIEW"
+    );
+    await page.locator('[name="quarantine_status"]').selectOption("");
+    await page
+      .locator("#anticheat-quarantines button[type=submit]")
+      .first()
+      .click();
+    await page.waitForURL(/quarantine_status=/);
     const appeals = page.locator("#anticheat-appeals");
-    await groups.waitFor({ timeout: 40000 });
     await appeals.waitFor();
-    const counters = groups.locator(":scope > dl > div");
-    assert.deepEqual(await counters.locator("dt").allTextContents(), [
-      "Groupes réseau",
-      "Quarantaines actives"
-    ]);
     const reviews = page
       .locator("#anticheat-quarantines")
       .locator("details")
@@ -270,6 +348,44 @@ try {
         status
       ]);
     }
+    assert.ok(
+      await appeals.locator('button[value="CORRECTION_REQUIRED"]').isVisible()
+    );
+    assert.ok(
+      await appeals.locator('button[value="VOID_WARNING"]').isVisible()
+    );
+    await appeals
+      .locator("summary")
+      .filter({ hasText: "Générer un code d’accès au recours" })
+      .click();
+    assert.ok(
+      await appeals.getByLabel("Identifiant du reçu de sanction").isVisible()
+    );
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth + 1
+      ),
+      false,
+      `Horizontal overflow at ${width} / ${zoom}`
+    );
+    assert.deepEqual(errors, []);
+    if (capture) {
+      await appeals.screenshot({
+        path: join(output, `appeals-${width}.png`),
+        style: screenshotStyle
+      });
+    }
+    await page.goto(`${origin}/admin/security?cluster=${cluster}`, {
+      waitUntil: "domcontentloaded",
+      timeout: 90000
+    });
+    const groups = page.locator("#anticheat-clusters");
+    await groups.waitFor({ timeout: 40000 });
+    const counters = groups.locator(":scope > dl > div");
+    assert.deepEqual(await counters.locator("dt").allTextContents(), [
+      "Groupes réseau",
+      "Quarantaines actives"
+    ]);
     await groups
       .getByText("Examiner les actifs traçables", { exact: true })
       .click();
@@ -278,12 +394,6 @@ try {
         .getByText(/777 Karas crédités/)
         .first()
         .isVisible()
-    );
-    assert.ok(
-      await appeals.locator('button[value="CORRECTION_REQUIRED"]').isVisible()
-    );
-    assert.ok(
-      await appeals.locator('button[value="VOID_WARNING"]').isVisible()
     );
     assert.ok(
       await groups
@@ -302,13 +412,6 @@ try {
         })
         .isVisible()
     );
-    await appeals
-      .locator("summary")
-      .filter({ hasText: "Générer un code d’accès au recours" })
-      .click();
-    assert.ok(
-      await appeals.getByLabel("Identifiant du reçu de sanction").isVisible()
-    );
     assert.equal(
       await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth + 1
@@ -317,18 +420,13 @@ try {
       `Horizontal overflow at ${width} / ${zoom}`
     );
     assert.deepEqual(errors, []);
-    if ((width === 375 || width === 1440) && zoom === 1) {
-      const screenshotStyle =
-        "nextjs-portal { visibility: hidden !important; }";
+    if (capture) {
       await groups.screenshot({
         path: join(output, `groups-${width}.png`),
         style: screenshotStyle
       });
-      await appeals.screenshot({
-        path: join(output, `appeals-${width}.png`),
-        style: screenshotStyle
-      });
     }
+
     await groups.getByRole("link", { name: /Vente .*777 Karas/ }).click();
     const recovery = page.locator("#farm-asset-preview");
     await recovery.waitFor();

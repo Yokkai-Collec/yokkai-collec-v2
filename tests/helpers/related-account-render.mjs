@@ -38,8 +38,10 @@ export async function renderRelated(locale = "en", params = {}) {
           if (name === "next/link")
             return {
               __esModule: true,
-              default: ({ children, ...p }) =>
-                React.createElement("a", p, children)
+              default: ({ children, ...p }) => {
+                delete p.prefetch;
+                return React.createElement("a", p, children);
+              }
             };
           if (name === "@/app/admin/security/related-account-picker")
             return load("app/admin/security/related-account-picker.tsx");

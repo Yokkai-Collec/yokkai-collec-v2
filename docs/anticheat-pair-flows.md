@@ -18,6 +18,12 @@ La valeur d’une carte repose sur la médiane des ventes de la même variante, 
 
 Le signal ne prouve pas une identité commune. Les valeurs sont des estimations et les données de connexion récentes peuvent expirer. Un rejeu rétrospectif décrit la situation à la date retenue avec les informations encore accessibles. Il ne restitue pas toutes les décisions intermédiaires.
 
+## Vérification dans l’administration
+
+Dans **Anti-triche → Échanges**, saisis un pseudo actuel exact pour afficher ses échanges acceptés, ou deux pour isoler un duo dans les deux sens. Ouvre une ligne pour vérifier les cartes et les Karas de chaque côté. Les raccourcis depuis les comptes liés et les quarantaines utilisent les identifiants des comptes, y compris après suppression, dans les limites de conservation de l’historique.
+
+Le compteur **À traiter** additionne les quarantaines en attente de décision et les recours sans réponse. Pour retrouver un échange déjà annulé ou en cours d’analyse, change le filtre de quarantaine. Les dossiers individuels restent dans **Joueurs** et les enquêtes réseau dans **Groupes**.
+
 ## Exploitation par le propriétaire de la base
 
 Vérifier la répartition des signaux, les temps de traitement et le retard de la file avant d’activer les mises en attente. Comparer les résultats aux cas confirmés et aux foyers connus. Les faux positifs nécessitent des exemples dont la légitimité est établie.

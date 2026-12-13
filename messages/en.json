@@ -4196,6 +4196,24 @@
     "blackMarket": "Black Market"
   },
   "adminSecurity": {
+    "workspace": {
+      "trades": "Trades",
+      "players": "Players",
+      "review": "Needs review",
+      "groups": "Groups",
+      "accepted": "Accepted trades",
+      "player": "Player",
+      "partner": "Second player (optional)",
+      "placeholder": "Exact username",
+      "search": "Search",
+      "unknown": "Check the usernames and choose different players when searching for a pair.",
+      "empty": "No accepted trades found.",
+      "duo": "View trades between these players",
+      "inspectTrades": "View trades",
+      "accounts": "Linked accounts and sanctions",
+      "more": "Signals and case history",
+      "flow": "Repeated unbalanced transfers"
+    },
     "metadataTitle": "Admin · Anti-cheat",
     "eyebrow": "Administration",
     "title": "Anti-cheat monitoring",
@@ -4621,6 +4639,7 @@
       "deleted": "Account deleted · origin not recorded"
     },
     "relatedAccounts": {
+      "duo": "View trades between these players",
       "flowLevel": {
         "WATCH": "Monitoring · Last 30 days",
         "HIGH": "High risk · Last 30 days",

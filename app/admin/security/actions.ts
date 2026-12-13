@@ -12,7 +12,8 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export async function simulateFarmAction(form: FormData) {
   await requireAdminAction();
   const cluster = String(form.get("cluster") ?? "");
-  if (!uuid.test(cluster)) redirect("/admin/security#anticheat-clusters");
+  if (!uuid.test(cluster))
+    redirect("/admin/security?view=groups#anticheat-clusters");
   const client = createClient(await cookies());
   const { error } = await client.rpc("admin_simulate_anticheat_farm", {
     p_cluster: cluster
@@ -30,7 +31,8 @@ export async function applyFarmAssetRecoveryAction(form: FormData) {
   const asset = String(form.get("asset") ?? "");
   const token = String(form.get("token") ?? "");
   const reason = String(form.get("reason") ?? "").trim();
-  if (!uuid.test(cluster)) redirect("/admin/security#anticheat-clusters");
+  if (!uuid.test(cluster))
+    redirect("/admin/security?view=groups#anticheat-clusters");
   const destination = `/admin/security?cluster=${cluster}&farm_result=`;
   if (
     !uuid.test(asset) ||
@@ -107,7 +109,8 @@ export async function cancelPendingReferralRewardAction(form: FormData) {
   const referral = String(form.get("referral") ?? "");
   const version = String(form.get("version") ?? "");
   const reason = String(form.get("reason") ?? "").trim();
-  if (!uuid.test(cluster)) redirect("/admin/security#anticheat-clusters");
+  if (!uuid.test(cluster))
+    redirect("/admin/security?view=groups#anticheat-clusters");
   const destination = `/admin/security?cluster=${cluster}&farm_result=`;
   if (
     !uuid.test(referral) ||
@@ -135,7 +138,8 @@ export async function recoverUnusedReferralLotAction(form: FormData) {
   const reason = String(form.get("reason") ?? "").trim();
   const packs = Number(form.get("packs"));
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-  if (!uuid.test(cluster)) redirect("/admin/security#anticheat-clusters");
+  if (!uuid.test(cluster))
+    redirect("/admin/security?view=groups#anticheat-clusters");
   const destination = `/admin/security?cluster=${cluster}&farm_result=`;
   if (
     !uuid.test(lot) ||
@@ -210,7 +214,7 @@ export async function reviewAnticheatFarmAction(form: FormData) {
   const decision = String(form.get("decision") ?? "");
   const reason = String(form.get("reason") ?? "").trim();
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
-    redirect("/admin/security#anticheat-clusters");
+    redirect("/admin/security?view=groups#anticheat-clusters");
   }
   const destination = `/admin/security?cluster=${id}`;
   if (

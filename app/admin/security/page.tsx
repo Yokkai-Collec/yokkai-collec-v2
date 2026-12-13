@@ -131,6 +131,7 @@ type QuarantineRow = {
   confidence: string;
   economicSeverity: string;
   sharedConnectionRecorded: boolean;
+  repeatedFlow: boolean;
   automaticallyCancelled: boolean;
   createdAt: string;
   expiresAt: string;
@@ -302,6 +303,7 @@ function quarantineFromRpc(value: Record<string, unknown>): QuarantineRow {
         code === "SHARED_NETWORK_AND_BROWSER_TRADE_SANCTION" ||
         code === "SHARED_NETWORK_AND_BROWSER_WITH_ACCEPTED_TRADE"
     ),
+    repeatedFlow: reasonCodes.includes("REPEATED_PAIR_FLOW"),
     automaticallyCancelled: reasonCodes.includes(
       "SHARED_NETWORK_AND_BROWSER_TRADE_SANCTION"
     ),
@@ -335,23 +337,6 @@ const reasonKeys: Record<string, string> = {
   REFERRAL_NETWORK_ENFORCEMENT: "referralNetworkEnforcement"
 };
 
-const eventKeys: Record<string, string> = {
-  account_registered: "accountRegistered",
-  trade_created: "tradeCreated",
-  trade_accepted: "tradeAccepted",
-  trade_declined: "tradeDeclined",
-  trade_cancelled: "tradeCancelled",
-  auction_created: "auctionCreated",
-  auction_bid: "auctionBid",
-  auction_sold: "auctionSold",
-  auction_expired: "auctionExpired",
-  referral_rewarded: "referralRewarded",
-  network_identity_shared: "networkIdentityShared",
-  trade_shared_network_identity: "tradeSharedNetworkIdentity",
-  referral_network_review: "referralNetworkReview",
-  referral_network_enforcement: "referralNetworkEnforcement"
-};
-
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("adminSecurity");
   return { title: t("metadataTitle") };
@@ -361,6 +346,9 @@ export default async function AdminSecurityPage({
   searchParams
 }: {
   searchParams: Promise<{
+    view?: string;
+    player?: string;
+    partner?: string;
     q?: string;
     severity?: string;
     event?: string;
@@ -477,11 +465,34 @@ export default async function AdminSecurityPage({
     1,
     Number.parseInt(params.linked_page ?? "1", 10) || 1
   );
-  const quarantineStatus = quarantineStatuses.has(
-    params.quarantine_status ?? ""
-  )
-    ? params.quarantine_status!
-    : "";
+  const quarantineStatus =
+    params.quarantine_status !== undefined &&
+    quarantineStatuses.has(params.quarantine_status)
+      ? params.quarantine_status
+      : "AWAITING_REVIEW";
+  const player =
+    userId ??
+    (typeof params.player === "string"
+      ? params.player.trim().slice(0, 100)
+      : "");
+  const partner =
+    typeof params.partner === "string"
+      ? params.partner.trim().slice(0, 100)
+      : "";
+  const view = sanctionUserId
+    ? "inspect"
+    : clusterId || params.farm_result || params.view === "groups"
+      ? "groups"
+      : params.quarantine_status !== undefined ||
+          params.quarantine_result ||
+          params.appeal_result ||
+          params.view === "review"
+        ? "review"
+        : player || partner || eventType
+          ? "trades"
+          : params.view === "players" || query || severity
+            ? "players"
+            : "trades";
   let relatedData: RelatedAccountData | null = null;
   if (sanctionUserId) {
     const result = await client.rpc("admin_list_anticheat_related_accounts", {
@@ -518,7 +529,12 @@ export default async function AdminSecurityPage({
       deletedAccountPreview = previewResult.data as DeletedAccountPreview;
     }
   }
-  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+  const page = Math.min(
+    1000000,
+    Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1)
+  );
+  const tradePageSize = 20;
+  const skipped = { data: null, error: null };
   const [
     name,
     karas,
@@ -527,30 +543,47 @@ export default async function AdminSecurityPage({
     quarantinesResult,
     clustersResult,
     workloadResult,
+    inboxResult,
     farmRecoveryResult
   ] = await Promise.all([
     getCurrentPseudo(admin.id),
     getCurrentKarasBalance(client),
-    client.rpc("admin_list_anticheat_cases", {
-      p_query: query,
-      p_severity: severity,
-      p_limit: PAGE_SIZE,
-      p_offset: (page - 1) * PAGE_SIZE
-    }),
-    client.rpc("admin_list_anticheat_events", {
-      p_user_id: userId,
-      p_event_type: "trade_accepted",
-      p_limit: 40,
-      p_offset: 0
-    }),
-    client.rpc("admin_list_anticheat_quarantines", {
-      p_status: quarantineStatus,
-      p_limit: 30,
-      p_offset: 0
-    }),
-    client.rpc("admin_list_anticheat_clusters", { p_id: clusterId }),
-    client.rpc("admin_anticheat_workload"),
-    clusterId
+    view === "players"
+      ? client.rpc("admin_list_anticheat_cases", {
+          p_query: query,
+          p_severity: severity,
+          p_limit: PAGE_SIZE,
+          p_offset: (page - 1) * PAGE_SIZE
+        })
+      : skipped,
+    view !== "trades"
+      ? skipped
+      : player || partner
+        ? client.rpc("admin_find_anticheat_trades", {
+            p_player: player,
+            p_partner: partner,
+            p_limit: tradePageSize,
+            p_offset: (page - 1) * tradePageSize
+          })
+        : client.rpc("admin_list_anticheat_events", {
+            p_user_id: null,
+            p_event_type: "trade_accepted",
+            p_limit: tradePageSize,
+            p_offset: (page - 1) * tradePageSize
+          }),
+    view === "review"
+      ? client.rpc("admin_list_anticheat_quarantines", {
+          p_status: quarantineStatus,
+          p_limit: 30,
+          p_offset: (page - 1) * 30
+        })
+      : skipped,
+    view === "groups"
+      ? client.rpc("admin_list_anticheat_clusters", { p_id: clusterId })
+      : skipped,
+    view === "groups" ? client.rpc("admin_anticheat_workload") : skipped,
+    client.rpc("admin_anticheat_inbox"),
+    view === "groups" && clusterId
       ? client.rpc("admin_preview_anticheat_farm_recovery", {
           p_cluster: clusterId
         })
@@ -561,6 +594,7 @@ export default async function AdminSecurityPage({
   if (quarantinesResult.error) throw new Error(quarantinesResult.error.message);
   if (clustersResult.error) throw new Error(clustersResult.error.message);
   if (workloadResult.error) throw new Error(workloadResult.error.message);
+  if (inboxResult.error) throw new Error(inboxResult.error.message);
   if (farmRecoveryResult.error)
     throw new Error(farmRecoveryResult.error.message);
   const workload = (workloadResult.data ?? {}) as Record<string, number>;
@@ -634,7 +668,7 @@ export default async function AdminSecurityPage({
     string,
     unknown
   >;
-  const summary = (casePayload.summary ?? {}) as Record<string, unknown>;
+
   const cases = (Array.isArray(casePayload.cases) ? casePayload.cases : []).map(
     item => caseFromRpc(item as Record<string, unknown>)
   );
@@ -726,10 +760,11 @@ export default async function AdminSecurityPage({
     sharedBrowser: boolean;
     acceptedTrades: number;
   };
-  const connectionsResult = await client.rpc(
-    "admin_list_anticheat_connections",
-    { p_user_ids: cases.map(item => item.userId) }
-  );
+  const connectionsResult = cases.length
+    ? await client.rpc("admin_list_anticheat_connections", {
+        p_user_ids: cases.map(item => item.userId)
+      })
+    : skipped;
   if (connectionsResult.error) throw new Error(connectionsResult.error.message);
   const connections = (connectionsResult.data ?? {}) as Record<
     string,
@@ -760,17 +795,10 @@ export default async function AdminSecurityPage({
     dateStyle: "medium",
     timeStyle: "short"
   });
-  const baseParams = new URLSearchParams({
-    ...(query ? { q: query } : {}),
-    ...(severity ? { severity } : {}),
-    ...(eventType ? { event: eventType } : {}),
-    ...(userId ? { user: userId } : {})
-  });
-  const allPlayersParams = new URLSearchParams({
-    ...(query ? { q: query } : {}),
-    ...(severity ? { severity } : {}),
-    ...(eventType ? { event: eventType } : {})
-  });
+  const reviewCount =
+    Number(inboxResult.data?.awaitingReview ?? 0) +
+    Number(inboxResult.data?.pendingAppeals ?? 0);
+  const tradeCount = Number(eventPayload.total ?? 0);
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
@@ -792,9 +820,6 @@ export default async function AdminSecurityPage({
             <h1 className="mt-1 text-3xl font-black sm:text-4xl">
               {t("title")}
             </h1>
-            <p className="mt-2 max-w-3xl text-sm text-slate-400">
-              {t("description")}
-            </p>
           </header>
           <AdminNavigation />
 
@@ -812,727 +837,787 @@ export default async function AdminSecurityPage({
             </p>
           )}
 
-          <section
-            aria-label={t("summaryLabel")}
-            className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+          <nav
+            aria-label={t("title")}
+            className="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-900/70 p-1 lg:grid-cols-4"
           >
-            {[
-              ["openCases", Number(summary.open ?? 0)],
-              ["criticalCases", Number(summary.critical ?? 0)],
-              ["events24h", Number(summary.events24h ?? 0)],
-              ["signals24h", Number(summary.flagged24h ?? 0)]
-            ].map(([key, value]) => (
-              <article
-                className="min-w-0 rounded-2xl border border-cyan-300/15 bg-slate-900/70 p-4 sm:p-5"
-                key={String(key)}
-              >
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  {t(String(key))}
-                </p>
-                <p className="mt-2 text-2xl font-black text-cyan-100 sm:text-3xl">
-                  {Number(value).toLocaleString(locale)}
-                </p>
-              </article>
-            ))}
-          </section>
-
-          <section
-            className="rounded-2xl border border-violet-300/20 bg-slate-900/70 p-4 sm:p-5"
-            id="anticheat-quarantines"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-200">
-                  {t("quarantines.eyebrow")}
-                </p>
-                <h2 className="mt-1 text-xl font-black">
-                  {t("quarantines.title")}
-                </h2>
-                <p className="mt-1 max-w-3xl text-sm text-slate-400">
-                  {t("quarantines.help")}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-full border border-amber-300/30 bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-100">
-                {t("quarantines.awaitingReview", {
-                  count: quarantinesAwaitingReview
-                })}
-              </span>
-            </div>
-
-            <form className="mt-4 flex flex-col gap-3 sm:flex-row" method="get">
-              <input name="q" type="hidden" value={query} />
-              <input name="severity" type="hidden" value={severity} />
-              <select
-                aria-label={t("quarantines.filterLabel")}
-                className="yk-field-control min-w-0 sm:max-w-xs"
-                defaultValue={quarantineStatus}
-                name="quarantine_status"
-              >
-                <option value="">{t("quarantines.all")}</option>
-                {[
-                  "SHADOW",
-                  "PENDING_ANALYSIS",
-                  "AWAITING_REVIEW",
-                  "RELEASED",
-                  "CANCELLED",
-                  "EXPIRED"
-                ].map(status => (
-                  <option key={status} value={status}>
-                    {t(`quarantines.statuses.${status}`)}
-                  </option>
-                ))}
-              </select>
-              <button className="yk-button yk-button-secondary" type="submit">
-                {t("filter")}
-              </button>
-            </form>
-
-            {quarantines.length === 0 ? (
-              <p className="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 p-5 text-sm text-slate-400">
-                {t("quarantines.empty")}
-              </p>
-            ) : (
-              <div className="mt-4 overflow-x-auto rounded-xl border border-slate-800">
-                <table className="min-w-[56rem] w-full text-left text-sm">
-                  <thead className="bg-slate-950/80 text-xs uppercase tracking-wide text-slate-400">
-                    <tr>
-                      {[
-                        "detected",
-                        "transaction",
-                        "accounts",
-                        "evidence",
-                        "status",
-                        "expires"
-                      ].map(key => (
-                        <th
-                          className="px-3 py-3 font-semibold"
-                          key={key}
-                          scope="col"
-                        >
-                          {t(`quarantines.columns.${key}`)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800">
-                    {quarantines.map(item => (
-                      <tr
-                        className="bg-slate-900/40"
-                        id={`quarantine-${item.id}`}
-                        key={item.id}
-                      >
-                        <td className="px-3 py-3 text-slate-300">
-                          {dateFormatter.format(new Date(item.createdAt))}
-                        </td>
-                        <td className="px-3 py-3">
-                          <p className="font-semibold text-slate-100">
-                            {t(`quarantines.types.${item.subjectType}`)}
-                          </p>
-                          <p className="max-w-32 truncate font-mono text-xs text-slate-500">
-                            {item.subjectId}
-                          </p>
-                          <p className="text-xs text-slate-300">
-                            {t("cards", { count: item.cardCount })} ·{" "}
-                            {t("karas", { count: item.karas })}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3 text-slate-300">
-                          <p>{item.sender.pseudo}</p>
-                          <p className="text-xs text-slate-500">
-                            → {item.recipient.pseudo}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3">
-                          <p className="font-semibold text-amber-100">
-                            {t("quarantines.risk", { count: item.riskScore })}
-                          </p>
-                          <p className="text-xs text-slate-400">
-                            {t(`quarantines.confidence.${item.confidence}`)} ·{" "}
-                            {t(`quarantines.severity.${item.economicSeverity}`)}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3">
-                          <span className="rounded-full border border-violet-300/20 bg-violet-500/10 px-2 py-1 text-xs font-bold text-violet-100">
-                            {t(`quarantines.statuses.${item.status}`)}
-                          </span>
-                          {item.automaticallyCancelled && (
-                            <p className="mt-1 text-xs text-slate-400">
-                              {t(
-                                "quarantines.connection.automaticCancellation"
-                              )}
-                            </p>
-                          )}
-                        </td>
-                        <td className="px-3 py-3 text-slate-300">
-                          {dateFormatter.format(new Date(item.expiresAt))}
-                          {item.analysisOutcome && (
-                            <p className="max-w-52 text-xs text-amber-100">
-                              {t(
-                                `quarantines.analysis.${item.analysisOutcome}`
-                              )}
-                            </p>
-                          )}
-                          {item.reviewDueAt && (
-                            <p className="max-w-52 text-xs text-slate-400">
-                              {t("quarantines.reviewDue", {
-                                date: dateFormatter.format(
-                                  new Date(item.reviewDueAt)
-                                )
-                              })}
-                            </p>
-                          )}
-                          {item.subjectType === "trade" &&
-                            ["PENDING_ANALYSIS", "AWAITING_REVIEW"].includes(
-                              item.status
-                            ) && (
-                              <details className="mt-2 min-w-44">
-                                <summary className="cursor-pointer text-cyan-200">
-                                  {t("quarantines.review")}
-                                </summary>
-                                <dl className="mt-2 grid gap-1.5 rounded border border-slate-700 bg-slate-950/60 p-2 text-xs">
-                                  {(["sameIp", "sameBrowser"] as const).map(
-                                    signal => (
-                                      <div
-                                        key={signal}
-                                        className="flex flex-wrap justify-between gap-x-2"
-                                      >
-                                        <dt>
-                                          {t(
-                                            `quarantines.connection.${signal}`
-                                          )}
-                                        </dt>
-                                        <dd
-                                          className={
-                                            item.sharedConnectionRecorded
-                                              ? "font-semibold text-amber-200"
-                                              : "text-slate-400"
-                                          }
-                                        >
-                                          {t(
-                                            item.sharedConnectionRecorded
-                                              ? "quarantines.connection.confirmed"
-                                              : "quarantines.connection.unknown"
-                                          )}
-                                        </dd>
-                                      </div>
-                                    )
-                                  )}
-                                </dl>
-                                <form
-                                  action={resolveTradeQuarantineAction}
-                                  className="mt-2 grid gap-2"
-                                >
-                                  <input
-                                    type="hidden"
-                                    name="quarantine_id"
-                                    value={item.id}
-                                  />
-                                  <input
-                                    type="hidden"
-                                    name="version"
-                                    value={item.version}
-                                  />
-                                  <textarea
-                                    name="reason"
-                                    aria-label={t("quarantines.reason")}
-                                    placeholder={t("quarantines.reason")}
-                                    required
-                                    maxLength={500}
-                                    className="w-full rounded border border-slate-600 bg-slate-950 p-2"
-                                  />
-                                  <button
-                                    name="decision"
-                                    value="release"
-                                    className="rounded border border-cyan-400/40 p-2"
-                                  >
-                                    {t("quarantines.release")}
-                                  </button>
-                                  <button
-                                    name="decision"
-                                    value="cancel"
-                                    className="rounded border border-rose-400/40 p-2"
-                                  >
-                                    {t("quarantines.cancel")}
-                                  </button>
-                                </form>
-                              </details>
-                            )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {["invalid", "failed", "saved"].includes(
-              params.quarantine_result ?? ""
-            ) && (
-              <p role="status" className="mt-3 text-sm text-slate-300">
-                {t(`quarantines.result.${params.quarantine_result}`)}
-              </p>
-            )}
-          </section>
-
-          <section
-            id="anticheat-clusters"
-            className="rounded-2xl border border-cyan-300/20 bg-slate-900/70 p-4 sm:p-5"
-          >
-            <h2 className="text-xl font-bold text-slate-100">
-              {t("clusters.title")}
-            </h2>
-            {clusterId && assetId && assetKind && (
-              <FarmAssetPreview
-                cluster={clusterId}
-                asset={assetId}
-                kind={assetKind}
-              />
-            )}
-            <dl className="my-3 grid max-w-md grid-cols-2 gap-2 text-sm">
-              {(["clusters", "activeQuarantines"] as const).map(key => (
-                <div
-                  key={key}
-                  className="rounded-lg border border-slate-800 p-2"
+            {(["trades", "players", "review", "groups"] as const).map(tab => {
+              const active = tab === (view === "inspect" ? "players" : view);
+              return (
+                <Link
+                  key={tab}
+                  href={
+                    tab === "trades"
+                      ? "/admin/security"
+                      : `/admin/security?view=${tab}`
+                  }
+                  prefetch={false}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-bold transition ${active ? "bg-cyan-300/15 text-cyan-100 ring-1 ring-inset ring-cyan-300/30" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`}
                 >
-                  <dt className="text-slate-400">
-                    {t(`clusters.workload.${key}`)}
-                  </dt>
-                  <dd className="font-semibold text-slate-100">
-                    {workload[key] ?? 0}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {clusterId && (
-              <Link
-                href="/admin/security#anticheat-clusters"
-                className="text-sm text-cyan-200"
+                  {t(`workspace.${tab}`)}
+                  {tab === "review" && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${reviewCount ? "bg-amber-300 text-slate-950" : "bg-slate-800 text-slate-300"}`}
+                    >
+                      {reviewCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+          {view === "review" && (
+            <>
+              <section
+                className="rounded-2xl border border-violet-300/20 bg-slate-900/70 p-4 sm:p-5"
+                id="anticheat-quarantines"
               >
-                {t("clusters.all")}
-              </Link>
-            )}
-            {clusters.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-400">
-                {t("clusters.empty")}
-              </p>
-            ) : (
-              <div className="mt-3 grid gap-3 lg:grid-cols-2">
-                {clusters.map(cluster => (
-                  <article
-                    key={cluster.id}
-                    className="min-w-0 rounded-xl border border-slate-800 p-3"
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-200">
+                      {t("quarantines.eyebrow")}
+                    </p>
+                    <h2 className="mt-1 text-xl font-black">
+                      {t("quarantines.title")}
+                    </h2>
+                    <p className="mt-1 max-w-3xl text-sm text-slate-400">
+                      {t("quarantines.help")}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-amber-300/30 bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-100">
+                    {t("quarantines.awaitingReview", {
+                      count: quarantinesAwaitingReview
+                    })}
+                  </span>
+                </div>
+
+                <form
+                  className="mt-4 flex flex-col gap-3 sm:flex-row"
+                  method="get"
+                >
+                  <input name="view" type="hidden" value="review" />
+                  <select
+                    aria-label={t("quarantines.filterLabel")}
+                    className="yk-field-control min-w-0 sm:max-w-xs"
+                    defaultValue={quarantineStatus}
+                    name="quarantine_status"
                   >
-                    <p className="font-semibold text-slate-100">
-                      {t("clusters.accounts", { count: cluster.accountCount })}
-                    </p>
-                    <p className="text-sm text-slate-300">
-                      {t(`clusters.priority.${cluster.priority}`)} ·{" "}
-                      {t(`clusters.state.${cluster.state}`)}
-                    </p>
-                    <p className="mt-2 text-sm text-slate-400">
-                      {t("clusters.activity", {
-                        recent: cluster.recentAccountCount,
-                        active: cluster.activeAccountCount
-                      })}
-                    </p>
-                    <p className="text-sm text-slate-400">
-                      {t("clusters.economy", {
-                        trades: cluster.internalTrades,
-                        referrals: cluster.referralCount,
-                        cards: cluster.cards,
-                        karas: cluster.karas
-                      })}
-                    </p>
-                    {cluster.beneficiary && (
-                      <p className="break-words text-sm text-slate-300">
-                        {t("clusters.beneficiary", {
-                          name: cluster.beneficiary
-                        })}
-                      </p>
-                    )}
-                    {cluster.farmDecision && cluster.farmConfidence && (
-                      <p className="mt-2 text-sm text-amber-100">
-                        {t(`clusters.farmDecision.${cluster.farmDecision}`)} ·{" "}
-                        {t(`clusters.farmConfidence.${cluster.farmConfidence}`)}{" "}
-                        ·{" "}
-                        {t("quarantines.risk", {
-                          count: cluster.farmRisk ?? 0
-                        })}
-                      </p>
-                    )}
-                    {cluster.farmReview && (
-                      <p className="mt-2 text-sm text-cyan-100">
-                        {t(`clusters.reviewDecision.${cluster.farmReview}`)}
-                      </p>
-                    )}
-                    {clusterId && (
-                      <form action={simulateFarmAction} className="mt-3">
-                        <input
-                          type="hidden"
-                          name="cluster"
-                          value={cluster.id}
-                        />
-                        <button className="yk-button min-h-11">
-                          {t("clusters.dryRun")}
-                        </button>
-                        {cluster.enforcement && (
-                          <p className="mt-2 text-sm">
-                            {t(
-                              `clusters.enforcement.${cluster.enforcement.decision}`
-                            )}{" "}
-                            ·{" "}
-                            {t("clusters.accounts", {
-                              count:
-                                cluster.enforcement.secondaries?.length ?? 0
-                            })}
-                          </p>
-                        )}
-                      </form>
-                    )}
-                    {cluster.farmEvidence && (
-                      <div className="mt-2 rounded border border-slate-800 p-2 text-sm text-slate-300">
-                        {t("clusters.traceSummary", {
-                          indirect: cluster.farmEvidence.indirectCards ?? 0,
-                          cycles: cluster.farmEvidence.cycleCards ?? 0,
-                          sales: cluster.farmEvidence.auctionSales ?? 0
-                        })}
-                        {Object.entries(
-                          cluster.farmEvidence.scenarioFindings ?? {}
-                        ).map(([key, finding]) => (
-                          <div
-                            key={key}
-                            className="mt-2 rounded border border-slate-800 p-2"
-                          >
-                            <p className="font-semibold">
-                              {t(`clusters.scenarios.${key}`)}
-                            </p>
-                            <p>
-                              {t(
-                                `clusters.farmConfidence.${finding.confidence}`
-                              )}{" "}
-                              ·{" "}
-                              {t("quarantines.risk", { count: finding.score })}
-                            </p>
-                            <p>
-                              {t("clusters.accounts", {
-                                count: finding.secondaries.length
-                              })}
-                            </p>
-                            {finding.cards !== undefined && (
-                              <p>{t("cards", { count: finding.cards })}</p>
-                            )}
-                            {finding.netKaras !== undefined && (
-                              <p>{t("karas", { count: finding.netKaras })}</p>
-                            )}
-                          </div>
-                        ))}
-                        {(cluster.farmEvidence.proofs ?? []).map(proof => (
-                          <div
-                            key={proof.edge}
-                            className="mt-2 break-all text-xs"
-                          >
-                            <p>
-                              {t("clusters.tracedCard", { id: proof.card })}
-                            </p>
-                            <p>
-                              {proof.path
-                                .map(
-                                  id =>
-                                    cluster.members.find(
-                                      member => member.id === id
-                                    )?.pseudo ?? id
-                                )
-                                .join(" → ")}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {clusterId && farmRecovery && (
-                      <details className="mt-3 rounded-lg border border-slate-800 p-3 text-sm text-slate-200">
-                        <summary className="cursor-pointer font-semibold">
-                          {t("clusters.recoveryTitle")}
-                        </summary>
-                        <p className="mt-2">
-                          {t("clusters.recoveryAssets", {
-                            packs: farmRecovery.unusedPacks,
-                            available: farmRecovery.availableCards,
-                            attributed: farmRecovery.attributedCards,
-                            blocked: farmRecovery.blockedCards,
-                            protected: farmRecovery.protectedCards
-                          })}
-                        </p>
-                        <p>
-                          {t("clusters.recoveryKaras", {
-                            credited: farmRecovery.creditedKaras,
-                            possible: farmRecovery.possibleKaras
-                          })}
-                        </p>
-                        {farmRecovery.recoveryEnabled &&
-                          cluster.farmReview === "CONFIRMED" &&
-                          cluster.farmVersion &&
-                          (farmRecovery.referredLots ?? []).map(lot => (
-                            <form
-                              key={lot.id}
-                              action={recoverUnusedReferralLotAction}
-                              className="mt-2 grid gap-2 rounded border border-slate-700 p-2"
+                    <option value="">{t("quarantines.all")}</option>
+                    {[
+                      "SHADOW",
+                      "PENDING_ANALYSIS",
+                      "AWAITING_REVIEW",
+                      "RELEASED",
+                      "CANCELLED",
+                      "EXPIRED"
+                    ].map(status => (
+                      <option key={status} value={status}>
+                        {t(`quarantines.statuses.${status}`)}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    className="yk-button yk-button-secondary"
+                    type="submit"
+                  >
+                    {t("filter")}
+                  </button>
+                </form>
+
+                {quarantines.length === 0 ? (
+                  <p className="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 p-5 text-sm text-slate-400">
+                    {t("quarantines.empty")}
+                  </p>
+                ) : (
+                  <div className="mt-4 overflow-x-auto rounded-xl border border-slate-800">
+                    <table className="min-w-[56rem] w-full text-left text-sm">
+                      <thead className="bg-slate-950/80 text-xs uppercase tracking-wide text-slate-400">
+                        <tr>
+                          {[
+                            "detected",
+                            "transaction",
+                            "accounts",
+                            "evidence",
+                            "status",
+                            "expires"
+                          ].map(key => (
+                            <th
+                              className="px-3 py-3 font-semibold"
+                              key={key}
+                              scope="col"
                             >
-                              <input
-                                type="hidden"
-                                name="cluster"
-                                value={cluster.id}
-                              />
-                              <input type="hidden" name="lot" value={lot.id} />
-                              <input
-                                type="hidden"
-                                name="version"
-                                value={cluster.farmVersion ?? undefined}
-                              />
-                              <input
-                                type="hidden"
-                                name="packs"
-                                value={lot.packs}
-                              />
-                              <textarea
-                                name="reason"
-                                aria-label={t("quarantines.reason")}
-                                placeholder={t("quarantines.reason")}
-                                required
-                                minLength={10}
-                                maxLength={500}
-                                className="yk-field-control w-full"
-                              />
-                              <button className="yk-button min-h-11">
-                                {t("clusters.recoverUnusedLot", {
-                                  packs: lot.packs,
-                                  name:
-                                    cluster.members.find(
-                                      member => member.id === lot.owner
-                                    )?.pseudo ?? lot.owner
-                                })}
-                              </button>
-                            </form>
+                              {t(`quarantines.columns.${key}`)}
+                            </th>
                           ))}
-                        {(farmRecovery.cards ?? [])
-                          .filter(
-                            card => card.state === "HELD_BY_INVOLVED_ACCOUNT"
-                          )
-                          .map(card => (
-                            <Link
-                              key={card.card_instance_id}
-                              className="mt-1 block break-all text-cyan-200 underline"
-                              href={`/admin/security?cluster=${cluster.id}&asset_kind=CARD&asset=${card.card_instance_id}#farm-asset-preview`}
-                            >
-                              {t("clusters.tracedCard", {
-                                id: card.card_instance_id
-                              })}
-                            </Link>
-                          ))}
-                        {farmRecovery.recoveryEnabled &&
-                          (farmRecovery.pendingRewards ?? []).map(reward => (
-                            <form
-                              key={reward.id}
-                              action={cancelPendingReferralRewardAction}
-                              className="mt-3 grid gap-2"
-                            >
-                              <input
-                                type="hidden"
-                                name="cluster"
-                                value={cluster.id}
-                              />
-                              <input
-                                type="hidden"
-                                name="version"
-                                value={cluster.farmVersion ?? ""}
-                              />
-                              <input
-                                type="hidden"
-                                name="referral"
-                                value={reward.id}
-                              />
-                              <p className="break-words text-sm">
-                                {t("clusters.pendingReward", {
-                                  packs: reward.packs,
-                                  name:
-                                    cluster.members.find(
-                                      member => member.id === reward.recipient
-                                    )?.pseudo ?? reward.recipient
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800">
+                        {quarantines.map(item => (
+                          <tr
+                            className="bg-slate-900/40"
+                            id={`quarantine-${item.id}`}
+                            key={item.id}
+                          >
+                            <td className="px-3 py-3 text-slate-300">
+                              {dateFormatter.format(new Date(item.createdAt))}
+                            </td>
+                            <td className="px-3 py-3">
+                              <p className="font-semibold text-slate-100">
+                                {t(`quarantines.types.${item.subjectType}`)}
+                              </p>
+                              <p className="max-w-32 truncate font-mono text-xs text-slate-500">
+                                {item.subjectId}
+                              </p>
+                              <p className="text-xs text-slate-300">
+                                {t("cards", { count: item.cardCount })} ·{" "}
+                                {t("karas", { count: item.karas })}
+                              </p>
+                            </td>
+                            <td className="px-3 py-3 text-slate-300">
+                              <p>{item.sender.pseudo}</p>
+                              <p className="text-xs text-slate-500">
+                                → {item.recipient.pseudo}
+                              </p>
+                              {item.sender.id && item.recipient.id && (
+                                <Link
+                                  prefetch={false}
+                                  className="mt-1 inline-block text-xs font-bold text-cyan-200 hover:underline"
+                                  href={`/admin/security?user=${item.sender.id}&partner=${item.recipient.id}`}
+                                >
+                                  {t("workspace.duo")}
+                                </Link>
+                              )}
+                            </td>
+                            <td className="px-3 py-3">
+                              <p className="font-semibold text-amber-100">
+                                {t("quarantines.risk", {
+                                  count: item.riskScore
                                 })}
                               </p>
-                              <textarea
-                                name="reason"
-                                minLength={10}
-                                maxLength={500}
-                                required
-                                className="yk-field-control w-full"
-                                aria-label={t("quarantines.reason")}
-                                placeholder={t("quarantines.reason")}
-                              />
-                              <button className="yk-button min-h-11">
-                                {t("clusters.cancelReward")}
-                              </button>
-                            </form>
-                          ))}
-                        {farmRecovery.sales.length > 0 && (
-                          <ul className="mt-2 space-y-1">
-                            {farmRecovery.sales.map(sale => (
-                              <li key={sale.id} className="break-all">
-                                <Link
-                                  className="text-cyan-200 underline"
-                                  href={`/admin/security?cluster=${cluster.id}&asset_kind=SALE&asset=${sale.id}#farm-asset-preview`}
-                                >
-                                  {t("clusters.recoverySale", {
-                                    id: sale.id,
-                                    karas: sale.sale_karas
+                              <p className="text-xs text-slate-400">
+                                {t(`quarantines.confidence.${item.confidence}`)}{" "}
+                                ·{" "}
+                                {t(
+                                  `quarantines.severity.${item.economicSeverity}`
+                                )}
+                              </p>
+                              {item.repeatedFlow && (
+                                <p className="text-xs text-amber-200">
+                                  {t("workspace.flow")}
+                                </p>
+                              )}
+                            </td>
+                            <td className="px-3 py-3">
+                              <span className="rounded-full border border-violet-300/20 bg-violet-500/10 px-2 py-1 text-xs font-bold text-violet-100">
+                                {t(`quarantines.statuses.${item.status}`)}
+                              </span>
+                              {item.automaticallyCancelled && (
+                                <p className="mt-1 text-xs text-slate-400">
+                                  {t(
+                                    "quarantines.connection.automaticCancellation"
+                                  )}
+                                </p>
+                              )}
+                            </td>
+                            <td className="px-3 py-3 text-slate-300">
+                              {dateFormatter.format(new Date(item.expiresAt))}
+                              {item.analysisOutcome && (
+                                <p className="max-w-52 text-xs text-amber-100">
+                                  {t(
+                                    `quarantines.analysis.${item.analysisOutcome}`
+                                  )}
+                                </p>
+                              )}
+                              {item.reviewDueAt && (
+                                <p className="max-w-52 text-xs text-slate-400">
+                                  {t("quarantines.reviewDue", {
+                                    date: dateFormatter.format(
+                                      new Date(item.reviewDueAt)
+                                    )
                                   })}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        {cluster.farmReview === "CONFIRMED" && (
-                          <ul className="mt-2 space-y-1">
-                            {farmRecovery.secondaries.map(id => (
-                              <li key={id} className="[overflow-wrap:anywhere]">
-                                <Link
-                                  className="text-cyan-200 underline"
-                                  href={`/admin/security?sanction=${id}&primary=${farmRecovery.beneficiary}&role=smurf#sanction-preview`}
-                                >
-                                  {t("clusters.previewPair", {
-                                    name:
+                                </p>
+                              )}
+                              {item.subjectType === "trade" &&
+                                [
+                                  "PENDING_ANALYSIS",
+                                  "AWAITING_REVIEW"
+                                ].includes(item.status) && (
+                                  <details className="mt-2 min-w-44">
+                                    <summary className="cursor-pointer text-cyan-200">
+                                      {t("quarantines.review")}
+                                    </summary>
+                                    <dl className="mt-2 grid gap-1.5 rounded border border-slate-700 bg-slate-950/60 p-2 text-xs">
+                                      {(["sameIp", "sameBrowser"] as const).map(
+                                        signal => (
+                                          <div
+                                            key={signal}
+                                            className="flex flex-wrap justify-between gap-x-2"
+                                          >
+                                            <dt>
+                                              {t(
+                                                `quarantines.connection.${signal}`
+                                              )}
+                                            </dt>
+                                            <dd
+                                              className={
+                                                item.sharedConnectionRecorded
+                                                  ? "font-semibold text-amber-200"
+                                                  : "text-slate-400"
+                                              }
+                                            >
+                                              {t(
+                                                item.sharedConnectionRecorded
+                                                  ? "quarantines.connection.confirmed"
+                                                  : "quarantines.connection.unknown"
+                                              )}
+                                            </dd>
+                                          </div>
+                                        )
+                                      )}
+                                    </dl>
+                                    <form
+                                      action={resolveTradeQuarantineAction}
+                                      className="mt-2 grid gap-2"
+                                    >
+                                      <input
+                                        type="hidden"
+                                        name="quarantine_id"
+                                        value={item.id}
+                                      />
+                                      <input
+                                        type="hidden"
+                                        name="version"
+                                        value={item.version}
+                                      />
+                                      <textarea
+                                        name="reason"
+                                        aria-label={t("quarantines.reason")}
+                                        placeholder={t("quarantines.reason")}
+                                        required
+                                        maxLength={500}
+                                        className="w-full rounded border border-slate-600 bg-slate-950 p-2"
+                                      />
+                                      <button
+                                        name="decision"
+                                        value="release"
+                                        className="rounded border border-cyan-400/40 p-2"
+                                      >
+                                        {t("quarantines.release")}
+                                      </button>
+                                      <button
+                                        name="decision"
+                                        value="cancel"
+                                        className="rounded border border-rose-400/40 p-2"
+                                      >
+                                        {t("quarantines.cancel")}
+                                      </button>
+                                    </form>
+                                  </details>
+                                )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {["invalid", "failed", "saved"].includes(
+                  params.quarantine_result ?? ""
+                ) && (
+                  <p role="status" className="mt-3 text-sm text-slate-300">
+                    {t(`quarantines.result.${params.quarantine_result}`)}
+                  </p>
+                )}
+                <UrlPagination
+                  page={page}
+                  pageCount={Math.max(
+                    1,
+                    Math.ceil(Number(quarantinePayload.total ?? 0) / 30)
+                  )}
+                  scrollTargetId="anticheat-quarantines"
+                />
+              </section>
+              <SanctionAppeals result={params.appeal_result} />
+            </>
+          )}
+          {view === "groups" && (
+            <section
+              id="anticheat-clusters"
+              className="rounded-2xl border border-cyan-300/20 bg-slate-900/70 p-4 sm:p-5"
+            >
+              <h2 className="text-xl font-bold text-slate-100">
+                {t("clusters.title")}
+              </h2>
+              {clusterId && assetId && assetKind && (
+                <FarmAssetPreview
+                  cluster={clusterId}
+                  asset={assetId}
+                  kind={assetKind}
+                />
+              )}
+              <dl className="my-3 grid max-w-md grid-cols-2 gap-2 text-sm">
+                {(["clusters", "activeQuarantines"] as const).map(key => (
+                  <div
+                    key={key}
+                    className="rounded-lg border border-slate-800 p-2"
+                  >
+                    <dt className="text-slate-400">
+                      {t(`clusters.workload.${key}`)}
+                    </dt>
+                    <dd className="font-semibold text-slate-100">
+                      {workload[key] ?? 0}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {clusterId && (
+                <Link
+                  href="/admin/security?view=groups#anticheat-clusters"
+                  className="text-sm text-cyan-200"
+                >
+                  {t("clusters.all")}
+                </Link>
+              )}
+              {clusters.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-400">
+                  {t("clusters.empty")}
+                </p>
+              ) : (
+                <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                  {clusters.map(cluster => (
+                    <article
+                      key={cluster.id}
+                      className="min-w-0 rounded-xl border border-slate-800 p-3"
+                    >
+                      <p className="font-semibold text-slate-100">
+                        {t("clusters.accounts", {
+                          count: cluster.accountCount
+                        })}
+                      </p>
+                      <p className="text-sm text-slate-300">
+                        {t(`clusters.priority.${cluster.priority}`)} ·{" "}
+                        {t(`clusters.state.${cluster.state}`)}
+                      </p>
+                      <p className="mt-2 text-sm text-slate-400">
+                        {t("clusters.activity", {
+                          recent: cluster.recentAccountCount,
+                          active: cluster.activeAccountCount
+                        })}
+                      </p>
+                      <p className="text-sm text-slate-400">
+                        {t("clusters.economy", {
+                          trades: cluster.internalTrades,
+                          referrals: cluster.referralCount,
+                          cards: cluster.cards,
+                          karas: cluster.karas
+                        })}
+                      </p>
+                      {cluster.beneficiary && (
+                        <p className="break-words text-sm text-slate-300">
+                          {t("clusters.beneficiary", {
+                            name: cluster.beneficiary
+                          })}
+                        </p>
+                      )}
+                      {cluster.farmDecision && cluster.farmConfidence && (
+                        <p className="mt-2 text-sm text-amber-100">
+                          {t(`clusters.farmDecision.${cluster.farmDecision}`)} ·{" "}
+                          {t(
+                            `clusters.farmConfidence.${cluster.farmConfidence}`
+                          )}{" "}
+                          ·{" "}
+                          {t("quarantines.risk", {
+                            count: cluster.farmRisk ?? 0
+                          })}
+                        </p>
+                      )}
+                      {cluster.farmReview && (
+                        <p className="mt-2 text-sm text-cyan-100">
+                          {t(`clusters.reviewDecision.${cluster.farmReview}`)}
+                        </p>
+                      )}
+                      {clusterId && (
+                        <form action={simulateFarmAction} className="mt-3">
+                          <input
+                            type="hidden"
+                            name="cluster"
+                            value={cluster.id}
+                          />
+                          <button className="yk-button min-h-11">
+                            {t("clusters.dryRun")}
+                          </button>
+                          {cluster.enforcement && (
+                            <p className="mt-2 text-sm">
+                              {t(
+                                `clusters.enforcement.${cluster.enforcement.decision}`
+                              )}{" "}
+                              ·{" "}
+                              {t("clusters.accounts", {
+                                count:
+                                  cluster.enforcement.secondaries?.length ?? 0
+                              })}
+                            </p>
+                          )}
+                        </form>
+                      )}
+                      {cluster.farmEvidence && (
+                        <div className="mt-2 rounded border border-slate-800 p-2 text-sm text-slate-300">
+                          {t("clusters.traceSummary", {
+                            indirect: cluster.farmEvidence.indirectCards ?? 0,
+                            cycles: cluster.farmEvidence.cycleCards ?? 0,
+                            sales: cluster.farmEvidence.auctionSales ?? 0
+                          })}
+                          {Object.entries(
+                            cluster.farmEvidence.scenarioFindings ?? {}
+                          ).map(([key, finding]) => (
+                            <div
+                              key={key}
+                              className="mt-2 rounded border border-slate-800 p-2"
+                            >
+                              <p className="font-semibold">
+                                {t(`clusters.scenarios.${key}`)}
+                              </p>
+                              <p>
+                                {t(
+                                  `clusters.farmConfidence.${finding.confidence}`
+                                )}{" "}
+                                ·{" "}
+                                {t("quarantines.risk", {
+                                  count: finding.score
+                                })}
+                              </p>
+                              <p>
+                                {t("clusters.accounts", {
+                                  count: finding.secondaries.length
+                                })}
+                              </p>
+                              {finding.cards !== undefined && (
+                                <p>{t("cards", { count: finding.cards })}</p>
+                              )}
+                              {finding.netKaras !== undefined && (
+                                <p>{t("karas", { count: finding.netKaras })}</p>
+                              )}
+                            </div>
+                          ))}
+                          {(cluster.farmEvidence.proofs ?? []).map(proof => (
+                            <div
+                              key={proof.edge}
+                              className="mt-2 break-all text-xs"
+                            >
+                              <p>
+                                {t("clusters.tracedCard", { id: proof.card })}
+                              </p>
+                              <p>
+                                {proof.path
+                                  .map(
+                                    id =>
                                       cluster.members.find(
                                         member => member.id === id
                                       )?.pseudo ?? id
+                                  )
+                                  .join(" → ")}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {clusterId && farmRecovery && (
+                        <details className="mt-3 rounded-lg border border-slate-800 p-3 text-sm text-slate-200">
+                          <summary className="cursor-pointer font-semibold">
+                            {t("clusters.recoveryTitle")}
+                          </summary>
+                          <p className="mt-2">
+                            {t("clusters.recoveryAssets", {
+                              packs: farmRecovery.unusedPacks,
+                              available: farmRecovery.availableCards,
+                              attributed: farmRecovery.attributedCards,
+                              blocked: farmRecovery.blockedCards,
+                              protected: farmRecovery.protectedCards
+                            })}
+                          </p>
+                          <p>
+                            {t("clusters.recoveryKaras", {
+                              credited: farmRecovery.creditedKaras,
+                              possible: farmRecovery.possibleKaras
+                            })}
+                          </p>
+                          {farmRecovery.recoveryEnabled &&
+                            cluster.farmReview === "CONFIRMED" &&
+                            cluster.farmVersion &&
+                            (farmRecovery.referredLots ?? []).map(lot => (
+                              <form
+                                key={lot.id}
+                                action={recoverUnusedReferralLotAction}
+                                className="mt-2 grid gap-2 rounded border border-slate-700 p-2"
+                              >
+                                <input
+                                  type="hidden"
+                                  name="cluster"
+                                  value={cluster.id}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="lot"
+                                  value={lot.id}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="version"
+                                  value={cluster.farmVersion ?? undefined}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="packs"
+                                  value={lot.packs}
+                                />
+                                <textarea
+                                  name="reason"
+                                  aria-label={t("quarantines.reason")}
+                                  placeholder={t("quarantines.reason")}
+                                  required
+                                  minLength={10}
+                                  maxLength={500}
+                                  className="yk-field-control w-full"
+                                />
+                                <button className="yk-button min-h-11">
+                                  {t("clusters.recoverUnusedLot", {
+                                    packs: lot.packs,
+                                    name:
+                                      cluster.members.find(
+                                        member => member.id === lot.owner
+                                      )?.pseudo ?? lot.owner
                                   })}
-                                </Link>
-                              </li>
+                                </button>
+                              </form>
                             ))}
-                          </ul>
-                        )}
-                      </details>
-                    )}
-                    {clusterId ? (
-                      <ul className="mt-2 space-y-1 text-sm text-slate-300">
-                        {cluster.members.map(member => (
-                          <li key={member.id} className="break-words">
-                            <Link
-                              href={`/admin/security?user=${member.id}`}
-                              className="text-cyan-200"
-                            >
-                              {member.pseudo ?? member.id}
-                            </Link>
-                            {" · "}
-                            {member.createdAt &&
-                              dateFormatter.format(new Date(member.createdAt))}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <Link
-                        href={`/admin/security?cluster=${cluster.id}#anticheat-clusters`}
-                        className="mt-2 inline-block text-sm text-cyan-200"
-                      >
-                        {t("clusters.review")}
-                      </Link>
-                    )}
-                    {clusterId &&
-                      cluster.farmVersion &&
-                      !cluster.farmReview && (
-                        <form
-                          action={reviewAnticheatFarmAction}
-                          className="mt-3 grid gap-2"
+                          {(farmRecovery.cards ?? [])
+                            .filter(
+                              card => card.state === "HELD_BY_INVOLVED_ACCOUNT"
+                            )
+                            .map(card => (
+                              <Link
+                                key={card.card_instance_id}
+                                className="mt-1 block break-all text-cyan-200 underline"
+                                href={`/admin/security?cluster=${cluster.id}&asset_kind=CARD&asset=${card.card_instance_id}#farm-asset-preview`}
+                              >
+                                {t("clusters.tracedCard", {
+                                  id: card.card_instance_id
+                                })}
+                              </Link>
+                            ))}
+                          {farmRecovery.recoveryEnabled &&
+                            (farmRecovery.pendingRewards ?? []).map(reward => (
+                              <form
+                                key={reward.id}
+                                action={cancelPendingReferralRewardAction}
+                                className="mt-3 grid gap-2"
+                              >
+                                <input
+                                  type="hidden"
+                                  name="cluster"
+                                  value={cluster.id}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="version"
+                                  value={cluster.farmVersion ?? ""}
+                                />
+                                <input
+                                  type="hidden"
+                                  name="referral"
+                                  value={reward.id}
+                                />
+                                <p className="break-words text-sm">
+                                  {t("clusters.pendingReward", {
+                                    packs: reward.packs,
+                                    name:
+                                      cluster.members.find(
+                                        member => member.id === reward.recipient
+                                      )?.pseudo ?? reward.recipient
+                                  })}
+                                </p>
+                                <textarea
+                                  name="reason"
+                                  minLength={10}
+                                  maxLength={500}
+                                  required
+                                  className="yk-field-control w-full"
+                                  aria-label={t("quarantines.reason")}
+                                  placeholder={t("quarantines.reason")}
+                                />
+                                <button className="yk-button min-h-11">
+                                  {t("clusters.cancelReward")}
+                                </button>
+                              </form>
+                            ))}
+                          {farmRecovery.sales.length > 0 && (
+                            <ul className="mt-2 space-y-1">
+                              {farmRecovery.sales.map(sale => (
+                                <li key={sale.id} className="break-all">
+                                  <Link
+                                    className="text-cyan-200 underline"
+                                    href={`/admin/security?cluster=${cluster.id}&asset_kind=SALE&asset=${sale.id}#farm-asset-preview`}
+                                  >
+                                    {t("clusters.recoverySale", {
+                                      id: sale.id,
+                                      karas: sale.sale_karas
+                                    })}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {cluster.farmReview === "CONFIRMED" && (
+                            <ul className="mt-2 space-y-1">
+                              {farmRecovery.secondaries.map(id => (
+                                <li
+                                  key={id}
+                                  className="[overflow-wrap:anywhere]"
+                                >
+                                  <Link
+                                    className="text-cyan-200 underline"
+                                    href={`/admin/security?sanction=${id}&primary=${farmRecovery.beneficiary}&role=smurf#sanction-preview`}
+                                  >
+                                    {t("clusters.previewPair", {
+                                      name:
+                                        cluster.members.find(
+                                          member => member.id === id
+                                        )?.pseudo ?? id
+                                    })}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </details>
+                      )}
+                      {clusterId ? (
+                        <ul className="mt-2 space-y-1 text-sm text-slate-300">
+                          {cluster.members.map(member => (
+                            <li key={member.id} className="break-words">
+                              <Link
+                                href={`/admin/security?user=${member.id}`}
+                                className="text-cyan-200"
+                              >
+                                {member.pseudo ?? member.id}
+                              </Link>
+                              {" · "}
+                              {member.createdAt &&
+                                dateFormatter.format(
+                                  new Date(member.createdAt)
+                                )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <Link
+                          href={`/admin/security?cluster=${cluster.id}#anticheat-clusters`}
+                          className="mt-2 inline-block text-sm text-cyan-200"
                         >
-                          <input
-                            type="hidden"
-                            name="cluster_id"
-                            value={cluster.id}
-                          />
-                          <input
-                            type="hidden"
-                            name="version"
-                            value={cluster.farmVersion}
-                          />
-                          <textarea
-                            name="reason"
-                            aria-label={t("quarantines.reason")}
-                            placeholder={t("quarantines.reason")}
-                            required
-                            minLength={10}
-                            maxLength={500}
-                            className="w-full rounded border border-slate-600 bg-slate-950 p-2"
-                          />
-                          {cluster.farmDecision ===
-                            "ECONOMICALLY_CONFIRMED" && (
+                          {t("clusters.review")}
+                        </Link>
+                      )}
+                      {clusterId &&
+                        cluster.farmVersion &&
+                        !cluster.farmReview && (
+                          <form
+                            action={reviewAnticheatFarmAction}
+                            className="mt-3 grid gap-2"
+                          >
+                            <input
+                              type="hidden"
+                              name="cluster_id"
+                              value={cluster.id}
+                            />
+                            <input
+                              type="hidden"
+                              name="version"
+                              value={cluster.farmVersion}
+                            />
+                            <textarea
+                              name="reason"
+                              aria-label={t("quarantines.reason")}
+                              placeholder={t("quarantines.reason")}
+                              required
+                              minLength={10}
+                              maxLength={500}
+                              className="w-full rounded border border-slate-600 bg-slate-950 p-2"
+                            />
+                            {cluster.farmDecision ===
+                              "ECONOMICALLY_CONFIRMED" && (
+                              <button
+                                name="decision"
+                                value="CONFIRMED"
+                                className="rounded border border-cyan-400/40 p-2"
+                              >
+                                {t("clusters.confirm")}
+                              </button>
+                            )}
                             <button
                               name="decision"
-                              value="CONFIRMED"
-                              className="rounded border border-cyan-400/40 p-2"
+                              value="DISMISSED"
+                              className="rounded border border-slate-600 p-2"
                             >
-                              {t("clusters.confirm")}
+                              {t("clusters.dismiss")}
                             </button>
-                          )}
-                          <button
-                            name="decision"
-                            value="DISMISSED"
-                            className="rounded border border-slate-600 p-2"
-                          >
-                            {t("clusters.dismiss")}
-                          </button>
-                        </form>
-                      )}
-                  </article>
-                ))}
-              </div>
-            )}
-            {["invalid", "failed", "saved"].includes(
-              params.farm_result ?? ""
-            ) && (
-              <p role="status" className="mt-3 text-sm text-slate-300">
-                {t(`clusters.reviewResult.${params.farm_result}`)}
-              </p>
-            )}
-          </section>
-
-          <SanctionAppeals result={params.appeal_result} />
-
-          <section className="rounded-2xl border border-cyan-300/20 bg-slate-900/70 p-4 sm:p-5">
-            <form
-              className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_auto_auto]"
-              method="get"
-            >
-              <input
-                aria-label={t("searchLabel")}
-                className="yk-field-control min-w-0 sm:col-span-2 xl:col-span-1"
-                defaultValue={query}
-                maxLength={100}
-                name="q"
-                placeholder={t("searchPlaceholder")}
-              />
-              <select
-                aria-label={t("severityLabel")}
-                className="yk-field-control min-w-0"
-                defaultValue={severity}
-                name="severity"
-              >
-                <option value="">{t("allSeverities")}</option>
-                {["watch", "elevated", "high", "critical"].map(item => (
-                  <option key={item} value={item}>
-                    {t(`severities.${item}`)}
-                  </option>
-                ))}
-              </select>
-              <button className="yk-button" type="submit">
-                {t("filter")}
-              </button>
-              {(query || severity || eventType || userId) && (
-                <Link
-                  className="yk-button yk-button-secondary text-center"
-                  href="/admin/security"
-                >
-                  {t("clear")}
-                </Link>
+                          </form>
+                        )}
+                    </article>
+                  ))}
+                </div>
               )}
-            </form>
-          </section>
+              {["invalid", "failed", "saved"].includes(
+                params.farm_result ?? ""
+              ) && (
+                <p role="status" className="mt-3 text-sm text-slate-300">
+                  {t(`clusters.reviewResult.${params.farm_result}`)}
+                </p>
+              )}
+            </section>
+          )}
+          {view === "players" && (
+            <section className="rounded-2xl border border-cyan-300/20 bg-slate-900/70 p-4 sm:p-5">
+              <form
+                className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_auto_auto]"
+                method="get"
+              >
+                <input type="hidden" name="view" value="players" />
+                <input
+                  aria-label={t("searchLabel")}
+                  className="yk-field-control min-w-0 sm:col-span-2 xl:col-span-1"
+                  defaultValue={query}
+                  maxLength={100}
+                  name="q"
+                  placeholder={t("searchPlaceholder")}
+                />
+                <select
+                  aria-label={t("severityLabel")}
+                  className="yk-field-control min-w-0"
+                  defaultValue={severity}
+                  name="severity"
+                >
+                  <option value="">{t("allSeverities")}</option>
+                  {["watch", "elevated", "high", "critical"].map(item => (
+                    <option key={item} value={item}>
+                      {t(`severities.${item}`)}
+                    </option>
+                  ))}
+                </select>
+                <button className="yk-button" type="submit">
+                  {t("filter")}
+                </button>
+                {(query || severity) && (
+                  <Link
+                    className="yk-button yk-button-secondary text-center"
+                    href="/admin/security?view=players"
+                  >
+                    {t("clear")}
+                  </Link>
+                )}
+              </form>
+            </section>
+          )}
 
           {sanctionUserId && (
             <section className="min-w-0 rounded-2xl border border-red-300/30 bg-red-950/15 p-4 [overflow-wrap:anywhere] sm:p-5">
@@ -1550,7 +1635,7 @@ export default async function AdminSecurityPage({
                 </div>
                 <Link
                   className="yk-button yk-button-secondary text-center"
-                  href="/admin/security"
+                  href="/admin/security?view=players"
                 >
                   {t("cancelSanction")}
                 </Link>
@@ -1954,7 +2039,7 @@ export default async function AdminSecurityPage({
             </section>
           )}
 
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(22rem,0.75fr)]">
+          {view === "players" && (
             <section className="min-w-0" id="anticheat-cases" tabIndex={0}>
               <div className="mb-3 flex items-end justify-between gap-3">
                 <div>
@@ -2016,110 +2101,6 @@ export default async function AdminSecurityPage({
                           </p>
                         </div>
                       </div>
-                      {!!connections[item.userId]?.count && (
-                        <details className="mt-4 rounded-xl border border-slate-700 bg-slate-950/45 p-3">
-                          <summary className="cursor-pointer text-sm font-bold text-cyan-100">
-                            {t("connectionsSummary", {
-                              count: connections[item.userId].count
-                            })}
-                          </summary>
-                          <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                            {t("connectionsHelp")}
-                          </p>
-                          <ul className="mt-3 space-y-2">
-                            {connections[item.userId].accounts.map(account => (
-                              <li
-                                key={account.userId}
-                                className="min-w-0 rounded-lg bg-slate-900/80 p-3 text-sm [overflow-wrap:anywhere]"
-                              >
-                                {account.deleted ? (
-                                  <span className="font-bold">
-                                    {account.accountState?.pseudo ??
-                                      account.pseudo ??
-                                      t("deletedPlayer")}
-                                  </span>
-                                ) : (
-                                  <Link
-                                    href={`/profile/${account.userId}`}
-                                    className="font-bold text-cyan-100 underline underline-offset-4"
-                                  >
-                                    {account.pseudo}
-                                  </Link>
-                                )}
-                                <div className="mt-1">
-                                  <AccountStatus state={account.accountState} />
-                                </div>
-                                <p className="mt-1 text-xs text-slate-400">
-                                  {t("connectionLastSeen", {
-                                    date: dateFormatter.format(
-                                      new Date(account.lastSharedAt)
-                                    )
-                                  })}
-                                </p>
-                                <p className="mt-1 text-xs text-slate-300">
-                                  {account.sharedBrowser
-                                    ? t("browserAlsoShared")
-                                    : t("browserNotConfirmed")}
-                                </p>
-                                <p className="mt-1 text-xs text-slate-400">
-                                  {t("connectionTrades", {
-                                    count: account.acceptedTrades
-                                  })}
-                                </p>
-                              </li>
-                            ))}
-                          </ul>
-                          {connections[item.userId].count >
-                            connections[item.userId].accounts.length && (
-                            <p className="mt-2 text-xs text-slate-400">
-                              {t("connectionsLimited", {
-                                count: connections[item.userId].accounts.length,
-                                total: connections[item.userId].count
-                              })}
-                            </p>
-                          )}
-                        </details>
-                      )}
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {item.reasonCodes.map(code => (
-                          <span
-                            className="rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-300"
-                            key={code}
-                          >
-                            {reasonKeys[code]
-                              ? t(`reasons.${reasonKeys[code]}`)
-                              : code}
-                          </span>
-                        ))}
-                      </div>
-                      <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-800 pt-4 text-sm sm:grid-cols-4">
-                        <div>
-                          <dt className="text-slate-500">{t("eventsCount")}</dt>
-                          <dd className="font-semibold">{item.eventCount}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-slate-500">
-                            {t("economicLinkedAccounts")}
-                          </dt>
-                          <dd className="font-semibold">
-                            {item.economicLinkedAccounts}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-slate-500">
-                            {t("networkLinkedAccounts")}
-                          </dt>
-                          <dd className="font-semibold">
-                            {item.networkLinkedAccounts}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-slate-500">{t("lastSignal")}</dt>
-                          <dd className="font-semibold">
-                            {dateFormatter.format(new Date(item.lastFlaggedAt))}
-                          </dd>
-                        </div>
-                      </dl>
                       <div className="mt-4 flex flex-wrap gap-2">
                         <Link
                           className="yk-button yk-button-secondary"
@@ -2129,83 +2110,214 @@ export default async function AdminSecurityPage({
                         </Link>
                         <Link
                           className="yk-button yk-button-secondary"
-                          href={`/admin/security?${new URLSearchParams({ ...Object.fromEntries(baseParams), user: item.userId })}`}
+                          href={`/admin/security?user=${item.userId}`}
+                          prefetch={false}
                         >
-                          {t("showEvents")}
+                          {t("workspace.inspectTrades")}
                         </Link>
                         <Link
                           className="yk-button yk-button-secondary"
                           href={`/admin/security?sanction=${item.userId}&role=primary`}
                         >
-                          {t("prepareSanction")}
+                          {t("workspace.accounts")}
                         </Link>
                       </div>
-                      <details className="mt-4 rounded-xl border border-slate-800 bg-slate-950/45 p-3">
-                        <summary className="cursor-pointer font-semibold text-cyan-200">
-                          {t("reviewCase")}
+                      <details className="mt-3">
+                        <summary className="cursor-pointer text-sm font-semibold text-slate-300">
+                          {t("workspace.more")}
                         </summary>
-                        {item.latestReview && (
-                          <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-sm">
-                            <p className="font-semibold text-slate-200">
-                              {t("latestReview", {
-                                admin: item.latestReview.adminPseudo,
-                                status: t(
-                                  `statuses.${item.latestReview.decision}`
-                                )
+                        {!!connections[item.userId]?.count && (
+                          <details className="mt-4 rounded-xl border border-slate-700 bg-slate-950/45 p-3">
+                            <summary className="cursor-pointer text-sm font-bold text-cyan-100">
+                              {t("connectionsSummary", {
+                                count: connections[item.userId].count
                               })}
+                            </summary>
+                            <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                              {t("connectionsHelp")}
                             </p>
-                            <p className="mt-1 whitespace-pre-wrap text-slate-400 [overflow-wrap:anywhere]">
-                              {item.latestReview.note}
-                            </p>
-                          </div>
+                            <ul className="mt-3 space-y-2">
+                              {connections[item.userId].accounts.map(
+                                account => (
+                                  <li
+                                    key={account.userId}
+                                    className="min-w-0 rounded-lg bg-slate-900/80 p-3 text-sm [overflow-wrap:anywhere]"
+                                  >
+                                    {account.deleted ? (
+                                      <span className="font-bold">
+                                        {account.accountState?.pseudo ??
+                                          account.pseudo ??
+                                          t("deletedPlayer")}
+                                      </span>
+                                    ) : (
+                                      <Link
+                                        href={`/profile/${account.userId}`}
+                                        className="font-bold text-cyan-100 underline underline-offset-4"
+                                      >
+                                        {account.pseudo}
+                                      </Link>
+                                    )}
+                                    <div className="mt-1">
+                                      <AccountStatus
+                                        state={account.accountState}
+                                      />
+                                    </div>
+                                    <p className="mt-1 text-xs text-slate-400">
+                                      {t("connectionLastSeen", {
+                                        date: dateFormatter.format(
+                                          new Date(account.lastSharedAt)
+                                        )
+                                      })}
+                                    </p>
+                                    <p className="mt-1 text-xs text-slate-300">
+                                      {account.sharedBrowser
+                                        ? t("browserAlsoShared")
+                                        : t("browserNotConfirmed")}
+                                    </p>
+                                    <p className="mt-1 text-xs text-slate-400">
+                                      {t("connectionTrades", {
+                                        count: account.acceptedTrades
+                                      })}
+                                    </p>
+                                    {account.acceptedTrades > 0 && (
+                                      <Link
+                                        prefetch={false}
+                                        className="text-xs font-bold text-cyan-200 hover:underline"
+                                        href={`/admin/security?user=${item.userId}&partner=${account.userId}`}
+                                      >
+                                        {t("workspace.duo")}
+                                      </Link>
+                                    )}
+                                  </li>
+                                )
+                              )}
+                            </ul>
+                            {connections[item.userId].count >
+                              connections[item.userId].accounts.length && (
+                              <p className="mt-2 text-xs text-slate-400">
+                                {t("connectionsLimited", {
+                                  count:
+                                    connections[item.userId].accounts.length,
+                                  total: connections[item.userId].count
+                                })}
+                              </p>
+                            )}
+                          </details>
                         )}
-                        <form
-                          action={reviewAnticheatCaseAction}
-                          className="mt-3 grid gap-3"
-                        >
-                          <input
-                            name="user_id"
-                            type="hidden"
-                            value={item.userId}
-                          />
-                          <label className="grid gap-1 text-sm font-semibold text-slate-300">
-                            {t("reviewNote")}
-                            <textarea
-                              className="yk-field-control min-h-24 resize-y"
-                              maxLength={2000}
-                              minLength={5}
-                              name="note"
-                              placeholder={t("reviewNotePlaceholder")}
-                              required
-                            />
-                          </label>
-                          <div className="grid gap-2 sm:grid-cols-3">
-                            <button
-                              className="yk-button yk-button-secondary"
-                              name="status"
-                              type="submit"
-                              value="open"
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {item.reasonCodes.map(code => (
+                            <span
+                              className="rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-300"
+                              key={code}
                             >
-                              {t("markOpen")}
-                            </button>
-                            <button
-                              className="yk-button yk-button-secondary"
-                              name="status"
-                              type="submit"
-                              value="reviewed"
-                            >
-                              {t("markReviewed")}
-                            </button>
-                            <button
-                              className="yk-button yk-button-secondary"
-                              name="status"
-                              type="submit"
-                              value="dismissed"
-                            >
-                              {t("dismissCase")}
-                            </button>
+                              {reasonKeys[code]
+                                ? t(`reasons.${reasonKeys[code]}`)
+                                : code}
+                            </span>
+                          ))}
+                        </div>
+                        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-800 pt-4 text-sm sm:grid-cols-4">
+                          <div>
+                            <dt className="text-slate-500">
+                              {t("eventsCount")}
+                            </dt>
+                            <dd className="font-semibold">{item.eventCount}</dd>
                           </div>
-                        </form>
+                          <div>
+                            <dt className="text-slate-500">
+                              {t("economicLinkedAccounts")}
+                            </dt>
+                            <dd className="font-semibold">
+                              {item.economicLinkedAccounts}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-slate-500">
+                              {t("networkLinkedAccounts")}
+                            </dt>
+                            <dd className="font-semibold">
+                              {item.networkLinkedAccounts}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-slate-500">
+                              {t("lastSignal")}
+                            </dt>
+                            <dd className="font-semibold">
+                              {dateFormatter.format(
+                                new Date(item.lastFlaggedAt)
+                              )}
+                            </dd>
+                          </div>
+                        </dl>
+
+                        <details className="mt-4 rounded-xl border border-slate-800 bg-slate-950/45 p-3">
+                          <summary className="cursor-pointer font-semibold text-cyan-200">
+                            {t("reviewCase")}
+                          </summary>
+                          {item.latestReview && (
+                            <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-sm">
+                              <p className="font-semibold text-slate-200">
+                                {t("latestReview", {
+                                  admin: item.latestReview.adminPseudo,
+                                  status: t(
+                                    `statuses.${item.latestReview.decision}`
+                                  )
+                                })}
+                              </p>
+                              <p className="mt-1 whitespace-pre-wrap text-slate-400 [overflow-wrap:anywhere]">
+                                {item.latestReview.note}
+                              </p>
+                            </div>
+                          )}
+                          <form
+                            action={reviewAnticheatCaseAction}
+                            className="mt-3 grid gap-3"
+                          >
+                            <input
+                              name="user_id"
+                              type="hidden"
+                              value={item.userId}
+                            />
+                            <label className="grid gap-1 text-sm font-semibold text-slate-300">
+                              {t("reviewNote")}
+                              <textarea
+                                className="yk-field-control min-h-24 resize-y"
+                                maxLength={2000}
+                                minLength={5}
+                                name="note"
+                                placeholder={t("reviewNotePlaceholder")}
+                                required
+                              />
+                            </label>
+                            <div className="grid gap-2 sm:grid-cols-3">
+                              <button
+                                className="yk-button yk-button-secondary"
+                                name="status"
+                                type="submit"
+                                value="open"
+                              >
+                                {t("markOpen")}
+                              </button>
+                              <button
+                                className="yk-button yk-button-secondary"
+                                name="status"
+                                type="submit"
+                                value="reviewed"
+                              >
+                                {t("markReviewed")}
+                              </button>
+                              <button
+                                className="yk-button yk-button-secondary"
+                                name="status"
+                                type="submit"
+                                value="dismissed"
+                              >
+                                {t("dismissCase")}
+                              </button>
+                            </div>
+                          </form>
+                        </details>
                       </details>
                     </article>
                   ))
@@ -2217,29 +2329,63 @@ export default async function AdminSecurityPage({
                 scrollTargetId="anticheat-cases"
               />
             </section>
-
-            <aside className="min-w-0 rounded-2xl border border-cyan-300/20 bg-slate-900/70 p-4 sm:p-5 xl:sticky xl:top-24">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-black">{t("eventsTitle")}</h2>
-                  <p className="text-sm text-slate-400">{t("eventsHelp")}</p>
-                </div>
-                <span className="shrink-0 text-xs text-slate-500">
-                  {Number(eventPayload.total ?? 0)}
+          )}
+          {view === "trades" && (
+            <section id="anticheat-events" className="min-w-0 space-y-4">
+              <div className="flex items-center gap-3">
+                <h2 className="text-xl font-black">
+                  {t("workspace.accepted")}
+                </h2>
+                <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs tabular-nums text-slate-200">
+                  {tradeCount.toLocaleString(locale)}
                 </span>
               </div>
-              {userId && (
-                <Link
-                  className="mt-3 inline-flex text-sm font-semibold text-cyan-300 hover:text-cyan-200"
-                  href={`/admin/security?${allPlayersParams}`}
-                >
-                  {t("removePlayerFilter")}
-                </Link>
-              )}
-              <div className="mt-4 max-h-[48rem] space-y-3 overflow-y-auto pr-1">
+              <form
+                key={JSON.stringify([player, partner])}
+                method="get"
+                className="grid items-end gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+              >
+                {(["player", "partner"] as const).map(field => (
+                  <label
+                    key={field}
+                    className="grid min-w-0 gap-1.5 text-sm font-semibold text-slate-300"
+                  >
+                    {t(`workspace.${field}`)}
+                    <input
+                      className="yk-field-control min-w-0 w-full"
+                      name={field}
+                      maxLength={100}
+                      defaultValue={String(
+                        eventPayload[field] ??
+                          (field === "player" ? player : partner)
+                      )}
+                      placeholder={t("workspace.placeholder")}
+                    />
+                  </label>
+                ))}
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" className="yk-button grow">
+                    {t("workspace.search")}
+                  </button>
+                  {(player || partner) && (
+                    <Link
+                      className="yk-button yk-button-secondary grow"
+                      href="/admin/security"
+                    >
+                      {t("clear")}
+                    </Link>
+                  )}
+                </div>
+              </form>
+              <div className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900/55">
                 {events.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-slate-400">
-                    {t("noEvents")}
+                  <p
+                    role="status"
+                    className="p-8 text-center text-sm text-slate-300"
+                  >
+                    {eventPayload.unknown
+                      ? t("workspace.unknown")
+                      : t("workspace.empty")}
                   </p>
                 ) : (
                   events.map(event => {
@@ -2252,55 +2398,132 @@ export default async function AdminSecurityPage({
                         event.subjects.flatMap(subject => subject.reasonCodes)
                       )
                     ];
+                    const detail = event.detail;
+                    const sides = [event.actor, event.counterparty];
+                    const pair =
+                      event.actor?.id && event.counterparty?.id
+                        ? `/admin/security?user=${event.actor.id}&partner=${event.counterparty.id}`
+                        : null;
                     return (
                       <details
-                        className="rounded-xl border border-slate-800 bg-slate-950/65 p-3"
+                        className="group min-w-0 open:bg-slate-900/90"
                         key={event.id}
                         name="anticheat-event"
                       >
-                        <summary className="min-h-11 cursor-pointer list-none rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-                          <div className="flex items-start justify-between gap-3">
-                            <h3 className="font-bold text-slate-100">
-                              {t(`events.${eventKeys[event.type]}`)}
-                            </h3>
+                        <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg p-3 hover:bg-slate-800/60 sm:gap-4 sm:p-4 md:grid-cols-[10rem_minmax(0,1fr)_auto_minmax(0,1fr)_auto]">
+                          <time
+                            dateTime={event.occurredAt}
+                            className="col-span-4 text-xs tabular-nums text-slate-400 md:col-span-1"
+                          >
+                            {dateFormatter.format(new Date(event.occurredAt))}
+                          </time>
+                          {sides.map((party, index) => {
+                            const count =
+                              index === 0
+                                ? detail?.offeredCount
+                                : detail?.requestedCount;
+                            const amount =
+                              index === 0
+                                ? detail?.offeredKaras
+                                : detail?.requestedKaras;
+                            return (
+                              <div key={index} className="contents">
+                                {index === 1 && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="text-lg text-slate-400"
+                                  >
+                                    ⇄
+                                  </span>
+                                )}
+                                <div className="min-w-0">
+                                  <h3 className="text-sm font-bold text-slate-100 sm:text-base">
+                                    {party?.accountState?.pseudo ||
+                                      party?.pseudo ||
+                                      (index === 0
+                                        ? detail?.fromName
+                                        : detail?.toName) ||
+                                      t("deletedPlayer")}
+                                  </h3>
+                                  {detail?.available && (
+                                    <p className="mt-1 text-xs tabular-nums text-slate-300 sm:text-sm">
+                                      {t("cards", { count: count ?? 0 })} ·{" "}
+                                      <span className="text-amber-200">
+                                        {t("karas", { count: amount ?? 0 })}
+                                      </span>
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                          <div className="flex flex-col items-center gap-1 sm:flex-row sm:gap-3">
                             {points > 0 && (
-                              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-200">
+                              <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-bold text-amber-200">
                                 +{points}
                               </span>
                             )}
+                            <span className="sr-only">
+                              {t("openEventDetails")}
+                            </span>
+                            <svg
+                              aria-hidden="true"
+                              viewBox="0 0 20 20"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              className="size-5 text-cyan-200 transition-transform group-open:rotate-180"
+                            >
+                              <path d="m5 8 5 5 5-5" />
+                            </svg>
                           </div>
-                          <div className="mt-2 space-y-1 text-sm text-slate-300 [overflow-wrap:anywhere]">
-                            {[event.actor, event.counterparty]
-                              .filter(
-                                (party): party is NonNullable<EventParty> =>
-                                  !!party
-                              )
-                              .map((party, index) => (
-                                <div
-                                  key={`${party.id}:${index}`}
-                                  className="flex flex-wrap items-center gap-2"
-                                >
-                                  <span>
-                                    {index > 0 && (
-                                      <span aria-hidden="true">→ </span>
-                                    )}
-                                    {party.accountState?.pseudo ??
-                                      (party.accountState?.deleted
-                                        ? t("deletedPlayer")
-                                        : party.pseudo)}
-                                  </span>
-                                  <AccountStatus
-                                    state={
-                                      party.accountState
-                                        ? {
-                                            ...party.accountState,
-                                            sanctionApplied: false
-                                          }
-                                        : undefined
+                          {!detail?.available && (
+                            <p className="col-span-full text-xs text-slate-400">
+                              {t("cards", { count: event.cardCount })} ·{" "}
+                              {t("karas", { count: event.amount })}
+                            </p>
+                          )}
+                        </summary>
+                        <div className="space-y-3 px-3 pb-4 sm:px-4">
+                          <div className="flex flex-wrap items-center gap-3 text-sm">
+                            {pair && !(player && partner) && (
+                              <Link
+                                className="font-bold text-cyan-200 hover:underline"
+                                prefetch={false}
+                                href={pair}
+                              >
+                                {t("workspace.duo")}
+                              </Link>
+                            )}
+                            {sides.map(
+                              (party, i) =>
+                                party?.id && (
+                                  <Link
+                                    key={i}
+                                    href={
+                                      party.accountState?.deleted
+                                        ? `/admin/security?user=${party.id}`
+                                        : `/admin/players?player=${party.id}`
                                     }
-                                  />
-                                </div>
-                              ))}
+                                    prefetch={false}
+                                    className="inline-flex items-center gap-2 text-slate-300 underline underline-offset-4"
+                                  >
+                                    {party.accountState?.pseudo ||
+                                      party.pseudo ||
+                                      t("deletedPlayer")}
+                                    <AccountStatus
+                                      state={
+                                        party.accountState
+                                          ? {
+                                              ...party.accountState,
+                                              sanctionApplied: false
+                                            }
+                                          : undefined
+                                      }
+                                    />
+                                  </Link>
+                                )
+                            )}
                             {event.sanctionApplied && (
                               <AccountStatus
                                 state={{
@@ -2311,15 +2534,6 @@ export default async function AdminSecurityPage({
                               />
                             )}
                           </div>
-                          <p className="mt-2 text-xs text-slate-500">
-                            {dateFormatter.format(new Date(event.occurredAt))}
-                            {event.cardCount > 0
-                              ? ` · ${t("cards", { count: event.cardCount })}`
-                              : ""}
-                            {event.amount > 0
-                              ? ` · ${t("karas", { count: event.amount })}`
-                              : ""}
-                          </p>
                           {eventReasons.length > 0 && (
                             <div className="mt-2 flex flex-wrap gap-1.5">
                               {eventReasons.map(code => (
@@ -2334,11 +2548,6 @@ export default async function AdminSecurityPage({
                               ))}
                             </div>
                           )}
-                          <p className="mt-2 text-xs font-semibold text-cyan-200">
-                            {t("openEventDetails")}
-                          </p>
-                        </summary>
-                        <div className="mt-3">
                           <EventDetail detail={event.detail} />
                         </div>
                       </details>
@@ -2346,12 +2555,13 @@ export default async function AdminSecurityPage({
                   })
                 )}
               </div>
-            </aside>
-          </div>
-
-          <p className="rounded-xl border border-sky-300/15 bg-sky-500/5 p-4 text-sm text-sky-100/80">
-            {t("observationNotice")}
-          </p>
+              <UrlPagination
+                page={page}
+                pageCount={Math.max(1, Math.ceil(tradeCount / tradePageSize))}
+                scrollTargetId="anticheat-events"
+              />
+            </section>
+          )}
         </div>
       </main>
     </div>
