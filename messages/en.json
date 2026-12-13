@@ -4621,6 +4621,13 @@
       "deleted": "Account deleted · origin not recorded"
     },
     "relatedAccounts": {
+      "flowLevel": {
+        "WATCH": "Monitoring · Last 30 days",
+        "HIGH": "High risk · Last 30 days",
+        "VERY_HIGH": "Very high risk · Last 30 days"
+      },
+      "flowTo": "{hits, number} uneven trades benefiting {player} across {days, number} days.",
+      "flowFrom": "{hits, number} uneven trades from {player} benefiting this linked account across {days, number} days.",
       "title": "Accounts linked to {player}",
       "unknownSubject": "this case",
       "help": "Existing and deleted accounts appear together. Examine an existing account or select deleted sources for grouped recovery. These counters describe cumulative historical transfers, not the assets that will be recovered. Shared Internet or browser context alone does not prove smurf abuse.",

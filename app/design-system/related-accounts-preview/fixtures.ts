@@ -23,7 +23,12 @@ const row = (n: number, values: Partial<RelatedAccount>): RelatedAccount => ({
   ...values
 });
 export const fixtureAccounts: RelatedAccount[] = [
-  row(2, { pseudo: "Faker", sharedNetwork: true }),
+  row(2, {
+    pseudo: "Faker",
+    sharedNetwork: true,
+    acceptedTrades: 12,
+    pairFlows: [{ toSubject: true, level: "WATCH", hits: 8, days: 5 }]
+  }),
   row(3, {
     pseudo: "Former collector with a long archived username",
     email: "former.collector.with.a.long.address@example.invalid",

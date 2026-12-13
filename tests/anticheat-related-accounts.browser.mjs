@@ -57,6 +57,19 @@ try {
           `input[type=checkbox][name=source_account][value="${processed}"]`
         );
       await check.waitFor();
+      await p
+        .locator(".yk-page-transition")
+        .evaluate(el =>
+          Promise.all(el.getAnimations().map(animation => animation.finished))
+        );
+      assert.equal(
+        await p
+          .getByText(
+            locale === "fr" ? /8 échanges déséquilibrés/ : /8 uneven trades/
+          )
+          .count(),
+        1
+      );
       assert.equal(await check.isEnabled(), true);
       assert.equal(await disabled.isDisabled(), true);
       assert.equal(await p.locator("select[name=primary]").count(), 0);

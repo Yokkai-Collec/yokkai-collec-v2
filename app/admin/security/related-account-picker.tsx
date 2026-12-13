@@ -18,6 +18,12 @@ export type RelatedAccount = {
   karasFromSubject: number;
   sharedNetwork: boolean;
   sharedBrowser: boolean;
+  pairFlows?: {
+    toSubject: boolean;
+    level: "WATCH" | "HIGH" | "VERY_HIGH";
+    hits: number;
+    days: number;
+  }[];
 };
 export type RelatedAccountData = {
   subject: AccountState & { userId: string; removed: boolean };
@@ -251,6 +257,23 @@ export async function RelatedAccountPicker({
                     )}
                   </span>
                 </div>
+                {account.pairFlows?.map(flow => (
+                  <div
+                    key={String(flow.toSubject)}
+                    className="space-y-1 rounded-lg border border-amber-300/25 bg-amber-300/5 p-3 text-xs leading-relaxed text-slate-200"
+                  >
+                    <p className="font-bold text-amber-200">
+                      {t(`flowLevel.${flow.level}`)}
+                    </p>
+                    <p>
+                      {t(flow.toSubject ? "flowTo" : "flowFrom", {
+                        player: sourceName,
+                        hits: flow.hits,
+                        days: flow.days
+                      })}
+                    </p>
+                  </div>
+                ))}
                 <dl className="grid min-w-0 grid-cols-2 gap-3 border-t border-slate-800 pt-3 text-xs">
                   <div>
                     <dt className="text-slate-400">{t("cardsToSubject")}</dt>

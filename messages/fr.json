@@ -4621,6 +4621,13 @@
       "deleted": "Compte supprimé · origine non tracée"
     },
     "relatedAccounts": {
+      "flowLevel": {
+        "WATCH": "Surveillance · 30 derniers jours",
+        "HIGH": "Risque élevé · 30 derniers jours",
+        "VERY_HIGH": "Risque très élevé · 30 derniers jours"
+      },
+      "flowTo": "{hits, number} échanges déséquilibrés en faveur de {player} sur {days, number} jours distincts.",
+      "flowFrom": "{hits, number} échanges déséquilibrés en faveur de ce compte lié sur {days, number} jours distincts. Les transferts viennent de {player}.",
       "title": "Comptes en lien avec {player}",
       "unknownSubject": "ce dossier",
       "help": "Les comptes existants et supprimés sont réunis ici. Examine un compte existant ou sélectionne des sources supprimées pour une récupération groupée. Les compteurs décrivent les transferts historiques cumulés, pas les gains qui seront retirés. Une connexion ou un navigateur commun ne prouve pas à lui seul un abus de smurf.",
