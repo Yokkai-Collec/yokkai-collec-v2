@@ -45,6 +45,8 @@ export async function withAlbumCovers(page: PaniniAlbumPage | null, owner?: stri
 // customised at least one copy, the page RPC exposes the newest custom art so
 // the public binder reflects that owner's collection rather than the catalogue.
 export type PaniniAlbumCard = Card & {
+  cosmetics?: CardCosmeticLoadout;
+  isEvolved?: boolean;
   owned: boolean;
   countsForCompletion?: boolean;
   catalogueImage?: string;
