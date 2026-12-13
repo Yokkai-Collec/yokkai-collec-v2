@@ -1,3 +1,12 @@
+.yk-card-grid .yk-card[data-offscreen],
+.yk-card-grid .yk-card[data-offscreen] *,
+.yk-card-grid .yk-card[data-offscreen]::before,
+.yk-card-grid .yk-card[data-offscreen]::after,
+.yk-card-grid .yk-card[data-offscreen] *::before,
+.yk-card-grid .yk-card[data-offscreen] *::after {
+  animation-play-state: paused !important;
+}
+
 .yk-card {
   container: yokai / inline-size;
   position: relative;

@@ -33,6 +33,35 @@ test("album RPC filters exact completion before pagination and agrees with the l
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [
     player
   ]);
+  const albums = async () =>
+    (
+      await db.query(
+        "select public.get_binder_albums_page(null,'','',false,0,72,false) value"
+      )
+    ).rows[0].value;
+  const before = await albums();
+  await db.exec("begin; select public.fold_collection_score_changes()");
+  assert.deepEqual(await albums(), before);
+  const cached = await db.query(
+    "select binder_progress from public.collection_scores where user_id=$1",
+    [player]
+  );
+  assert.equal(cached.rows[0].binder_progress.cards.length, 3);
+  await db.query(
+    "insert into public.user_cards(user_id,card_id,rarity) select $1,id,rarete_base from public.cards where source_id='partial-b'",
+    [player]
+  );
+  const completed = await albums();
+  assert.notDeepEqual(completed, before);
+  await db.exec("select public.fold_collection_score_changes()");
+  assert.deepEqual(await albums(), completed);
+  await db.query(
+    "delete from public.user_cards where user_id=$1 and card_id in (select id from public.cards where source_id='partial-b')",
+    [player]
+  );
+  await db.exec("select public.fold_collection_score_changes()");
+  assert.deepEqual(await albums(), before);
+  await db.exec("rollback");
   await db.exec("set role authenticated");
 
   for (const [statement, rankingKey] of [

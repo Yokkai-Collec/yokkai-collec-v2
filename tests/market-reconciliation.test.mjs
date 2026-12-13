@@ -88,7 +88,7 @@ test("le polling Marché : liste à 30 s, enchère ouverte à 3 s, onglet caché
   // #388: list at 30 s; the open auction stays at 3 s; both pause when hidden.
   assert.match(
     normalizeWhitespace(listSource),
-    normalizeWhitespace(/startVisiblePolling\(\(\)=>void refresh\(\),30_000\)/)
+    normalizeWhitespace(/startMarketPolling\(refresh,30_000\)/)
   );
   assert.match(
     normalizeWhitespace(source),

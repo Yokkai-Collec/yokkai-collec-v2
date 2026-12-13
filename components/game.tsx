@@ -354,51 +354,54 @@ export function Game({
   useEffect(() => {
     let active = true;
     if (previewData) return;
-    const unsubscribe = subscribePlayerSnapshotInvalidation(scopes => {
-      if (document.hidden) return;
-      if (scopes.includes("balance"))
-        void getGameInfo().then(
-          game => {
-            if (active) setInfo(game);
-          },
-          () => undefined
-        );
-      if (scopes.includes("collection") && serverPagesRef.current) {
-        setPagesVersion(current => current + 1);
-        void getActiveAuctionCards().then(
-          auctions => {
-            if (active) setActiveAuctionCards(auctions);
-          },
-          () => undefined
-        );
-      } else if (scopes.includes("collection")) {
-        setCollectionReady(false);
-        setLoadErrors(current => ({ ...current, collection: "" }));
-        void getUserCollection(false).then(
-          cards => {
-            if (active) {
-              setCollection(cards);
+    const unsubscribe = subscribePlayerSnapshotInvalidation(
+      (scopes, reason) => {
+        if (document.hidden) return;
+        if (scopes.includes("balance"))
+          void getGameInfo().then(
+            game => {
+              if (active) setInfo(game);
+            },
+            () => undefined
+          );
+        if (scopes.includes("collection") && serverPagesRef.current) {
+          setPagesVersion(current => current + 1);
+          if (reason === "lock") return;
+          void getActiveAuctionCards().then(
+            auctions => {
+              if (active) setActiveAuctionCards(auctions);
+            },
+            () => undefined
+          );
+        } else if (scopes.includes("collection")) {
+          setCollectionReady(false);
+          setLoadErrors(current => ({ ...current, collection: "" }));
+          void getUserCollection(false).then(
+            cards => {
+              if (active) {
+                setCollection(cards);
+              }
+            },
+            failure => {
+              if (active)
+                setLoadErrors(current => ({
+                  ...current,
+                  collection:
+                    failure instanceof Error
+                      ? failure.message
+                      : "gameUi.couldntLoadYourCards"
+                }));
             }
-          },
-          failure => {
-            if (active)
-              setLoadErrors(current => ({
-                ...current,
-                collection:
-                  failure instanceof Error
-                    ? failure.message
-                    : "gameUi.couldntLoadYourCards"
-              }));
-          }
-        );
-        void getActiveAuctionCards().then(
-          auctions => {
-            if (active) setActiveAuctionCards(auctions);
-          },
-          () => undefined
-        );
+          );
+          void getActiveAuctionCards().then(
+            auctions => {
+              if (active) setActiveAuctionCards(auctions);
+            },
+            () => undefined
+          );
+        }
       }
-    });
+    );
     return () => {
       active = false;
       unsubscribe();
@@ -576,7 +579,9 @@ export function Game({
     if (previewData)
       throw new Error("This action is unavailable in the simulation.");
     await setCollectionCardLocked(instanceId, locked);
-    await reloadCollection();
+    // The successful mutation already publishes a collection invalidation.
+    // Only hidden tabs skip that event in the subscriber above.
+    if (document.hidden) await reloadCollection();
   }
   async function lockCards(instanceIds: string[]) {
     try {

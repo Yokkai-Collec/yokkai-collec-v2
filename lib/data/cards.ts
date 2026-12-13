@@ -241,9 +241,9 @@ function clearPlayerSnapshotCaches(scopes: readonly PlayerSnapshotScope[]) {
   if (scopes.includes("collection")) collectionPages.clear();
 }
 
-export function invalidatePlayerSnapshots(scopes: readonly PlayerSnapshotScope[]) {
+export function invalidatePlayerSnapshots(scopes: readonly PlayerSnapshotScope[], reason?: "lock") {
   clearPlayerSnapshotCaches(scopes);
-  publishPlayerSnapshotInvalidation(scopes);
+  publishPlayerSnapshotInvalidation(scopes, reason);
 }
 
 subscribePlayerSnapshotInvalidation(clearPlayerSnapshotCaches);
@@ -763,7 +763,7 @@ export async function moveCardsToFolder(instanceIds: string[], folderId: string 
 export async function setCollectionCardLocked(instanceId: string, locked: boolean): Promise<void> {
   const { error } = await db().rpc("set_collection_card_locked", { p_card_instance_id: instanceId, p_locked: locked });
   if (error) throw failure(error);
-  invalidatePlayerSnapshots(["collection"]);
+  invalidatePlayerSnapshots(["collection"], "lock");
 }
 
 export async function lockCollectionCards(instanceIds: string[]): Promise<void> {

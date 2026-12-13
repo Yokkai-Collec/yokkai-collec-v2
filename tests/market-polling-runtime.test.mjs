@@ -82,15 +82,14 @@ test("market Load more retains its prefix size on polling and ignores a stale fi
     hidden: false
   });
   const window = {
-    setInterval(callback, delay) {
+    setTimeout(callback, delay) {
       const id = ++timerId;
       timers.set(id, { callback, delay });
       return id;
     },
-    clearInterval(id) {
+    clearTimeout(id) {
       timers.delete(id);
     },
-    clearTimeout() {},
     scrollTo() {
       assert.fail("polling must preserve scroll position");
     }
@@ -132,7 +131,7 @@ test("market Load more retains its prefix size on polling and ignores a stale fi
       }),
       readMarketReturnContent: () => null,
       useEffect,
-      startVisiblePolling: polling.exports.startVisiblePolling,
+      startMarketPolling: polling.exports.startMarketPolling,
       window,
       document,
       JSON,

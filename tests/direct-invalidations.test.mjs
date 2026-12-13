@@ -175,7 +175,15 @@ test("les consommateurs réconcilient les seules portées utiles sans toucher au
   );
   assert.match(
     normalizeWhitespace(game),
-    normalizeWhitespace(/subscribePlayerSnapshotInvalidation\(scopes =>/)
+    normalizeWhitespace(
+      /subscribePlayerSnapshotInvalidation\(\(scopes, reason\) =>/
+    )
+  );
+  assert.match(
+    normalizeWhitespace(game),
+    normalizeWhitespace(
+      /if \(scopes\.includes\("collection"\) && serverPagesRef\.current\) \{ setPagesVersion\(current => current \+ 1\); if \(reason === "lock"\) return; void getActiveAuctionCards\(\)/
+    )
   );
   assert.match(
     normalizeWhitespace(game),

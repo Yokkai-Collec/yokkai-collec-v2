@@ -39,7 +39,7 @@ export function createPlayerSnapshotCache(now: () => number = Date.now) {
   };
 }
 
-type Listener = (scopes: readonly PlayerSnapshotScope[]) => void;
+type Listener = (scopes: readonly PlayerSnapshotScope[], reason?: "lock") => void;
 const listeners = new Set<Listener>();
 const channelName = "yokkai-player-snapshots";
 let channel: BroadcastChannel | undefined;
@@ -48,10 +48,10 @@ function normalized(scopes: readonly PlayerSnapshotScope[]) {
   return [...new Set(scopes)].sort() as PlayerSnapshotScope[];
 }
 
-function notify(scopes: readonly PlayerSnapshotScope[]) {
+function notify(scopes: readonly PlayerSnapshotScope[], reason?: "lock") {
   const uniqueScopes = normalized(scopes);
   if (!uniqueScopes.length) return;
-  for (const listener of listeners) listener(uniqueScopes);
+  for (const listener of listeners) listener(uniqueScopes, reason);
 }
 
 function getChannel() {
@@ -63,10 +63,10 @@ function getChannel() {
   return channel;
 }
 
-export function publishPlayerSnapshotInvalidation(scopes: readonly PlayerSnapshotScope[]) {
+export function publishPlayerSnapshotInvalidation(scopes: readonly PlayerSnapshotScope[], reason?: "lock") {
   const uniqueScopes = normalized(scopes);
   if (!uniqueScopes.length) return;
-  notify(uniqueScopes);
+  notify(uniqueScopes, reason);
   getChannel()?.postMessage(uniqueScopes);
 }
 

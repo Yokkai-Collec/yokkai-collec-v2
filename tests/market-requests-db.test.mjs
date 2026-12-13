@@ -316,6 +316,38 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         );
         await copy(seller, another);
         assert.equal(await active(buyer), 249);
+        await db.exec("savepoint hints");
+        const seeded = await db.query(
+          `insert into public.user_cards(user_id,card_id,rarity)
+          select $1,id,rarete_base from public.cards where source_id like 'quota-%' limit 25 returning id,card_id`,
+          [seller]
+        );
+        const visible = async () =>
+          (await rpc(poor, "browse_market_requests()")).items;
+        const live = await visible();
+        assert.equal(live.length, 25);
+        await db.exec("select public.refresh_market_counts()");
+        assert.deepEqual(await visible(), live);
+        const light = await rpc(
+          seller,
+          `browse_market_requests('{"skipOpportunities":true}'::jsonb)`
+        );
+        assert.equal(light.opportunities, null);
+        await db.query(
+          "insert into public.user_cards(user_id,card_id,rarity) values ($1,$2,'SSR')",
+          [seller, seeded.rows[0].card_id]
+        );
+        await db.query(
+          "update public.user_cards set is_locked=true where id=$1",
+          [seeded.rows[0].id]
+        );
+        assert.equal((await visible()).length, 25);
+        await db.query(
+          "update public.user_cards set is_locked=true where card_id=$1",
+          [seeded.rows[0].card_id]
+        );
+        assert.equal((await visible()).length, 24);
+        await db.exec("rollback to hints; release hints");
         assert.equal(await active(other), 0);
         const key = randomUUID();
         await rejected("create_market_requests($1::jsonb)", [

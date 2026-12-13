@@ -20,13 +20,43 @@ const EMPTY_COPIES: ServerCopy[] = [];
 function pick<T>(state: Keyed<T> | null, key: string, fallback: T) {
   return state?.key === key ? state.value : fallback;
 }
-// Cursor of each page already reached, per adapter and query (the query
-// includes the version, so a mutation starts a new table).
-const cursorTables = new WeakMap<object, Map<string, string>>();
-function cursors(adapter: object) {
-  let table = cursorTables.get(adapter);
-  if (!table) cursorTables.set(adapter, (table = new Map()));
-  return table;
+// Private to one mounted collection, filter set and inventory revision.
+// Share the pending read with navigation, discard failures immediately.
+export function collectionPageReader(
+  adapter: CollectionPagesAdapter,
+  query: string
+) {
+  const { filters, pageSize } = JSON.parse(query);
+  const cursors = new Map<number, string>();
+  const pages = new Map<
+    number,
+    { until: number; request: Promise<CollectionPage | null> }
+  >();
+  return (page: number) => {
+    const hit = pages.get(page);
+    if (hit && hit.until > Date.now()) return hit.request;
+    const after = cursors.get(page);
+    const request = adapter.page(filters, {
+      after,
+      offset: after ? 0 : (page - 1) * pageSize,
+      limit: pageSize
+    });
+    const entry = { until: Infinity, request };
+    pages.delete(page);
+    pages.set(page, entry);
+    if (pages.size > 4) pages.delete(pages.keys().next().value!);
+    const discard = () => {
+      if (pages.get(page) === entry) pages.delete(page);
+    };
+    void request.then(next => {
+      if (!next) return discard();
+      if (pages.get(page) !== entry) return;
+      entry.until = Date.now() + 15_000;
+      if (next.next) cursors.set(page + 1, next.next);
+      else cursors.delete(page + 1);
+    }, discard);
+    return request;
+  };
 }
 
 // #388: one page of groups at a time. Next/previous pages use the cursor of
@@ -54,6 +84,10 @@ export function useCollectionPages(
   const initialCounts = version === 0 ? source?.initialCounts : undefined;
   const query = JSON.stringify({ filters, pageSize, version });
   const pageKey = `${query}|${page}`;
+  const readPage = useMemo(
+    () => adapter && collectionPageReader(adapter, query),
+    [adapter, query]
+  );
   const owned = ownedCardIds.join(",");
   const [result, setResult] = useState<Keyed<CollectionPage> | null>(null);
   const [failure, setFailure] = useState<Keyed<string> | null>(null);
@@ -76,37 +110,60 @@ export function useCollectionPages(
     });
 
   useEffect(() => {
-    if (!adapter || !loadGrid) return;
-    const table = cursors(adapter);
-    const after = page > 1 ? table.get(`${query}|${page}`) : undefined;
+    if (!readPage || !loadGrid) return;
     let active = true;
-    adapter
-      .page(JSON.parse(query).filters, {
-        after,
-        offset: after ? 0 : (page - 1) * pageSize,
-        limit: pageSize
-      })
-      .then(
-        next => {
-          if (!active || !next) return;
-          if (next.next) table.set(`${query}|${page + 1}`, next.next);
-          setResult({ key: pageKey, value: next });
-          remember(next.groups.flatMap(group => group.copies));
-        },
-        error => {
-          if (active)
-            setFailure({
-              key: pageKey,
-              value: error instanceof Error ? error.message : "failed"
-            });
-        }
-      );
+    readPage(page).then(
+      next => {
+        if (!active || !next) return;
+        setFailure(null);
+        setResult({ key: pageKey, value: next });
+        remember(next.groups.flatMap(group => group.copies));
+      },
+      error => {
+        if (active)
+          setFailure({
+            key: pageKey,
+            value: error instanceof Error ? error.message : "failed"
+          });
+      }
+    );
     return () => {
       active = false;
     };
     // remember only depends on version, already part of query.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adapter, query, page, pageSize, pageKey, loadGrid]);
+  }, [readPage, page, pageKey, loadGrid]);
+
+  useEffect(() => {
+    if (
+      !readPage ||
+      !loadGrid ||
+      result?.key !== pageKey ||
+      !result.value.next ||
+      typeof IntersectionObserver === "undefined"
+    )
+      return;
+    const last = document.getElementById(
+      "collection-cards-list"
+    )?.lastElementChild;
+    if (
+      !last ||
+      (navigator as Navigator & { connection?: { saveData?: boolean } })
+        .connection?.saveData
+    )
+      return;
+    const observer = new IntersectionObserver(
+      entries => {
+        if (document.hidden || !entries.some(entry => entry.isIntersecting))
+          return;
+        observer.disconnect();
+        void readPage(page + 1).catch(() => undefined);
+      },
+      { rootMargin: "0px 0px 180px" }
+    );
+    observer.observe(last);
+    return () => observer.disconnect();
+  }, [readPage, loadGrid, result, pageKey, page]);
 
   useEffect(() => {
     if (!adapter || initialCounts) return;
