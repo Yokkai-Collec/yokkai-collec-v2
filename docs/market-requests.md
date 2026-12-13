@@ -6,7 +6,7 @@ Dans un classeur personnel, « Manquantes éligibles » affiche les cartes absen
 
 ## Disponibilité et mise en production
 
-Appliquer les migrations dans l’ordre avant de publier le client, jusqu’à `20261212110000_market_request_alert_queue.sql` incluse. Vérifier que pg_cron accepte les intervalles en secondes et que le rôle de migration est celui qui possède déjà le job. Cette migration a été testée en local uniquement.
+Appliquer les migrations dans l’ordre avant de publier le client, jusqu’à `20261212120000_market_request_seller_fee.sql` incluse. Vérifier que pg_cron accepte les intervalles en secondes et que le rôle de migration est celui qui possède déjà le job. Cette migration a été testée en local uniquement.
 
 La liste et le compteur global cherchent un vendeur par variante de carte et vérifient les blocages par paire de joueurs. Si ce vendeur est l’acheteur, est bloqué ou n’est pas visible, la recherche vérifie les autres vendeurs pour cet acheteur. Le calcul est refait à chaque lecture. Le règlement vérifie toujours l’exemplaire choisi au moment de la vente.
 
@@ -50,7 +50,7 @@ Quand un joueur verrouille le dernier exemplaire accessible au demandeur, la tra
 
 La vente verrouille la demande, les profils par identifiant puis la copie. Les clôtures concurrentes se sérialisent sur la demande ; les autres opérations de marché et d'échange se sérialisent sur les mêmes profils et copies. Un trigger d'admission des offres d'échange revérifie leur propriété après acquisition de ces verrous, pour empêcher qu'une offre créée pendant une vente utilise une ancienne lecture de propriété.
 
-Le règlement reprend le journal `auctions`, lié par `buy_request_id`. La transition active → sold reste entièrement dans la transaction et n'est jamais publiée comme une enchère ouverte : aucun délai, aucune enchère et aucune approbation de l'acheteur. Les triggers existants enregistrent la provenance, la progression, les observations anti-triche et la notification du vendeur. Les cosmétiques équipés passent par `transfer_auction_card_cosmetics`. Le vendeur reçoit 100 % du prix, conformément au règlement actuel ; aucun frais nouveau.
+Le règlement reprend le journal `auctions`, lié par `buy_request_id`. La transition active → sold reste entièrement dans la transaction et n'est jamais publiée comme une enchère ouverte : aucun délai, aucune enchère et aucune approbation de l'acheteur. Les triggers existants enregistrent la provenance, la progression, les observations anti-triche et la notification du vendeur. Les cosmétiques équipés passent par `transfer_auction_card_cosmetics`. Le vendeur reçoit le prix moins 5 % de taxe, arrondie à l’entier inférieur avec un minimum de 1 Kara par carte. Le journal conserve le prix brut et la taxe dans `request_seller_fee`. Les ventes antérieures et les enchères gardent une taxe nulle. L’acheteur est remboursé intégralement en cas d’annulation ou d’expiration.
 
 Les annulations et expirations remboursent avec `credit_karas` une seule fois. La suppression d'un compte ferme et rembourse ses demandes avant l'enregistrement de sa clôture. Les créations utilisent une clé client conservée lors d'un retry ; le même identifiant de demande/copie rend aussi une vente répétée idempotente. Une expiration est revérifiée après l'attente des verrous et avant la conclusion, même sans passage du cron.
 

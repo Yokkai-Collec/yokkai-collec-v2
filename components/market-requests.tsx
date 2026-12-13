@@ -203,7 +203,15 @@ export function RequestSale({
               </p>
             )}
             <CopySummary request={request} />
-            <p>{t("net", { amount: request.net })}</p>
+            <div className="space-y-1">
+              <p className="text-sm text-ink-3">
+                {t("saleBreakdown", {
+                  gross: request.price,
+                  fee: request.price - request.net
+                })}
+              </p>
+              <strong>{t("net", { amount: request.net })}</strong>
+            </div>
             {balance != null && (
               <p className="text-sm">
                 {t("balanceAfterSale", { amount: balance + request.net })}
@@ -1454,7 +1462,7 @@ function MarketRequestsContent({
     setSuccess("");
     setPage(undefined);
   }
-  const payout = selected.reduce((sum, item) => sum + item.request.price, 0);
+  const payout = selected.reduce((sum, item) => sum + item.request.net, 0);
   const [review, setReview] = useState<Review>();
   const [success, setSuccess] = useState("");
   const filters = useCallback(

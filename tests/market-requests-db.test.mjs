@@ -95,17 +95,30 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       "rejected operation leaves balances and history unchanged"
     );
   };
+  await t.test(
+    "seller fee rounds down per card with a one Kara minimum",
+    async () => {
+      assert.deepEqual(
+        (
+          await db.query(
+            "select public.market_request_fee(p) fee from unnest(array[10,19,20,39,40,99,2147483647]) p"
+          )
+        ).rows.map(r => r.fee),
+        [1, 1, 1, 1, 2, 4, 107374182]
+      );
+    }
+  );
   const conservation = async () => {
     const {
       rows: [row]
     } = await db.query(
-      "select (select sum(karas_balance) from public.user_profiles where user_id=any($1::uuid[]))+(select coalesce(sum(price),0) from public.market_requests where status='open') total",
+      "select (select sum(karas_balance) from public.user_profiles where user_id=any($1::uuid[]))+(select coalesce(sum(price),0) from public.market_requests where status='open')+(select coalesce(sum(request_seller_fee),0) from public.auctions) total",
       [[buyer, seller, other, poor]]
     );
     assert.equal(
       Number(row.total),
       100000,
-      "available plus escrow is conserved"
+      "available plus escrow plus fees is conserved"
     );
   };
   const sellerAlerts = async user =>
@@ -435,7 +448,13 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       );
       const { status, saleId } = await fill(seller, id, sellerCopy);
       assert.equal(status, "filled");
-      assert.equal(await balance(seller), 8000);
+      assert.equal(await balance(seller), 7600);
+      assert.equal(
+        (await rpc(seller, "list_notifications()")).find(
+          n => n.type === "auction_sold"
+        ).karaAmount,
+        7600
+      );
       assert.equal(await balance(buyer), 42000);
       await conservation();
       const owned = (
@@ -1967,10 +1986,10 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       const start = await balance(seller),
         cash = await balance(buyer);
       assert.equal(await sell(lot), 2);
-      assert.equal(await balance(seller), start + 190);
+      assert.equal(await balance(seller), start + 181);
       assert.equal(await balance(buyer), cash);
       assert.equal(await sell(lot), 2);
-      assert.equal(await balance(seller), start + 190);
+      assert.equal(await balance(seller), start + 181);
       const purchases = (await rpc(buyer, "list_notifications()")).filter(
         n => !previous.has(n.id) && n.purchaseCount > 1
       );
@@ -2074,6 +2093,7 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         "Audit A"
       );
       assert.deepEqual(summary.opportunities, { count: 1, total: 120 });
+      assert.equal(summary.items[0].net, 114);
       await save(seller, { bestOnly: true, rarities: ["SSR"] });
       const high = await create(buyer, b, 100);
       const lower = await create(other, b, 75);

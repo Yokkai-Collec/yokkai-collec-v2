@@ -139,6 +139,7 @@ async function fixture(sameSeller = false) {
  'seller',(select karas_balance from public.user_profiles where user_id='${seller}'),
  'secondSeller',(select karas_balance from public.user_profiles where user_id='${secondSeller}'),
  'reserved',(select coalesce(sum(price),0) from public.market_requests where card_id='${card}' and status='open'),
+ 'fees',(select coalesce(sum(request_seller_fee),0) from public.auctions a join public.market_requests r on r.id=a.buy_request_id where r.card_id='${card}'),
  'sales',(select count(*) from public.auctions a join public.market_requests r on r.id=a.buy_request_id where r.card_id='${card}'),
  'transfers',(select count(*) from public.regular_pack_card_transfers where card_instance_id in('${copy}','${secondCopy}')),
  'notifications',(select count(*) from public.notifications n join public.auctions a on a.id=n.reference_id join public.market_requests r on r.id=a.buy_request_id where r.card_id='${card}' and n.type in('auction_won','auction_sold')),
@@ -163,7 +164,7 @@ const fill = (id, copy) =>
 const cancel = id => `select public.cancel_market_request('${id}')`;
 function conserved(s) {
   assert.equal(
-    s.buyer + s.secondBuyer + s.seller + s.secondSeller + s.reserved,
+    s.buyer + s.secondBuyer + s.seller + s.secondSeller + s.reserved + s.fees,
     20000
   );
   assert.equal(s.transfers, s.sales);
@@ -180,7 +181,7 @@ for (let iteration = 0; iteration < 4; iteration++) {
   );
   const s = await f.state();
   conserved(s);
-  assert.equal(s.seller, 8000);
+  assert.equal(s.seller, 7600);
   assert.equal(s.secondSeller, 0);
   assert.equal(s.buyer, 2000);
   assert.equal(s.sales, 1);
@@ -224,7 +225,7 @@ for (const saleFirst of [true, false]) {
   const s = await f.state();
   conserved(s);
   assert.equal(s.buyer, saleFirst ? 2000 : 10000);
-  assert.equal(s.seller, saleFirst ? 8000 : 0);
+  assert.equal(s.seller, saleFirst ? 7600 : 0);
   assert.equal(s.sales, saleFirst ? 1 : 0);
 }
 console.log("PASS: cancellation versus sale in both lock orders");
@@ -581,7 +582,7 @@ console.log("PASS: concurrent buyers share a single seller alert");
   const s = await f.state();
   conserved(s);
   assert.equal(s.sales, 1);
-  assert.equal(s.seller, 8000);
+  assert.equal(s.seller, 7600);
   assert.equal(s.reserved, 8000);
 }
 console.log(

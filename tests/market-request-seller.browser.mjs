@@ -72,7 +72,7 @@ async function sellerAlert(page) {
             buyer: { pseudo: "Acheteur", avatarUrl: null, profileStyle: {} },
             mine: false,
             price: 850 - i * 100,
-            net: 850 - i * 100,
+            net: 850 - i * 100 - Math.floor((850 - i * 100) / 20),
             status: "open",
             refundPending: false,
             createdAt,
@@ -186,6 +186,7 @@ async function sellerAlert(page) {
       await dialog.waitFor({ timeout: 5000 });
       if (!(await dialog.innerText()).includes("850"))
         throw Error("Missing offer price");
+      await dialog.getByText(/808 Karas/).waitFor();
       await page.keyboard.press("Escape");
       stale = true;
       await page.reload();

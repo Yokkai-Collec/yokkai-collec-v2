@@ -365,8 +365,8 @@ async function checkMarketNavigation(page) {
     await dialog
       .getByText(
         locale === "fr"
-          ? "Tu recevras 8 000 Karas (sans frais de marché)."
-          : "You will receive 8,000 Karas (no market fees).",
+          ? "Tu recevras 7 600 Karas."
+          : "You will receive 7,600 Karas.",
         { exact: true }
       )
       .waitFor();

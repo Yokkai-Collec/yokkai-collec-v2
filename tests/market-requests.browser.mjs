@@ -26,7 +26,7 @@ async function marketRequestsBrowser(page) {
     },
     mine: false,
     price: 8000,
-    net: 8000,
+    net: 7600,
     status: "open",
     refundPending: false,
     createdAt: new Date().toISOString(),
@@ -171,7 +171,7 @@ async function marketRequestsBrowser(page) {
           id: `request-created-${index}`,
           mine: true,
           price: draft.price,
-          net: draft.price,
+          net: draft.price - Math.max(1, Math.floor(draft.price / 20)),
           copies: []
         }))
       );
@@ -1501,7 +1501,7 @@ async function marketRequestsBrowser(page) {
     throw new Error("Only the best offer per duplicate should be selected");
   await section
     .locator(".yk-duplicate-summary")
-    .getByText(/16.000/)
+    .getByText(/15.200/)
     .waitFor();
   await section.getByRole("button", { name: "Vérifier la vente" }).click();
   const review = page
@@ -1547,11 +1547,12 @@ async function marketRequestsBrowser(page) {
   await section.locator(".yk-request-bulk-start").click();
   await section.locator(".yk-duplicate-select").click();
   const bar = section.locator(".yk-duplicate-summary");
-  await bar.getByText(/16.000/).waitFor();
+  await bar.getByText(/15.200/).waitFor();
   await bar.locator("button").click();
   await review.waitFor();
   const previousSale = sales;
   items[0].price = 8100;
+  items[0].net = 7695;
   const confirm = review.getByRole("button", {
     name: "Confirmer la vente",
     exact: true
@@ -1564,6 +1565,10 @@ async function marketRequestsBrowser(page) {
   await review
     .locator(".yk-sale-total")
     .getByText(/16.100/)
+    .waitFor();
+  await review
+    .locator(".yk-sale-total strong")
+    .filter({ hasText: /15.295/ })
     .waitFor();
   await accept.check();
   items[0].copies = [];

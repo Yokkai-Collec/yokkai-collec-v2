@@ -204,6 +204,7 @@ export function RequestReview({
   const editing = action === "edit",
     selling = action === "sell";
   const total = items.reduce((sum, { request }) => sum + request.price, 0);
+  const net = items.reduce((sum, { request }) => sum + request.net, 0);
   const delta = editing ? Number(price) * items.length - total : total;
   const excess =
     action === "renew"
@@ -321,13 +322,14 @@ export function RequestReview({
           )}
           <div className="yk-sale-footer">
             <div className="yk-sale-total">
+              <p>{t("saleBreakdown", { gross: total, fee: total - net })}</p>
               {t("saleTotal")}
               <strong>
                 <span aria-hidden="true" className="yk-karas-gem" />
-                {t("saleAmount", { amount: total })}
+                {t("saleAmount", { amount: net })}
               </strong>
               {balance != null && (
-                <p>{t("balanceAfterSale", { amount: balance + total })}</p>
+                <p>{t("balanceAfterSale", { amount: balance + net })}</p>
               )}
             </div>
             <div className="yk-sale-buttons">
