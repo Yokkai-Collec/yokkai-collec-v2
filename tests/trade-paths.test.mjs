@@ -39,6 +39,10 @@ function apiHarness({
 } = {}) {
   const invalidations = [];
   const api = load("lib/data/trades.ts", name => {
+    if (name === "@/lib/ui/trade-ownership")
+      return { tradeOwnershipIndex: () => ({ variants: new Map() }) };
+    if (name === "@/lib/data/collection-pages")
+      return { getCollectionOwnedCopies: async () => [] };
     if (name === "@/lib/data/trade-context")
       return load("lib/data/trade-context.ts", () => ({}));
     if (name === "@/utils/supabase/client")

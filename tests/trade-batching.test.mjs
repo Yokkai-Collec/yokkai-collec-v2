@@ -36,6 +36,10 @@ function setup(offers, { failCards = false } = {}) {
   };
   let cards;
   const require = name => {
+    if (name === "@/lib/ui/trade-ownership")
+      return { tradeOwnershipIndex: () => ({ variants: new Map() }) };
+    if (name === "@/lib/data/collection-pages")
+      return { getCollectionOwnedCopies: async () => [] };
     if (name === "@/lib/data/trade-context") return {};
     if (name.startsWith("@/messages/trade-limits/"))
       return {

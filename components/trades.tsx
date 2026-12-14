@@ -55,6 +55,7 @@ import {
   type Rarity
 } from "@/lib/data/cards";
 import {
+  collectionGroupKey,
   groupTradeCards,
   pruneUnavailableSelection
 } from "@/lib/ui/collection-groups";
@@ -71,13 +72,10 @@ const rarityText: Record<Rarity, string> = {
 
 type OfferCardsProps = {
   cards: CollectedCard[];
+  ownedVariants?: ReadonlyMap<string, number>;
   onRemove?: (instanceIds: string[]) => void;
 };
-function OfferCards({ cards, onRemove }: OfferCardsProps) {
-  if (onRemove) return <ReviewCards cards={cards} onRemove={onRemove} />;
-  return <ReviewCards cards={cards} />;
-}
-function ReviewCards({ cards, onRemove }: OfferCardsProps) {
+function OfferCards({ cards, ownedVariants, onRemove }: OfferCardsProps) {
   const tPr4 = useTranslations();
   return cards.length ? (
     <div className="yk-trade-lot-grid">
@@ -86,6 +84,7 @@ function ReviewCards({ cards, onRemove }: OfferCardsProps) {
           const card =
             group.cards.find(copy => copy.customImageUrl) ??
             group.representative;
+          const ownedCount = ownedVariants?.get(collectionGroupKey(card)) ?? 0;
           return (
             <div
               key={group.key}
@@ -135,6 +134,11 @@ function ReviewCards({ cards, onRemove }: OfferCardsProps) {
                 <strong>{card.name}</strong>
                 <CardFranchise card={card} className="yk-trade-card-license" />
                 <TradeCardEffects cosmetics={card.cosmetics} />
+                {ownedCount > 0 && (
+                  <small className="yk-trade-owned-label">
+                    {tPr4("tradeDesign.alreadyOwned", { count: ownedCount })}
+                  </small>
+                )}
                 {card.customImageUrl && (
                   <small>{tPr4("socialUi.customImage")}</small>
                 )}
@@ -356,6 +360,7 @@ function OfferList({
                 cards={
                   offer.incoming ? offer.offeredCards : offer.requestedCards
                 }
+                ownedVariants={offer.receivedOwnership}
               />
               <div className="yk-trade-lot-currency">
                 <Karas
@@ -500,6 +505,7 @@ function TradeReview({
                 cards={
                   offer.incoming ? offer.offeredCards : offer.requestedCards
                 }
+                ownedVariants={offer.receivedOwnership}
               />
               <Karas
                 amount={
@@ -1752,7 +1758,10 @@ export function TradesPanel({
             </article>
             <article className="is-requested">
               <h3>{tPr4("socialUi.youReceive")}</h3>
-              <OfferCards cards={accepting.offeredCards} />
+              <OfferCards
+                cards={accepting.offeredCards}
+                ownedVariants={accepting.receivedOwnership}
+              />
               {accepting.offeredKaras > 0 && (
                 <Karas amount={accepting.offeredKaras} />
               )}
