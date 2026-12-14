@@ -175,6 +175,7 @@ Preparing your data…	settingsUi.preparingYourData
 Privacy settings updated	settingsUi.privacySettingsUpdated
 Profile style updated	profileUi.profileStyleUpdated
 Profile unavailable.	profileUi.profileUnavailable
+This user has blocked you.	profileUi.blockedByUser
 Profile updated	profileUi.profileUpdated
 Reply deleted	profileUi.replyDeleted
 WALL_REPLY_UNAVAILABLE	profileUi.replyTargetUnavailable
