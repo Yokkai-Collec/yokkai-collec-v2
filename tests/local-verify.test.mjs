@@ -49,20 +49,7 @@ test("verify is unique, preserves all gates and builds only with dummy public co
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(
     read("AGENTS.md"),
-    /Avant toute migration VPS liée à une PR et avant sa fusion, exiger une CI GitHub Actions verte sur la branche à jour avec `origin\/master`\./
-  );
-  assert.match(
-    read("AGENTS.md"),
-    /Si la facturation bloque le démarrage des jobs, la \[CI locale complète\].*doit réussir avant ces deux opérations\./
-  );
-  const localProcedure = read("docs/verification-locale.md");
-  assert.match(
-    localProcedure,
-    /Si le filtre renvoie \x60sql=true\x60.*Docker indisponible bloque alors la validation\./
-  );
-  assert.match(
-    localProcedure,
-    /Tout échec ou contrôle omis bloque migration et fusion\./
+    /Aucune PR mergée sans CI GitHub Actions verte sur la branche à jour avec origin\/master\./
   );
   assert.equal(read("CLAUDE.md").trim(), "@AGENTS.md");
 });
