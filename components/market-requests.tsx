@@ -1993,6 +1993,7 @@ function MarketRequestsContent({
                 onClick={() => {
                   setEdition(undefined);
                   setPageNumber(0);
+                  setPage(undefined);
                 }}
               >
                 ← {t("seeAllRequests")}
@@ -2373,6 +2374,7 @@ function MarketRequestsContent({
                         onClick={() => {
                           setEdition(r.card);
                           setPageNumber(0);
+                          setPage(undefined);
                         }}
                       >
                         {t("allOffers", { count: r.demand! })}
