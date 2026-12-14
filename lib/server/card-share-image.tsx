@@ -28,7 +28,7 @@ export const nameFont = readFile(
   join(process.cwd(), "public/fonts/Cinzel-Bold.ttf")
 );
 export const logo = readFile(
-  join(process.cwd(), "public/assets/brand-logo-ice-retro.png")
+  join(process.cwd(), "public/assets/social/brand-logo-ice-retro.png")
 ).then(bytes => `data:image/png;base64,${bytes.toString("base64")}`);
 const tokensSource = readFile(
   join(process.cwd(), "styles/card-tokens.css"),
@@ -243,7 +243,9 @@ export function ShareCard({
         padding: inset,
         borderRadius: px(12),
         background: colors.frame,
-        boxShadow: `0 0 0 ${px(1)}px ${colors.glow ?? "transparent"}, 0 ${px(10)}px ${px(30)}px ${glow}`
+        boxShadow: image
+          ? `0 0 0 ${px(1)}px ${colors.glow ?? "transparent"}, 0 ${px(10)}px ${px(30)}px ${glow}`
+          : "none"
       }}
     >
       <div

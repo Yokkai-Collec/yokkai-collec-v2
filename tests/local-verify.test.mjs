@@ -58,7 +58,7 @@ test("verify is unique, preserves all gates and builds only with dummy public co
   const localProcedure = read("docs/verification-locale.md");
   assert.match(
     localProcedure,
-    /Un avertissement Docker bloque la validation\./
+    /Si le filtre renvoie \x60sql=true\x60.*Docker indisponible bloque alors la validation\./
   );
   assert.match(
     localProcedure,
