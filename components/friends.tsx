@@ -153,25 +153,25 @@ export function FriendAction({
           disabled={busy}
           onClick={() => void unblock()}
         >
-          {t("profileUi.unblock")}{" "}
+          {t("profileUi.unblock")}
         </Button>
       )}
       {!blockedByMe && state === "none" && (
         <Button variant="secondary" disabled={busy} onClick={() => void send()}>
-          <span aria-hidden="true">＋</span> {t("profileUi.addFriend")}{" "}
+          <span aria-hidden="true">＋</span> {t("profileUi.addFriend")}
         </Button>
       )}
       {!blockedByMe && state === "incoming" && (
         <div className="yk-friend-action-buttons">
           <Button disabled={busy} onClick={() => void respond(true)}>
-            {t("profileUi.accept")}{" "}
+            {t("profileUi.accept")}
           </Button>
           <Button
             variant="secondary"
             disabled={busy}
             onClick={() => setConfirmRefusal(true)}
           >
-            {t("profileUi.decline")}{" "}
+            {t("profileUi.decline")}
           </Button>
         </div>
       )}
@@ -192,7 +192,7 @@ export function FriendAction({
           disabled={busy}
           onClick={() => void cancel()}
         >
-          {t("profileUi.cancelRequest")}{" "}
+          {t("profileUi.cancelRequest")}
         </Button>
       )}
       <Modal
@@ -202,11 +202,11 @@ export function FriendAction({
         className="max-w-md"
       >
         <p className="text-sm leading-6 text-ink-2">
-          {t("profileUi.declineRequestNotice")}{" "}
+          {t("profileUi.declineRequestNotice")}
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <Button variant="secondary" onClick={() => setConfirmRefusal(false)}>
-            {t("packs.cancel")}{" "}
+            {t("packs.cancel")}
           </Button>
           <Button
             variant="danger"
