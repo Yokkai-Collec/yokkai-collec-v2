@@ -39,10 +39,10 @@ function apiHarness({
 } = {}) {
   const invalidations = [];
   const api = load("lib/data/trades.ts", name => {
-    if (name === "@/lib/ui/trade-ownership")
-      return { tradeOwnershipIndex: () => ({ variants: new Map() }) };
-    if (name === "@/lib/data/collection-pages")
-      return { getCollectionOwnedCopies: async () => [] };
+    if (name === "@/lib/data/trade-offer-ownership")
+      return {
+        withTradeOfferOwnership: (_offers, enriched) => enriched
+      };
     if (name === "@/lib/data/trade-context")
       return load("lib/data/trade-context.ts", () => ({}));
     if (name === "@/utils/supabase/client")
@@ -264,6 +264,7 @@ function componentHarness(adapter, props = {}) {
           return () => {};
         }
       };
+    if (name === "@/components/trade-owned-label") return {};
     if (name === "@/lib/ui/collection-groups")
       return load("lib/ui/collection-groups.ts", () => ({}));
     return {};

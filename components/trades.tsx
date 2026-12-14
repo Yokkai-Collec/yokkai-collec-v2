@@ -21,6 +21,7 @@ import {
 import { YokaiCard } from "@/components/yokai-card";
 import { CardFranchise } from "@/components/card-franchise";
 import { CardPicker } from "@/components/trade-collection-browser";
+import { TradeOwnedLabel } from "@/components/trade-owned-label";
 import { TradeCardEffects } from "@/components/trade-card-effects";
 import {
   getFriendships,
@@ -55,7 +56,6 @@ import {
   type Rarity
 } from "@/lib/data/cards";
 import {
-  collectionGroupKey,
   groupTradeCards,
   pruneUnavailableSelection
 } from "@/lib/ui/collection-groups";
@@ -75,16 +75,18 @@ type OfferCardsProps = {
   ownedVariants?: ReadonlyMap<string, number>;
   onRemove?: (instanceIds: string[]) => void;
 };
-function OfferCards({ cards, ownedVariants, onRemove }: OfferCardsProps) {
+function OfferCards(props: OfferCardsProps) {
+  const { cards, onRemove, ownedVariants } = props;
+  if (onRemove || ownedVariants) return <ReviewCards {...props} />;
+  return <ReviewCards cards={cards} />;
+}
+function ReviewCards({ cards, onRemove, ownedVariants }: OfferCardsProps) {
   const tPr4 = useTranslations();
   return cards.length ? (
     <div className="yk-trade-lot-grid">
       <div className="yk-trade-review-cards">
         {groupTradeCards(cards).map(group => {
-          const card =
-            group.cards.find(copy => copy.customImageUrl) ??
-            group.representative;
-          const ownedCount = ownedVariants?.get(collectionGroupKey(card)) ?? 0;
+          const card = group.representative;
           return (
             <div
               key={group.key}
@@ -134,10 +136,8 @@ function OfferCards({ cards, ownedVariants, onRemove }: OfferCardsProps) {
                 <strong>{card.name}</strong>
                 <CardFranchise card={card} className="yk-trade-card-license" />
                 <TradeCardEffects cosmetics={card.cosmetics} />
-                {ownedCount > 0 && (
-                  <small className="yk-trade-owned-label">
-                    {tPr4("tradeDesign.alreadyOwned", { count: ownedCount })}
-                  </small>
+                {ownedVariants && (
+                  <TradeOwnedLabel card={card} ownedVariants={ownedVariants} />
                 )}
                 {card.customImageUrl && (
                   <small>{tPr4("socialUi.customImage")}</small>

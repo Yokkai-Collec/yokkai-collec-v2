@@ -84,14 +84,20 @@ test("trade page looks up the receiving side of active offers in bounded batches
           readRpcPages: async () => ({ data: offers })
         },
         "@/lib/data/cards": { withLiveCardFranchises: async cards => cards },
-        "@/lib/ui/trade-ownership": { tradeOwnershipIndex },
-        "@/lib/data/collection-pages": {
-          getCollectionOwnedCopies: async batch => {
-            ids.push(...batch);
-            assert.ok(batch.length <= 100);
-            return batch.includes(card.id) ? [card] : [];
-          }
-        }
+        "@/lib/data/trade-offer-ownership": load(
+          "lib/data/trade-offer-ownership.ts",
+          dependency =>
+            ({
+              "@/lib/ui/trade-ownership": { tradeOwnershipIndex },
+              "@/lib/data/collection-pages": {
+                getCollectionOwnedCopies: async batch => {
+                  ids.push(...batch);
+                  assert.ok(batch.length <= 100);
+                  return batch.includes(card.id) ? [card] : [];
+                }
+              }
+            })[dependency] ?? {}
+        )
       })[name] ?? {}
   );
   const { items } = await listTradeOffersPage();

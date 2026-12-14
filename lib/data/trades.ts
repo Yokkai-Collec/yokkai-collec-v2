@@ -3,8 +3,8 @@ import { createClient } from "@/utils/supabase/client";
 import { readRpcPages } from "@/lib/data/rpc-pages.mjs";
 import tradeLimitsEnglish from "@/messages/trade-limits/en.json";
 import tradeLimitsFrench from "@/messages/trade-limits/fr.json";
-import { tradeOwnershipIndex, type OwnedTradeVariant } from "@/lib/ui/trade-ownership";
-import { getCollectionOwnedCopies } from "@/lib/data/collection-pages";
+import type { OwnedTradeVariant } from "@/lib/ui/trade-ownership";
+import { withTradeOfferOwnership } from "@/lib/data/trade-offer-ownership";
 import { readCompactTradeContext } from "@/lib/data/trade-context";
 import {
   invalidatePlayerSnapshots,
@@ -290,28 +290,7 @@ export async function listTradeOffersPage(
   const page = await call<RpcPage<TradeOffer>>("list_trade_offers", undefined, {
     cursor
   });
-  const cardIds = [...new Set(page.items.flatMap(offer =>
-    offer.status === "pending" || offer.status === "quarantined"
-      ? (offer.incoming ? offer.offeredCards : offer.requestedCards).map(card => card.id)
-      : []
-  ))];
-  const batches = [];
-  for (let offset = 0; offset < cardIds.length; offset += 100) {
-    batches.push(getCollectionOwnedCopies(cardIds.slice(offset, offset + 100)).catch(() => null));
-  }
-  const [items, copies] = await Promise.all([
-    enrichTradeOffers(page.items),
-    Promise.all(batches)
-  ]);
-  const receivedOwnership = tradeOwnershipIndex(copies.flatMap(batch => batch ?? [])).variants;
-  return {
-    ...page,
-    items: items.map(offer =>
-      offer.status === "pending" || offer.status === "quarantined"
-        ? { ...offer, receivedOwnership }
-        : offer
-    )
-  };
+  return { ...page, items: await withTradeOfferOwnership(page.items, enrichTradeOffers(page.items)) };
 }
 async function refreshTradeConnection() {
   if (typeof window === "undefined") return;
