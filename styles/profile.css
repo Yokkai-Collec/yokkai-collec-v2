@@ -754,8 +754,14 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
 }
 .yk-profile-actions.has-profile-like > .yk-friend-action {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
+  gap: 8px;
+  max-width: 100%;
   flex: 0 0 auto;
+}
+.yk-profile-actions.has-profile-like > .yk-friend-action > .yk-inline-error {
+  flex-basis: 100%;
 }
 .yk-profile-actions.has-profile-like > .yk-profile-like {
   flex: 1 1 164px;

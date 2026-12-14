@@ -2048,6 +2048,7 @@
     "likesUnavailable": "Likes are temporarily unavailable.",
     "boardUnavailable": "Stats and board are temporarily unavailable.",
     "profileUnavailable": "Profile unavailable.",
+    "blockedByUser": "This user has blocked you.",
     "loadingProfile": "Loading profile…",
     "likeUnavailable": "Like unavailable.",
     "collectionUnavailable": "Collection unavailable.",

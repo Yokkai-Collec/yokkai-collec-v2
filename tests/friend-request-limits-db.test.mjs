@@ -105,14 +105,26 @@ test("friend requests enforce rolling quota, pair cooldown and transactional not
   await login(id(36));
   await db.query("select public.block_user($1)", [sender]);
   await login(sender);
-  await assert.rejects(send(id(36)), /ACTION_UNAVAILABLE/);
+  await assert.rejects(send(id(36)), {
+    message: "ACTION_UNAVAILABLE",
+    detail: "FRIEND_REQUEST_BLOCKED_BY_TARGET"
+  });
+  await assert.rejects(send(id(999)), error => {
+    assert.equal(error.message, "ACTION_UNAVAILABLE");
+    assert.equal(error.detail, undefined);
+    return true;
+  });
   await db.exec("reset role");
   await db.query(
     "insert into public.user_blocks(blocker_id,blocked_id) values($1,$2)",
     [sender, id(37)]
   );
   await login(sender);
-  await assert.rejects(send(id(37)), /ACTION_UNAVAILABLE/);
+  await assert.rejects(send(id(37)), error => {
+    assert.equal(error.message, "ACTION_UNAVAILABLE");
+    assert.equal(error.detail, undefined);
+    return true;
+  });
   await assert.rejects(
     db.query("select * from public.friend_request_events"),
     /permission denied/
