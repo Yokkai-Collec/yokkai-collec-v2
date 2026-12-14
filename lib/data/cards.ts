@@ -20,6 +20,7 @@ export type CataloguePage = { cards: Card[]; total: number };
 type CatalogueSearchPage = { items: Card[]; total: number };
 export type LicenseCatalogueTotal = { license: string; total: number; binderKey?: string; origin?: "series" | "source" };
 export type PaniniAlbumProgress = LicenseCatalogueTotal & {
+  prestigeStage?: 1 | 2 | 3;
   image?: string;
   coverFrame?: CollectionCoverFrame | null;
   owned: number;
@@ -53,6 +54,7 @@ export type PaniniAlbumCard = Card & {
   customImageUrl?: string | null;
 };
 export type PaniniAlbumCardPage = {
+  prestige?: import("@/lib/ui/binder-prestige").BinderPrestige | null;
   items: PaniniAlbumCard[];
   total: number;
   binderTotal?: number;
@@ -368,7 +370,7 @@ export async function getPaniniAlbumCardsPage({
   if (error) throw failure(error);
   const result = data as PaniniAlbumCardPage | null;
   return { items: result?.items ?? [], total: result?.total ?? 0,
-    binderTotal: result?.binderTotal, binderOwned: result?.binderOwned };
+    binderTotal: result?.binderTotal, binderOwned: result?.binderOwned, prestige: result?.prestige };
 }
 
 export async function setPaniniAlbumFavorite(

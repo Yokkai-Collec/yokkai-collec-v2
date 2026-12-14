@@ -324,6 +324,91 @@
   color: var(--card-badge-ink);
   border: 1px solid var(--card-badge-border);
 }
+.yk-card[data-prestige] {
+  --card-inset: clamp(4px, 2.7cqw, 8px);
+  box-shadow:
+    0 0 0 1px #ffecad,
+    0 0 16px #f7bb514d;
+}
+.yk-card[data-prestige] .yk-card-clip > :is(.yk-card-frame, .yk-shiny-frame) {
+  background: conic-gradient(
+    from 25deg,
+    #fbd474,
+    #fffae1 9%,
+    #a56d25 16%,
+    #fff0a5 27%,
+    #91edf5 36%,
+    #fff 42%,
+    #c88a27 51%,
+    #ffe39a 65%,
+    #fff 71%,
+    #8bcfef 79%,
+    #b4761e 89%,
+    #fbd474
+  );
+  animation: none;
+}
+.yk-card[data-prestige] .yk-card-interior {
+  box-shadow:
+    0 0 0 1px #462706,
+    0 0 0 2px #fff3bd;
+}
+.yk-card[data-prestige] .yk-card-content::before,
+.yk-card[data-prestige] .yk-card-content::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    #fffbdd,
+    #c8882a 13%,
+    #fff5b4 27%,
+    #fbd682 41%,
+    #fff 50%,
+    #b5f3ff 57%,
+    #ffe8a5 78%,
+    #c88a29 91%,
+    #fff3c8
+  );
+  clip-path: polygon(
+    0 13%,
+    0 0,
+    100% 0,
+    100% 13%,
+    98% 6%,
+    93% 1.4%,
+    62% 1.4%,
+    56% 2.4%,
+    52% 1.4%,
+    50% 3.4%,
+    48% 1.4%,
+    44% 2.4%,
+    38% 1.4%,
+    7% 1.4%,
+    2% 6%
+  );
+}
+.yk-card[data-prestige] .yk-card-content::after {
+  transform: rotate(180deg);
+}
+.yk-card[data-prestige] .yk-card-category {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.yk-card[data-prestige] .yk-card-badges {
+  margin-inline-start: auto;
+}
+.yk-card[data-prestige] .yk-card-badge {
+  background: linear-gradient(110deg, #ffdaa0, #fff6c7 45%, #a8e8f4);
+  color: #291700;
+  border: 1px solid #fff3c9;
+  font-size: clamp(8px, 6cqw, 14px);
+  letter-spacing: 0;
+  padding-inline: 3cqw;
+}
 .yk-card-badge:has(> .yk-card-santa-hat) {
   position: relative;
 }

@@ -10,6 +10,7 @@ import { CollectionCoverEditor } from "@/components/collection-cover-editor";
 import { ProfileFolderActions } from "@/components/profile-folder-actions";
 import { Button, Modal, Pagination } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
+import { hasPrestige } from "@/lib/ui/binder-prestige";
 import {
   getFriendPaniniAlbumCardsPage,
   type ProfileDetails
@@ -96,6 +97,12 @@ export function BinderContents({
         />
         <div className="yk-profile-binder-detail-copy">
           <strong>{albumName(album)}</strong>
+          {!!data?.prestige?.stage && (
+            <span className="text-sm text-karas">
+              {" "}
+              · {tc(`prestige.rank${data.prestige.stage}`)}
+            </span>
+          )}
           <p>
             {t("favoriteBinderCardCount", {
               owned: data?.binderOwned ?? album.owned,
@@ -164,7 +171,13 @@ export function BinderContents({
                     aria-haspopup="dialog"
                     onClick={() => onCardSelect?.(card)}
                   >
-                    <YokaiCard {...card} animated={false} />
+                    <YokaiCard
+                      {...card}
+                      prestige={
+                        card.owned && hasPrestige(data.prestige, card.id)
+                      }
+                      animated={false}
+                    />
                   </button>
                   <p className="yk-profile-binder-card-name">{card.name}</p>
                   <small>

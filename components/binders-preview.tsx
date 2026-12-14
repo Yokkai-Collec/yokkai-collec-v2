@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import "@/styles/market.css";
 import { HomeBinders } from "@/components/home-binders";
 import { CollectionView } from "@/components/collection";
+import type { BinderPrestige } from "@/lib/ui/binder-prestige";
 import { BoosterReveal } from "@/components/boosters";
 import type { CollectedCard, PaniniAlbumProgress } from "@/lib/data/cards";
 import type {
@@ -129,9 +130,43 @@ const loadGains = async (input: { id: string }[]): Promise<PackBinderGain[]> =>
     .filter((_, i) => input.some(card => card.id === cards[i].id))
     .map((a, i) => ({ ...a, cardIds: [cards[i].id], added: 1 }));
 export function BindersPreview({ mode }: { mode: string }) {
+  const isPrestige = mode === "prestige";
+  const [prestige, setPrestige] = useState<BinderPrestige>({
+    key: albums[0].binderKey!,
+    stage: 0,
+    first: null,
+    second: null,
+    ready: true,
+    total: 3,
+    owned: 3,
+    ssr: 1,
+    ssrInfinity: 1,
+    lr: 1,
+    lrInfinity: 1
+  });
+  const prestigeCards = cards.slice(0, 3).map((card, i) => ({
+    ...card,
+    anime: "Prestige",
+    isEvolved: i < 2,
+    shiny: i === 1,
+    binders: cards[0].binders
+  }));
   const tg = useTranslations("gameUi");
   const isEventPreview = mode === "events";
-  const previewAlbums = isEventPreview ? eventPreviewAlbums : albums;
+  const previewAlbums = isPrestige
+    ? [
+        {
+          ...albums[0],
+          license: "Prestige",
+          owned: 3,
+          total: 3,
+          percent: 100,
+          prestigeStage: prestige.stage || undefined
+        }
+      ]
+    : isEventPreview
+      ? eventPreviewAlbums
+      : albums;
   const [favorites, setFavorites] = useState(
     new Map(
       previewAlbums.map(a => [
@@ -157,6 +192,12 @@ export function BindersPreview({ mode }: { mode: string }) {
         aria-label="Preview controls"
         style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}
       >
+        <a
+          className="yk-button yk-button-secondary"
+          href="/design-system/binders-preview?mode=prestige&view=binders&binder=series:10000000-0000-4000-8000-000000000001&name=Prestige"
+        >
+          Prestige
+        </a>
         {["home", "collection", "packs", "events"].map(item => (
           <a
             className="yk-button yk-button-secondary"
@@ -242,6 +283,22 @@ export function BindersPreview({ mode }: { mode: string }) {
         </>
       ) : (
         <CollectionView
+          previewPrestige={
+            isPrestige
+              ? async (key, stage, id) => {
+                  const next: BinderPrestige = {
+                    ...prestige,
+                    key,
+                    stage: stage as BinderPrestige["stage"],
+                    ready: stage < 3,
+                    first: stage === 1 ? id : prestige.first,
+                    second: stage === 2 ? id : prestige.second
+                  };
+                  setPrestige(next);
+                  return next;
+                }
+              : undefined
+          }
           pageHeading={
             <div>
               <p className="eyebrow">{tg("everyCardYouOwn")}</p>
@@ -249,12 +306,14 @@ export function BindersPreview({ mode }: { mode: string }) {
             </div>
           }
           cards={
-            isEventPreview
-              ? eventPreviewCards.filter(card => card.owned)
-              : cards.map(card => ({
-                  ...card,
-                  locked: lockedCopies.has(card.instanceId)
-                }))
+            isPrestige
+              ? prestigeCards
+              : isEventPreview
+                ? eventPreviewCards.filter(card => card.owned)
+                : cards.map(card => ({
+                    ...card,
+                    locked: lockedCopies.has(card.instanceId)
+                  }))
           }
           categories={["ANIME/MANGA"]}
           previewOnly
@@ -295,6 +354,22 @@ export function BindersPreview({ mode }: { mode: string }) {
             return { items, total: items.length };
           }}
           loadPaniniAlbumCards={async options => {
+            if (isPrestige) {
+              const items = prestigeCards
+                .filter(card =>
+                  card.name
+                    .toLowerCase()
+                    .includes(options.query?.toLowerCase() ?? "")
+                )
+                .map(card => ({ ...card, owned: true }));
+              return {
+                items,
+                total: items.length,
+                binderTotal: 3,
+                binderOwned: 3,
+                prestige
+              };
+            }
             const a = previewAlbums.find(a => a.binderKey === options.license);
             if (!a) return { items: [], total: 0 };
             const items = isEventPreview

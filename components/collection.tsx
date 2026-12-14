@@ -5,6 +5,8 @@ import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations, useFormatter } from "next-intl";
 
 import { BinderAlbumTile } from "@/components/binder-album-tile";
+import { BinderPrestigePanel } from "@/components/binder-prestige";
+import { hasPrestige, type AdvancePrestige } from "@/lib/ui/binder-prestige";
 import { CollectionCoverEditor } from "@/components/collection-cover-editor";
 import { binderCover, binderHref } from "@/lib/ui/binder-discovery";
 import { BinderFavoriteReview } from "@/components/binder-favorite-review";
@@ -258,6 +260,7 @@ export function CollectionView({
   onCardsRemoved,
   loadPaniniAlbums,
   loadPaniniAlbumCards,
+  previewPrestige,
   onSetPaniniAlbumFavorite,
   onResolveBinderFavorite,
   loadCardDiscovery = getCardDiscovery,
@@ -325,6 +328,7 @@ export function CollectionView({
     pageSize?: number;
     sort?: CollectionSort;
   }) => Promise<PaniniAlbumCardPage>;
+  previewPrestige?: AdvancePrestige;
   onSetPaniniAlbumFavorite?: (
     license: string,
     favorite: boolean
@@ -903,6 +907,10 @@ export function CollectionView({
     selectedAlbum?.owned ?? paniniCards.binderOwned ?? selectedLicenseOwned;
   const albumTotal =
     selectedAlbum?.total ?? paniniCards.binderTotal ?? paniniCards.total;
+  const prestige =
+    viewMode === "panini" && paniniCards.prestige?.key === selectedLicense
+      ? paniniCards.prestige
+      : undefined;
   const paniniPageCount = Math.max(
     1,
     Math.ceil(paniniCards.total / paniniPageSize)
@@ -2341,6 +2349,32 @@ export function CollectionView({
                           />
                         )}
                       </div>
+                      {prestige &&
+                        loadPaniniAlbumCards &&
+                        !readOnly &&
+                        (!previewOnly || previewPrestige) &&
+                        !selecting &&
+                        !requestableOnly && (
+                          <BinderPrestigePanel
+                            key={prestige.key + ":" + prestige.stage}
+                            state={prestige}
+                            loadCards={loadPaniniAlbumCards}
+                            onAdvance={previewPrestige}
+                            refresh={() => {
+                              binderDuplicateCache.current = null;
+                              setRequestRevision(n => n + 1);
+                            }}
+                            onUpdate={next => {
+                              binderDuplicateCache.current = null;
+                              setPaniniCards(current =>
+                                current.prestige?.key === next.key
+                                  ? { ...current, prestige: next }
+                                  : current
+                              );
+                              setPaniniAlbumRefresh(n => n + 1);
+                            }}
+                          />
+                        )}
                       {binderWishlist.message && (
                         <p
                           role={binderWishlist.error ? "alert" : "status"}
@@ -2447,6 +2481,7 @@ export function CollectionView({
                                   <CardShell interactive={false}>
                                     <YokaiCard
                                       {...owned}
+                                      prestige={hasPrestige(prestige, owned.id)}
                                       christmasEffectDisabled={isChristmasEffectDisabled(
                                         owned
                                       )}
@@ -3079,6 +3114,7 @@ export function CollectionView({
                 >
                   <YokaiCard
                     {...selected}
+                    prestige={hasPrestige(prestige, selected.id)}
                     image={selected.image}
                     {...selectedMeta}
                     fallbackImage={selected.catalogueImage}
@@ -3095,6 +3131,7 @@ export function CollectionView({
                 <div className="yk-detail-art">
                   <YokaiCard
                     {...selected}
+                    prestige={hasPrestige(prestige, selected.id)}
                     image={selected.image}
                     {...selectedMeta}
                     fallbackImage={selected.catalogueImage}

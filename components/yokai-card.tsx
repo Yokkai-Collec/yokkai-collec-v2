@@ -26,6 +26,7 @@ import {
 import "@/styles/cards.css";
 
 export type YokaiCardProps = {
+  prestige?: boolean;
   id?: string;
   rarity: Rarity;
   instanceId?: string;
@@ -466,6 +467,7 @@ export function isChristmasEditionCard({
 }
 
 export function YokaiCard({
+  prestige = false,
   id,
   rarity,
   instanceId,
@@ -580,6 +582,7 @@ export function YokaiCard({
   return (
     <div
       ref={observeGridCard}
+      data-prestige={prestige || undefined}
       data-cosmetic-filter={cosmetics?.filter}
       data-sunset={sunset || undefined}
       data-blackout={blackout || undefined}
@@ -589,7 +592,7 @@ export function YokaiCard({
       <div
         className="yk-card-clip"
         role="img"
-        aria-label={`${name}, ${cardRarityLabel(rarity, shiny, isEvolved)}, ${franchise || category}`}
+        aria-label={`${name}, ${cardRarityLabel(rarity, shiny, isEvolved)}${prestige ? " 100%" : ""}, ${franchise || category}`}
       >
         <div
           className="yk-card-frame"
@@ -751,6 +754,7 @@ export function YokaiCard({
               <span className="yk-card-badges">
                 <span className="yk-card-badge">
                   {rarity}
+                  {prestige && " 100%"}
                   {rarity === "LR" && hasChristmasEffect && (
                     <span className="yk-card-santa-hat" aria-hidden="true" />
                   )}
