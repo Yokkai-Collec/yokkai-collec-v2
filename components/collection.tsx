@@ -2859,7 +2859,9 @@ export function CollectionView({
                                 card
                               )}
                               cosmetics={
-                                cardCosmetics?.equipped[card.instanceId]
+                                readOnly
+                                  ? card.cosmetics
+                                  : cardCosmetics?.equipped[card.instanceId]
                               }
                               copyInstanceIds={group.cards.map(
                                 copy => copy.instanceId
