@@ -164,7 +164,7 @@ export function FriendAction({
       {!blockedByMe && state === "incoming" && (
         <div className="yk-friend-action-buttons">
           <Button disabled={busy} onClick={() => void respond(true)}>
-            {t("profileUi.accept")}
+            {t("profileUi.accept")}{" "}
           </Button>
           <Button
             variant="secondary"
@@ -192,7 +192,7 @@ export function FriendAction({
           disabled={busy}
           onClick={() => void cancel()}
         >
-          {t("profileUi.cancelRequest")}
+          {t("profileUi.cancelRequest")}{" "}
         </Button>
       )}
       <Modal
