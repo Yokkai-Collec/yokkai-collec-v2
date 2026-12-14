@@ -530,6 +530,17 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       const receipt = await rpc(buyer, "get_auction($1)", [saleId]);
       assert.equal(receipt.status, "sold");
       assert.equal(receipt.amount, 8000);
+      const saleReceipt = user =>
+        rpc(user, "get_market_request_receipt($1)", [saleId]);
+      const buyerReceipt = await saleReceipt(buyer);
+      assert.equal(buyerReceipt.name, "HISOKA (CHRISTMAS)");
+      assert.equal(buyerReceipt.amount, 8000);
+      assert.deepEqual(await saleReceipt(seller), buyerReceipt);
+      assert.equal(await saleReceipt(other), null);
+      assert.equal(
+        await rpc(buyer, "get_market_request_receipt($1)", [randomUUID()]),
+        null
+      );
       assert.equal(
         Number(
           (
