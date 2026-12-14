@@ -4,6 +4,7 @@ import { readRpcPages } from "@/lib/data/rpc-pages.mjs";
 import tradeLimitsEnglish from "@/messages/trade-limits/en.json";
 import tradeLimitsFrench from "@/messages/trade-limits/fr.json";
 import type { OwnedTradeVariant } from "@/lib/ui/trade-ownership";
+import { withTradeOfferOwnership } from "@/lib/data/trade-offer-ownership";
 import { readCompactTradeContext } from "@/lib/data/trade-context";
 import {
   invalidatePlayerSnapshots,
@@ -29,6 +30,7 @@ export type TradeOffer = {
   toAvatarUrl?: string | null;
   incoming: boolean;
   offeredCards: CollectedCard[];
+  receivedOwnership?: ReadonlyMap<string, number>;
   offeredKaras: number;
   requestedCards: CollectedCard[];
   requestedKaras: number;
@@ -288,7 +290,7 @@ export async function listTradeOffersPage(
   const page = await call<RpcPage<TradeOffer>>("list_trade_offers", undefined, {
     cursor
   });
-  return { ...page, items: await enrichTradeOffers(page.items) };
+  return { ...page, items: await withTradeOfferOwnership(page.items, enrichTradeOffers(page.items)) };
 }
 async function refreshTradeConnection() {
   if (typeof window === "undefined") return;

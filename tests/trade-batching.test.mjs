@@ -36,6 +36,10 @@ function setup(offers, { failCards = false } = {}) {
   };
   let cards;
   const require = name => {
+    if (name === "@/lib/data/trade-offer-ownership")
+      return {
+        withTradeOfferOwnership: (_offers, enriched) => enriched
+      };
     if (name === "@/lib/data/trade-context") return {};
     if (name.startsWith("@/messages/trade-limits/"))
       return {
