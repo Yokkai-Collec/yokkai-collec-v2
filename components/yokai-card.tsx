@@ -466,8 +466,40 @@ export function isChristmasEditionCard({
   );
 }
 
+const cardUuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+function useCardPrestige(id?: string, instance?: string, supplied?: boolean) {
+  const key =
+    supplied !== undefined
+      ? null
+      : instance && cardUuid.test(instance)
+        ? "i:" + instance.toLowerCase()
+        : id && cardUuid.test(id)
+          ? "c:" + id.toLowerCase()
+          : null;
+  const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    let disposed = false;
+    let unsubscribe: (() => void) | undefined;
+    void import("@/lib/data/card-prestige")
+      .then(({ subscribeCardPrestige }) => {
+        if (!disposed)
+          unsubscribe = subscribeCardPrestige(key, on =>
+            setActive(on ? key : null)
+          );
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+      unsubscribe?.();
+    };
+  }, [key]);
+  return supplied ?? (key !== null && active === key);
+}
+
 export function YokaiCard({
-  prestige = false,
+  prestige: suppliedPrestige,
   id,
   rarity,
   instanceId,
@@ -492,6 +524,7 @@ export function YokaiCard({
   rarityAccessory,
   cosmetics: loadout
 }: YokaiCardProps) {
+  const prestige = useCardPrestige(id, instanceId, suppliedPrestige);
   const cosmetics = normalizeCardCosmetics(loadout);
   const blackoutPreview = id?.startsWith("blackout-") ?? false;
   const blackout = isBlackoutCard({ id, image, catalogueImage });

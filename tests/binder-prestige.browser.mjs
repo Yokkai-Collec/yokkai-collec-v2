@@ -110,6 +110,12 @@ try {
           assert.equal(await action.count(), 0);
           await panel.evaluate(el => el.scrollIntoView({ block: "start" }));
           await snap("master");
+          await page.locator(".yk-collection-tabs button").first().click();
+          const collection = page.locator(
+            ".yk-collection-grid .yk-card[data-prestige]"
+          );
+          await collection.nth(2).waitFor();
+          assert.equal(await collection.count(), 3);
         }
       }
       assert.deepEqual(errors, []);

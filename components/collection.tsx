@@ -2481,7 +2481,10 @@ export function CollectionView({
                                   <CardShell interactive={false}>
                                     <YokaiCard
                                       {...owned}
-                                      prestige={hasPrestige(prestige, owned.id)}
+                                      prestige={
+                                        hasPrestige(prestige, owned.id) ||
+                                        owned.prestige
+                                      }
                                       christmasEffectDisabled={isChristmasEffectDisabled(
                                         owned
                                       )}
@@ -3114,7 +3117,9 @@ export function CollectionView({
                 >
                   <YokaiCard
                     {...selected}
-                    prestige={hasPrestige(prestige, selected.id)}
+                    prestige={
+                      hasPrestige(prestige, selected.id) || selected.prestige
+                    }
                     image={selected.image}
                     {...selectedMeta}
                     fallbackImage={selected.catalogueImage}
@@ -3131,7 +3136,9 @@ export function CollectionView({
                 <div className="yk-detail-art">
                   <YokaiCard
                     {...selected}
-                    prestige={hasPrestige(prestige, selected.id)}
+                    prestige={
+                      hasPrestige(prestige, selected.id) || selected.prestige
+                    }
                     image={selected.image}
                     {...selectedMeta}
                     fallbackImage={selected.catalogueImage}

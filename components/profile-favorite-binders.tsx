@@ -174,7 +174,8 @@ export function BinderContents({
                     <YokaiCard
                       {...card}
                       prestige={
-                        card.owned && hasPrestige(data.prestige, card.id)
+                        card.owned &&
+                        (card.prestige || hasPrestige(data.prestige, card.id))
                       }
                       animated={false}
                     />

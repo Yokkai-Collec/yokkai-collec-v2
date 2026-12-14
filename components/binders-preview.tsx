@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import "@/styles/market.css";
 import { HomeBinders } from "@/components/home-binders";
 import { CollectionView } from "@/components/collection";
-import type { BinderPrestige } from "@/lib/ui/binder-prestige";
+import { hasPrestige, type BinderPrestige } from "@/lib/ui/binder-prestige";
 import { BoosterReveal } from "@/components/boosters";
 import type { CollectedCard, PaniniAlbumProgress } from "@/lib/data/cards";
 import type {
@@ -147,6 +147,7 @@ export function BindersPreview({ mode }: { mode: string }) {
   const prestigeCards = cards.slice(0, 3).map((card, i) => ({
     ...card,
     anime: "Prestige",
+    prestige: hasPrestige(prestige, card.id),
     isEvolved: i < 2,
     shiny: i === 1,
     binders: cards[0].binders

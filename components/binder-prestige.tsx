@@ -7,6 +7,7 @@ import { YokaiCard } from "@/components/yokai-card";
 import type { PaniniAlbumCard, PaniniAlbumCardPage } from "@/lib/data/cards";
 import type { AdvancePrestige, BinderPrestige } from "@/lib/ui/binder-prestige";
 import { createClient } from "@/utils/supabase/client";
+import { publishPlayerSnapshotInvalidation } from "@/lib/data/player-state";
 
 const advance: AdvancePrestige = async (key, stage, id) => {
   const { data, error } = await createClient().rpc("advance_binder_prestige", {
@@ -15,6 +16,7 @@ const advance: AdvancePrestige = async (key, stage, id) => {
     p_card_id: id
   });
   if (error || !data) throw new Error("PRESTIGE_UNAVAILABLE");
+  publishPlayerSnapshotInvalidation(["collection", "profile"]);
   return data;
 };
 

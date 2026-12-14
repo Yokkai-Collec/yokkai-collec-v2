@@ -5,6 +5,9 @@ import { replayMigrations } from "../scripts/replay-migrations.mjs";
 test("binder prestige is sequential, exact, scoped and non-transferable", async t => {
   const { db } = await replayMigrations();
   t.after(() => db.close());
+  await db.exec(
+    "alter table auth.users add column if not exists banned_until timestamptz"
+  );
   const a = "bea07100-0000-4000-8000-000000000001";
   const b = "bea07100-0000-4000-8000-000000000002";
   for (const [id, pseudo] of [
@@ -18,7 +21,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   }
   await db.exec(`insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url) values
     ('test','s','S','SERIE','Alpha','SSR',''),('test','t','T','SERIE','Alpha','SSR',''),
-    ('test','l','L','SERIE','Alpha','LR',''),('test','c','C','SERIE','Alpha','C',''),
+    ('test','l','L','SERIE','Alpha','LR','https://i.imgur.com/abcd123.jpg'),('test','c','C','SERIE','Alpha','C',''),
     ('test','solo','Solo','SERIE','Solo','SSR',''),('test','lr','LR','SERIE','No SSR','LR',''),
     ('test','x','X','SERIE','Beta','SSR',''),('test','y','Y','SERIE','Beta','SR','');
     select public.refresh_catalogue_links_cache();`);
@@ -57,6 +60,14 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
       ])
     ).rows[0].value;
   await db.exec("set role anon");
+  const visible = async (copies, cards) =>
+    (
+      await db.query("select public.get_visible_card_prestige($1,$2) value", [
+        copies,
+        cards
+      ])
+    ).rows[0].value.sort();
+  await assert.rejects(visible([], []), { code: "42501" });
   await assert.rejects(advance(1, ids.s), { code: "42501" });
   await db.exec("reset role; set role authenticated");
   await assert.rejects(db.query("select * from public.binder_prestige"), {
@@ -80,10 +91,44 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(partial.ready, false);
   await assert.rejects(advance(1, ids.s), /PRESTIGE_NOT_READY/);
   await grant(a, ids.c);
+  const copies = async card =>
+    (
+      await db.query("select id from public.user_cards where card_id=$1", [
+        card
+      ])
+    ).rows.map(r => r.id);
+  const [lr] = await copies(ids.l);
+  const ssr = await copies(ids.s);
   await db.exec("set role authenticated");
+  await assert.rejects(
+    visible([lr], Array(500).fill(ids.s)),
+    /INVALID_PRESTIGE_BATCH/
+  );
+  assert.deepEqual(await visible([lr], [ids.l]), []);
   await assert.rejects(advance(2, ids.t), /PRESTIGE_NOT_READY/);
   await assert.rejects(advance(1, ids.x), /INVALID_PRESTIGE_CARD/);
   const first = await advance(1, ids.l);
+  assert.deepEqual(await visible([lr, ...ssr], [ids.l, ids.c]), [
+    "c:" + ids.l,
+    "i:" + lr
+  ]);
+  const share = (
+    await db.query("select public.create_card_share($1,false) id", [lr])
+  ).rows[0].id;
+  const shared = async () =>
+    (await db.query("select public.get_shared_card($1) value", [share])).rows[0]
+      .value;
+  await db.exec("reset role; set role anon");
+  assert.equal((await shared()).prestige, true);
+  await db.exec("reset role; set role authenticated");
+  await db.query(
+    "select public.get_profile_details($1), public.get_recent_big_pulls(10), public.list_card_shares(10)",
+    [a]
+  );
+  await db.query(
+    "select public.list_auctions(),public.list_auctions_page(null,10),public.get_profile_active_auctions($1,null,10),public.browse_auctions_page(p_limit=>10,p_section=>'active',p_sort=>'end')",
+    [a]
+  );
   assert.equal(first.ssrInfinity, 1);
   assert.equal(first.lrInfinity, 0);
   assert.equal(first.first, ids.l);
@@ -106,6 +151,10 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   );
   assert.equal((await page()).lrInfinity, 1);
   assert.equal((await advance(3)).stage, 3);
+  assert.deepEqual(
+    await visible(ssr, [ids.x]),
+    ssr.map(id => "i:" + id).sort()
+  );
   await assert.rejects(advance(3), /PRESTIGE_NOT_READY/);
   assert.equal(
     (await albumList()).find(item => item.license === "Alpha").prestigeStage,
@@ -126,10 +175,13 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     ids.l
   ]);
   await login(b);
+  assert.deepEqual(await visible([lr], [ids.l]), []);
+  assert.equal((await shared()).prestige, false);
   const buyer = await page();
   assert.equal(buyer.stage, 0);
   assert.equal(buyer.first, null);
   assert.equal(buyer.lrInfinity, 1);
   await login(a);
   assert.equal((await page()).stage, 3);
+  assert.deepEqual(await visible([lr], [ids.l]), []);
 });

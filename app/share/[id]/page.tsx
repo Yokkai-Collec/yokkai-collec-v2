@@ -96,6 +96,7 @@ export default async function SharedCardPage({ params }: Props) {
           <CardShell>
             <YokaiCard
               rarity={card.rarity}
+              prestige={card.prestige}
               shiny={card.shiny}
               isEvolved={card.isEvolved}
               name={card.cardName}
