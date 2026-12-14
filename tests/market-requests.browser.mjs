@@ -1484,8 +1484,15 @@ async function marketRequestsBrowser(page) {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto(preview);
   const section = page.locator(".yk-market-requests");
-  await section.getByText("Voir les 2 offres").click();
-  await section.getByText("←", { exact: false }).first().waitFor();
+  const compare = section.getByRole("button", { name: "Voir les 2 offres" });
+  const back = section.getByRole("button", {
+    name: "← Voir toutes les demandes"
+  });
+  await compare.click();
+  await back.click();
+  await back.waitFor({ state: "hidden" });
+  await compare.click();
+  await back.waitFor();
   await section.locator(".yk-request-tile .yk-bid-quick").click();
   const last = page
     .locator("dialog[open]")
