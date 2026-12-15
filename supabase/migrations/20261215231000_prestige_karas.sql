@@ -21,7 +21,7 @@ create trigger account_deletion_write_guard before insert or update or delete on
 create trigger account_deletion_reference_guard before insert or update on public.binder_prestige_rewards
   for each row execute function public.guard_deleted_account();
 
--- V5.1. Stable catalogue keys, never player-facing text. The GTA VI budget
+-- V5.2. Stable catalogue keys, never player-facing text. The GTA VI budget
 -- includes Sunset. Optional editions neither add a slot nor pay another bonus.
 create function public.prestige_karas(k text,n bigint,lr bigint,ssr bigint,overlap boolean)
 returns integer[] language sql immutable strict set search_path='' as $$
@@ -42,11 +42,16 @@ returns integer[] language sql immutable strict set search_path='' as $$
       when 'source:e07466837b438afafbe97468ea1f252a09c892b15409e7919caad065da45ff1e' then 5000 -- NEWJEANS
       when 'source:bb0884c7a0de1a04510d7565fc96744ba66ddb81d597577be5c3ea8f7658c43c' then 4000 -- STRAY KIDS
       when 'source:a328ba6b3e02de5abca96dcfb5265dca4d2218569be8bbaf90683efc928f49c2' then 5000 -- TWICE
-      else least(18000,100*round((2400+least(n,200)*40+greatest(n-200,0)*15+
-        least(200*lr+100*ssr,3000))/100.0))::int end total
+      else case when n between 1 and 5 then 250*(n::int+1)
+        else least(18000,100*round((2400+least(n,200)*40+greatest(n-200,0)*15+
+          least(200*lr+100*ssr,3000))/100.0))::int end end total
   ), split as (
-    select total, round(total*(case when lr>0 and ssr>0 then 0.30 else 0.40 end)/50)::int*50 first,
-      case when lr>0 and ssr>0 then round(total*0.33/50)::int*50 else 0 end elite
+    -- Small binders keep their cosmetics at 100%. Only Infinity tiers
+    -- pay currency, including for the fixed budgets above and at rollout.
+    select total, case when n<=5 then 0
+      else round(total*(case when lr>0 and ssr>0 then 0.30 else 0.40 end)/50)::int*50 end first,
+      case when lr>0 and ssr>0 then round(total*(case when n<=5 then 0.40 else 0.33 end)/50)::int*50
+        else 0 end elite
     from budget
   )
   select case when lr+ssr=0 then array[0,0,0] else

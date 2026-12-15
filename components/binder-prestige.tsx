@@ -287,6 +287,8 @@ export function BinderPrestigePanel({
     if (amount === undefined) return null;
     const paid = state.settled?.[ranks[index]];
     if (paid) return t("karaPaid", { amount: paid });
+    if (index === 0 && amount === 0 && state.total <= 5)
+      return t("karaInfinity");
     if (amount === 0) return t("karaCategory");
     if (paid === 0) return t("karaPast");
     return t("karaReward", { amount });

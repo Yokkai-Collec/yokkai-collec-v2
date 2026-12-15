@@ -1296,6 +1296,7 @@
       "karaReward": "{amount, number} Karas",
       "karaPaid": "{amount, number} Karas received",
       "karaCategory": "Rewarded by the category achievement",
+      "karaInfinity": "Karas awarded at Infinity milestones only",
       "karaPast": "Already eligible at launch",
       "title": "Binder prestige",
       "rank1": "Prestige",

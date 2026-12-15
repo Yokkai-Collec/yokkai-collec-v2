@@ -1296,6 +1296,7 @@
       "karaReward": "{amount, number} Karas",
       "karaPaid": "{amount, number} Karas reçus",
       "karaCategory": "Récompense du succès de catégorie",
+      "karaInfinity": "Karas aux paliers Infinity uniquement",
       "karaPast": "Palier déjà atteint au lancement",
       "title": "Prestige du classeur",
       "rank1": "Prestige",

@@ -359,6 +359,16 @@ try {
       recap = panel.locator(".yk-rank-recap[open]");
     await action.waitFor();
     assert.equal(await panel.locator("li").count(), 2);
+    if (mode === "blackpink") {
+      assert.match(
+        await panel.locator("li").first().textContent(),
+        /Karas aux paliers Infinity uniquement/
+      );
+      assert.match(
+        await panel.locator("li").last().textContent(),
+        /5\s?000 Karas/
+      );
+    }
     assert.equal(
       await panel.locator("li progress").last().getAttribute("max"),
       rarity === "LR" ? "5" : "1"

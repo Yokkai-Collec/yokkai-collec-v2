@@ -35,6 +35,66 @@ async function fixture(t, before = rollout) {
   return db;
 }
 
+test("the former single-card MEME claim stays paid but the new title needs the expanded set", async t => {
+  const db = await fixture(t, categoriesRollout);
+  const login = id =>
+    db.query("select set_config('request.jwt.claim.sub',$1,false)", [id]);
+  const refresh = () => db.query("select public.get_achievement_catalogue()");
+  const step = "select 'completionist-'||md5('MEME')||'-100' as id";
+  const id = (await db.query(step)).rows[0].id;
+  const give = (player, start, end) =>
+    db.query(
+      `insert into public.user_cards(user_id,card_id,rarity)
+     select $1,id,rarete_base from public.cards where source='meme-test' and source_id::int between $2 and $3`,
+      [player, start, end]
+    );
+  const cards = (start, end) =>
+    db.query(
+      `insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
+     select 'meme-test',i::text,'Meme '||i,'MEME','MEME','C','' from generate_series($1::int,$2::int) i`,
+      [start, end]
+    );
+  const claim = () =>
+    db.query("select public.claim_catalogue_achievement($1)", [id]);
+  const state = async () =>
+    (
+      await db.query(
+        `select p.karas_balance, a.claimed_at,
+      (select count(*)::int from public.player_title_unlocks t where t.user_id=p.user_id
+        and t.title_id='full_category_'||md5('MEME')) titles
+     from public.user_profiles p join public.user_catalogue_achievements a using(user_id)
+     where p.user_id=auth.uid() and a.achievement_id=$1`,
+        [id]
+      )
+    ).rows[0];
+  await cards(1, 1);
+  for (const player of [a, b]) {
+    await login(player);
+    await give(player, 1, 1);
+    await refresh();
+    await claim();
+  }
+  await cards(2, 30);
+  await give(b, 2, 30);
+  await login(a);
+  const original = await state();
+  assert.ok(original.claimed_at);
+  await db.exec(readFileSync(new URL(categoriesRollout, directory), "utf8"));
+  await refresh();
+  assert.deepEqual(await state(), original);
+  await give(a, 2, 29);
+  await give(a, 1, 1);
+  await refresh();
+  assert.deepEqual(await state(), original);
+  await give(a, 30, 30);
+  await refresh();
+  await refresh();
+  await assert.rejects(claim(), /ALREADY_CLAIMED/);
+  assert.deepEqual(await state(), { ...original, titles: 1 });
+  await login(b);
+  assert.equal((await state()).titles, 1);
+});
+
 test("Manga aliases share payments only with the same player's earned Anime/Manga tier", async t => {
   const db = await fixture(t, categoriesRollout);
   const login = id =>
@@ -122,7 +182,62 @@ test("Manga aliases share payments only with the same player's earned Anime/Mang
   assert.equal(await balance(), before + 20);
 });
 
-test("V5.1 settles one historic binder, closes the others, keeps later upgrades and new completions payable once", async t => {
+test("small binders pay no completion Karas at rollout or on transfer and settle each Infinity tier once", async t => {
+  const db = await fixture(t);
+  await db.exec(`insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url) values
+    ('tiny','lr','LR','SERIE','Mini','LR',''),('tiny','ssr','SSR','SERIE','Mini','SSR','');
+    select public.refresh_catalogue_links_cache();`);
+  const { key, card } = (
+    await db.query(`select l.binder_key as key,c.id as card
+    from public.catalogue_binder_links l join public.cards c on c.id=l.card_id
+    where c.source='tiny' and c.source_id='lr'`)
+  ).rows[0];
+  for (const id of [a, b]) {
+    await db.query(
+      `insert into public.user_cards(user_id,card_id,rarity,is_evolved)
+      select $1,id,rarete_base,$2 and source_id='lr' from public.cards where source='tiny'`,
+      [id, id === b]
+    );
+  }
+  const balance = async id =>
+    (
+      await db.query(
+        "select karas_balance as k from public.user_profiles where user_id=$1",
+        [id]
+      )
+    ).rows[0].k;
+  const initialA = await balance(a),
+    initialB = await balance(b);
+  await db.exec(readFileSync(new URL(rollout, directory), "utf8"));
+  assert.equal(await balance(a), initialA);
+  assert.equal(await balance(b), initialB + 300);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [b]);
+  await db.query("select public.advance_binder_prestige($1,1,$2)", [key, card]);
+  await db.query("select public.advance_binder_prestige($1,2,null)", [key]);
+  assert.equal(await balance(b), initialB + 300);
+  await db.query(
+    "update public.user_cards set is_evolved=true,is_shiny=true where user_id=$1 and rarity='SSR'",
+    [b]
+  );
+  await db.query("select public.advance_binder_prestige($1,3,null)", [key]);
+  assert.equal(await balance(b), initialB + 750);
+  await db.query("update auth.users set banned_until=null where id=$1", [c]);
+  const initialC = await balance(c);
+  await db.query(
+    "update public.user_cards set user_id=$1,is_first_owner=false where user_id=$2",
+    [c, a]
+  );
+  assert.equal(await balance(c), initialC);
+  const receipt = (
+    await db.query(
+      "select stage,amount from public.binder_prestige_rewards where user_id=$1 and binder_key=$2",
+      [c, key]
+    )
+  ).rows;
+  assert.deepEqual(receipt, [{ stage: 1, amount: 0 }]);
+});
+
+test("V5.2 settles one historic binder, closes the others, keeps later upgrades and new completions payable once", async t => {
   const db = await fixture(t);
   const balance = async id =>
     (
@@ -142,6 +257,9 @@ test("V5.1 settles one historic binder, closes the others, keeps later upgrades 
     ('test','a','A','SERIE','Alpha','LR',''),('test','b','B','SERIE','Alpha','SSR',''),
     ('test','c','C','SERIE','Beta','SSR',''),('test','d','D','SERIE','Gamma','LR',''),
     ('test','e','E','SERIE','Extra','C','');
+    insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
+    select 'test',f||i,f||i,'SERIE',f,'C','' from unnest(array['Alpha','Beta']) f
+      cross join generate_series(1,5) i where f='Beta' or i<=4;
     select public.refresh_catalogue_links_cache();`);
   const keys = Object.fromEntries(
     (
@@ -162,6 +280,14 @@ test("V5.1 settles one historic binder, closes the others, keeps later upgrades 
       "insert into public.user_cards(user_id,card_id,rarity,is_evolved,is_shiny) select $1,id,rarete_base,$3,$4 from public.cards where id=$2",
       [id, ids[card], ev, sh]
     );
+  // Two six-card binders compete for the launch payment. Gamma has one LR.
+  for (let i = 1; i <= 5; i++) {
+    if (i <= 4) {
+      await give(a, "Alpha" + i);
+      await give(b, "Alpha" + i);
+    }
+    await give(a, "Beta" + i);
+  }
   await give(a, "a", false, true);
   await give(a, "b");
   await give(a, "c", false, true);
@@ -172,7 +298,7 @@ test("V5.1 settles one historic binder, closes the others, keeps later upgrades 
     banned = await balance(c),
     fresh = await balance(b);
   await db.exec(readFileSync(new URL(rollout, directory), "utf8"));
-  assert.equal(await balance(a), old + 2500);
+  assert.equal(await balance(a), old + 2700);
   assert.equal(await balance(c), banned);
   assert.ok((await titles(a)).includes("prestige_pioneer"));
   assert.ok(!(await titles(c)).includes("prestige_pioneer"));
@@ -185,8 +311,8 @@ test("V5.1 settles one historic binder, closes the others, keeps later upgrades 
     ).rows;
   assert.deepEqual(await receipts(a), [
     { binder_key: keys.Alpha, stage: 1, amount: 0 },
-    { binder_key: keys.Beta, stage: 1, amount: 1000 },
-    { binder_key: keys.Beta, stage: 3, amount: 1500 }
+    { binder_key: keys.Beta, stage: 1, amount: 1100 },
+    { binder_key: keys.Beta, stage: 3, amount: 1600 }
   ]);
   const advance = async (key, level, id = null) =>
     (
@@ -205,23 +331,23 @@ test("V5.1 settles one historic binder, closes the others, keeps later upgrades 
   await advance(keys.Beta, 1, ids.c);
   await advance(keys.Beta, 3);
   const alpha = await advance(keys.Alpha, 1, ids.a);
-  assert.deepEqual(alpha.karas, [850, 900, 1050]);
+  assert.deepEqual(alpha.karas, [850, 950, 1100]);
   assert.deepEqual(alpha.settled, { 1: 0 });
   await assert.rejects(advance(keys.Alpha, 2), /PRESTIGE_NOT_READY/);
   await db.exec("reset role");
-  assert.equal(await balance(a), old + 2500);
+  assert.equal(await balance(a), old + 2700);
   await db.query(
     "update public.user_cards set is_evolved=true where user_id=$1 and card_id=$2",
     [a, ids.a]
   );
   await advance(keys.Alpha, 2);
-  assert.equal(await balance(a), old + 3400);
+  assert.equal(await balance(a), old + 3650);
   await db.query(
     "update public.user_cards set is_shiny=true where user_id=$1 and card_id=$2",
     [a, ids.b]
   );
   await advance(keys.Alpha, 3);
-  assert.equal(await balance(a), old + 4450);
+  assert.equal(await balance(a), old + 4750);
   await assert.rejects(advance(keys.Alpha, 3), /PRESTIGE_NOT_READY/);
   await give(b, "a");
   await give(b, "a");
@@ -229,15 +355,26 @@ test("V5.1 settles one historic binder, closes the others, keeps later upgrades 
   await give(b, "b");
   assert.equal(await balance(b), fresh + 850);
   await give(b, "d");
-  assert.equal(await balance(b), fresh + 1900);
+  assert.equal(await balance(b), fresh + 850);
   await db.query(
     "delete from public.user_cards where user_id=$1 and card_id=$2",
     [b, ids.d]
   );
   await give(b, "d");
-  assert.equal(await balance(b), fresh + 1900);
+  assert.equal(await balance(b), fresh + 850);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [b]);
+  const tiny = await advance(keys.Gamma, 1, ids.d);
+  assert.deepEqual(tiny.karas, [0, 0, 500]);
+  assert.equal(await balance(b), fresh + 850);
+  await db.query(
+    "update public.user_cards set is_evolved=true where user_id=$1 and card_id=$2",
+    [b, ids.d]
+  );
+  await advance(keys.Gamma, 3);
+  await assert.rejects(advance(keys.Gamma, 3), /PRESTIGE_NOT_READY/);
+  assert.equal(await balance(b), fresh + 1350);
   assert.ok(!(await titles(b)).includes("prestige_pioneer"));
-  assert.equal((await receipts(b)).length, 2);
+  assert.equal((await receipts(b)).length, 3);
   const prices = (
     await db.query(
       "select public.prestige_karas($1,5,5,0,false) bp,public.prestige_karas('other',925,8,41,false) op,public.prestige_karas('other',1747,1,0,false) conan",
@@ -247,10 +384,39 @@ test("V5.1 settles one historic binder, closes the others, keeps later upgrades 
     )
   ).rows[0];
   assert.deepEqual(prices, {
-    bp: [2000, 0, 3000],
+    bp: [0, 0, 5000],
     op: [5400, 5950, 6650],
     conan: [7200, 0, 10800]
   });
+  const bands =
+    await db.query(`select public.prestige_karas('other',n,1,0,false) single,
+    public.prestige_karas('other',n,1,case when n>1 then 1 else 0 end,false) mixed
+    from generate_series(1,5) n order by n`);
+  assert.deepEqual(
+    bands.rows.map(r => r.single),
+    [
+      [0, 0, 500],
+      [0, 0, 750],
+      [0, 0, 1000],
+      [0, 0, 1250],
+      [0, 0, 1500]
+    ]
+  );
+  assert.deepEqual(
+    bands.rows.map(r => r.mixed),
+    [
+      [0, 0, 500],
+      [0, 300, 450],
+      [0, 400, 600],
+      [0, 500, 750],
+      [0, 600, 900]
+    ]
+  );
+  const gta = await db.query(
+    "select public.prestige_karas($1,2,2,0,false) amounts",
+    ["source:59d61dbef3d493da2c5fdea6030ca6265a62cf356a6ddabd5d7c621700c84dad"]
+  );
+  assert.deepEqual(gta.rows[0].amounts, [0, 0, 2500]);
   // A large LR-only licence had paid 40% before the first SSR was added.
   await db.exec(`insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
     select 'test','more-'||i,'Extra '||i,'SERIE','Gamma','C','' from generate_series(1,800) i;
@@ -258,12 +424,12 @@ test("V5.1 settles one historic binder, closes the others, keeps later upgrades 
     values ('test','new-ssr','New SSR','SERIE','Gamma','SSR','');
     select public.refresh_catalogue_links_cache();`);
   await db.query(
-    "update public.binder_prestige_rewards set amount=7200 where user_id=$1 and binder_key=$2 and stage=1",
-    [b, keys.Gamma]
+    "insert into public.binder_prestige_rewards(user_id,binder_key,stage,amount) values ($1,$2,1,7200)",
+    [a, keys.Gamma]
   );
   const { progress } = (
     await db.query("select public.binder_prestige_progress($1,$2) progress", [
-      b,
+      a,
       keys.Gamma
     ])
   ).rows[0];

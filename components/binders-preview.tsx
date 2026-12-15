@@ -226,12 +226,12 @@ export function BindersPreview({
       ...(previewCards
         ? {
             karas: (mode === "blackpink"
-              ? [2000, 0, 3000]
+              ? [0, 0, 5000]
               : [5400, 5950, 6650]) as BinderPrestige["karas"],
             settled: {
-              1: mode === "blackpink" ? 2000 : 5400,
+              1: mode === "blackpink" ? 0 : 5400,
               ...(stage >= 2 && !skipElite ? { 2: 5950 } : {}),
-              ...(stage === 3 ? { 3: mode === "blackpink" ? 3000 : 6650 } : {})
+              ...(stage === 3 ? { 3: mode === "blackpink" ? 5000 : 6650 } : {})
             }
           }
         : {}),

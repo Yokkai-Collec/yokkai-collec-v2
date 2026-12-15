@@ -102,7 +102,13 @@ insert into public.player_title_unlocks(user_id,title_id,seen_at)
  from public.user_catalogue_achievements u join public.achievement_catalogue a on a.id=u.achievement_id
  join public.user_profiles p on p.user_id=u.user_id
  where u.completed_at is not null and a.condition_type='catalog_cards_collected_category_percent'
-   and a.condition_value=100 and a.category_enabled on conflict do nothing;
+   and a.condition_value=100 and a.category_enabled
+   -- The former one-card MEME milestone still owns its claim, but it does
+   -- not establish completion of today's category for the new title.
+   and (a.condition_categorie<>'MEME' or not exists (
+     select 1 from public.cards c where c.categorie='MEME' and not exists (
+       select 1 from public.user_cards uc where uc.user_id=u.user_id and uc.card_id=c.id)))
+ on conflict do nothing;
 
 -- The old Manga categories had their own achievement IDs. Reuse receipts
 -- by player and percentage, never the old progress or completion itself.
@@ -200,6 +206,18 @@ begin
   end if;
   src:=left(src,start_pos-1)||$part$
  snapshot:=public.achievement_snapshot(player); pro:=public.billing_has_game_pro(player);
+ -- Old MEME completions are permanent. Their completion trigger will not
+ -- fire again, so reconcile the title from the distinct-card percentage.
+ if (snapshot->>'category:MEME')::numeric>=100 then
+   insert into public.player_title_unlocks(user_id,title_id)
+   select player,'full_category_'||md5('MEME')
+   where exists(select 1 from public.user_catalogue_achievements u
+     where u.user_id=player and u.achievement_id='completionist-'||md5('MEME')||'-100'
+       and u.completed_at is not null)
+     and not exists(select 1 from public.player_title_unlocks t
+       where t.user_id=player and t.title_id='full_category_'||md5('MEME'))
+   on conflict do nothing;
+ end if;
  insert into public.user_legacy_specialist_categories(user_id,category)
  select player,substr(e.key,10) from jsonb_each(snapshot) e
  join public.achievement_catalogue tier on tier.condition_categorie=substr(e.key,10)
