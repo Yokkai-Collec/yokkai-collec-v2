@@ -2262,11 +2262,16 @@ function MarketRequestsContent({
                         cosmetics={r.buyer.profileStyle}
                         size={28}
                       />
-                      <StyledPlayerName
-                        name={r.buyer.pseudo}
-                        playerId={r.buyerId}
-                        cosmetics={r.buyer.profileStyle}
-                      />
+                      <span
+                        className="yk-request-buyer-name"
+                        title={r.buyer.pseudo}
+                      >
+                        <StyledPlayerName
+                          name={r.buyer.pseudo}
+                          playerId={r.buyerId}
+                          cosmetics={r.buyer.profileStyle}
+                        />
+                      </span>
                     </Link>
                     {r.mine && r.status === "expired" && !r.renewable && (
                       <p className="text-xs text-ink-3">{t("cannotRenew")}</p>

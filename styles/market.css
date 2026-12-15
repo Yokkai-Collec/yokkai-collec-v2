@@ -902,13 +902,26 @@ html:has(.yk-market) {
 }
 .yk-request-buyer {
   min-height: 32px;
-  flex-wrap: wrap;
   text-decoration: none;
 }
-.yk-request-buyer .yk-styled-player-name {
+.yk-request-buyer > :first-child {
+  flex: none;
+}
+.yk-request-buyer-name {
   min-width: 0;
-  flex-wrap: wrap;
-  overflow-wrap: anywhere;
+}
+.yk-request-buyer-name > .yk-styled-player-name {
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.yk-request-buyer-name,
+.yk-request-buyer-name .yk-style-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.yk-request-buyer-name .yk-style-cosmetic-badge {
+  flex-shrink: 0;
 }
 .yk-request-meta > .yk-button {
   width: 100%;
