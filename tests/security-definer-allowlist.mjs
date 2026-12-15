@@ -323,6 +323,8 @@ const allowlist = {
     "authenticated"
   ], // Bounded live public-wall projection; requires active viewer and enforces privacy, deletion and bilateral blocks.
   "public.cancel_friend_request(uuid)": ["authenticated"], // Caller can delete only their own pending outgoing request, under the existing social pair lock.
+  "public.get_wall_reaction_players(uuid, text, uuid)": ["authenticated"], // Visible reactors only, after the post access check.
+  "public.get_social_reply(uuid)": ["authenticated"], // Recipient-only post and reply with live wall and actor checks.
   "public.get_wall_posts_activity(uuid[])": ["authenticated"], // Maximum 20 posts; delegates each ACL and activity projection to the existing unit reader, omitting unavailable posts.
 
   "public.admin_delete_reported_wall_content(uuid)": ["authenticated"], // Admin predicate, existing wall report only, atomic audit; private cleanup paths for trusted server Storage removal and retry.

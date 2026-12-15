@@ -71,6 +71,14 @@ test("wall reply notifications are recipient-only, idempotent, coalesced and fol
   await reply(alice, firstReply);
   const first = (await list(owner))[0];
   assert.ok(first);
+  const target = async (user, id) =>
+    (await as(user, "select public.get_social_reply($1) value", [id]))[0].value;
+  const opened = await target(owner, first.id);
+  assert.equal(opened.replyId, firstReply);
+  assert.equal(opened.post.id, post);
+  assert.equal(opened.post.isMe, true);
+  assert.equal(await target(stranger, first.id), null);
+  assert.equal(await target(alice, first.id), null);
   assert.equal(first.referenceId, post);
   assert.equal(first.actorPseudo, "ReplyNotify1");
   assert.equal(first.readAt, null);
@@ -109,11 +117,13 @@ test("wall reply notifications are recipient-only, idempotent, coalesced and fol
   assert.equal(latest[0].id, first.id);
   assert.equal(latest[0].actorPseudo, "ReplyNotify2");
   assert.equal(latest[0].readAt, null);
+  assert.equal((await target(owner, first.id)).replyId, bobReply);
   await db.query(
     "update public.friendships set status='pending' where friend_id=$1",
     [bob]
   );
   assert.equal((await list(owner)).length, 0);
+  assert.equal(await target(owner, first.id), null);
   await db.query(
     "update public.friendships set status='accepted' where friend_id=$1",
     [bob]
@@ -188,7 +198,9 @@ test("wall reply notifications are recipient-only, idempotent, coalesced and fol
   assert.equal((await list(owner)).length, 0);
   await clearCooldown();
   await reply(bob);
+  const last = (await list(owner))[0];
   await as(owner, "select public.delete_profile_wall_post($1)", [post]);
+  assert.equal(await target(owner, last.id), null);
   assert.equal((await list(owner)).length, 0);
   assert.equal(
     (
@@ -201,7 +213,7 @@ test("wall reply notifications are recipient-only, idempotent, coalesced and fol
   );
 });
 
-test("wall reply notification opens the player's wall without leaking content", () => {
+test("wall reply notification opens the Social conversation without leaking content", () => {
   const require = createRequire(import.meta.url);
   const exports = {};
   const source = ts.transpileModule(
@@ -232,7 +244,7 @@ test("wall reply notification opens the player's wall without leaking content", 
   const item = exports.notificationItem(input, intl.useTranslations("topbar"));
   assert.equal(item.title, "New reply to your post");
   assert.equal(item.text, "Kitsune replied to your post.");
-  assert.equal(item.href, "/profile?tab=wall");
+  assert.equal(item.href, "/social/replies/note?at=2026-10-21T10%3A00%3A00Z");
   assert.equal(item.kind, "reply");
   assert.equal(item.read, false);
   assert.equal(

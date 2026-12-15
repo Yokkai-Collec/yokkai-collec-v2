@@ -39,6 +39,14 @@ try {
           `${process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3013"}/design-system/threaded-replies-preview?compact=${compact}`
         );
         await page.locator(".yk-post-actions > button").nth(1).click();
+        const toggle = page.locator(".yk-reply-fold").first();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+        const child = page.locator('[data-wall-reply="reply-child"]');
+        assert.equal(await child.count(), 0);
+        await toggle.click();
+        await child.waitFor({ state: "visible" });
+        await toggle.click();
+        await child.waitFor({ state: "hidden" });
         const parent = page.locator('[data-wall-reply="reply-parent"]');
         const replyName = locale === "fr" ? "Répondre" : "Reply";
         await parent

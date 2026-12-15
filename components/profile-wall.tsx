@@ -39,6 +39,7 @@ export function ProfileWall({
   onPublished,
   onDeleted,
   feedPost,
+  focusedReplyId,
   initialActivity,
   canReport = true,
   authorAction,
@@ -56,6 +57,7 @@ export function ProfileWall({
   onPublished?: (post: WallPost) => void;
   onDeleted?: (id: string) => void;
   feedPost?: WallPost;
+  focusedReplyId?: string;
   initialActivity?: import("@/lib/data/wall-interactions").WallActivity | null;
   canReport?: boolean;
   authorAction?: ReactNode;
@@ -556,6 +558,7 @@ export function ProfileWall({
               {(canInteract || isPublic) && adapter === liveWall && (
                 <WallPostInteractions
                   postId={post.id}
+                  focusedReplyId={focusedReplyId}
                   initialActivity={initialActivity}
                   hideUnavailable={!canInteract}
                 />

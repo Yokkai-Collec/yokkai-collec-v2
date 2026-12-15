@@ -93,6 +93,10 @@ test("wall mentions notify eligible players once and link to the original post o
   assert.equal(authorNotes.length, 1);
   assert.equal(authorNotes[0].type, "wall_reply_mention");
   assert.equal(authorNotes[0].replyId, reply);
+  assert.equal(
+    (await as(author, "get_social_reply", [authorNotes[0].id]))[0].replyId,
+    reply
+  );
   assert.equal((await notesOf(bob)).length, 2);
 
   await as(bob, "publish_wall_post_reply_to", [

@@ -1,3 +1,4 @@
+import { wallReactions, wallReplyContent } from "./helpers/wall-reactions.mjs";
 import { intl, gameMessages, loadLocaleModule } from "./helpers/i18n.mjs";
 import { wallMentions } from "./helpers/wall-mentions.mjs";
 import assert from "node:assert/strict";
@@ -35,6 +36,9 @@ function render({
   const states = [
     activity,
     true,
+    undefined, // no highlighted reply
+    {}, // expanded conversations
+    true, // composer open
     draft,
     false,
     error,
@@ -48,6 +52,7 @@ function render({
   let stateIndex = 0;
   const testModule = { exports: {} };
   const mocks = {
+    "@/components/use-wall-reactions": wallReactions,
     "@/components/wall-mentions": wallMentions,
     "@/components/player-moderation": {
       PlayerModeration: ({ contextId }) =>
@@ -80,6 +85,18 @@ function render({
     },
     "@/styles/wall-interactions.css": {}
   };
+  vm.runInNewContext(
+    ts.transpileModule(
+      readFileSync("components/expandable-image.tsx", "utf8"),
+      { compilerOptions: { module: 1, target: 9, jsx: 4 } }
+    ).outputText,
+    {
+      exports: (mocks["@/components/expandable-image"] = {}),
+      require: name =>
+        name === "next-intl" ? intl : (mocks[name] ?? require(name))
+    }
+  );
+  mocks["@/components/wall-reply-content"] = wallReplyContent(mocks);
   const js = ts.transpileModule(
     readFileSync("components/wall-post-interactions.tsx", "utf8"),
     {
@@ -117,6 +134,8 @@ test("activity renders accessible like state, escaped replies and only the curre
   assert.doesNotMatch(html, /data-report-id="own"/);
   assert.match(html, /aria-pressed="true"/);
   assert.match(html, /Liked.*4/);
+  assert.match(html, /aria-keyshortcuts="ArrowDown"/);
+  assert.doesNotMatch(html, /View reactions/);
   assert.match(html, /aria-expanded="true"/);
   assert.match(html, /maxLength="1000"/i);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
