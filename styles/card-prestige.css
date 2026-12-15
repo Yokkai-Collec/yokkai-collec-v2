@@ -251,12 +251,6 @@
   color: var(--color-karas-readable-gold);
   font-variant-numeric: tabular-nums;
 }
-.yk-world-rank[data-podium="silver"] {
-  color: #daeaff;
-}
-.yk-world-rank[data-podium="bronze"] {
-  color: #ffb57d;
-}
 .yk-master-record {
   display: flex;
   align-items: center;

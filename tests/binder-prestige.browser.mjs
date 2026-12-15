@@ -94,11 +94,64 @@ try {
           await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
         );
         await dialog.locator(".yk-prestige-action").click();
+        if (stage === 1) {
+          const reveal = panel.locator(".yk-frame-reveal[open]");
+          await reveal.locator(".yk-frame-after [data-prestige]").waitFor();
+          await reveal.waitFor({ state: "hidden" });
+        }
+        const recap = panel.locator(".yk-rank-recap[open]");
+        await recap.waitFor();
+        const rank = ["#128", "#016", "#002"][stage - 1];
+        assert.ok(
+          (await recap.locator(".yk-world-rank").innerText()).includes(rank)
+        );
+        assert.ok(
+          await recap.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
+        );
+        assert.equal(await recap.locator(".yk-world-rank em").count(), 0);
+        const board = panel.locator(".yk-stage-board[open]");
+        await recap.locator("button.yk-world-rank").click();
+        await board.locator("table").waitFor();
+        assert.equal(
+          await board.locator(".yk-board-content").getAttribute("data-stage"),
+          String(stage)
+        );
+        await board.locator(".yk-board-meta button").click();
+        await board.locator("[data-me]").waitFor();
+        assert.ok(
+          (await board.locator("[data-me]").innerText()).includes(rank)
+        );
+        assert.ok(
+          await board.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
+        );
+        await page.keyboard.press("Escape");
+        await board.waitFor({ state: "hidden" });
+        await recap.locator(".yk-button").click();
+        assert.ok(
+          (
+            await panel
+              .locator(".yk-prestige-summary .yk-world-rank")
+              .innerText()
+          ).includes(rank)
+        );
+        assert.equal(await panel.locator(".yk-stage-history").count(), stage);
         const completed = panel.locator("li[data-step=done]").nth(stage - 1);
         await completed.waitFor({ state: "attached" });
         assert.equal(await completed.isVisible(), false);
         await toggle.click();
         await completed.waitFor();
+        if (stage === 3) {
+          await panel.locator(".yk-stage-history button").first().click();
+          await board.locator("table").waitFor();
+          assert.equal(
+            await board.locator(".yk-board-content").getAttribute("data-stage"),
+            "1"
+          );
+          await board.locator(".yk-board-tabs button").nth(1).click();
+          await board.locator(".yk-board-meta button").click();
+          assert.match(await board.locator("[data-me]").innerText(), /#016/);
+          await page.keyboard.press("Escape");
+        }
         await toggle.click();
         await completed.waitFor({ state: "hidden" });
         await cards.nth(stage - 1).waitFor();
@@ -151,6 +204,67 @@ try {
               .innerText(),
             /002/
           );
+          await panel.locator(".yk-prestige-summary .yk-world-rank").click();
+          await board.locator("table").waitFor();
+          const rows = board.locator("tbody tr");
+          assert.equal(await rows.count(), 7);
+          assert.equal(await rows.locator(".yk-board-avatar img").count(), 7);
+          await rows
+            .locator(".yk-board-avatar img")
+            .evaluateAll(images =>
+              Promise.all(images.map(image => image.decode()))
+            );
+          assert.equal(await rows.locator("[data-pro-badge]").count(), 3);
+          assert.equal(
+            await rows.nth(2).locator("[data-pro-badge]").count(),
+            0
+          );
+          const avatar = await rows
+            .first()
+            .locator(".yk-board-avatar img")
+            .getAttribute("src");
+          assert.match(avatar, /\.gif$/);
+          const visit = panel.locator(".yk-player-binder[open]");
+          await board.locator(".yk-board-player").first().click();
+          await visit.locator(".yk-player-feature").waitFor();
+          assert.equal(await visit.locator(".yk-player-feature").count(), 1);
+          assert.equal(
+            await visit
+              .locator(".yk-profile-avatar img")
+              .first()
+              .getAttribute("src"),
+            avatar
+          );
+          await visit
+            .locator(".yk-profile-name-row [data-pro-badge]")
+            .waitFor();
+          assert.equal(await visit.locator(".yk-player-grid").count(), 0);
+          await visit.locator("[data-profile-trade]").waitFor();
+          await visit.locator(".yk-profile-like").click();
+          assert.equal(
+            await visit
+              .locator(".yk-profile-like")
+              .getAttribute("aria-pressed"),
+            "true"
+          );
+          assert.ok(
+            await visit.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
+          );
+          await visit.locator(".yk-player-feature").last().click();
+          await visit
+            .locator('.yk-player-zoom[open] [data-master-style="solstice"]')
+            .waitFor();
+          await page.keyboard.press("Escape");
+          await visit.locator(".yk-player-back").click();
+          await board.locator("[data-me] .yk-board-player").click();
+          await visit.locator(".yk-player-feature").waitFor();
+          assert.match(
+            await visit.locator(".yk-player-feature").innerText(),
+            /Luffy/i
+          );
+          await page.keyboard.press("Escape");
+          await visit.waitFor({ state: "hidden" });
+          await page.keyboard.press("Escape");
           await panel.locator(".yk-master-open").click();
           await options.filter({ hasText: "Luffy" }).click();
           assert.equal(await dialog.locator("[data-frame]").count(), 0);
@@ -160,6 +274,11 @@ try {
             await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
           );
           await dialog.locator(".yk-prestige-action").click();
+          const masterReveal = panel.locator(".yk-frame-reveal[open]");
+          await masterReveal
+            .locator('.yk-frame-after [data-master-style="solstice"]')
+            .waitFor();
+          await masterReveal.waitFor({ state: "hidden" });
           const selectedMaster = page.locator(
             '.yk-panini-slots [data-master-style="solstice"]'
           );
@@ -170,6 +289,31 @@ try {
             /Luffy.*\(Master\)/
           );
           assert.equal(await panel.locator(".yk-master-open").count(), 0);
+          // Revisit both earlier ranks after giving the original pick a Master frame.
+          await panel.locator(".yk-prestige-summary .yk-world-rank").click();
+          await board.locator("table").waitFor();
+          for (const index of [0, 1]) {
+            await board.locator(".yk-board-tabs button").nth(index).click();
+            await board.locator(".yk-board-meta button").click();
+            await board.locator("[data-me] .yk-board-player").click();
+            const pick = visit.locator(".yk-player-feature");
+            await pick.waitFor();
+            assert.match(await pick.innerText(), /Luffy/i);
+            assert.doesNotMatch(await pick.innerText(), /Master/i);
+            assert.equal(await pick.locator("[data-master-style]").count(), 0);
+            await visit.locator(".yk-profile-showcase-card").first().waitFor();
+            await visit.locator(".yk-profile-favorite-grid").waitFor();
+            await pick.click();
+            const zoomed = visit.locator(".yk-player-zoom[open]");
+            await zoomed.waitFor();
+            assert.equal(
+              await zoomed.locator("[data-master-style]").count(),
+              0
+            );
+            await page.keyboard.press("Escape");
+            await visit.locator(".yk-player-back").click();
+          }
+          await page.keyboard.press("Escape");
           await page.locator(".yk-collection-tabs button").first().click();
           const collection = page.locator(
             ".yk-collection-grid .yk-card[data-prestige]"

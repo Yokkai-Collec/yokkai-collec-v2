@@ -60,10 +60,18 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
         card
       ])
     ).rows[0].value;
+  const board = async (key, stage, offset = 0, limit = 10) =>
+    (
+      await db.query(
+        "select public.get_binder_stage_leaderboard($1,$2,$3,$4) value",
+        [key, stage, offset, limit]
+      )
+    ).rows[0].value;
   const setMaster = async (card, key = keys.Alpha) =>
     (await db.query("select public.set_master_card($1,$2) value", [key, card]))
       .rows[0].value;
   await db.exec("set role anon");
+  await assert.rejects(board(keys.Alpha, 1), { code: "42501" });
   await assert.rejects(setMaster(ids.c), { code: "42501" });
   const visible = async (copies, cards) =>
     (
@@ -113,6 +121,12 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   await assert.rejects(advance(2, ids.t), /PRESTIGE_NOT_READY/);
   await assert.rejects(advance(1, ids.x), /INVALID_PRESTIGE_CARD/);
   const first = await advance(1, ids.c);
+  assert.equal(first.firstCard.id, ids.c);
+  assert.equal(first.firstCard.owned, true);
+  assert.equal(first.records[1].rank, 1);
+  assert.ok(first.records[1].at);
+  assert.equal(first.records[1].reached, 1);
+  assert.equal(first.records[2], undefined);
   assert.deepEqual(await visible([lr, ...ssr], [ids.l, ids.c]), ["c:" + ids.c]);
   const share = (
     await db.query("select public.create_card_share($1,false) id", [lr])
@@ -154,6 +168,9 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   await assert.rejects(advance(2, ids.l), /INVALID_PRESTIGE_CARD/);
   await assert.rejects(advance(2, ids.c), /INVALID_PRESTIGE_CARD/);
   const second = await advance(2);
+  assert.deepEqual(second.records[1], first.records[1]);
+  assert.equal(second.records[2].rank, 1);
+  assert.ok(second.records[2].at);
   await assert.rejects(setMaster(ids.c), /MASTER_CARD_UNAVAILABLE/);
   assert.equal(second.ssrInfinity, 1);
   assert.equal(second.second, null);
@@ -174,6 +191,8 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   await assert.rejects(advance(3, ids.t), /INVALID_PRESTIGE_CARD/);
   const master = await advance(3);
   assert.equal(master.stage, 3);
+  assert.deepEqual(master.records, second.records);
+  assert.deepEqual((await page()).records, master.records);
   assert.equal(master.worldRank, 1);
   assert.ok(master.masteredAt);
   await db.exec("set role authenticated");
@@ -224,7 +243,8 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   );
   await assert.rejects(advance(2, null, keys.Beta), /PRESTIGE_NOT_READY/);
   assert.equal((await advance(3, null, keys.Beta)).stage, 3);
-  await advance(1, ids.solo, keys.Solo);
+  const solo = await advance(1, ids.solo, keys.Solo);
+  assert.equal(solo.records[1].rank, 1);
   assert.equal((await advance(3, null, keys.Solo)).stage, 3);
   await db.query("update public.user_cards set user_id=$1 where card_id=$2", [
     b,
@@ -240,6 +260,9 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   await login(b);
   await advance(1, ids.solo, keys.Solo);
   const runnerUp = await advance(3, null, keys.Solo);
+  assert.equal(runnerUp.records[1].rank, 2);
+  assert.equal(runnerUp.records[1].reached, 2);
+  assert.equal(runnerUp.records[2], undefined);
   assert.equal(runnerUp.worldRank, 2);
   assert.equal(runnerUp.masters, 2);
   assert.equal(
@@ -255,5 +278,85 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(buyer.lrInfinity, 1);
   await login(a);
   assert.equal((await page()).stage, 3);
+  assert.deepEqual((await page()).records, master.records);
+  const soloRecord = (await page(keys.Solo)).records[1];
+  assert.equal(soloRecord.rank, 1);
+  assert.equal(soloRecord.at, solo.records[1].at);
+  assert.equal(soloRecord.reached, 2);
+  await db.query(
+    "update public.user_profiles set is_public=true where user_id in ($1,$2)",
+    [a, b]
+  );
+  const avatar =
+    "https://api.yokkai-collec.com/storage/v1/object/public/avatars/" +
+    a +
+    "/prestige.gif";
+  await db.query(
+    "select public.billing_set_manual_pro_access($1,true,'Disposable prestige board avatar test')",
+    [a]
+  );
+  await db.query(
+    "update public.user_profiles set avatar_url=$2 where user_id=$1",
+    [a, avatar]
+  );
+  await db.query(
+    "insert into public.profile_customizations(user_id,style) values($1,$2)",
+    [a, JSON.stringify({ avatarFrame: "orbit" })]
+  );
+  await db.exec("set role authenticated");
+  await assert.rejects(board(keys.Solo, 4), /INVALID_PRESTIGE/);
+  const eliteBoard = await board(keys.Alpha, 2);
+  assert.equal(eliteBoard.total, 1);
+  assert.equal(eliteBoard.items[0].at, second.records[2].at);
+  assert.equal((await board(keys.Solo, 2)).total, 0);
+  assert.equal((await board(keys.Solo, 1)).items[0].at, solo.records[1].at);
+  await login(b);
+  const top = await board(keys.Solo, 3, 0, 1);
+  assert.equal(top.total, 2);
+  assert.equal(top.myRank, 2);
+  assert.equal(top.myIndex, 1);
+  assert.equal(top.items.length, 1);
+  assert.equal(top.items[0].mine, false);
+  assert.equal(top.items[0].playerId, a);
+  assert.equal(top.items[0].avatar, avatar);
+  assert.equal(top.items[0].profileStyle.active, true);
+  assert.equal(top.items[0].profileStyle.style.avatarFrame, "orbit");
+  assert.equal(
+    (await board(keys.Solo, 3, 1, 1)).items[0].profileStyle.active,
+    false
+  );
+  const visit = async () =>
+    (
+      await db.query(
+        "select public.get_binder_cards_page($1,$2,'','', 'LR',false,0,1,'rarity') value",
+        [top.items[0].playerId, keys.Alpha]
+      )
+    ).rows[0].value;
+  const visited = await visit();
+  assert.equal(visited.prestige.firstCard.id, ids.c);
+  assert.equal(visited.prestige.firstCard.name, "C");
+  assert.equal(visited.prestige.masterCard.cardId, ids.l);
+  assert.ok(!visited.items.some(card => card.id === ids.c));
+  assert.equal((await board(keys.Solo, 3, 1, 1)).items[0].mine, true);
+  await db.exec("reset role");
+  await db.query(
+    "update public.user_profiles set is_public=false where user_id=$1",
+    [a]
+  );
+  await assert.rejects(visit(), /PROFILE_PRIVATE/);
+  const filtered = await board(keys.Solo, 3);
+  assert.equal(filtered.total, 1);
+  assert.equal(filtered.myIndex, 0);
+  assert.equal(filtered.items[0].rank, 2);
+  assert.equal((await board(keys.Alpha, 2)).myRank, null);
+  await login(a);
+  assert.equal((await board(keys.Solo, 3)).myRank, 1);
+  await db.query(
+    "update auth.users set banned_until=now()+interval '1 day' where id=$1",
+    [b]
+  );
+  const afterBan = await board(keys.Solo, 3);
+  assert.equal(afterBan.total, 1);
+  assert.equal(afterBan.items[0].rank, 1);
   assert.deepEqual(await visible([lr], [ids.l]), []);
 });

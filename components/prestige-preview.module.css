@@ -1,0 +1,74 @@
+.ranks {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.ranks button {
+  --tone: #91dbff;
+  position: relative;
+  border: 1px solid #263348;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background:
+    radial-gradient(
+      ellipse at 30% 100%,
+      color-mix(in srgb, var(--tone) 12%, transparent),
+      transparent 65%
+    ),
+    #0a0e17;
+  color: var(--tone);
+  font-size: clamp(15px, 1.3vw, 20px);
+  letter-spacing: -0.02em;
+  padding: 12px;
+  cursor: pointer;
+}
+.ranks button:has([data-rank="2"]) {
+  --tone: #d9adff;
+}
+.ranks button:has([data-rank="3"]) {
+  --tone: #ffcf74;
+}
+.ranks button:hover,
+.ranks button[aria-pressed="true"] {
+  border-color: var(--tone);
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--tone) 9%, transparent);
+}
+.ranks button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  height: 3px;
+  width: 24%;
+  border-radius: 4px;
+  background: var(--tone);
+  box-shadow: 0 0 12px var(--tone);
+}
+.ranks button svg {
+  width: clamp(88px, 8vw, 126px);
+  height: auto;
+}
+@media (max-width: 880px) {
+  .ranks {
+    gap: 6px;
+  }
+  .ranks button {
+    padding: 8px 2px 12px;
+    flex-direction: column;
+    gap: 4px;
+    font-size: clamp(0.68rem, 2.7vw, 0.95rem);
+    line-height: 1.2;
+  }
+  .ranks button svg {
+    width: min(90%, 94px);
+  }
+  .ranks strong {
+    display: grid;
+    align-items: center;
+    min-height: 2.4em;
+  }
+}

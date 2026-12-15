@@ -1,5 +1,9 @@
 "use client";
-import { useState } from "react";
+import { PrestigeEmblem } from "@/components/prestige-emblem";
+import demo from "./prestige-preview.module.css";
+import { useMemo, useState } from "react";
+import { matchesCardSearch } from "@/lib/ui/card-search";
+import { sortCollection } from "@/lib/ui/collection-sort";
 import { useTranslations } from "next-intl";
 import "@/styles/market.css";
 import { HomeBinders } from "@/components/home-binders";
@@ -7,6 +11,9 @@ import { CollectionView } from "@/components/collection";
 import {
   hasPrestige,
   masterCardFor,
+  type BoardPreview,
+  type LoadPrestigeBoard,
+  type PrestigeBoardPage,
   type BinderPrestige
 } from "@/lib/ui/binder-prestige";
 import { BoosterReveal } from "@/components/boosters";
@@ -133,56 +140,413 @@ const loadGains = async (input: { id: string }[]): Promise<PackBinderGain[]> =>
     .slice(0, 3)
     .filter((_, i) => input.some(card => card.id === cards[i].id))
     .map((a, i) => ({ ...a, cardIds: [cards[i].id], added: 1 }));
+function demoRecords(stage: number, noLR: boolean) {
+  return {
+    players: 21400,
+    records: {
+      ...(stage >= 1
+        ? { 1: { rank: 128, at: "2026-12-06T09:30:00Z", reached: 1798 } }
+        : {}),
+      ...(stage >= 2 && !noLR
+        ? { 2: { rank: 16, at: "2026-12-11T14:00:00Z", reached: 141 } }
+        : {})
+    },
+    ...(stage === 3 ? demoMaster : {})
+  };
+}
+const demoAvatars = [
+  "/assets/premium-examples/gojo-custom.gif",
+  "/assets/landing/levi.webp",
+  "/assets/landing/luffy.webp",
+  "/assets/premium-examples/bbdou-showcase-5.gif",
+  "/assets/premium-examples/bbdou-card-3.png",
+  "/assets/premium-examples/bbdou-card-6.png"
+];
 const demoMaster = {
   worldRank: 2,
   masteredAt: "2026-12-14T16:30:00Z",
-  masters: 7,
-  players: 21400
+  masters: 7
 };
 export function BindersPreview({
   mode,
+  onePiece,
+  initialFirst,
+  onePieceStage,
   initialMaster = false
 }: {
   mode: string;
   initialMaster?: boolean;
+  initialFirst?: string;
+  onePieceStage?:
+    "all-infinity" | "lr-infinity" | "elite" | "ssr-infinity" | "master";
+  onePiece?: Pick<CollectedCard, "name" | "image" | "id" | "rarity">[];
 }) {
+  const matchesFilter = (
+    filter: string | readonly string[] | undefined,
+    value: string
+  ) =>
+    !filter?.length ||
+    (typeof filter === "string" ? filter === value : filter.includes(value));
   const noLR = mode === "prestige-no-lr";
-  const isPrestige = mode === "prestige" || noLR;
-  const binderSize = noLR ? 2 : 3;
-  const [prestige, setPrestige] = useState<BinderPrestige>({
-    key: albums[0].binderKey!,
-    ...(initialMaster ? demoMaster : {}),
-    stage: initialMaster ? 3 : 0,
-    first: initialMaster ? cards[2].id : null,
-    second: null,
-    ready: !initialMaster,
-    total: binderSize,
-    owned: binderSize,
-    ssr: 1,
-    ssrInfinity: 1,
-    lr: noLR ? 0 : 1,
-    lrInfinity: noLR ? 0 : 1
+  const isPrestige = mode === "prestige" || noLR || !!onePiece;
+  const lrCount =
+    onePiece?.filter(card => card.rarity === "LR").length ?? (noLR ? 0 : 1);
+  const lrReady = !!onePiece && !!onePieceStage && lrCount > 0;
+  const ssrCount = onePiece?.filter(card => card.rarity === "SSR").length ?? 1;
+  const ssrReady =
+    lrReady &&
+    (onePieceStage === "all-infinity" ||
+      onePieceStage === "ssr-infinity" ||
+      onePieceStage === "master") &&
+    ssrCount > 0;
+  function canAdvance(stage: number) {
+    if (!onePiece) return stage < 3;
+    return stage === 0 || (stage === 1 && lrReady) || (stage === 2 && ssrReady);
+  }
+  const binderSize = onePiece?.length ?? (noLR ? 2 : 3);
+  const album = onePiece ? albums[2] : albums[0];
+  const license = onePiece ? album.license : "Prestige";
+  const t = useTranslations("collectionUi.prestige");
+  const [previewKey, setPreviewKey] = useState(0);
+  function demoState(stage: BinderPrestige["stage"]): BinderPrestige {
+    return {
+      key: album.binderKey!,
+      ...demoRecords(stage, noLR),
+      stage,
+      first: stage ? cards[2].id : null,
+      second: null,
+      ready: canAdvance(stage),
+      total: binderSize,
+      owned: binderSize,
+      ssr: ssrCount,
+      ssrInfinity: onePiece && !ssrReady ? 0 : ssrCount,
+      lr: lrCount,
+      lrInfinity: onePiece && !lrReady ? 0 : lrCount
+    };
+  }
+  const [prestige, setPrestige] = useState(() => {
+    const chosen = onePiece?.find(card => card.id === initialFirst);
+    return chosen
+      ? {
+          ...demoState(
+            onePieceStage === "master"
+              ? 3
+              : onePieceStage === "elite" || onePieceStage === "ssr-infinity"
+                ? 2
+                : 1
+          ),
+          first: chosen.id
+        }
+      : demoState(initialMaster ? 3 : 0);
   });
-  const prestigeCards = cards
-    .slice(0, 3)
-    .map((card, i) => ({
+  const previewBoard: LoadPrestigeBoard = async (_, stage, offset, limit) => {
+    const records = demoRecords(3, noLR);
+    const entry =
+      stage === 3
+        ? {
+            rank: demoMaster.worldRank,
+            at: demoMaster.masteredAt,
+            reached: demoMaster.masters
+          }
+        : records.records[stage];
+    const myRank = prestige.stage >= stage && entry ? entry.rank : null;
+    const total = entry?.reached ?? 0;
+    const names = [
+      "Kairo",
+      "Namiya",
+      "Sora",
+      "Mochi",
+      "Minato",
+      "Shiro",
+      "Akira",
+      "Luna",
+      "Kuma",
+      "Ren",
+      "Hoshi",
+      "Yuna"
+    ];
+    const items: PrestigeBoardPage["items"] = Array.from(
+      { length: Math.max(0, Math.min(limit, total - offset)) },
+      (_, i) => {
+        const rank = offset + i + 1;
+        const mine = rank === myRank;
+        const index = rank - (myRank && rank > myRank ? 1 : 0);
+        const id = index <= 6 ? ((index - 1 + stage * 2) % 6) + 1 : index;
+        const n = (id - 1) % names.length;
+        const delta = rank - (entry?.rank ?? 1);
+        const step = stage === 3 ? 3600000 : stage === 2 ? 1500000 : 240000;
+        return {
+          playerId: mine ? "me" : String(id),
+          rank,
+          mine,
+          avatar: mine
+            ? "/assets/premium-examples/bbdou-avatar.jpeg"
+            : demoAvatars[n % demoAvatars.length],
+          profileStyle: {
+            active: mine || n % 3 === 0,
+            style: {
+              avatarFrame: mine ? "crystal" : n % 3 === 0 ? "orbit" : "none"
+            }
+          },
+          name: mine ? "BBDou" : names[n] + (id > names.length ? id : ""),
+          at: new Date(
+            Date.parse(entry?.at ?? demoMaster.masteredAt) + delta * step
+          ).toISOString()
+        };
+      }
+    );
+    return { total, myRank, myIndex: myRank ? myRank - 1 : null, items };
+  };
+  const prestigeCards = useMemo(() => {
+    const source = onePiece
+      ? onePiece.map((card, index) => ({
+          ...cards[0],
+          ...card,
+          instanceId: "copy-" + card.id,
+          catalogueImage: card.image,
+          obtainedAt: new Date(
+            Date.UTC(2026, 11, 14, 0, 0, index)
+          ).toISOString(),
+          isFirstOwner: false
+        }))
+      : cards.slice(0, 3);
+    return source
+      .map((card, i) => ({
+        ...card,
+        anime: license,
+        prestige: hasPrestige(prestige, card.id, card.rarity),
+        masterCard: masterCardFor(prestige, card.id),
+        masterBadgeLabel: prestige.stage === 3 ? "Prestige Master" : undefined,
+        isEvolved: onePiece
+          ? (lrReady && card.rarity === "LR") ||
+            (ssrReady && card.rarity === "SSR")
+          : i < 2,
+        shiny: !onePiece && i === 1,
+        binders: [
+          { key: album.binderKey!, name: license, origin: "series" as const }
+        ]
+      }))
+      .filter(card => !noLR || card.rarity !== "LR");
+  }, [prestige, onePiece, album, license, noLR, lrReady, ssrReady]);
+  const previewPlayerCards: BoardPreview["cards"] = async (
+    id,
+    { license: key, query = "", page = 1, pageSize = 24 }
+  ) => {
+    if (key !== prestige.key) throw new Error("BINDER_KEY_REQUIRED");
+    const mine = id === "me";
+    const index = Number(id);
+    const stage = mine
+      ? prestige.stage
+      : index <= demoMaster.masters - Number(prestige.stage === 3)
+        ? 3
+        : !noLR && index <= 141 - Number(prestige.stage >= 2)
+          ? 2
+          : 1;
+    const picked = mine
+      ? prestigeCards.find(card => card.id === prestige.first)
+      : prestigeCards[index % Math.min(20, prestigeCards.length)];
+    const master =
+      prestigeCards[(index + 1) % Math.min(12, prestigeCards.length)];
+    const state: BinderPrestige = mine
+      ? { ...prestige }
+      : {
+          ...demoState(stage),
+          first: picked?.id ?? null,
+          masterCard:
+            stage === 3
+              ? {
+                  cardId: master.id,
+                  frame: "solstice",
+                  name: master.name,
+                  rarity: master.rarity,
+                  image: master.image,
+                  category: master.category,
+                  isEvolved: master.rarity === "LR" || master.rarity === "SSR",
+                  owned: true
+                }
+              : null
+        };
+    const decorate = (card: (typeof prestigeCards)[number]) => ({
       ...card,
-      anime: "Prestige",
-      prestige: hasPrestige(prestige, card.id, card.rarity),
-      masterCard: masterCardFor(prestige, card.id),
-      masterBadgeLabel: prestige.stage === 3 ? "Prestige Master" : undefined,
-      isEvolved: i < 2,
-      shiny: i === 1,
-      binders: cards[0].binders
-    }))
-    .filter(card => !noLR || card.rarity !== "LR");
+      owned: true,
+      prestige: hasPrestige(state, card.id, card.rarity),
+      masterCard: masterCardFor(state, card.id),
+      masterBadgeLabel: stage === 3 ? t("rank3") : undefined,
+      isEvolved: mine
+        ? card.isEvolved
+        : (stage >= 2 && card.rarity === "LR") ||
+          (stage === 3 && card.rarity === "SSR")
+    });
+    if (picked) state.firstCard = decorate(picked);
+    const matches = prestigeCards.filter(card =>
+      matchesCardSearch(query, [card.name, card.anime])
+    );
+    return {
+      prestige: state,
+      binderOwned: binderSize,
+      binderTotal: binderSize,
+      total: matches.length,
+      items: matches.slice((page - 1) * pageSize, page * pageSize).map(decorate)
+    };
+  };
+  const [social] = useState(() => ({
+    likes: new Set<string>(),
+    requests: new Set<string>(),
+    blocks: new Set<string>()
+  }));
+  const previewProfile: BoardPreview["profile"] = player => {
+    const id = player.playerId;
+    const person = {
+      id,
+      pseudo: player.name,
+      avatarUrl: player.avatar,
+      profileStyle: player.profileStyle
+    };
+    const friend = !player.mine && Number(id) % 2 === 1;
+    const likeState = () => ({
+      likes: 32 + (player.rank % 17) + Number(social.likes.has(id)),
+      likedByMe: social.likes.has(id)
+    });
+    const messages: import("@/lib/data/private-messages").PrivateMessage[] = [];
+    const otherCards = prestigeCards.map((card, i) => ({
+      ...card,
+      instanceId: id + "-" + i,
+      prestige: false,
+      masterCard: undefined,
+      masterBadgeLabel: undefined
+    }));
+    // Mix rarities in the demo instead of copying one row of the sorted binder.
+    const pool = otherCards.slice(0, 40);
+    const stride = pool.length === 40 ? 3 : 1;
+    const offset = player.mine ? 0 : Number(id);
+    const featuredCards = Array.from(
+      { length: Math.min(player.profileStyle?.active ? 10 : 5, pool.length) },
+      (_, index) => pool[(offset + index * stride) % pool.length]
+    );
+    return {
+      featuredItems: async () => ({
+        items: [
+          {
+            id: prestige.key,
+            kind: "binder",
+            binderKey: prestige.key,
+            license,
+            image: featuredCards[0]?.image,
+            owned: binderSize,
+            total: binderSize,
+            percent: 100
+          }
+        ],
+        binderKeys: [prestige.key],
+        folderIds: []
+      }),
+      profile: async () => ({
+        ...person,
+        bio: "",
+        bannerCard: otherCards[0] ?? null,
+        friendshipStatus: player.mine
+          ? "self"
+          : friend
+            ? "accepted"
+            : social.requests.has(id)
+              ? "outgoing"
+              : "none",
+        isPublic: true,
+        canViewCollection: true,
+        featuredCards,
+        friends: [],
+        friendsVisible: false,
+        cardCount: binderSize,
+        distinctCardCount: binderSize
+      }),
+      wishlist: async () => [],
+      details: async () => ({
+        joinedAt: "2026-10-14T12:00:00Z",
+        interests: { anime: [], games: [], kpop: [], other: [] },
+        widgets: [],
+        widgetCategories: [],
+        bannerUrl: null,
+        boostersOpened: 255,
+        lrCount,
+        ssrCount,
+        mutualFriends: [],
+        favoriteAlbums: [],
+        activity: []
+      }),
+      friendCollection: async () => otherCards,
+      friendAlbums: async () => ({
+        items: previewAlbums,
+        total: previewAlbums.length
+      }),
+      friendAlbumCards: previewPlayerCards,
+      blocked: async () => (social.blocks.has(id) ? [person] : []),
+      moderation: {
+        block: async () => {
+          social.blocks.add(id);
+        },
+        unblock: async () => {
+          social.blocks.delete(id);
+        },
+        report: async () => {},
+        list: async () => []
+      },
+      friendAction: {
+        send: async () => social.requests.add(id),
+        respond: async () => true,
+        unblock: async () => social.blocks.delete(id)
+      },
+      engagement: async () => likeState(),
+      like: async (_, liked) => {
+        if (liked) social.likes.add(id);
+        else social.likes.delete(id);
+        return likeState();
+      },
+      messages: {
+        list: async () => ({
+          viewerId: "me",
+          items: [...messages],
+          next: null
+        }),
+        markRead: async () => {},
+        send: async (recipientId, text, messageId, gifUrl) => {
+          const item = {
+            id: messageId,
+            recipientId,
+            senderId: "me",
+            text,
+            gifUrl,
+            createdAt: new Date().toISOString()
+          };
+          messages.push(item);
+          return item;
+        }
+      },
+      trades: {
+        friendships: async () => ({
+          friends: [person],
+          incoming: [],
+          outgoing: []
+        }),
+        listOffers: async () => [],
+        context: async () => ({
+          friend: person,
+          balance: 0,
+          ownCards: prestigeCards,
+          friendCards: otherCards
+        }),
+        create: async () => "preview",
+        cancel: async () => true,
+        respond: async () => true
+      }
+    };
+  };
   const tg = useTranslations("gameUi");
   const isEventPreview = mode === "events";
   const previewAlbums = isPrestige
     ? [
         {
-          ...albums[0],
-          license: "Prestige",
+          ...album,
+          license,
           owned: binderSize,
           total: binderSize,
           percent: 100,
@@ -213,26 +577,52 @@ export function BindersPreview({
       className={mode === "home" ? "yk-home-main" : "yk-game-main"}
       style={{ padding: 16, maxWidth: 1440, margin: "0 auto", width: "100%" }}
     >
-      <nav
-        aria-label="Preview controls"
-        style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}
-      >
-        <a
-          className="yk-button yk-button-secondary"
-          href="/design-system/binders-preview?mode=prestige&view=binders&binder=series:10000000-0000-4000-8000-000000000001&name=Prestige"
+      {onePiece ? null : initialMaster && isPrestige ? (
+        <nav className={demo.ranks} aria-label={t("title")}>
+          {([1, 2, 3] as const).map(rank =>
+            rank === 2 && noLR ? null : (
+              <button
+                type="button"
+                key={rank}
+                aria-pressed={prestige.stage === rank}
+                onClick={() => {
+                  setPrestige(demoState(rank));
+                  setPreviewKey(n => n + 1);
+                }}
+              >
+                <PrestigeEmblem stage={rank} />
+                <strong>{t("rank" + rank)}</strong>
+              </button>
+            )
+          )}
+        </nav>
+      ) : (
+        <nav
+          aria-label="Preview controls"
+          style={{
+            display: "flex",
+            gap: 10,
+            flexWrap: "wrap",
+            marginBottom: 20
+          }}
         >
-          Prestige
-        </a>
-        {["home", "collection", "packs", "events"].map(item => (
           <a
             className="yk-button yk-button-secondary"
-            key={item}
-            href={"/design-system/binders-preview?mode=" + item}
+            href="/design-system/binders-preview?mode=prestige&view=binders&binder=series:10000000-0000-4000-8000-000000000001&name=Prestige"
           >
-            {item}
+            Prestige
           </a>
-        ))}
-      </nav>
+          {["home", "collection", "packs", "events"].map(item => (
+            <a
+              className="yk-button yk-button-secondary"
+              key={item}
+              href={"/design-system/binders-preview?mode=" + item}
+            >
+              {item}
+            </a>
+          ))}
+        </nav>
+      )}
       {mode === "home" ? (
         <>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -308,6 +698,7 @@ export function BindersPreview({
         </>
       ) : (
         <CollectionView
+          key={previewKey}
           previewMasterCard={
             isPrestige
               ? async (key, cardId) => {
@@ -323,6 +714,9 @@ export function BindersPreview({
                     ...prestige,
                     masterCard: {
                       cardId,
+                      category: card.category,
+                      isEvolved: card.isEvolved,
+                      shiny: card.shiny,
                       frame: "solstice" as const,
                       name: card.name,
                       image: card.image,
@@ -335,18 +729,36 @@ export function BindersPreview({
                 }
               : undefined
           }
+          previewBoard={{
+            load: previewBoard,
+            cards: previewPlayerCards,
+            profile: previewProfile
+          }}
           previewPrestige={
             isPrestige
               ? async (key, stage, id) => {
                   const next: BinderPrestige = {
                     ...prestige,
-                    ...(stage === 3 ? demoMaster : {}),
+                    ...demoRecords(stage, noLR),
                     key,
                     stage: stage as BinderPrestige["stage"],
-                    ready: stage < 3,
+                    ready: canAdvance(stage),
                     first: stage === 1 ? id : prestige.first,
                     second: null
                   };
+                  if (onePiece && next.first) {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set("first", next.first);
+                    if (stage === 1 && ssrReady)
+                      url.searchParams.set("stage", "all-infinity");
+                    if (stage === 2)
+                      url.searchParams.set(
+                        "stage",
+                        ssrReady ? "ssr-infinity" : "elite"
+                      );
+                    if (stage === 3) url.searchParams.set("stage", "master");
+                    window.history.replaceState(window.history.state, "", url);
+                  }
                   setPrestige(next);
                   return next;
                 }
@@ -408,16 +820,28 @@ export function BindersPreview({
           }}
           loadPaniniAlbumCards={async options => {
             if (isPrestige) {
-              const items = (options.requestableOnly ? [] : prestigeCards)
-                .filter(card =>
-                  card.name
-                    .toLowerCase()
-                    .includes(options.query?.toLowerCase() ?? "")
-                )
-                .map(card => ({ ...card, owned: true }));
+              const matches = (
+                options.requestableOnly ? [] : prestigeCards
+              ).filter(
+                card =>
+                  matchesFilter(options.rarity, card.rarity) &&
+                  matchesFilter(options.category, card.category) &&
+                  matchesCardSearch(options.query ?? "", [
+                    card.name,
+                    card.anime
+                  ])
+              );
+              const ordered =
+                options.sort && onePiece
+                  ? sortCollection(matches, options.sort)
+                  : matches;
+              const size = options.pageSize ?? ordered.length;
+              const offset = ((options.page ?? 1) - 1) * size;
               return {
-                items,
-                total: items.length,
+                items: ordered
+                  .slice(offset, offset + size)
+                  .map(card => ({ ...card, owned: true })),
+                total: ordered.length,
                 binderTotal: binderSize,
                 binderOwned: binderSize,
                 prestige

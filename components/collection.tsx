@@ -10,6 +10,7 @@ import {
   hasPrestige,
   masterCardFor,
   type SetMasterCard,
+  type BoardPreview,
   type AdvancePrestige
 } from "@/lib/ui/binder-prestige";
 import { CollectionCoverEditor } from "@/components/collection-cover-editor";
@@ -266,6 +267,7 @@ export function CollectionView({
   loadPaniniAlbums,
   loadPaniniAlbumCards,
   previewPrestige,
+  previewBoard,
   previewMasterCard,
   onSetPaniniAlbumFavorite,
   onResolveBinderFavorite,
@@ -335,6 +337,7 @@ export function CollectionView({
     sort?: CollectionSort;
   }) => Promise<PaniniAlbumCardPage>;
   previewPrestige?: AdvancePrestige;
+  previewBoard?: BoardPreview;
   previewMasterCard?: SetMasterCard;
   onSetPaniniAlbumFavorite?: (
     license: string,
@@ -2407,10 +2410,17 @@ export function CollectionView({
                         !selecting &&
                         !requestableOnly && (
                           <BinderPrestigePanel
-                            key={prestige.key + ":" + prestige.stage}
+                            key={prestige.key}
+                            binderName={formatLicenseName(selectedAlbumName)}
                             state={prestige}
+                            firstCardName={
+                              paniniCards.items.find(
+                                card => card.id === prestige.first
+                              )?.name
+                            }
                             loadCards={loadPaniniAlbumCards}
                             onAdvance={previewPrestige}
+                            previewBoard={previewBoard}
                             onSetMasterCard={previewMasterCard}
                             refresh={() => {
                               binderDuplicateCache.current = null;
@@ -2505,7 +2515,18 @@ export function CollectionView({
                             total: copies.length
                           });
                           const slot = (
-                            <li key={card.id}>
+                            <li
+                              key={card.id}
+                              data-unlock-stage={
+                                prestige && owned
+                                  ? prestige.first === card.id
+                                    ? 1
+                                    : owned.rarity === "LR"
+                                      ? 2
+                                      : 3
+                                  : undefined
+                              }
+                            >
                               {owned ? (
                                 <button
                                   type="button"

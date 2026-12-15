@@ -2,6 +2,7 @@ export type BinderPrestige = {
   key: string;
   stage: 0 | 1 | 2 | 3;
   first: string | null;
+  firstCard?: import("@/lib/data/cards").PaniniAlbumCard | null;
   second: string | null;
   total: number;
   owned: number;
@@ -10,12 +11,18 @@ export type BinderPrestige = {
   lr: number;
   lrInfinity: number;
   ready: boolean;
+  records?: Partial<
+    Record<1 | 2, { rank: number; at: string; reached: number }>
+  >;
   worldRank?: number;
   masteredAt?: string;
   masters?: number;
   players?: number;
   masterCard?:
     | (MasterCard & {
+        category?: string;
+        isEvolved?: boolean;
+        shiny?: boolean;
         owned: boolean;
         name: string;
         image: string;
@@ -62,3 +69,34 @@ export function masterCardFor(
     ? masterCard
     : undefined;
 }
+
+export type PrestigeStage = 1 | 2 | 3;
+export type PrestigeBoardPage = {
+  total: number;
+  myRank: number | null;
+  myIndex: number | null;
+  items: {
+    playerId: string;
+    rank: number;
+    name: string;
+    avatar: string | null;
+    profileStyle?: import("@/components/styled-player-name").PlayerCosmetics;
+    at: string;
+    mine: boolean;
+  }[];
+};
+export type LoadPrestigeBoard = (
+  key: string,
+  stage: PrestigeStage,
+  offset: number,
+  limit: number
+) => Promise<PrestigeBoardPage>;
+
+export type PrestigePlayer = PrestigeBoardPage["items"][number];
+export type BoardPreview = {
+  load: LoadPrestigeBoard;
+  cards: typeof import("@/lib/data/profile").getFriendPaniniAlbumCardsPage;
+  profile: (
+    player: PrestigePlayer
+  ) => import("@/components/profile").ProfileAdapter;
+};
