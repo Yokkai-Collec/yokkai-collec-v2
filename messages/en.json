@@ -4900,6 +4900,14 @@
       "title": "Merchant",
       "description": "Sell {target, number} cards at auction."
     },
+    "request-buyer": {
+      "title": "Request Buyer",
+      "description": "Buy {target, plural, one {# card} other {# cards}} through your market requests."
+    },
+    "request-seller": {
+      "title": "Request Seller",
+      "description": "Sell {target, plural, one {# card} other {# cards}} by fulfilling market requests."
+    },
     "auction-winner": {
       "title": "Auction Winner",
       "description": "Win {target, plural, one {# auction} other {# auctions}}."

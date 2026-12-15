@@ -608,6 +608,39 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       assert.equal(await cancel(buyer, id), "filled");
       assert.deepEqual(await audit(), after);
       await unchanged(() => fill(other, id, otherCopy), /REQUEST_CLOSED/);
+      for (const [user, family, rewards] of [
+        [buyer, "request-buyer", [40, 150, 750]],
+        [seller, "request-seller", [50, 75, 300]]
+      ]) {
+        const catalogue = await rpc(user, "get_achievement_catalogue()");
+        const tiers = catalogue
+          .filter(entry => entry.family === family)
+          .sort((a, b) => a.conditionValue - b.conditionValue);
+        assert.deepEqual(
+          tiers.map(entry => entry.conditionValue),
+          [1, 10, 50]
+        );
+        assert.deepEqual(
+          tiers.map(entry => entry.karasReward),
+          rewards
+        );
+        assert.deepEqual(
+          tiers
+            .filter(entry => entry.completedAt)
+            .map(entry => entry.conditionValue),
+          [1]
+        );
+      }
+      const progress = await db.query(
+        "select user_id, metric, value::int from public.user_progress_counters where metric in ('market_requests_bought', 'market_requests_sold')"
+      );
+      assert.deepEqual(
+        progress.rows.sort((a, b) => a.metric.localeCompare(b.metric)),
+        [
+          { user_id: buyer, metric: "market_requests_bought", value: 1 },
+          { user_id: seller, metric: "market_requests_sold", value: 1 }
+        ]
+      );
       for (const [user, type] of [
         [buyer, "auction_won"],
         [seller, "auction_sold"]
