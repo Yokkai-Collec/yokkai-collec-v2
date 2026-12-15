@@ -1929,7 +1929,10 @@ test("collection requires five normal SSR copies or three normal/Shiny LR copies
     )
   );
   assert.match(source, /!!c\.shiny === !!selected\.shiny/);
-  assert.match(source, /"lrShinyRecipe" : "lrNormalRecipe"/);
+  assert.match(
+    source,
+    /evolutionShiny\s*\?\s*"lrShinyRecipe"\s*:\s*"lrNormalRecipe"/
+  );
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(/tc\("confirmLrEvolution"\)/)
