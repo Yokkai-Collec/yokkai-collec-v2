@@ -44,6 +44,11 @@ try {
     const filters = modal.locator(".yk-title-filters [aria-pressed]");
     const rows = list.locator("button[data-title-id]");
     await search.waitFor();
+    const categoryLabels = await category
+      .locator("optgroup:last-of-type option")
+      .allTextContents();
+    assert.equal(categoryLabels.length, 18);
+    assert.equal(new Set(categoryLabels).size, 18);
     assert.equal(await rows.count(), 964);
     assert.equal(await rows.locator(".yk-title-hint").count(), 964);
     assert.equal(await list.locator("button:disabled").count(), 954);
@@ -95,7 +100,15 @@ try {
     assert.equal(await rows.count(), 18);
     assert.equal(await list.locator("button:disabled").count(), 17);
     assert.match(await list.innerText(), /Dernier Boss|Final Boss/);
-    assert.match(await list.innerText(), /Roi des génériques|King of Openings/);
+    for (const [categoryKey, fr, en] of [
+      ["anime_manga", "Otaku ultime", "Ultimate Otaku"],
+      ["film", "Cinéphile", "Cinephile"]
+    ]) {
+      const row = list.locator(
+        `[data-title-id="full_category_${categoryKey}"]`
+      );
+      assert.ok((await row.innerText()).includes(locale === "fr" ? fr : en));
+    }
     await category.selectOption("events");
     assert.equal(await rows.count(), 4);
     await category.selectOption("achievements");

@@ -208,8 +208,7 @@ test("category tiers follow size, preserve claims, suppress empty tiers and awar
     [33, 125, 375, 750, 1250],
     [20, 100, 300, 600, 1000],
     [1, 0, 0, 0, 100],
-    [0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0],
+    // Generic empty catalogue boundary, independent of the 18 categories.
     [0, 0, 0, 0, 0]
   ];
   for (const [size, ...amounts] of expected) {
@@ -294,4 +293,81 @@ test("category tiers follow size, preserve claims, suppress empty tiers and awar
   assert.equal((await list()).length, 0);
   await assert.rejects(claim(grown[2].id), /ACHIEVEMENT_LOCKED/);
   assert.equal(await title(), 1);
+});
+
+test("the 18 categories have one title and one final reward each, even with legacy aliases", async t => {
+  const db = await fixture(t);
+  await db.exec(readFileSync(new URL(rollout, directory), "utf8"));
+  const categories = [
+    "ANIME/MANGA",
+    "ARTIST",
+    "BRAINROT",
+    "CHARACTERS",
+    "COMICS",
+    "DISNEY",
+    "DISNEY CHANNEL",
+    "ESPORT",
+    "FILM",
+    "INTERNET PERSONALITY",
+    "MANHWA",
+    "MEME",
+    "NOVEL",
+    "SAGA",
+    "SERIE",
+    "SPORT",
+    "VIDEO GAMES",
+    "VOCALOID"
+  ];
+  const aliases = [
+    "MANGA",
+    "MANGA / ANIME",
+    "SERIES",
+    "MANWHA",
+    "ARTISTE",
+    "VIDEO GAME"
+  ];
+  await db.query(
+    `insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
+     select 'test',i::text,'Example '||i,category,'Sample','C',''
+     from unnest($1::text[]) with ordinality as labels(category,i)`,
+    [categories.concat(aliases)]
+  );
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [b]);
+  const { titles, achievements } = (
+    await db.query(
+      "select public.get_binder_completion_titles() titles, public.get_achievement_catalogue() achievements"
+    )
+  ).rows[0];
+  assert.deepEqual(
+    Object.entries(titles)
+      .filter(([id, title]) => id.startsWith("full_category_") && title.active)
+      .map(([, title]) => title.name)
+      .sort(),
+    categories
+  );
+  assert.deepEqual(
+    achievements
+      .filter(x => x.family === "completionist" && x.conditionValue === 100)
+      .map(x => x.conditionCategory)
+      .sort(),
+    categories
+  );
+  const keys = categories.map(
+    name => "category_" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_")
+  );
+  for (const locale of ["en", "fr"]) {
+    const { names } = JSON.parse(
+      readFileSync(
+        new URL(`../messages/${locale}.json`, import.meta.url),
+        "utf8"
+      )
+    ).playerTitles;
+    assert.deepEqual(
+      Object.keys(names)
+        .filter(k => k.startsWith("category_"))
+        .sort(),
+      [...keys].sort()
+    );
+    assert.equal(new Set(keys.map(k => names[k])).size, categories.length);
+  }
 });
