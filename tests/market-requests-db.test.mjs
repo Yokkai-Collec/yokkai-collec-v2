@@ -560,15 +560,21 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       assert.equal(await cancel(buyer, id), "filled");
       assert.deepEqual(await audit(), after);
       await unchanged(() => fill(other, id, otherCopy), /REQUEST_CLOSED/);
-      for (const [user, family] of [
-        [buyer, "request-buyer"],
-        [seller, "request-seller"]
+      for (const [user, family, rewards] of [
+        [buyer, "request-buyer", [40, 150, 750]],
+        [seller, "request-seller", [50, 75, 300]]
       ]) {
         const catalogue = await rpc(user, "get_achievement_catalogue()");
-        const tiers = catalogue.filter(entry => entry.family === family);
+        const tiers = catalogue
+          .filter(entry => entry.family === family)
+          .sort((a, b) => a.conditionValue - b.conditionValue);
         assert.deepEqual(
-          tiers.map(entry => entry.conditionValue).sort((a, b) => a - b),
+          tiers.map(entry => entry.conditionValue),
           [1, 10, 50]
+        );
+        assert.deepEqual(
+          tiers.map(entry => entry.karasReward),
+          rewards
         );
         assert.deepEqual(
           tiers

@@ -6,12 +6,12 @@ lock table public.auctions in share row exclusive mode;
 
 insert into public.achievement_catalogue
   (id, titre, description, condition_type, condition_value, condition_categorie, karas_reward, family_key, section, secret, pro_required)
-select family || '-' || target, title, description, condition_type, target, null, reward, family, 'market', false, false
+select family || '-' || target, title, description, condition_type, target, null, case family when 'request-buyer' then buyer_reward else seller_reward end, family, 'market', false, false
 from (values
   ('request-buyer', 'Request Buyer', 'Buy {target, plural, one {# card} other {# cards}} through your market requests.', 'catalog_market_requests_bought'),
   ('request-seller', 'Request Seller', 'Sell {target, plural, one {# card} other {# cards}} by fulfilling market requests.', 'catalog_market_requests_sold')
 ) as families(family, title, description, condition_type)
-cross join (values (1, 50), (10, 150), (50, 750)) as tiers(target, reward);
+cross join (values (1, 40, 50), (10, 150, 75), (50, 750, 300)) as tiers(target, buyer_reward, seller_reward);
 
 -- Reuse the settlement transition and its existing per-player lock order.
 do $migration$
