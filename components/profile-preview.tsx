@@ -175,16 +175,23 @@ export function ProfilePreview() {
       titleId: equippedTitleId,
       unlockedTitleIds: visitor
         ? undefined
-        : ["collector", "reseller", "explorer"],
+        : [
+            "collector",
+            "reseller",
+            "explorer",
+            "unlucky",
+            "master_one_piece",
+            "master_jujutsu_kaisen"
+          ],
       unseenTitleIds:
         !visitor && params.get("newTitle") === "1" && !titleNoticeSeen
-          ? ["reseller", "explorer"]
+          ? ["master_one_piece", "master_jujutsu_kaisen"]
           : [],
       id: "preview",
       pseudo: "Toba",
       avatarUrl: "/assets/landing/gojou.webp",
       bio: "Les histoires qui restent, les cartes qu’on collectionne.\nAnime, RPG et découvertes en boucle ✧",
-      bannerCard: collection[0],
+      bannerCard: owned[0],
       friendshipStatus: visitor ? ("accepted" as const) : ("self" as const),
       isPublic: !privateProfile,
       canViewCollection: !hiddenCollection,
@@ -525,7 +532,7 @@ export function ProfilePreview() {
         savedAppearance.current = {
           bio,
           avatarUrl,
-          bannerCard: collection.find(card => card.id === bannerCardId) ?? null,
+          bannerCard: owned.find(card => card.id === bannerCardId) ?? null,
           featuredCards: showcaseSelection(owned, new Set(ids))
         };
         if (titleId !== undefined) setEquippedTitleId(titleId);
@@ -536,7 +543,7 @@ export function ProfilePreview() {
           avatarUrl,
           bannerUrl,
           bannerFrame,
-          bannerCard: collection.find(card => card.id === bannerCardId) ?? null,
+          bannerCard: owned.find(card => card.id === bannerCardId) ?? null,
           featuredCards: showcaseSelection(owned, new Set(ids))
         };
       },
