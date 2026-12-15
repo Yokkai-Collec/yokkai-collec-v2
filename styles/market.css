@@ -909,6 +909,7 @@ html:has(.yk-market) {
 }
 .yk-request-buyer-name {
   min-width: 0;
+  max-width: 100%;
 }
 .yk-request-buyer-name > .yk-styled-player-name {
   flex-wrap: nowrap;
@@ -922,6 +923,18 @@ html:has(.yk-market) {
 }
 .yk-request-buyer-name .yk-style-cosmetic-badge {
   flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .yk-request-tile .yk-request-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .yk-request-tile .yk-request-buyer {
+    flex-wrap: nowrap;
+  }
+  .yk-request-buyer-name .yk-style-cosmetic-badge,
+  .yk-request-buyer-name .yk-official-account-badge {
+    display: none;
+  }
 }
 .yk-request-meta > .yk-button {
   width: 100%;
