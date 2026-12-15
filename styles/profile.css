@@ -2626,3 +2626,42 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
 .yk-social-feed .yk-wall-media {
   margin-inline: auto;
 }
+
+@media (max-width: 640px) {
+  .yk-wall-post > header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .yk-wall-post-actions {
+    display: contents;
+  }
+  .yk-wall-post-actions > .yk-wall-post-menu {
+    grid-area: 1 / 2;
+  }
+  .yk-wall-post-actions > .yk-friend-action {
+    grid-area: 2 / 1 / 3 / -1;
+    margin-inline-start: 50px;
+    min-width: 0;
+  }
+  .yk-wall-post > header .yk-wall-author {
+    align-items: flex-start;
+  }
+  .yk-wall-author > :first-child {
+    flex-shrink: 0;
+  }
+  .yk-wall-post .yk-styled-player-name > .yk-style-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .yk-wall-post .yk-wall-author .yk-profile-muted {
+    display: none;
+  }
+  .yk-wall-post .yk-friend-action .yk-button {
+    min-height: 40px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+}

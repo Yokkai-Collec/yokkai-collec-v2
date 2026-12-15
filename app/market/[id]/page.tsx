@@ -1,3 +1,5 @@
+import { YokaiCard } from "@/components/yokai-card";
+import type { Card } from "@/lib/data/cards";
 import { cache } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -10,6 +12,7 @@ import { createClient } from "@/utils/supabase/server";
 type Props = { params: Promise<{ id: string }> };
 
 type Receipt = {
+  card?: Card & { isEvolved?: boolean };
   name: string;
   rarity: string;
   amount: number;
@@ -54,38 +57,62 @@ export default async function Page({ params }: Props) {
   ]);
   return (
     <CommunityPage screen="market">
-      <section className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6 break-words">
-        <Link href="/market/requests" className="yk-button-secondary">
-          {t("receiptBack")}
+      <section className="yk-sale-receipt">
+        <Link href="/market/requests">
+          <span aria-hidden="true">←</span> {t("receiptBack")}
         </Link>
-        <h1 className="yk-title">{t("receiptTitle")}</h1>
-        <div className="space-y-4 rounded-panel border border-white/10 p-4 sm:p-6">
-          <h2 className="text-xl font-semibold">{receipt.name}</h2>
-          <p>{receipt.rarity}</p>
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-ink-3">{t("price")}</dt>
-              <dd>{t("receiptAmount", { amount: receipt.amount })}</dd>
+        <h1>{t("receiptTitle")}</h1>
+        <article>
+          {receipt.card?.image && (
+            <div className="yk-receipt-art">
+              <YokaiCard
+                {...receipt.card}
+                animated={false}
+                imageSizes="220px"
+              />
             </div>
-            <div>
-              <dt className="text-ink-3">{t("receiptDate")}</dt>
-              <dd>
-                {format.dateTime(new Date(receipt.soldAt), {
-                  dateStyle: "medium",
-                  timeStyle: "short"
-                })}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-ink-3">{t("receiptSeller")}</dt>
-              <dd>{receipt.seller ?? profile("deletedPlayer")}</dd>
-            </div>
-            <div>
-              <dt className="text-ink-3">{t("receiptBuyer")}</dt>
-              <dd>{receipt.buyer ?? profile("deletedPlayer")}</dd>
-            </div>
-          </dl>
-        </div>
+          )}
+          <div className="yk-receipt-info">
+            <span className="yk-receipt-success">
+              <span aria-hidden="true">✓</span> {t("receiptStatus")}
+            </span>
+            <h2>{receipt.name}</h2>
+            <p>
+              {[receipt.rarity, receipt.card?.anime || receipt.card?.category]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <dl>
+              <div>
+                <dt>{t("receiptSeller")}</dt>
+                <dd>{receipt.seller ?? profile("deletedPlayer")}</dd>
+              </div>
+              <div>
+                <dt>{t("receiptBuyer")}</dt>
+                <dd>{receipt.buyer ?? profile("deletedPlayer")}</dd>
+              </div>
+              <div>
+                <dt>{t("receiptDate")}</dt>
+                <dd>
+                  <time dateTime={receipt.soldAt}>
+                    {format.dateTime(new Date(receipt.soldAt), {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                      timeZone: "Europe/Paris"
+                    })}
+                  </time>
+                </dd>
+              </div>
+              <div className="yk-receipt-price">
+                <dt>{t("price")}</dt>
+                <dd>
+                  <span aria-hidden="true" className="yk-karas-gem" />
+                  {t("receiptAmount", { amount: receipt.amount })}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </article>
       </section>
     </CommunityPage>
   );

@@ -296,10 +296,24 @@ export function notificationItem(
       href: `/trades?offre=${notification.referenceId}`,
       kind: "trade-cancelled"
     };
+  if (notification.type === "auction_won" && notification.purchaseCount === 1)
+    return {
+      ...common,
+      title: t("notificationPurchaseTitle"),
+      requestCards: notification.requestCards,
+      text: t("notificationPurchaseText", {
+        cardName: notification.cardName ?? t("notificationCardFallback"),
+        karaAmount: notification.karaAmount ?? 0
+      }),
+      kind: "won",
+      href: `/market/${notification.referenceId}`
+    };
   if (notification.type === "auction_won" && notification.purchaseCount)
     return {
       ...common,
       title: t("notificationPurchases"),
+      requestCards: notification.requestCards,
+      requestCount: notification.purchaseCount,
       text: t("notificationPurchasesText", {
         count: notification.purchaseCount,
         karaAmount: notification.karaAmount ?? 0

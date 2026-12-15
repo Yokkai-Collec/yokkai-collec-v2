@@ -1146,7 +1146,9 @@ test("le catalogue reprend la sidebar sans notion de possession ni action de mas
     )
   );
   assert.match(
-    normalizeWhitespace(source),
+    normalizeWhitespace(
+      readFileSync(path.join(root, "components/card-owner-list.tsx"), "utf8")
+    ),
     normalizeWhitespace(/title=\{owner\.pseudo\}/)
   );
   assert.match(
@@ -2431,7 +2433,7 @@ test("une carte révélée ouvre le détail de collection avant sa mise en vente
   assert.match(
     normalizeWhitespace(boosters),
     normalizeWhitespace(
-      /visibleCards\.filter\(card=>!auctioned\.has\(card\.instanceId\)&&!locked\.has\(card\.instanceId\)\)/
+      /visibleCards\.filter\(card=>!sold\.has\(card\.instanceId\)&&!auctioned\.has\(card\.instanceId\)&&!locked\.has\(card\.instanceId\)\)/
     )
   );
   assert.match(
@@ -2446,6 +2448,12 @@ test("le détail d'une carte révélée propose verrouillage puis enchère", () 
     "utf8"
   );
   const game = readFileSync(path.join(root, "components/game.tsx"), "utf8");
+  assert.match(
+    boosters,
+    /onRequestSold=\{id => \{\s*setSold\(current => new Set\(current\).add\(id\)\)/
+  );
+  assert.match(boosters, /disabled=\{[^}]*isSold \|\| isDiscarded/);
+  assert.match(boosters, /isSold \? tp\("soldCopy"\)/);
   assert.match(boosters, /onMoveCard=\{onMoveCard\}/);
   assert.match(boosters, /onCreateAuction=\{auction\}/);
   assert.match(boosters, /onSetLocked=\{lock\}/);

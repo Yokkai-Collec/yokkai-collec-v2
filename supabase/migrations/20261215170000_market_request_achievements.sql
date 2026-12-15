@@ -41,4 +41,3 @@ where sale.buy_request_id is not null and sale.status = 'sold' and sale.buyer_id
 group by participant.user_id, participant.metric;
 
 commit;
-

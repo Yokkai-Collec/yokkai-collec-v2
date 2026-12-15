@@ -255,6 +255,7 @@ export function CollectionView({
   onSetCustomImage,
   onDiscard,
   onDiscardMany,
+  onRequestSold,
   onCardsRemoved,
   loadPaniniAlbums,
   loadPaniniAlbumCards,
@@ -305,6 +306,7 @@ export function CollectionView({
   ) => Promise<void>;
   onDiscard?: (instanceId: string) => Promise<void>;
   onDiscardMany?: (instanceIds: string[]) => Promise<void>;
+  onRequestSold?: (id: string) => void;
   onCardsRemoved?: (instanceIds: string[]) => void;
   loadPaniniAlbums?: (options: {
     query?: string;
@@ -3279,7 +3281,14 @@ export function CollectionView({
                     </Button>
                   )}
                   {!customizing && (
-                    <CardRequests key={selected.instanceId} card={selected} />
+                    <CardRequests
+                      key={selected.instanceId}
+                      card={selected}
+                      onSold={id => {
+                        onRequestSold?.(id);
+                        closeDetail();
+                      }}
+                    />
                   )}
                   {canEvolve && (
                     <div className="yk-detail-evolve">
