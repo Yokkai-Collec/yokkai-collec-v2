@@ -3,8 +3,9 @@
 import { createClient } from "@/utils/supabase/client";
 import { subscribePlayerSnapshotInvalidation } from "@/lib/data/player-state";
 
-type Listener = (active: boolean) => void;
-type Entry = { listeners: Set<Listener>; active: boolean };
+type MasterFrame = import("@/lib/ui/binder-prestige").MasterFrame;
+type Listener = (active: boolean, frame?: MasterFrame) => void;
+type Entry = { listeners: Set<Listener>; active: boolean; frame?: MasterFrame };
 const mounted = new Map<string, Entry>();
 const pending = new Set<string>();
 let scheduled = false;
@@ -31,10 +32,16 @@ async function flush() {
       if (version !== generation) return;
       if (error || !Array.isArray(data)) continue;
       const active = new Set(data);
+      const frames = new Map<string, MasterFrame>();
+      for (const item of data) {
+        if (typeof item?.token === "string" && item.frame === "solstice")
+          frames.set(item.token, item.frame);
+      }
       for (const [key, entry] of batch) {
         if (!entry || mounted.get(key) !== entry || !active.has(key)) continue;
         entry.active = true;
-        entry.listeners.forEach(listener => listener(true));
+        entry.frame = frames.get(key);
+        entry.listeners.forEach(listener => listener(true, entry.frame));
       }
     } catch {
       // A missing cosmetic must never prevent the card from rendering.
@@ -47,6 +54,7 @@ function refresh() {
   for (const [key,entry] of mounted) {
     if (entry.active) entry.listeners.forEach(listener => listener(false));
     entry.active = false;
+    entry.frame = undefined;
     pending.add(key);
   }
   schedule();
@@ -74,7 +82,7 @@ export function subscribeCardPrestige(key: string, listener: Listener) {
     schedule();
   }
   entry.listeners.add(listener);
-  listener(entry.active);
+  listener(entry.active, entry.frame);
   return () => {
     entry.listeners.delete(listener);
     if (!entry.listeners.size) {

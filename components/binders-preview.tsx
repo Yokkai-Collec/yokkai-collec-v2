@@ -4,7 +4,11 @@ import { useTranslations } from "next-intl";
 import "@/styles/market.css";
 import { HomeBinders } from "@/components/home-binders";
 import { CollectionView } from "@/components/collection";
-import { hasPrestige, type BinderPrestige } from "@/lib/ui/binder-prestige";
+import {
+  hasPrestige,
+  masterCardFor,
+  type BinderPrestige
+} from "@/lib/ui/binder-prestige";
 import { BoosterReveal } from "@/components/boosters";
 import type { CollectedCard, PaniniAlbumProgress } from "@/lib/data/cards";
 import type {
@@ -129,29 +133,49 @@ const loadGains = async (input: { id: string }[]): Promise<PackBinderGain[]> =>
     .slice(0, 3)
     .filter((_, i) => input.some(card => card.id === cards[i].id))
     .map((a, i) => ({ ...a, cardIds: [cards[i].id], added: 1 }));
-export function BindersPreview({ mode }: { mode: string }) {
-  const isPrestige = mode === "prestige";
+const demoMaster = {
+  worldRank: 2,
+  masteredAt: "2026-12-14T16:30:00Z",
+  masters: 7,
+  players: 21400
+};
+export function BindersPreview({
+  mode,
+  initialMaster = false
+}: {
+  mode: string;
+  initialMaster?: boolean;
+}) {
+  const noLR = mode === "prestige-no-lr";
+  const isPrestige = mode === "prestige" || noLR;
+  const binderSize = noLR ? 2 : 3;
   const [prestige, setPrestige] = useState<BinderPrestige>({
     key: albums[0].binderKey!,
-    stage: 0,
-    first: null,
+    ...(initialMaster ? demoMaster : {}),
+    stage: initialMaster ? 3 : 0,
+    first: initialMaster ? cards[2].id : null,
     second: null,
-    ready: true,
-    total: 3,
-    owned: 3,
+    ready: !initialMaster,
+    total: binderSize,
+    owned: binderSize,
     ssr: 1,
     ssrInfinity: 1,
-    lr: 1,
-    lrInfinity: 1
+    lr: noLR ? 0 : 1,
+    lrInfinity: noLR ? 0 : 1
   });
-  const prestigeCards = cards.slice(0, 3).map((card, i) => ({
-    ...card,
-    anime: "Prestige",
-    prestige: hasPrestige(prestige, card.id),
-    isEvolved: i < 2,
-    shiny: i === 1,
-    binders: cards[0].binders
-  }));
+  const prestigeCards = cards
+    .slice(0, 3)
+    .map((card, i) => ({
+      ...card,
+      anime: "Prestige",
+      prestige: hasPrestige(prestige, card.id, card.rarity),
+      masterCard: masterCardFor(prestige, card.id),
+      masterBadgeLabel: prestige.stage === 3 ? "Prestige Master" : undefined,
+      isEvolved: i < 2,
+      shiny: i === 1,
+      binders: cards[0].binders
+    }))
+    .filter(card => !noLR || card.rarity !== "LR");
   const tg = useTranslations("gameUi");
   const isEventPreview = mode === "events";
   const previewAlbums = isPrestige
@@ -159,8 +183,8 @@ export function BindersPreview({ mode }: { mode: string }) {
         {
           ...albums[0],
           license: "Prestige",
-          owned: 3,
-          total: 3,
+          owned: binderSize,
+          total: binderSize,
           percent: 100,
           prestigeStage: prestige.stage || undefined
         }
@@ -284,16 +308,44 @@ export function BindersPreview({ mode }: { mode: string }) {
         </>
       ) : (
         <CollectionView
+          previewMasterCard={
+            isPrestige
+              ? async (key, cardId) => {
+                  const card = prestigeCards.find(item => item.id === cardId);
+                  if (
+                    !card ||
+                    prestige.key !== key ||
+                    prestige.stage !== 3 ||
+                    prestige.masterCard
+                  )
+                    throw new Error("MASTER_CARD_UNAVAILABLE");
+                  const next = {
+                    ...prestige,
+                    masterCard: {
+                      cardId,
+                      frame: "solstice" as const,
+                      name: card.name,
+                      image: card.image,
+                      rarity: card.rarity,
+                      owned: true
+                    }
+                  };
+                  setPrestige(next);
+                  return next;
+                }
+              : undefined
+          }
           previewPrestige={
             isPrestige
               ? async (key, stage, id) => {
                   const next: BinderPrestige = {
                     ...prestige,
+                    ...(stage === 3 ? demoMaster : {}),
                     key,
                     stage: stage as BinderPrestige["stage"],
                     ready: stage < 3,
                     first: stage === 1 ? id : prestige.first,
-                    second: stage === 2 ? id : prestige.second
+                    second: null
                   };
                   setPrestige(next);
                   return next;
@@ -356,7 +408,7 @@ export function BindersPreview({ mode }: { mode: string }) {
           }}
           loadPaniniAlbumCards={async options => {
             if (isPrestige) {
-              const items = prestigeCards
+              const items = (options.requestableOnly ? [] : prestigeCards)
                 .filter(card =>
                   card.name
                     .toLowerCase()
@@ -366,8 +418,8 @@ export function BindersPreview({ mode }: { mode: string }) {
               return {
                 items,
                 total: items.length,
-                binderTotal: 3,
-                binderOwned: 3,
+                binderTotal: binderSize,
+                binderOwned: binderSize,
                 prestige
               };
             }

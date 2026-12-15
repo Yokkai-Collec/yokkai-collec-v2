@@ -6,7 +6,12 @@ import { useTranslations, useFormatter } from "next-intl";
 
 import { BinderAlbumTile } from "@/components/binder-album-tile";
 import { BinderPrestigePanel } from "@/components/binder-prestige";
-import { hasPrestige, type AdvancePrestige } from "@/lib/ui/binder-prestige";
+import {
+  hasPrestige,
+  masterCardFor,
+  type SetMasterCard,
+  type AdvancePrestige
+} from "@/lib/ui/binder-prestige";
 import { CollectionCoverEditor } from "@/components/collection-cover-editor";
 import { binderCover, binderHref } from "@/lib/ui/binder-discovery";
 import { BinderFavoriteReview } from "@/components/binder-favorite-review";
@@ -261,6 +266,7 @@ export function CollectionView({
   loadPaniniAlbums,
   loadPaniniAlbumCards,
   previewPrestige,
+  previewMasterCard,
   onSetPaniniAlbumFavorite,
   onResolveBinderFavorite,
   loadCardDiscovery = getCardDiscovery,
@@ -329,6 +335,7 @@ export function CollectionView({
     sort?: CollectionSort;
   }) => Promise<PaniniAlbumCardPage>;
   previewPrestige?: AdvancePrestige;
+  previewMasterCard?: SetMasterCard;
   onSetPaniniAlbumFavorite?: (
     license: string,
     favorite: boolean
@@ -388,6 +395,8 @@ export function CollectionView({
   }
   const proAccess = useProAccess();
   const localPreview = previewOnly && process.env.NODE_ENV === "development";
+  const prestigePreview = localPreview && !!previewPrestige;
+  const [previewRequest, setPreviewRequest] = useState(false);
   const [cardCosmetics, setCardCosmetics] =
     useState<CardCosmeticInventory | null>(null);
   const [cosmeticFilter, setCosmeticFilter] =
@@ -911,6 +920,8 @@ export function CollectionView({
     viewMode === "panini" && paniniCards.prestige?.key === selectedLicense
       ? paniniCards.prestige
       : undefined;
+  const masterBadgeLabel =
+    prestige?.stage === 3 ? tc("prestige.rank3") : undefined;
   const paniniPageCount = Math.max(
     1,
     Math.ceil(paniniCards.total / paniniPageSize)
@@ -2195,7 +2206,7 @@ export function CollectionView({
                             <button
                               type="button"
                               className="yk-button yk-button-secondary"
-                              disabled={binderWishlist.busy}
+                              disabled={binderWishlist.busy || prestigePreview}
                               onClick={async () => {
                                 setBinderWishlist({ busy: true });
                                 try {
@@ -2234,6 +2245,23 @@ export function CollectionView({
                                 ? tc("adding")
                                 : tc("addMissingCardsToWishlist")}
                             </button>
+                            {prestigePreview && (
+                              <>
+                                <Button
+                                  variant="primary"
+                                  onClick={() => setPreviewRequest(true)}
+                                >
+                                  {tError("marketRequests.create")}
+                                </Button>
+                                <Modal
+                                  open={previewRequest}
+                                  title={tError("marketRequests.create")}
+                                  onClose={() => setPreviewRequest(false)}
+                                >
+                                  <p>{tc("noRequestable")}</p>
+                                </Modal>
+                              </>
+                            )}
                             {!previewOnly && (
                               <CreateRequest
                                 onChange={refreshRequestable}
@@ -2303,37 +2331,60 @@ export function CollectionView({
                             </svg>
                             <span>{missingCardsLabel}</span>
                           </button>
-                          {!readOnly && !previewOnly && !selecting && (
-                            <button
-                              type="button"
-                              className="yk-panini-owned-toggle yk-panini-requestable"
-                              title={tc("requestableHint")}
-                              aria-pressed={requestableOnly}
-                              onClick={() => {
-                                setHideMissingCards(false);
-                                setDuplicatesOnly(false);
-                                setRequestableOnly(current => !current);
-                                setPaniniPage(1);
-                              }}
-                            >
-                              <svg
-                                aria-hidden="true"
-                                width="17"
-                                height="17"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
+                          {!readOnly &&
+                            (!previewOnly || prestigePreview) &&
+                            !selecting && (
+                              <button
+                                type="button"
+                                className="yk-panini-owned-toggle yk-panini-requestable"
+                                title={tc("requestableHint")}
+                                aria-pressed={requestableOnly}
+                                onClick={() => {
+                                  setHideMissingCards(false);
+                                  setDuplicatesOnly(false);
+                                  setRequestableOnly(current => !current);
+                                  setPaniniPage(1);
+                                }}
                               >
-                                <path d="M8 5H5v16h14V5h-3M8 11h8m-8 4h5" />
-                                <rect x="8" y="2" width="8" height="5" rx="1" />
-                              </svg>
-                              {tc("requestableOnly")}
-                            </button>
-                          )}
+                                <svg
+                                  aria-hidden="true"
+                                  width="17"
+                                  height="17"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.8"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="M8 5H5v16h14V5h-3M8 11h8m-8 4h5" />
+                                  <rect
+                                    x="8"
+                                    y="2"
+                                    width="8"
+                                    height="5"
+                                    rx="1"
+                                  />
+                                </svg>
+                                {tc("requestableOnly")}
+                              </button>
+                            )}
                         </div>
+                        {!readOnly && prestigePreview && (
+                          <>
+                            <Button variant="secondary" disabled>
+                              {tError("collectionCovers.button")}
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              className="yk-license-folder-create"
+                              disabled
+                            >
+                              <span aria-hidden="true">＋</span>
+                              {tf("create")}
+                            </Button>
+                          </>
+                        )}
                         {!readOnly && !previewOnly && (
                           <CollectionCoverEditor
                             targetKey={selectedLicense}
@@ -2360,6 +2411,7 @@ export function CollectionView({
                             state={prestige}
                             loadCards={loadPaniniAlbumCards}
                             onAdvance={previewPrestige}
+                            onSetMasterCard={previewMasterCard}
                             refresh={() => {
                               binderDuplicateCache.current = null;
                               setRequestRevision(n => n + 1);
@@ -2481,9 +2533,17 @@ export function CollectionView({
                                   <CardShell interactive={false}>
                                     <YokaiCard
                                       {...owned}
+                                      masterCard={masterCardFor(
+                                        prestige,
+                                        owned.id
+                                      )}
+                                      masterBadgeLabel={masterBadgeLabel}
                                       prestige={
-                                        hasPrestige(prestige, owned.id) ||
-                                        owned.prestige
+                                        hasPrestige(
+                                          prestige,
+                                          owned.id,
+                                          owned.rarity
+                                        ) || owned.prestige
                                       }
                                       christmasEffectDisabled={isChristmasEffectDisabled(
                                         owned
@@ -3117,8 +3177,14 @@ export function CollectionView({
                 >
                   <YokaiCard
                     {...selected}
+                    masterCard={
+                      masterCardFor(prestige, selected.id) ??
+                      selected.masterCard
+                    }
+                    masterBadgeLabel={masterBadgeLabel}
                     prestige={
-                      hasPrestige(prestige, selected.id) || selected.prestige
+                      hasPrestige(prestige, selected.id, selected.rarity) ||
+                      selected.prestige
                     }
                     image={selected.image}
                     {...selectedMeta}
@@ -3136,8 +3202,14 @@ export function CollectionView({
                 <div className="yk-detail-art">
                   <YokaiCard
                     {...selected}
+                    masterCard={
+                      masterCardFor(prestige, selected.id) ??
+                      selected.masterCard
+                    }
+                    masterBadgeLabel={masterBadgeLabel}
                     prestige={
-                      hasPrestige(prestige, selected.id) || selected.prestige
+                      hasPrestige(prestige, selected.id, selected.rarity) ||
+                      selected.prestige
                     }
                     image={selected.image}
                     {...selectedMeta}

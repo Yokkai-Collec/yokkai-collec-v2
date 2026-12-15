@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useId, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Modal, Pagination } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
 import type { PaniniAlbumCard, PaniniAlbumCardPage } from "@/lib/data/cards";
-import type { AdvancePrestige, BinderPrestige } from "@/lib/ui/binder-prestige";
+import { MasterRecord } from "@/components/master-record";
+import type {
+  AdvancePrestige,
+  BinderPrestige,
+  SetMasterCard
+} from "@/lib/ui/binder-prestige";
 import { createClient } from "@/utils/supabase/client";
 import { publishPlayerSnapshotInvalidation } from "@/lib/data/player-state";
 
@@ -20,7 +25,18 @@ const advance: AdvancePrestige = async (key, stage, id) => {
   return data;
 };
 
+const setMaster: SetMasterCard = async (key, cardId) => {
+  const { data, error } = await createClient().rpc("set_master_card", {
+    p_binder_key: key,
+    p_card_id: cardId
+  });
+  if (error || !data?.masterCard) throw new Error("MASTER_CARD_UNAVAILABLE");
+  publishPlayerSnapshotInvalidation(["collection", "profile"]);
+  return data;
+};
+
 type Props = {
+  onSetMasterCard?: SetMasterCard;
   state: BinderPrestige;
   loadCards: (options: {
     license: string;
@@ -76,8 +92,8 @@ function Choices({
   const cards = result?.items.filter(
     card =>
       card.owned &&
-      card.countsForCompletion !== false &&
-      card.id !== state.first
+      (state.stage === 3 ||
+        (card.countsForCompletion !== false && card.id !== state.first))
   );
   return (
     <>
@@ -116,7 +132,13 @@ function Choices({
                   aria-label={t("preview", { name: card.name })}
                   onClick={() => choose(card)}
                 >
-                  <YokaiCard {...card} animated={false} />
+                  <YokaiCard
+                    {...card}
+                    {...(state.stage === 3
+                      ? { prestige: true, masterBadgeLabel: t("rank3") }
+                      : {})}
+                    animated={false}
+                  />
                 </button>
               ))}
             </div>
@@ -143,34 +165,44 @@ export function BinderPrestigePanel({
   state,
   loadCards,
   onAdvance = advance,
+  onSetMasterCard = setMaster,
   onUpdate,
   refresh
 }: Props) {
   const t = useTranslations("collectionUi.prestige");
+  const detailsId = useId();
+  const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<PaniniAlbumCard>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const lock = useRef(false);
   const { stage, ready } = state;
-  const needsCard = stage === 0 || (stage === 1 && state.total > 1);
+  const choosingMaster = stage === 3 && !!state.worldRank && !state.masterCard;
+  const needsCard = stage === 0 || choosingMaster;
+  const skipLR = state.lr === 0;
+  const nextRank = stage === 1 && skipLR ? 3 : stage + 1;
   const steps = [
     [state.owned, state.total],
-    [state.ssrInfinity, state.ssr],
-    [state.ssrInfinity + state.lrInfinity, state.ssr + state.lr]
+    [state.lrInfinity, state.lr],
+    [state.ssrInfinity, state.ssr]
   ];
-  const labels = [t("classic"), t("ssr"), state.lr ? t("both") : t("ssr")];
-  const rewards = [
-    t("first"),
-    state.total === 1 ? t("single") : t("second"),
-    t("all")
-  ];
+  const labels = [t("classic"), t("lr"), t("ssr")];
+  const rewards = [t("first"), t("lrReward"), t("all")];
   async function confirm() {
-    if (lock.current || !ready || (needsCard && !chosen)) return;
+    if (lock.current || (!ready && !choosingMaster) || (needsCard && !chosen))
+      return;
     lock.current = true;
     setBusy(true);
     try {
-      const updated = await onAdvance(state.key, stage + 1, chosen?.id ?? null);
+      const updated =
+        choosingMaster && chosen
+          ? await onSetMasterCard(state.key, chosen.id)
+          : await onAdvance(
+              state.key,
+              nextRank,
+              needsCard ? (chosen?.id ?? null) : null
+            );
       setOpen(false);
       onUpdate(updated);
     } catch {
@@ -182,55 +214,113 @@ export function BinderPrestigePanel({
   }
   return (
     <section className="yk-prestige" aria-label={t("title")}>
-      <div className="yk-prestige-head">
-        <strong aria-live="polite">
-          <span aria-hidden="true">✦</span>{" "}
-          {stage ? t("rank" + stage) : t("title")}
-        </strong>
-        {stage === 3 ? (
-          <span>{t("master")}</span>
-        ) : (
+      <div className="yk-prestige-summary">
+        <button
+          type="button"
+          className="yk-prestige-toggle"
+          aria-expanded={expanded}
+          aria-controls={detailsId}
+          onClick={() => setExpanded(value => !value)}
+        >
+          <strong aria-live="polite">
+            <span aria-hidden="true">✦</span>{" "}
+            {stage ? t("rank" + stage) : t("title")}
+          </strong>
+          <svg
+            aria-hidden="true"
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          >
+            <path d="m3 6 5 5 5-5" />
+          </svg>
+        </button>
+        {stage === 3 && state.worldRank && (
+          <MasterRecord compact state={state} />
+        )}
+        {choosingMaster && (
           <Button
-            className="yk-prestige-action"
-            variant={ready ? "primary" : "secondary"}
+            className="yk-master-open"
             onClick={() => {
               setChosen(undefined);
               setFailed(false);
               setOpen(true);
             }}
           >
-            {ready
-              ? needsCard
-                ? t("choose")
-                : t("activate", { rank: t("rank" + (stage + 1)) })
-              : t("details")}
+            {t("chooseMaster")}
           </Button>
         )}
+        <div className="yk-prestige-head">
+          {stage === 3 ? (
+            state.worldRank ? null : (
+              <span>✓ {skipLR ? "2/2" : "3/3"}</span>
+            )
+          ) : (
+            <Button
+              className="yk-prestige-action"
+              variant={ready ? "primary" : "secondary"}
+              onClick={() => {
+                setChosen(undefined);
+                setFailed(false);
+                setOpen(true);
+              }}
+            >
+              {ready
+                ? needsCard
+                  ? t("choose")
+                  : t("activate", { rank: t("rank" + nextRank) })
+                : t("details")}
+            </Button>
+          )}
+        </div>
       </div>
-      <ol>
-        {steps.map(([current, total], i) => (
-          <li
-            key={i}
-            data-step={stage > i ? "done" : stage === i ? "next" : "locked"}
-          >
-            <div>
-              <strong>{t("rank" + (i + 1))}</strong>
-              <b>{stage > i ? "✓" : current + " / " + total}</b>
-            </div>
-            <span>{labels[i]}</span>
-            <progress
-              max={total}
-              value={stage > i ? total : current}
-              aria-label={t("rank" + (i + 1))}
-            />
-            {stage <= i && <small>{rewards[i]}</small>}
-          </li>
-        ))}
-      </ol>
-      {stage < 3 && (
+      <div id={detailsId} hidden={!expanded}>
+        {stage === 3 && (
+          <>
+            <MasterRecord state={state} />
+            <p>{t("master")}</p>
+            {state.masterCard && (
+              <p>
+                {t("selectedMaster", {
+                  name: state.masterCard.name
+                })}{" "}
+                {t(state.masterCard.owned ? "feature" : "recover")}
+              </p>
+            )}
+          </>
+        )}
+        <ol>
+          {steps.map(([current, total], i) =>
+            i === 1 && skipLR ? null : (
+              <li
+                key={i}
+                data-step={
+                  stage > i ? "done" : nextRank === i + 1 ? "next" : "locked"
+                }
+              >
+                <div>
+                  <strong>{t("rank" + (i + 1))}</strong>
+                  <b>{stage > i ? "✓" : current + " / " + total}</b>
+                </div>
+                <span>{labels[i]}</span>
+                <progress
+                  max={total}
+                  value={stage > i ? total : current}
+                  aria-label={t("rank" + (i + 1))}
+                />
+                {stage <= i && <small>{rewards[i]}</small>}
+              </li>
+            )
+          )}
+        </ol>
+      </div>
+      {(stage < 3 || choosingMaster) && (
         <Modal
           open={open}
-          title={t("rank" + (stage + 1))}
+          title={choosingMaster ? t("chooseMaster") : t("rank" + nextRank)}
           className="yk-prestige-modal"
           onClose={() => {
             if (!busy) setOpen(false);
@@ -249,14 +339,16 @@ export function BinderPrestigePanel({
                   {t("retry")}
                 </Button>
               </>
-            ) : !ready ? (
+            ) : !ready && !choosingMaster ? (
               <>
-                <p>{t("requirements")}</p>
+                <p>{t(skipLR ? "requirementsNoLR" : "requirements")}</p>
                 <p>{t("trade")}</p>
               </>
             ) : needsCard && !chosen ? (
               <>
-                <p>{rewards[stage]}</p>
+                <p>
+                  {choosingMaster ? t("masterIntro") : rewards[nextRank - 1]}
+                </p>
                 <Choices
                   state={state}
                   loadCards={loadCards}
@@ -267,18 +359,35 @@ export function BinderPrestigePanel({
               <>
                 {chosen && (
                   <div className="yk-prestige-preview">
-                    <YokaiCard {...chosen} prestige animated={false} />
+                    <YokaiCard
+                      {...chosen}
+                      prestige
+                      animated={choosingMaster}
+                      masterBadgeLabel={choosingMaster ? t("rank3") : undefined}
+                      masterCard={
+                        choosingMaster
+                          ? {
+                              cardId: chosen.id,
+                              frame: "solstice"
+                            }
+                          : undefined
+                      }
+                    />
                   </div>
                 )}
                 <strong>
-                  {chosen
-                    ? t("confirmChoice", {
-                        name: chosen.name,
-                        rarity: chosen.rarity
+                  {choosingMaster && chosen
+                    ? t("confirmMaster", {
+                        name: chosen.name
                       })
-                    : rewards[stage]}
+                    : chosen
+                      ? t("confirmChoice", {
+                          name: chosen.name,
+                          rarity: chosen.rarity
+                        })
+                      : rewards[nextRank - 1]}
                 </strong>
-                <p>{t("trade")}</p>
+                <p>{t(choosingMaster ? "masterTrade" : "trade")}</p>
                 <div className="flex flex-wrap gap-3 justify-end">
                   {chosen && (
                     <Button
@@ -296,7 +405,9 @@ export function BinderPrestigePanel({
                   >
                     {busy
                       ? t("saving")
-                      : t("activate", { rank: t("rank" + (stage + 1)) })}
+                      : choosingMaster
+                        ? t("seal")
+                        : t("activate", { rank: t("rank" + nextRank) })}
                   </Button>
                 </div>
               </>

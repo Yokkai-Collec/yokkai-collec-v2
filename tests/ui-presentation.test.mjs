@@ -4173,6 +4173,35 @@ test("the Christmas effect tile in customization requires an owned copy", () => 
   }
 });
 
+test("Master awards a cosmetic infinity badge only to C, R and SR", () => {
+  const { YokaiCard } = load("components/yokai-card.tsx");
+  for (const rarity of ["C", "R", "SR", "SSR", "LR"]) {
+    const base = {
+      ...card,
+      rarity,
+      prestige: true,
+      isEvolved: false,
+      shiny: false
+    };
+    const master = { ...base, masterBadgeLabel: "Prestige Master" };
+    assert.doesNotMatch(
+      render(YokaiCard, base),
+      /yk-evolved-symbol|data-master-frame/
+    );
+    const html = render(YokaiCard, master);
+    assert.doesNotMatch(html, /class="yk-card [^"]*yk-evolved/);
+    if (rarity === "SSR" || rarity === "LR") {
+      assert.doesNotMatch(html, /yk-evolved-symbol|data-master-frame/);
+      const evolved = render(YokaiCard, { ...master, isEvolved: true });
+      assert.equal(evolved.match(/yk-evolved-symbol/g)?.length, 1);
+    } else {
+      assert.match(html, /data-master-frame=""/);
+      assert.match(html, /data-master="" title="Prestige Master"/);
+      assert.equal(html.match(/yk-evolved-symbol/g)?.length, 1);
+    }
+  }
+});
+
 test("LR and SSR Evolved use infinity and preserve their rarity and Evolved treatment", () => {
   const { YokaiCard } = load("components/yokai-card.tsx");
   for (const rarity of ["LR", "SSR"]) {

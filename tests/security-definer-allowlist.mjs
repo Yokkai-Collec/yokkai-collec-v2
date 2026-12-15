@@ -328,6 +328,7 @@ const allowlist = {
   "public.admin_moderate_reported_content(uuid)": ["authenticated"], // Admin predicate, reported DM or wall item by its reported author only; hides content, atomic audit; private cleanup paths for trusted server Storage removal.
   "public.admin_get_reported_wall_media(uuid)": ["authenticated"], // Admin predicate, read-only current media path of a reported wall item for the private admin preview route.
   "public.get_visible_card_prestige(uuid[], uuid[])": ["authenticated"], // Caller catalogue or viewable instances only.
+  "public.set_master_card(text, uuid)": ["authenticated"], // One owned card per caller and Master binder.
   "public.advance_binder_prestige(text, integer, uuid)": ["authenticated"], // Caller-only sequential cosmetic unlocks.
   "public.get_binder_albums_page(uuid, text, text, boolean, integer, integer)":
     ["authenticated"], // Exact caller/friend can_view_collection ACL; no anonymous ownership or preference access.

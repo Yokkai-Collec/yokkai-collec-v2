@@ -128,7 +128,7 @@
   border-radius: 12px;
   box-shadow: 0 8px 24px #00000030;
 }
-.yk-profile-binder-contents > header strong {
+.yk-profile-binder-contents > header .yk-profile-binder-detail-copy > strong {
   overflow-wrap: anywhere;
   font-size: 19px;
   line-height: 1.35;

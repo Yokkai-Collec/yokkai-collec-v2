@@ -10,7 +10,8 @@ import { CollectionCoverEditor } from "@/components/collection-cover-editor";
 import { ProfileFolderActions } from "@/components/profile-folder-actions";
 import { Button, Modal, Pagination } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
-import { hasPrestige } from "@/lib/ui/binder-prestige";
+import { MasterRecord } from "@/components/master-record";
+import { hasPrestige, masterCardFor } from "@/lib/ui/binder-prestige";
 import {
   getFriendPaniniAlbumCardsPage,
   type ProfileDetails
@@ -87,6 +88,25 @@ export function BinderContents({
     };
   }, [loadCards, ownerId, identity, page, ownedOnly, requestKey]);
   const data = current?.data;
+  const selectedMaster = data?.prestige?.masterCard;
+  const masterBadgeLabel =
+    data?.prestige?.stage === 3 ? tc("prestige.rank3") : undefined;
+  const featured = selectedMaster?.owned
+    ? {
+        id: selectedMaster.cardId,
+        name: selectedMaster.name,
+        category: "",
+        anime: albumName(album),
+        image: selectedMaster.image,
+        rarity: selectedMaster.rarity,
+        ...data?.items.find(
+          card => card.id === selectedMaster.cardId && card.owned
+        ),
+        prestige: true,
+        masterCard: selectedMaster,
+        masterBadgeLabel
+      }
+    : undefined;
   return (
     <div className="yk-profile-binder-contents">
       <header>
@@ -97,6 +117,7 @@ export function BinderContents({
         />
         <div className="yk-profile-binder-detail-copy">
           <strong>{albumName(album)}</strong>
+          {data?.prestige?.worldRank && <MasterRecord state={data.prestige} />}
           {!!data?.prestige?.stage && (
             <span className="text-sm text-karas">
               {" "}
@@ -133,6 +154,20 @@ export function BinderContents({
           )}
         </div>
       </header>
+      {featured && selectedMaster?.name && (
+        <button
+          type="button"
+          className="yk-featured-master"
+          onClick={() => onCardSelect?.(featured)}
+        >
+          <YokaiCard {...featured} />
+          <span>
+            {tc("prestige.selectedMaster", {
+              name: selectedMaster.name
+            })}
+          </span>
+        </button>
+      )}
       <label className="yk-profile-binder-owned-filter">
         <input
           type="checkbox"
@@ -167,20 +202,54 @@ export function BinderContents({
                   <button
                     type="button"
                     className="yk-profile-binder-card-button"
-                    aria-label={tc("viewCard", { name: card.name })}
+                    aria-label={tc("viewCard", {
+                      name:
+                        card.owned && masterCardFor(data.prestige, card.id)
+                          ? card.name + " (Master)"
+                          : card.name
+                    })}
                     aria-haspopup="dialog"
-                    onClick={() => onCardSelect?.(card)}
+                    onClick={() => {
+                      const selected = {
+                        ...card,
+                        prestige:
+                          card.owned &&
+                          (card.prestige ||
+                            hasPrestige(data.prestige, card.id, card.rarity)),
+                        masterCard: card.owned
+                          ? masterCardFor(data.prestige, card.id)
+                          : undefined,
+                        masterBadgeLabel: card.owned
+                          ? masterBadgeLabel
+                          : undefined
+                      };
+                      onCardSelect?.(selected);
+                    }}
                   >
                     <YokaiCard
                       {...card}
+                      masterCard={
+                        card.owned
+                          ? masterCardFor(data.prestige, card.id)
+                          : undefined
+                      }
+                      masterBadgeLabel={
+                        card.owned ? masterBadgeLabel : undefined
+                      }
                       prestige={
                         card.owned &&
-                        (card.prestige || hasPrestige(data.prestige, card.id))
+                        (card.prestige ||
+                          hasPrestige(data.prestige, card.id, card.rarity))
                       }
                       animated={false}
                     />
                   </button>
-                  <p className="yk-profile-binder-card-name">{card.name}</p>
+                  <p className="yk-profile-binder-card-name">
+                    {card.name}
+                    {card.owned && masterCardFor(data.prestige, card.id)
+                      ? " (Master)"
+                      : ""}
+                  </p>
                   <small>
                     {t(
                       card.owned
