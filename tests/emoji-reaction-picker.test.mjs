@@ -110,12 +110,12 @@ if (!existsSync("lib/ui/reaction-emojis.ts")) {
     assert.equal(catalog.reactionEmoji("unknown"), undefined);
     if (eggplant) assert.equal(catalog.reactionEmoji("eggplant").emoji, "🍆");
   });
-  test("point and laugh is one custom reaction on posts and replies, excluded from text messages", () => {
+  test("point and laugh renders two native emojis as one reaction on posts and replies, excluded from text messages", () => {
     assert.equal(catalog.reactionEmoji("point-laugh").emoji, "🫵😂");
-    assert.ok(existsSync("public/assets/reactions/point-laugh.svg"));
     for (const mode of ["reaction", "reply"]) {
       const html = render("point", "Popular", mode);
       assert.match(html, /aria-label="React with Point and laugh"/);
+      assert.match(html, /data-reaction="point-laugh">🫵😂<\/span>/);
       assert.equal(
         (html.match(/data-reaction="point-laugh"/g) ?? []).length,
         1

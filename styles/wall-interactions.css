@@ -758,20 +758,14 @@
 }
 
 [data-reaction="point-laugh"] {
-  display: inline-block;
-  flex: none;
-  width: 1.42em;
-  height: 1.42em;
-  vertical-align: middle;
-  overflow: hidden;
   white-space: nowrap;
-  text-indent: 150%;
-  background: url("/assets/reactions/point-laugh.svg") center / contain
-    no-repeat;
+}
+.yk-reaction-grid button:has([data-reaction="point-laugh"]) {
+  container-type: inline-size;
 }
 .yk-reaction-grid [data-reaction="point-laugh"] {
-  width: 1.18em;
-  max-width: 100%;
-  height: auto;
-  aspect-ratio: 1;
+  font-size: min(22px, 33cqi);
+}
+.yk-reaction-tip [data-reaction="point-laugh"] {
+  font-size: 24px;
 }
