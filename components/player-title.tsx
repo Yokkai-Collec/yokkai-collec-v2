@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useCompletionTitles } from "@/components/completion-titles";
-import { formatLicenseName } from "@/lib/ui/license-name";
+import { completionTitle } from "@/lib/ui/completion-title";
 import { UnreadBadge } from "@/components/unread-badge";
 
 export function NewTitlesBadge({ count }: { count: number }) {
@@ -18,10 +18,11 @@ export function NewTitlesBadge({ count }: { count: number }) {
 
 export function PlayerTitle({ titleId = "collector" }: { titleId?: string }) {
   const t = useTranslations("playerTitles");
+  const names = useTranslations("playerTitles.names");
   const completions = useCompletionTitles(titleId.startsWith("full_"));
   if (titleId.startsWith("full_"))
     return completions[titleId] ? (
-      <>100% {formatLicenseName(completions[titleId].name)}</>
+      <>{completionTitle(titleId, completions[titleId].name, names)}</>
     ) : null;
   return (
     <>{t(t.has(`names.${titleId}`) ? `names.${titleId}` : "names.collector")}</>

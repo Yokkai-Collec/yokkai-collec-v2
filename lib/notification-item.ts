@@ -1,4 +1,4 @@
-import { formatLicenseName } from "@/lib/ui/license-name";
+import { completionTitle } from "@/lib/ui/completion-title";
 import type { useTranslations } from "next-intl";
 import type { AppNotification } from "@/lib/data/notifications";
 
@@ -60,7 +60,7 @@ export function notificationItem(
       title: t("notificationNewTitle"),
       text: notification.titleLicense
         ? t("notificationNewTitleText", {
-            title: "100% " + formatLicenseName(notification.titleLicense)
+            title: completionTitle(id ?? "", notification.titleLicense, titles)
           })
         : id && titles?.has(id)
           ? t("notificationNewTitleText", { title: titles(id) })

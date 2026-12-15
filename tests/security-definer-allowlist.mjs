@@ -1,5 +1,8 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
+  "public.on_category_catalogue_change()", // Trigger recalculates trusted category counts.
+  "public.unlock_category_title()", // Trigger on actual catalogue completions only.
+  "public.settle_prestige_reward()", // Trigger credits a verified stage once per player and binder.
   "public.refresh_completion_titles()", // Builds metadata from canonical links, never callable by players.
   "public.on_completion_catalogue_refresh()", // Cache refresh trigger only.
   "public.on_cards_check_completion_titles()", // Ownership trigger only, no client grants.

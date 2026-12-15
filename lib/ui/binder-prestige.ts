@@ -16,6 +16,8 @@ export type BinderPrestige = {
   >;
   worldRank?: number;
   masteredAt?: string;
+  karas?: [number, number, number];
+  settled?: Partial<Record<1 | 2 | 3, number>>;
   masterTitleId?: string | null;
   masters?: number;
   players?: number;

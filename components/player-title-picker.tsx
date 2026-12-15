@@ -2,8 +2,10 @@
 
 import { useCompletionTitles } from "@/components/completion-titles";
 import { useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { markPlayerTitlesSeen } from "@/lib/data/profile";
+import { completionTitle } from "@/lib/ui/completion-title";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import binders from "@/lib/ui/master-title-binders.json";
 import { PrestigeEmblem } from "@/components/prestige-emblem";
@@ -26,6 +28,7 @@ const sources = [
   "achievements",
   "events",
   "exclusive",
+  "categoryTitles",
   "completions",
   "masters"
 ];
@@ -41,7 +44,7 @@ const categoryNames: Record<string, string> = {
 };
 function groups(id: string) {
   if (masters[id]) return ["masters", ...masters[id].slice(1)];
-  if (id === "bbw_ceo") return ["exclusive"];
+  if (id === "bbw_ceo" || id === "prestige_pioneer") return ["exclusive"];
   if (starters.includes(id)) return ["starterTitles"];
   return [milestones[id] ? "achievements" : "events"];
 }
@@ -49,6 +52,7 @@ const baseIds = [
   ...starters,
   ...Object.keys(milestones),
   "recruiter",
+  "prestige_pioneer",
   "bbw_ceo",
   ...Object.keys(podium),
   ...Object.keys(masters)
@@ -80,9 +84,17 @@ export function PlayerTitlePicker({
   onChange: (titleId: string) => void;
 }) {
   const t = useTranslations("playerTitles");
+  const names = useTranslations("playerTitles.names");
   const c = useTranslations("playerTitles.catalog");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
+  const params = useSearchParams();
+  const [category, setCategory] = useState(
+    params.get("titles") === "categories"
+      ? "categoryTitles"
+      : params.get("titles") === "completions"
+        ? "completions"
+        : ""
+  );
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [error, setError] = useState(false);
   const [seeing, setSeeing] = useState(false);
@@ -103,6 +115,13 @@ export function PlayerTitlePicker({
   const [pinned] = useState(() => new Set([titleId, ...unseenTitleIds]));
   const catalog = useMemo(() => {
     function condition(id: string, keys: string[]) {
+      if (id === "prestige_pioneer") return c("pioneer");
+      if (id.startsWith("full_category_")) {
+        const key = "categories." + keys[1];
+        return c("finishCategory", {
+          category: c.has(key) ? c(key) : completions[id].name
+        });
+      }
       if (completions[id]) {
         const name = formatLicenseName(completions[id].name);
         const binder =
@@ -132,7 +151,9 @@ export function PlayerTitlePicker({
         const full = completions[id];
         const keys = full
           ? [
-              "completions",
+              id.startsWith("full_category_")
+                ? "categoryTitles"
+                : "completions",
               ...full.categories.map(
                 key =>
                   categoryNames[key] ??
@@ -141,7 +162,7 @@ export function PlayerTitlePicker({
             ]
           : groups(id);
         const name = full
-          ? "100% " + formatLicenseName(full.name)
+          ? completionTitle(id, full.name, names)
           : t("names." + id);
         const hint = condition(id, keys);
         const alias =
@@ -156,7 +177,7 @@ export function PlayerTitlePicker({
         };
       })
       .sort((a, b) => priority(a.id) - priority(b.id));
-  }, [c, t, owned, pinned, completions, ids]);
+  }, [c, t, names, owned, pinned, completions, ids]);
   const words = normalize(query).split(" ");
   const results = catalog.filter(
     row =>

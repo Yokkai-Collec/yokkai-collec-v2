@@ -24,6 +24,19 @@ vm.runInNewContext(
   }).outputText,
   { exports: license }
 );
+const completion = {};
+vm.runInNewContext(
+  ts.transpileModule(readFileSync("lib/ui/completion-title.ts", "utf8"), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022
+    }
+  }).outputText,
+  {
+    exports: completion,
+    require: path => (path === "@/lib/ui/license-name" ? license : {})
+  }
+);
 const exports = {};
 vm.runInNewContext(
   ts.transpileModule(readFileSync("lib/notification-item.ts", "utf8"), {
@@ -35,7 +48,7 @@ vm.runInNewContext(
   }).outputText,
   {
     exports,
-    require: path => (path === "@/lib/ui/license-name" ? license : {})
+    require: path => (path === "@/lib/ui/completion-title" ? completion : {})
   }
 );
 
@@ -114,6 +127,24 @@ test("all notification codes resolve in EN/FR without translating player or card
     );
     assert.match(completed.text, /100% One Piece/);
     assert.equal(completed.href, "/profile");
+    const category = exports.notificationItem(
+      {
+        ...input,
+        type: "player_title_unlocked",
+        titleId: "full_category_abc",
+        titleLicense: "VIDEO GAMES"
+      },
+      t,
+      "now",
+      undefined,
+      undefined,
+      undefined,
+      titles
+    );
+    assert.match(
+      category.text,
+      locale === "fr" ? /Dernier Boss/ : /Final Boss/
+    );
     const purchase = exports.notificationItem(
       { ...input, type: "auction_won", purchaseCount: 1 },
       t

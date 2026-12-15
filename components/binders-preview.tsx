@@ -223,6 +223,18 @@ export function BindersPreview({
     return {
       key: album.binderKey!,
       ...demoRecords(stage, skipElite),
+      ...(previewCards
+        ? {
+            karas: (mode === "blackpink"
+              ? [2000, 0, 3000]
+              : [5400, 5950, 6650]) as BinderPrestige["karas"],
+            settled: {
+              1: mode === "blackpink" ? 2000 : 5400,
+              ...(stage >= 2 && !skipElite ? { 2: 5950 } : {}),
+              ...(stage === 3 ? { 3: mode === "blackpink" ? 3000 : 6650 } : {})
+            }
+          }
+        : {}),
       masterTitleId:
         mode === "blackpink"
           ? "master_blackpink"
@@ -758,6 +770,8 @@ export function BindersPreview({
                   const next: BinderPrestige = {
                     ...prestige,
                     ...demoRecords(stage, skipElite),
+                    settled: demoState(stage as BinderPrestige["stage"])
+                      .settled,
                     key,
                     stage: stage as BinderPrestige["stage"],
                     ready: canAdvance(stage),

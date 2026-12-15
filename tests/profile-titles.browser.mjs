@@ -44,9 +44,9 @@ try {
     const filters = modal.locator(".yk-title-filters [aria-pressed]");
     const rows = list.locator("button[data-title-id]");
     await search.waitFor();
-    assert.equal(await rows.count(), 945);
-    assert.equal(await rows.locator(".yk-title-hint").count(), 945);
-    assert.equal(await list.locator("button:disabled").count(), 937);
+    assert.equal(await rows.count(), 964);
+    assert.equal(await rows.locator(".yk-title-hint").count(), 964);
+    assert.equal(await list.locator("button:disabled").count(), 954);
     assert.ok(
       await modal.evaluate(el =>
         [
@@ -82,11 +82,20 @@ try {
     assert.match(await rows.innerText(), /The Strongest Sorcerer/);
     await category.selectOption("sport");
     await list.locator(".yk-title-empty button").click();
-    assert.equal(await rows.count(), 945);
+    assert.equal(await rows.count(), 964);
     await category.selectOption("exclusive");
-    assert.equal(await rows.count(), 1);
-    assert.ok(await rows.first().isDisabled());
-    assert.match(await rows.innerText(), /BBW CEO/);
+    assert.equal(await rows.count(), 2);
+    assert.ok(await list.locator("[data-title-id=bbw_ceo]").isDisabled());
+    assert.match(await list.innerText(), /BBW CEO/);
+    assert.match(
+      await list.innerText(),
+      /Pionnier du Prestige|Prestige Pioneer/
+    );
+    await category.selectOption("categoryTitles");
+    assert.equal(await rows.count(), 18);
+    assert.equal(await list.locator("button:disabled").count(), 17);
+    assert.match(await list.innerText(), /Dernier Boss|Final Boss/);
+    assert.match(await list.innerText(), /Roi des génériques|King of Openings/);
     await category.selectOption("events");
     assert.equal(await rows.count(), 4);
     await category.selectOption("achievements");

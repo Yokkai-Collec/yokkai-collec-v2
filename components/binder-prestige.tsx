@@ -26,7 +26,7 @@ const advance: AdvancePrestige = async (key, stage, id) => {
     p_card_id: id
   });
   if (error || !data) throw new Error("PRESTIGE_UNAVAILABLE");
-  publishPlayerSnapshotInvalidation(["collection", "profile"]);
+  publishPlayerSnapshotInvalidation(["collection", "profile", "balance"]);
   return data;
 };
 
@@ -282,6 +282,15 @@ export function BinderPrestigePanel({
   ];
   const labels = [t("classic"), t("lr"), state.ssr ? t("ssr") : t("lr")];
   const rewards = [t("first"), t("lrReward"), t("all")];
+  function karasLabel(index: number) {
+    const amount = state.karas?.[index];
+    if (amount === undefined) return null;
+    const paid = state.settled?.[ranks[index]];
+    if (paid) return t("karaPaid", { amount: paid });
+    if (amount === 0) return t("karaCategory");
+    if (paid === 0) return t("karaPast");
+    return t("karaReward", { amount });
+  }
   async function confirm() {
     if (lock.current || (!ready && !choosingMaster) || (needsCard && !chosen))
       return;
@@ -486,6 +495,9 @@ export function BinderPrestigePanel({
                       </b>
                     )}
                   </small>
+                )}
+                {state.karas && (
+                  <small className="text-accent-gold">{karasLabel(i)}</small>
                 )}
                 {stage > i && (
                   <MasterRecord
