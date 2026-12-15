@@ -4902,6 +4902,14 @@
       "title": "Merchant",
       "description": "Vendre {target, number} cartes aux enchères."
     },
+    "request-buyer": {
+      "title": "Acheteur sur demande",
+      "description": "Achète {target, plural, one {# carte} other {# cartes}} grâce à tes demandes sur le marché."
+    },
+    "request-seller": {
+      "title": "Vendeur sur demande",
+      "description": "Vends {target, plural, one {# carte} other {# cartes}} en répondant aux demandes du marché."
+    },
     "auction-winner": {
       "title": "Auction Winner",
       "description": "Remporter {target, plural, one {une enchère} other {# enchères}}."
