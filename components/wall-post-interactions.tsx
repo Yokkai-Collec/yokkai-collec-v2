@@ -3,7 +3,10 @@ import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations, useFormatter } from "next-intl";
 /* eslint-disable @next/next/no-img-element -- authenticated private media and animated GIFs. */
 
-import { WallReplyContent } from "@/components/wall-reply-content";
+import {
+  WallReplyContent,
+  WallReplyActions
+} from "@/components/wall-reply-content";
 import {
   startTransition,
   useCallback,
@@ -563,7 +566,13 @@ export function WallPostInteractions({
                           busy={busy}
                           onRemove={() => void update("remove", reply.id)}
                         />
-                        <div className="yk-reply-actions">
+                        <WallReplyActions
+                          postId={postId}
+                          reply={reply}
+                          adapter={adapter}
+                          busy={busy}
+                          onUpdate={setActivity}
+                        >
                           <button
                             type="button"
                             disabled={busy}
@@ -586,7 +595,7 @@ export function WallPostInteractions({
                             </svg>
                             {t("profileUi.reply")}
                           </button>
-                        </div>
+                        </WallReplyActions>
                       </div>
                     </article>
                     {replyTo?.id === reply.id && composer}

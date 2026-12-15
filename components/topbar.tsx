@@ -328,11 +328,9 @@ export function Topbar({
               {t("social")}
               <UnreadBadge
                 variant="nav"
-                count={
-                  (social?.messageCount ?? 0) + (social?.requestCount ?? 0)
-                }
-                label={t("unreadMessagesAndPendingFriendRequests")}
-                singularLabel={t("unreadMessageOrPendingFriendRequest")}
+                count={social?.requestCount ?? 0}
+                label={t("pendingFriendRequests")}
+                singularLabel={t("pendingFriendRequest")}
               />
             </span>
           </Link>

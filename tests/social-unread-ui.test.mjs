@@ -159,3 +159,13 @@ test("recipient realtime subscription follows identity changes and cannot restar
   );
   assert.equal(unsubscribed, 1);
 });
+
+test("Social navigation counts only pending requests, even when DMs are unread", () => {
+  const nav = readFileSync("components/topbar.tsx", "utf8")
+    .split('className="yk-friends-nav-label"')[1]
+    .split("</span>")[0];
+  assert.match(nav, /count=\{social\?\.requestCount \?\? 0\}/);
+  assert.doesNotMatch(nav, /messageCount|unreadMessage/);
+  assert.match(nav, /t\("pendingFriendRequests"\)/);
+  assert.match(nav, /t\("pendingFriendRequest"\)/);
+});

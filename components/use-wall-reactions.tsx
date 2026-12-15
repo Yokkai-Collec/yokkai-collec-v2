@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { reactionEmoji } from "@/lib/ui/reaction-emojis";
-import type { WallActivity } from "@/lib/data/wall-interactions";
+import type { WallFeedback } from "@/lib/data/wall-interactions";
 const WallReactionPlayers = lazy(
   () => import("@/components/wall-reaction-players")
 );
@@ -21,9 +21,10 @@ const ReactionTooltip = lazy(() =>
 );
 export function useWallReactions(
   postId: string,
-  activity: WallActivity | null,
+  activity: WallFeedback | null,
   busy: boolean,
-  react: (emoji: string) => void
+  react: (emoji: string) => void,
+  replyId?: string
 ) {
   const t = useTranslations();
   const fmt = useFormatter();
@@ -110,6 +111,7 @@ export function useWallReactions(
         key={previewReaction.kind}
         {...previewReaction}
         postId={postId}
+        replyId={replyId}
         id={tipId}
         stay={clearTimer}
         leave={leave}
@@ -122,6 +124,7 @@ export function useWallReactions(
     <Suspense fallback={<p role="status">{t("profileUi.reactionLoading")}</p>}>
       <WallReactionPlayers
         postId={postId}
+        replyId={replyId}
         activity={activity}
         initialFilter={playerFilter}
         onClose={() => setPlayerFilter(null)}
@@ -134,7 +137,9 @@ export function useWallReactions(
     return (
       <div
         className={compact ? "yk-home-reaction-summary" : "yk-reaction-chips"}
-        aria-label={t("profileUi.postReactions")}
+        aria-label={t(
+          replyId ? "profileUi.replyReactions" : "profileUi.postReactions"
+        )}
       >
         {activity.reactions.map(item => {
           const choice = reactionEmoji(item.emoji);
