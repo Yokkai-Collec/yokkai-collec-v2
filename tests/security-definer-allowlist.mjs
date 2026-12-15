@@ -142,6 +142,7 @@ const allowlist = {
   ], // Own prepaid exact-card order only.
   "public.cancel_market_request(uuid)": ["authenticated"], // Own request, one transactional refund.
   "public.fill_market_request(uuid, uuid)": ["authenticated"], // Atomic exact-copy settlement, all ownership and eligibility rechecked.
+  "public.get_market_request_receipt(uuid)": ["authenticated"], // Read-only receipt; the function verifies that the caller is the buyer or seller.
   "public.get_market_counts()": ["authenticated"], // Global public-market totals only; no player balances or identities.
   "public.get_collection_cover_assets(uuid, text[])": ["authenticated"], // Combined bounded Pro-gated media and frames for visible folders.
   "public.get_notification_badge()": ["authenticated"], // Current player's visible unread count, inventory changes and immediate refunds only.

@@ -676,6 +676,16 @@ export function CreateRequest({
               setBlocked([]);
               setError("");
             }}
+            onRemove={cardId => {
+              setSelected(selected.filter(item => item.card.id !== cardId));
+              setBlocked([]);
+              setError("");
+              if (selected.length === 1) {
+                discardSaved();
+                setPricing(false);
+                if (card) setOpen(false);
+              }
+            }}
             drafts={selected}
             autoCancel={autoCancel}
             onAutoCancel={setAutoCancel}
@@ -1993,6 +2003,7 @@ function MarketRequestsContent({
                 onClick={() => {
                   setEdition(undefined);
                   setPageNumber(0);
+                  setPage(undefined);
                 }}
               >
                 ← {t("seeAllRequests")}
@@ -2251,11 +2262,16 @@ function MarketRequestsContent({
                         cosmetics={r.buyer.profileStyle}
                         size={28}
                       />
-                      <StyledPlayerName
-                        name={r.buyer.pseudo}
-                        playerId={r.buyerId}
-                        cosmetics={r.buyer.profileStyle}
-                      />
+                      <span
+                        className="yk-request-buyer-name"
+                        title={r.buyer.pseudo}
+                      >
+                        <StyledPlayerName
+                          name={r.buyer.pseudo}
+                          playerId={r.buyerId}
+                          cosmetics={r.buyer.profileStyle}
+                        />
+                      </span>
                     </Link>
                     {r.mine && r.status === "expired" && !r.renewable && (
                       <p className="text-xs text-ink-3">{t("cannotRenew")}</p>
@@ -2373,6 +2389,7 @@ function MarketRequestsContent({
                         onClick={() => {
                           setEdition(r.card);
                           setPageNumber(0);
+                          setPage(undefined);
                         }}
                       >
                         {t("allOffers", { count: r.demand! })}

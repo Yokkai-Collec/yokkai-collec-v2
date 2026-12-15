@@ -207,6 +207,7 @@ export function RequestPricing({
   activeCount,
   blocked,
   onRemoveBlocked,
+  onRemove,
   autoCancel,
   onAutoCancel,
   drafts,
@@ -218,6 +219,7 @@ export function RequestPricing({
   activeCount?: number;
   blocked: string[];
   onRemoveBlocked: () => void;
+  onRemove: (cardId: string) => void;
   autoCancel: boolean;
   onAutoCancel: (value: boolean) => void;
   drafts: RequestDraft[];
@@ -462,7 +464,7 @@ export function RequestPricing({
                     : "yk-request-price-row"
                 }
               >
-                <div className="yk-request-sale-art">
+                <div className="yk-request-sale-art relative">
                   <CardShell interactive={false}>
                     <YokaiCard
                       {...item.card}
@@ -470,6 +472,26 @@ export function RequestPricing({
                       imageSizes="280px"
                     />
                   </CardShell>
+                  <button
+                    type="button"
+                    className="yk-request-remove-card"
+                    aria-label={t("removeCard", { name: item.card.name })}
+                    title={t("removeCard", { name: item.card.name })}
+                    disabled={busy}
+                    onClick={() => onRemove(item.card.id)}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="m6 6 12 12M18 6 6 18" />
+                    </svg>
+                  </button>
                 </div>
                 <div className="yk-request-price-fields">
                   <p className="yk-request-price-card-caption">

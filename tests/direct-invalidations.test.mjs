@@ -20,6 +20,10 @@ function load(relativePath, { results = {}, failures = {} } = {}) {
   const context = {
     exports: {},
     require: name => {
+      if (name === "@/lib/data/trade-offer-ownership")
+        return {
+          withTradeOfferOwnership: (_offers, enriched) => enriched
+        };
       if (name === "@/lib/data/trade-context") return {};
       if (name.startsWith("@/messages/trade-limits/"))
         return {

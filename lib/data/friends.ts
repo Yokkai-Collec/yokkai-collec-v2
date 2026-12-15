@@ -37,6 +37,8 @@ function logFailure(rpc:string,error:unknown){
 
 function friendlyFailure(error:unknown){
   const failure=details(error);const status=Number(failure.status??failure.statusCode);const message=failure.message??"";
+  if(message==="ACTION_UNAVAILABLE"&&failure.details==="FRIEND_REQUEST_BLOCKED_BY_TARGET")
+    return new FriendsError("This user has blocked you.",failure.details);
   if(message in businessMessages)return new FriendsError(businessMessages[message],message);
   if(status===401||status===403||failure.code==="PGRST301"||failure.code==="42501"||/unauthori[sz]ed|forbidden|permission denied|row-level security/i.test(message))
     return new FriendsError("You don't have permission to do this. Sign in again and retry.","AUTHORIZATION");

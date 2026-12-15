@@ -221,6 +221,24 @@ async function checkRequestBinders(page) {
       ) !== 1000
     )
       throw new Error("Whole binder reserve total wrong");
+    const remove = dialog
+      .getByRole("button", {
+        name: locale === "fr" ? /^Retirer / : /^Remove /
+      })
+      .first();
+    await remove.focus();
+    await page.keyboard.press("Enter");
+    if (
+      Number(
+        (await dialog.locator(".yk-request-total").innerText()).replace(
+          /\D/g,
+          ""
+        )
+      ) !== 900
+    )
+      throw new Error(
+        "Removing a card with the keyboard must update the reserve total"
+      );
     await page.keyboard.press("Escape");
     results.push(
       `${locale}: collection server order, player covers/frames/stars, six widths, owned colors, missing gray and 190 unavailable cards excluded, 10 eligible missing cards selected passed; no financial writes`

@@ -571,6 +571,24 @@ html:has(.yk-market) {
   width: 100%;
   margin: 0;
 }
+.yk-request-remove-card {
+  position: absolute;
+  z-index: 2;
+  inset: auto 4px 4px auto;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--color-night);
+  color: var(--color-ink-1);
+  cursor: pointer;
+}
+.yk-request-remove-card:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .yk-request-price-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -884,13 +902,26 @@ html:has(.yk-market) {
 }
 .yk-request-buyer {
   min-height: 32px;
-  flex-wrap: wrap;
   text-decoration: none;
 }
-.yk-request-buyer .yk-styled-player-name {
+.yk-request-buyer > :first-child {
+  flex: none;
+}
+.yk-request-buyer-name {
   min-width: 0;
-  flex-wrap: wrap;
-  overflow-wrap: anywhere;
+}
+.yk-request-buyer-name > .yk-styled-player-name {
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.yk-request-buyer-name,
+.yk-request-buyer-name .yk-style-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.yk-request-buyer-name .yk-style-cosmetic-badge {
+  flex-shrink: 0;
 }
 .yk-request-meta > .yk-button {
   width: 100%;
