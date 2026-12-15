@@ -1,7 +1,8 @@
 "use client";
+import { CardOwnerList } from "@/components/card-owner-list";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { gameErrorKey } from "@/i18n/game-messages";
-import { useTranslations, useFormatter } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -13,52 +14,12 @@ import type { Card } from "@/lib/data/cards";
 import {
   getCardDiscovery,
   toggleWishlist,
-  type CardDiscovery,
-  type CardOwner
+  type CardDiscovery
 } from "@/lib/data/wishlist";
 
 const CardRequests = dynamic(() =>
   import("@/components/market-requests").then(m => m.CardRequests)
 );
-
-function CardOwnerList({
-  title,
-  owners
-}: {
-  title: string;
-  owners: CardOwner[];
-}) {
-  const tv = useTranslations("catalogueUi");
-  const format = useFormatter();
-  return (
-    <div className="yk-catalogue-owner-group">
-      <h4>{title}</h4>
-      {owners.length ? (
-        <ul>
-          {owners.map(owner => (
-            <li key={owner.id}>
-              <Link href={`/profile/${owner.id}`} title={owner.pseudo}>
-                <span className="yk-catalogue-owner-name">{owner.pseudo}</span>
-                <span className="yk-catalogue-owner-copies">
-                  {format.number(owner.copies)}{" "}
-                  {owner.copies === 1
-                    ? tv("countPluralOneCopyOtherCopies", {
-                        count: owner.copies
-                      })
-                    : tv("countPluralOneCopyOtherCopies", {
-                        count: owner.copies
-                      })}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>{tv("none")}</p>
-      )}
-    </div>
-  );
-}
 
 type Owners = Pick<CardDiscovery, "owners" | "ownerCount">;
 type Discovery = Owners &

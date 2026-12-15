@@ -496,6 +496,18 @@
 .yk-catalogue-owners li {
   min-width: 0;
 }
+.yk-first-owner {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: #ffda84;
+  background: #ffcb531a;
+  font-size: 11px;
+}
+.yk-private-owner {
+  color: var(--color-ink-3);
+}
+.yk-private-owner,
 .yk-catalogue-owners li a {
   display: flex;
   min-width: 0;
