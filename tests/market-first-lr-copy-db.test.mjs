@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { replayMigrations } from "../scripts/replay-migrations.mjs";
+import {
+  replayMigrations,
+  pgliteMigrationSource
+} from "../scripts/replay-migrations.mjs";
 
 test("auction cards carry the #1 of the actual copy in the market and detail", async t => {
-  const { db } = await replayMigrations();
+  // Reproduce a legacy mixed Infinity before the new recipe, then verify both #1 lineages survive the migration.
+  const directory = new URL("../supabase/migrations/", import.meta.url);
+  const recipe = "20261215173000_lr_infinity_same_variant.sql";
+  const files = readdirSync(directory)
+    .filter(name => name.endsWith(".sql"))
+    .sort();
+  const { db } = await replayMigrations({
+    migrations: files.filter(name => name < recipe)
+  });
   t.after(() => db.close());
   const seller = "13900000-0000-4000-8000-000000000001";
   const viewer = "13900000-0000-4000-8000-000000000002";
@@ -59,6 +71,19 @@ test("auction cards carry the #1 of the actual copy in the market and detail", a
   ]);
   await db.exec("reset role");
 
+  for (const file of files.filter(name => name >= recipe))
+    await db.exec(
+      pgliteMigrationSource(readFileSync(new URL(file, directory), "utf8"))
+    );
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int n from public.first_lr_copies where evolved_instance_id=$1",
+        [evolution.value.instanceId]
+      )
+    ).rows[0].n,
+    2
+  );
   const expected = new Map();
   for (const [instance, source] of [
     [first, "legacy"],

@@ -228,18 +228,30 @@ test("LR evolution consumes only three identical owned copies and preserves vari
       ...(await copies(3 - shinyCount)),
       ...(await copies(shinyCount, { shiny: true }))
     ];
-    // A Shiny in any position transfers its variant, independent of the art source.
-    for (const ordered of [ids, [...ids].reverse()]) {
+    for (const ordered of [
+      ids,
+      [...ids].reverse(),
+      [ids[0], ids[2], ids[1]],
+      [ids[1], ids[0], ids[2]]
+    ]) {
+      if (shinyCount < 3) {
+        const intact = await snapshot();
+        await login(alice);
+        await assert.rejects(evolve(ordered), /INVALID_LR_COPIES/);
+        await db.exec("reset role");
+        assert.equal(await snapshot(), intact);
+        continue;
+      }
       await db.exec("begin");
       await login(alice);
-      const mixed = (await evolve(ordered)).rows[0].value;
-      assert.equal(mixed.shiny, true);
-      assert.equal(mixed.isEvolved, true);
+      const pure = (await evolve(ordered)).rows[0].value;
+      assert.equal(pure.shiny, true);
+      assert.equal(pure.isEvolved, true);
       await db.exec("reset role");
       const stored = (
         await db.query(
           "select is_shiny,is_evolved from public.user_cards where id=$1",
-          [mixed.instanceId]
+          [pure.instanceId]
         )
       ).rows[0];
       assert.equal(stored.is_shiny, true);
@@ -262,9 +274,13 @@ test("LR evolution consumes only three identical owned copies and preserves vari
     await copies(1, { cardId: bothVariants, shiny: true })
   )[0];
   const spare = await copies(2, { cardId: bothVariants });
+  const shinySpare = await copies(2, { cardId: bothVariants, shiny: true });
   await login(alice);
-  await db.exec("begin");
-  const shinyInfinity = (await evolve([spare[0], shinyFirst, spare[1]])).rows[0]
+  await assert.rejects(
+    evolve([spare[0], shinyFirst, classicFirst]),
+    /INVALID_LR_COPIES/
+  );
+  const shinyInfinity = (await evolve([...shinySpare, shinyFirst])).rows[0]
     .value;
   assert.equal(shinyInfinity.shiny, true);
   assert.deepEqual(await badges([shinyInfinity.instanceId]), [
@@ -273,24 +289,20 @@ test("LR evolution consumes only three identical owned copies and preserves vari
   assert.deepEqual(await badges([classicFirst]), [
     { instanceId: classicFirst, source: "mint" }
   ]);
-  await db.exec("rollback");
-  const joined = (await evolve([spare[0], shinyFirst, classicFirst])).rows[0]
+  const classicInfinity = (await evolve([...spare, classicFirst])).rows[0]
     .value;
-  assert.equal(joined.shiny, true);
-  assert.deepEqual(await badges([joined.instanceId]), [
-    { instanceId: joined.instanceId, source: "mint" }
+  assert.equal(classicInfinity.shiny, false);
+  assert.deepEqual(await badges([classicInfinity.instanceId]), [
+    { instanceId: classicInfinity.instanceId, source: "mint" }
   ]);
   await db.exec("reset role");
-  assert.equal(
-    (
-      await db.query(
-        "select count(*)::int n from public.first_lr_copies where evolved_instance_id=$1",
-        [joined.instanceId]
-      )
-    ).rows[0].n,
-    2,
-    "Both variant lineages point to the same Infinity"
-  );
+  for (const result of [classicInfinity, shinyInfinity]) {
+    const { rows } = await db.query(
+      "select is_shiny from public.first_lr_copies where evolved_instance_id=$1",
+      [result.instanceId]
+    );
+    assert.deepEqual(rows, [{ is_shiny: result.shiny }]);
+  }
   // A failure after consumption must roll back the three deletions as well.
   await db.exec(
     "create function public.reject_test_evolution() returns trigger language plpgsql as $$begin if new.is_evolved and new.rarity='LR' then raise exception 'TEST_INSERT_FAILURE'; end if; return new; end$$; create trigger reject_test_evolution before insert on public.user_cards for each row execute function public.reject_test_evolution()"

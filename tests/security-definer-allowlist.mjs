@@ -348,7 +348,7 @@ const allowlist = {
   ], // Bounded public catalogue choices for own widget editor, no preferences.
   "public.set_profile_binder_widgets(jsonb)": ["authenticated"], // Own profile only, bounded category/key validation; historical widgets retained.
   "public.get_profile_details_with_binders(text)": ["authenticated"], // Delegates existing profile/block/ban ACL and canViewCollection before favorite progress.
-  "public.evolve_lr_card(uuid[])": ["authenticated"], // Three owned identical normal LR copies only; stable row locks, Shiny/evolved/locked/auction exclusions and atomic replacement.
+  "public.evolve_lr_card(uuid[])": ["authenticated"], // Three owned identical LR copies of the same variant only; stable row locks, evolved/locked/auction exclusions and atomic replacement.
   "public.publish_wall_post_reply_media(uuid, uuid, text, text, text)": [
     "authenticated"
   ], // Same friend/self wall ACL, bounded own reply and rate limits; one validated own private upload or allowlisted GIF. Walid review required.

@@ -58,7 +58,7 @@ const golden = {
     privacy: "1d1c326d87dde2527feb6870a1e81c1c51ed509e81964fe17a8e941acbe93e10", // Includes the one-time community gifts and their retention; exact HTML assertion retained.
     rules: "984e1a56cd9b0dbd51aeb7b8dc1b86943712230bebe49d4d43afe0115f1951f7",
     info: "3a7002eef8f2ed6df50e903ee49da122249f279aef77fc2d6ffcf199e879cc22",
-    rarities: "4da4adff1f11727e5c322ecf1f505bb337bbfc29ed145c84a982b921ba299cf1"
+    rarities: "c49f6ce04635e2f0158d3579a878510485f7f7837907de8b7d85088f38a1a886"
   }
 };
 function protectedParts(file, source) {
@@ -204,10 +204,13 @@ test("legal pages retain source English content and render French without unreso
     assert.ok(fr.includes("<h1"));
     assert.doesNotMatch(fr, /legalUi\.|MISSING_MESSAGE|INVALID_MESSAGE/);
     if (route === "rarities") {
-      assert.match(en, /Consuming any LR Shiny creates LR INFINITY Shiny/);
+      assert.match(
+        en,
+        /LR INFINITY Shiny requires three identical Shiny LR cards/
+      );
       assert.match(
         fr,
-        /Consommer au moins une LR Shiny crée une LR INFINITY Shiny/
+        /Une LR INFINITY Shiny nécessite trois LR Shiny identiques/
       );
       assert.doesNotMatch(en, /LR Shiny and already evolved cards cannot/);
     }
