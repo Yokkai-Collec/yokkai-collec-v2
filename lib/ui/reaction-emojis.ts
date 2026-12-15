@@ -3,6 +3,12 @@ export const REACTION_EMOJIS = [
   { id: "heart", emoji: "❤️", label: "Love", group: "Popular" },
   { id: "fire", emoji: "🔥", label: "Fire", group: "Popular" },
   { id: "laugh", emoji: "😂", label: "Laughing", group: "Popular" },
+  {
+    id: "point-laugh",
+    emoji: "🫵😂",
+    label: "Point and laugh",
+    group: "Popular"
+  },
   { id: "eyes", emoji: "👀", label: "Eyes", group: "Popular" },
   { id: "sparkles", emoji: "✨", label: "Sparkles", group: "Popular" },
   { id: "hundred", emoji: "💯", label: "One hundred", group: "Popular" },

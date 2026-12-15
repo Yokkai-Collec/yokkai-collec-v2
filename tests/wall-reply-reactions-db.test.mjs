@@ -72,6 +72,11 @@ test("replies keep independent likes, emoji and visible users across pages, bloc
     rpc("get_wall_reply_reaction_players", other, child),
     /WALL_REPLY_UNAVAILABLE/
   );
+  assert.deepEqual((await change("point-laugh")).reactions, [
+    { emoji: "point-laugh", count: 1, reactedByMe: true }
+  ]);
+  assert.equal((await players("point-laugh")).items[0].id, viewer);
+  assert.deepEqual((await change("point-laugh", false)).reactions, []);
   await assert.rejects(change("unknown"), /WALL_REACTION_INVALID/);
   await assert.rejects(change("fire", null), /WALL_REACTION_INVALID/);
   assert.equal((await change("like")).likes, 1);

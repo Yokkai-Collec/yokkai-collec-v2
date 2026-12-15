@@ -34,6 +34,7 @@ function Mark({ kind }: { kind: string }) {
   if (!choice) return null;
   return (
     <span
+      data-reaction={choice.id}
       role="img"
       aria-label={t(
         `emoji${choice.id.replace(/(^|-)(\w)/g, (_, _separator, letter: string) => letter.toUpperCase())}`

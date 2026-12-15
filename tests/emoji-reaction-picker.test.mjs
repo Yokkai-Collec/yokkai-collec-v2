@@ -58,8 +58,8 @@ if (!existsSync("lib/ui/reaction-emojis.ts")) {
   const eggplant = existsSync(
     "supabase/migrations/20261021030000_home_wall_feed_and_eggplant.sql"
   );
-  const expectedCount = eggplant ? 25 : 24;
-  function render(query = "", category = "All") {
+  const expectedCount = 26;
+  function render(query = "", category = "All", mode = "reaction") {
     const states = [true, query, category];
     let index = 0;
     const { EmojiReactionPicker } = load(
@@ -75,6 +75,7 @@ if (!existsSync("lib/ui/reaction-emojis.ts")) {
     );
     return renderToStaticMarkup(
       React.createElement(EmojiReactionPicker, {
+        mode,
         disabled: false,
         selected: ["fire"],
         onSelect: () => {}
@@ -108,6 +109,22 @@ if (!existsSync("lib/ui/reaction-emojis.ts")) {
     );
     assert.equal(catalog.reactionEmoji("unknown"), undefined);
     if (eggplant) assert.equal(catalog.reactionEmoji("eggplant").emoji, "🍆");
+  });
+  test("point and laugh is one custom reaction on posts and replies, excluded from text messages", () => {
+    assert.equal(catalog.reactionEmoji("point-laugh").emoji, "🫵😂");
+    assert.ok(existsSync("public/assets/reactions/point-laugh.svg"));
+    for (const mode of ["reaction", "reply"]) {
+      const html = render("point", "Popular", mode);
+      assert.match(html, /aria-label="React with Point and laugh"/);
+      assert.equal(
+        (html.match(/data-reaction="point-laugh"/g) ?? []).length,
+        1
+      );
+    }
+    assert.doesNotMatch(
+      render("point", "All", "message"),
+      /point-laugh|Point and laugh/i
+    );
   });
   test("picker shows named emojis, selected state, category/search filtering and an empty result", () => {
     const html = render();

@@ -41,6 +41,7 @@ export function EmojiReactionPicker({
     ? []
     : REACTION_EMOJIS.filter(
         item =>
+          (!message || item.id !== "point-laugh") &&
           (category === "All" || category === item.group) &&
           `${item.label} ${item.id} ${item.emoji} ${t(`profileUi.emoji${item.id.replace(/(^|-)(\w)/g, (_, _separator, letter: string) => letter.toUpperCase())}`)}`
             .toLowerCase()
@@ -147,7 +148,12 @@ export function EmojiReactionPicker({
                 close();
               }}
             >
-              <span aria-hidden="true">{item.emoji}</span>
+              <span
+                aria-hidden="true"
+                data-reaction={message ? undefined : item.id}
+              >
+                {item.emoji}
+              </span>
             </button>
           ))}
         </div>

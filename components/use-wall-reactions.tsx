@@ -169,7 +169,9 @@ export function useWallReactions(
               disabled={busy}
               onClick={() => react(item.emoji)}
             >
-              <span aria-hidden="true">{choice.emoji}</span>
+              <span aria-hidden="true" data-reaction={choice.id}>
+                {choice.emoji}
+              </span>
               <strong aria-hidden="true">{fmt.number(item.count)}</strong>
               {!compact && (
                 <span className="sr-only" id={actionId}>
