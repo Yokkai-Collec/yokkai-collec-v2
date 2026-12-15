@@ -321,7 +321,7 @@ export function CatalogueCardModal({
             {detail?.marketValue != null ? (
               <Karas
                 amount={Math.round(detail.marketValue)}
-                className="mt-2 text-xl"
+                className="mt-2 w-fit max-w-full self-start text-xl"
               />
             ) : (
               <p className="mt-2 text-sm text-ink-3">{tv("noSalesRecorded")}</p>

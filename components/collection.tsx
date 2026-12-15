@@ -1166,7 +1166,7 @@ export function CollectionView({
             c =>
               c.id === selected.id &&
               c.rarity === selected.rarity &&
-              (c.rarity === "LR" || !c.shiny) &&
+              !!c.shiny === !!selected.shiny &&
               !c.isEvolved
           ),
           isFrozen
@@ -1176,8 +1176,7 @@ export function CollectionView({
     evolvableCards.filter(card => evolutionSelection.has(card.instanceId)),
     evolutionImageSourceId
   );
-  const evolutionShiny =
-    selected?.rarity === "LR" && evolutionCards.some(card => card.shiny);
+  const evolutionShiny = selected?.rarity === "LR" && !!selected.shiny;
   const shinyConsumed = evolutionCards.filter(card => card.shiny).length;
   const evolutionImageCards = evolutionCards.filter(
     card => card.customImageUrl
@@ -3293,7 +3292,15 @@ export function CollectionView({
                   {canEvolve && (
                     <div className="yk-detail-evolve">
                       <div className="yk-detail-progress-copy">
-                        <strong>{tc("evolutionProgress")}</strong>
+                        <strong>
+                          {selected.rarity === "LR"
+                            ? tc(
+                                evolutionShiny
+                                  ? "lrShinyRecipe"
+                                  : "lrNormalRecipe"
+                              )
+                            : tc("evolutionProgress")}
+                        </strong>
                         <span>
                           {evolvableCopies}/{evolutionRequired}
                           {tc("copiesLeadingSpace")}
@@ -3536,7 +3543,7 @@ export function CollectionView({
                   <p>
                     {tc("fusionCombine", {
                       count: evolutionRequired,
-                      rarity: selected.rarity
+                      rarity: evolutionShiny ? "LR Shiny" : selected.rarity
                     })}
                   </p>
                   <p className="yk-evolution-image-kept">
