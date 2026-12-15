@@ -44,9 +44,9 @@ try {
     const filters = modal.locator(".yk-title-filters [aria-pressed]");
     const rows = list.locator("button[data-title-id]");
     await search.waitFor();
-    assert.equal(await rows.count(), 477);
-    assert.equal(await rows.locator(".yk-title-hint").count(), 477);
-    assert.equal(await list.locator("button:disabled").count(), 471);
+    assert.equal(await rows.count(), 944);
+    assert.equal(await rows.locator(".yk-title-hint").count(), 944);
+    assert.equal(await list.locator("button:disabled").count(), 936);
     assert.ok(
       await modal.evaluate(el =>
         [
@@ -57,6 +57,17 @@ try {
         ].every(e => e.scrollWidth <= e.clientWidth + 1)
       )
     );
+    await category.selectOption("completions");
+    assert.equal(await rows.count(), 467);
+    await search.fill("100% one piece");
+    assert.equal(await rows.count(), 1);
+    assert.match(await rows.innerText(), /100% One Piece/);
+    await rows.first().click();
+    assert.equal(
+      await modal.locator(".yk-edit-preview-name span").textContent(),
+      "100% One Piece"
+    );
+    await search.fill("");
     await category.selectOption("masters");
     assert.equal(await rows.count(), 467);
     await filters.nth(1).click();
@@ -64,12 +75,14 @@ try {
     await category.selectOption("animeManga");
     await filters.nth(2).click();
     await search.fill("jjk modulo");
+    assert.equal(await rows.count(), 2);
+    await category.selectOption("masters");
     assert.equal(await rows.count(), 1);
     assert.ok(await rows.first().isDisabled());
     assert.match(await rows.innerText(), /The Strongest Sorcerer/);
     await category.selectOption("sport");
     await list.locator(".yk-title-empty button").click();
-    assert.equal(await rows.count(), 477);
+    assert.equal(await rows.count(), 944);
     await category.selectOption("events");
     assert.equal(await rows.count(), 4);
     await category.selectOption("achievements");

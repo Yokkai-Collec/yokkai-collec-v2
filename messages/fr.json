@@ -476,6 +476,8 @@
       "events": "Événements",
       "achievements": "Succès",
       "masters": "Prestige Master",
+      "completions": "Classeurs à 100 %",
+      "completion": "Complète le classeur {binder} à 100 %.",
       "categories": {
         "animeManga": "Anime et manga",
         "artist": "Musique",

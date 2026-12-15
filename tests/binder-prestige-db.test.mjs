@@ -146,7 +146,27 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(partial.total, 5);
   assert.equal(partial.ready, false);
   await assert.rejects(advance(1, ids.s), /PRESTIGE_NOT_READY/);
+  const catalog100 = (
+    await db.query("select public.get_binder_completion_titles() titles")
+  ).rows[0].titles;
+  const full = name =>
+    Object.keys(catalog100).find(id => catalog100[id].name === name);
+  const completed = ["Alpha", "Beta", "No Infinity", "No SSR", "Solo"]
+    .map(full)
+    .sort();
+  assert.ok(completed.every(id => id?.startsWith("full_")));
+  assert.deepEqual(
+    (await notices()).map(n => n.titleId).sort(),
+    completed.filter(id => id !== full("Alpha"))
+  );
   await grant(a, ids.c);
+  const completionNotice = (await notices()).find(
+    n => n.titleId === full("Alpha")
+  );
+  assert.equal(completionNotice.titleLicense, "Alpha");
+  assert.ok((await profile()).unseenTitleIds.includes(full("Alpha")));
+  assert.equal((await profile()).titleId, "collector");
+  assert.deepEqual((await notices()).map(n => n.titleId).sort(), completed);
   const copies = async card =>
     (
       await db.query("select id from public.user_cards where card_id=$1", [
@@ -220,7 +240,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(second.first, ids.c);
   assert.equal(second.masterTitleId, "master_one_piece");
   assert.ok(!(await profile()).unlockedTitleIds.includes(second.masterTitleId));
-  assert.deepEqual(await notices(), []);
+  assert.deepEqual((await notices()).map(n => n.titleId).sort(), completed);
   assert.deepEqual(
     await visible([lr, ...ssr], [ids.l, ids.l2, ids.c, ids.t]),
     ["c:" + ids.l, "c:" + ids.l2, "c:" + ids.c, "i:" + lr].sort()
@@ -243,7 +263,9 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.ok(master.masteredAt);
   assert.ok((await profile()).unseenTitleIds.includes(master.masterTitleId));
   assert.equal((await profile()).titleId, "collector");
-  const [notice] = await notices();
+  const notice = (await notices()).find(
+    n => n.titleId === master.masterTitleId
+  );
   assert.equal(notice.titleId, master.masterTitleId);
   assert.equal(notice.readAt, null);
   const push = (
@@ -258,7 +280,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.ok(!(await profile()).unlockedTitleIds.includes(master.masterTitleId));
   await login(a);
   await db.query("select public.mark_notification_read($1)", [notice.id]);
-  assert.ok((await notices())[0].readAt);
+  assert.ok((await notices()).find(n => n.id === notice.id).readAt);
   await db.query(
     "select public.update_profile_appearance_titled('',null,'{}',null,null,null,$1)",
     [master.masterTitleId]
@@ -324,6 +346,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(masterLR.masterTitleId, "master_blackpink");
   assert.equal((await profile()).titleId, master.masterTitleId);
   assert.deepEqual((await notices()).map(n => n.titleId).sort(), [
+    ...completed,
     "master_blackpink",
     "master_one_piece"
   ]);

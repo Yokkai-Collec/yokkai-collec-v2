@@ -14,6 +14,16 @@ const catalogues = Object.fromEntries(
     JSON.parse(readFileSync(`messages/${locale}.json`, "utf8"))
   ])
 );
+const license = {};
+vm.runInNewContext(
+  ts.transpileModule(readFileSync("lib/ui/license-name.ts", "utf8"), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022
+    }
+  }).outputText,
+  { exports: license }
+);
 const exports = {};
 vm.runInNewContext(
   ts.transpileModule(readFileSync("lib/notification-item.ts", "utf8"), {
@@ -23,7 +33,10 @@ vm.runInNewContext(
       jsx: ts.JsxEmit.ReactJSX
     }
   }).outputText,
-  { exports, require: () => ({}) }
+  {
+    exports,
+    require: path => (path === "@/lib/ui/license-name" ? license : {})
+  }
 );
 
 test("all notification codes resolve in EN/FR without translating player or card data", () => {
@@ -89,6 +102,18 @@ test("all notification codes resolve in EN/FR without translating player or card
       locale === "fr" ? "Nouveau titre débloqué" : "New title unlocked"
     );
     assert.match(earned.text, /King of Curse/);
+    const completed = exports.notificationItem(
+      {
+        ...input,
+        type: "player_title_unlocked",
+        titleId: "full_abc",
+        titleLicense: "ONE PIECE"
+      },
+      t,
+      "now"
+    );
+    assert.match(completed.text, /100% One Piece/);
+    assert.equal(completed.href, "/profile");
     for (const type of types) {
       const item = exports.notificationItem(
         { ...input, type },

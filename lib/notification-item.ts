@@ -1,3 +1,4 @@
+import { formatLicenseName } from "@/lib/ui/license-name";
 import type { useTranslations } from "next-intl";
 import type { AppNotification } from "@/lib/data/notifications";
 
@@ -53,8 +54,11 @@ export function notificationItem(
     return {
       ...common,
       title: t("notificationNewTitle"),
-      text:
-        id && titles?.has(id)
+      text: notification.titleLicense
+        ? t("notificationNewTitleText", {
+            title: "100% " + formatLicenseName(notification.titleLicense)
+          })
+        : id && titles?.has(id)
           ? t("notificationNewTitleText", { title: titles(id) })
           : t("notificationNewTitleFallback"),
       href: "/profile",

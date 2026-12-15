@@ -1,5 +1,6 @@
 "use client";
 
+import { useCompletionTitles } from "@/components/completion-titles";
 import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { markPlayerTitlesSeen } from "@/lib/data/profile";
@@ -20,16 +21,29 @@ const podium: Record<string, string> = {
 };
 // Each entry contains the display name followed by all matching binder categories.
 const masters: Record<string, string[]> = binders;
-const sources = ["starterTitles", "achievements", "events", "masters"];
+const sources = [
+  "starterTitles",
+  "achievements",
+  "events",
+  "completions",
+  "masters"
+];
 const categories = Array.from(
   new Set(Object.values(masters).flatMap(([, ...keys]) => keys))
 );
+const categoryNames: Record<string, string> = {
+  "ANIME/MANGA": "animeManga",
+  "DISNEY CHANNEL": "disneyChannel",
+  "INTERNET PERSONALITY": "internet",
+  SERIE: "series",
+  "VIDEO GAMES": "games"
+};
 function groups(id: string) {
   if (masters[id]) return ["masters", ...masters[id].slice(1)];
   if (starters.includes(id)) return ["starterTitles"];
   return [milestones[id] ? "achievements" : "events"];
 }
-const ids = [
+const baseIds = [
   ...starters,
   ...Object.keys(milestones),
   "recruiter",
@@ -71,11 +85,29 @@ export function PlayerTitlePicker({
   const [seeing, setSeeing] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const owned = useMemo(() => new Set(unlockedTitleIds), [unlockedTitleIds]);
+  const completions = useCompletionTitles();
+  const ids = useMemo(
+    () => [
+      ...baseIds,
+      ...Object.keys(completions)
+        .filter(id => completions[id].active || owned.has(id))
+        .sort((a, b) => completions[a].name.localeCompare(completions[b].name))
+    ],
+    [completions, owned]
+  );
   const fresh = unseenTitleIds.filter(id => owned.has(id) && ids.includes(id));
   // Keep the grid still while trying titles on, even after the badge is cleared.
   const [pinned] = useState(() => new Set([titleId, ...unseenTitleIds]));
   const catalog = useMemo(() => {
-    function condition(id: string) {
+    function condition(id: string, keys: string[]) {
+      if (completions[id]) {
+        const name = formatLicenseName(completions[id].name);
+        const binder =
+          name === "Akira"
+            ? c(keys.includes("film") ? "film" : "anime", { binder: name })
+            : name;
+        return c("completion", { binder });
+      }
       if (masters[id]) {
         const binder =
           id === "master_akira_film"
@@ -93,19 +125,34 @@ export function PlayerTitlePicker({
       !owned.has(id) ? 2 : pinned.has(id) ? 0 : 1;
     return ids
       .map(id => {
-        const name = t("names." + id);
-        const hint = condition(id);
-        const alias = masters[id]?.[0].replace("JUJUTSU KAISEN", "JJK") ?? "";
+        const full = completions[id];
+        const keys = full
+          ? [
+              "completions",
+              ...full.categories.map(
+                key =>
+                  categoryNames[key] ??
+                  (categories.includes(key) ? key : key.toLowerCase())
+              )
+            ]
+          : groups(id);
+        const name = full
+          ? "100% " + formatLicenseName(full.name)
+          : t("names." + id);
+        const hint = condition(id, keys);
+        const alias =
+          (full?.name ?? masters[id]?.[0])?.replace("JUJUTSU KAISEN", "JJK") ??
+          "";
         return {
           id,
           name,
           hint,
-          categories: groups(id),
+          categories: keys,
           terms: normalize([name, hint, alias].join(" "))
         };
       })
       .sort((a, b) => priority(a.id) - priority(b.id));
-  }, [c, t, owned, pinned]);
+  }, [c, t, owned, pinned, completions, ids]);
   const words = normalize(query).split(" ");
   const results = catalog.filter(
     row =>

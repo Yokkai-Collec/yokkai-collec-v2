@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PreviewCompletionTitles } from "@/components/completion-titles";
+import binders from "@/lib/ui/master-title-binders.json";
 import { useSearchParams } from "next/navigation";
 import { ProfileExperience, type ProfileAdapter } from "@/components/profile";
 import { Topbar } from "@/components/topbar";
@@ -114,6 +116,13 @@ const licenses: Record<string, string[]> = {
   "INTERNET PERSONALITY": ["MrBeast", "Logan Paul"]
 };
 
+const previewTitles = Object.fromEntries(
+  Object.entries(binders).map(([id, [name, ...categories]]) => [
+    id.replace(/^master_/, "full_"),
+    { name, categories, active: true }
+  ])
+);
+
 export function ProfilePreview() {
   const params = useSearchParams();
   const [titleNoticeSeen, setTitleNoticeSeen] = useState(false);
@@ -180,6 +189,8 @@ export function ProfilePreview() {
             "reseller",
             "explorer",
             "unlucky",
+            "full_one_piece",
+            "full_jujutsu_kaisen",
             "master_one_piece",
             "master_jujutsu_kaisen"
           ],
@@ -614,7 +625,7 @@ export function ProfilePreview() {
     equippedTitleId
   ]);
   return (
-    <>
+    <PreviewCompletionTitles.Provider value={previewTitles}>
       <Topbar
         view="profile"
         name="Toba"
@@ -644,6 +655,6 @@ export function ProfilePreview() {
           />
         </div>
       </main>
-    </>
+    </PreviewCompletionTitles.Provider>
   );
 }

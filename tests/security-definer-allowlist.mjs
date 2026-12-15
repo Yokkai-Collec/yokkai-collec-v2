@@ -1,5 +1,9 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
+  "public.refresh_completion_titles()", // Builds metadata from canonical links, never callable by players.
+  "public.on_completion_catalogue_refresh()", // Cache refresh trigger only.
+  "public.on_cards_check_completion_titles()", // Ownership trigger only, no client grants.
+  "public.reconcile_completion_titles()", // Score refresh trigger only, no client grants.
   "public.cancel_acquired_requests()", // Deferred inventory trigger for opted-in exact editions only.
   "public.refund_unavailable_market_requests()", // Inventory trigger only; refund the buyer once when the last eligible copy disappears.
   "public.lock_market_request_accounts(uuid[])", // Shared account-deletion fences precede request/profile/card locks.
@@ -346,6 +350,7 @@ const allowlist = {
   "public.add_binder_to_wishlist(text)": ["authenticated"], // auth.uid()'s own wishlist only; unowned cards of one binder key or license, idempotent insert.
   "public.resolve_binder_favorite(text, text[])": ["authenticated"], // Own existing legacy favorite and only its actual candidate keys; raw preference retained.
   "public.get_card_binder_metadata(uuid[])": ["anon", "authenticated"], // Public catalogue labels only, maximum 500 card IDs; never proofs or player data.
+  "public.get_binder_completion_titles()": ["authenticated"], // Public licence names and categories only, no player or inventory data.
   "public.get_binder_catalogue_totals()": ["anon", "authenticated"], // Public catalogue counts, no player/ownership data.
   "public.get_binder_catalogue_page(text, text, text, integer, integer, text)":
     ["anon", "authenticated"], // Existing public catalogue scope, bounded search and source-preserving rows.

@@ -476,6 +476,8 @@
       "events": "Events",
       "achievements": "Achievements",
       "masters": "Prestige Master",
+      "completions": "100% complete binders",
+      "completion": "Complete 100% of the {binder} binder.",
       "categories": {
         "animeManga": "Anime and manga",
         "artist": "Music",
