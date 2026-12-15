@@ -1,6 +1,5 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
-  "public.remember_mature_categories()", // Internal inventory trigger, stores only verified category peaks.
   "public.on_category_catalogue_change()", // Trigger recalculates trusted category counts.
   "public.unlock_category_title()", // Trigger on actual catalogue completions only.
   "public.settle_prestige_reward()", // Trigger credits a verified stage once per player and binder.

@@ -559,15 +559,6 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         is_first_owner: false,
         folder_id: null
       });
-      assert.equal(
-        (
-          await db.query(
-            "select karas_eligible_at between date_obtention+interval '48 hours' and date_obtention+interval '48 hours 1 minute' as held from public.user_cards where id=$1",
-            [sellerCopy]
-          )
-        ).rows[0].held,
-        true
-      );
       const transfer = (
         await db.query(
           "select transfer_type,auction_id,sale_karas from public.regular_pack_card_transfers where card_instance_id=$1",

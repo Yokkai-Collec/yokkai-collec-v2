@@ -224,13 +224,6 @@ test("auctions and trades transfer the advertised effects with their cards", asy
   await db.exec("select public.settle_expired_auctions()");
   assert.equal(await ownerOf(saleCard), buyer);
   assert.equal(await ownerOf(plainCard), buyer);
-  assert.equal(
-    await one(
-      "select count(*)::int result from public.user_cards where id=any($1::uuid[]) and karas_eligible_at between date_obtention+interval '48 hours' and date_obtention+interval '48 hours 1 minute'",
-      [[saleCard, plainCard]]
-    ),
-    2
-  );
   const sellerAfterSale = await inventory(seller);
   const buyerAfterSale = await inventory(buyer);
   assert.deepEqual(buyerAfterSale.equipped[saleCard], loadout);

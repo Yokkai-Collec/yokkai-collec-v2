@@ -15,7 +15,6 @@ export type Achievement = {
   conditionValue: number;
   conditionCategory: string | null;
   karasReward: number;
-  karasEligibleAt?: string | null;
   progressCurrent: number;
   progressTarget: number;
   progressLabel: string | null;

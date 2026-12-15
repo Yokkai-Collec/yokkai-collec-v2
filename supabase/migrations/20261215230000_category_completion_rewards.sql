@@ -157,90 +157,6 @@ update public.user_catalogue_achievements u set claimed_at=r.paid_at from receip
 where r.user_id=u.user_id and r.achievement_id=u.achievement_id and r.paid_at is not null
   and u.claimed_at is null;
 
--- Cosmetics follow normal achievement completion. Reserve the distinct-card
--- threshold only when it was not already met with mature copies. Existing
--- completions keep their entitlement even after catalogue expansion.
-alter table public.user_catalogue_achievements add column karas_required integer;
-alter table public.user_legacy_specialist_categories add column karas_required integer;
-
--- Save valid peaks before cards leave. A pack pull or fully matured trade
--- still counts if the player trades it away before visiting Achievements.
--- Reconstruct the outgoing player's distinct cards once per batch. Ignore
--- metadata edits and outgoing copies that are themselves still on hold.
-create function public.remember_mature_categories() returns trigger
-language plpgsql security definer set search_path='' as $$
-begin
-  with lost as materialized (
-    select o.user_id,o.card_id,c.categorie
-    from old_cards o join public.cards c on c.id=o.card_id
-    join public.user_profiles p on p.user_id=o.user_id
-    where c.categorie is not null and coalesce(o.karas_eligible_at,'-infinity')<=now()
-      and not exists(select 1 from public.user_cards u where u.id=o.id and u.user_id=o.user_id)
-  ), previous as (
-    select * from lost
-    union
-    select u.user_id,u.card_id,c.categorie from (select distinct user_id,categorie from lost) l
-    join public.user_cards u on u.user_id=l.user_id
-    join public.cards c on c.id=u.card_id and c.categorie=l.categorie
-    where coalesce(u.karas_eligible_at,'-infinity')<=now()
-  )
-  insert into public.user_progress_counters(user_id,metric,value)
-    select user_id,'mature_category:'||categorie,count(*) from previous group by user_id,categorie
-    order by user_id,categorie
-  on conflict(user_id,metric) do update set value=excluded.value
-    where public.user_progress_counters.value<excluded.value;
-  return null;
-end;
-$$;
-revoke all on function public.remember_mature_categories() from public,anon,authenticated,service_role;
-create trigger mature_category_transfer after update on public.user_cards
-  referencing old table as old_cards for each statement execute function public.remember_mature_categories();
-create trigger mature_category_removal after delete on public.user_cards
-  referencing old table as old_cards for each statement execute function public.remember_mature_categories();
-
-create function public.category_reward_due(player uuid,cat text,needed integer)
-returns timestamptz language sql stable strict set search_path='' as $$
-  with copies as (
-    select min(coalesce(u.karas_eligible_at,'-infinity')) eligible
-    from public.user_cards u join public.cards c on c.id=u.card_id
-    where u.user_id=player and c.categorie=cat group by u.card_id
-    order by 1 offset greatest(needed-1,0) limit 1
-  ), deadline as (
-    select coalesce((select eligible from copies),'infinity') due
-  )
-  select case when due>now() and not exists (
-    select 1 from public.user_progress_counters where user_id=player and metric='mature_category:'||cat and value>=needed
-  ) then due end from deadline
-$$;
-revoke all on function public.category_reward_due(uuid,text,integer) from public,anon,authenticated,service_role;
-
-create function public.reserve_category_reward() returns trigger
-language plpgsql set search_path='' as $$
-declare cat text; needed integer;
-begin
-  if tg_table_name='user_legacy_specialist_categories' then
-    cat:=new.category;
-    select ceil(category_size/2.0)::int into needed from public.achievement_catalogue
-      where condition_type='catalog_cards_collected_category_percent' and condition_categorie=cat
-        and condition_value=50 and category_enabled;
-  else
-    select condition_categorie,ceil(category_size*condition_value/100.0)::int into cat,needed
-    from public.achievement_catalogue where id=new.achievement_id and category_enabled
-      and condition_type='catalog_cards_collected_category_percent';
-  end if;
-  if public.category_reward_due(new.user_id,cat,needed) is not null then
-    new.karas_required:=needed;
-  end if;
-  return new;
-end;
-$$;
-revoke all on function public.reserve_category_reward() from public,anon,authenticated,service_role;
-create trigger reserve_category_reward before insert or update of completed_at on public.user_catalogue_achievements
-  for each row when (new.completed_at is not null and new.claimed_at is null and new.achievement_id like 'completionist-%')
-  execute function public.reserve_category_reward();
-create trigger reserve_specialist_reward before insert on public.user_legacy_specialist_categories
-  for each row execute function public.reserve_category_reward();
-
 -- Specialist represents exactly one of the per-category 50% tiers. Resolve it
 -- on the server even for an old client that never opened the new catalogue.
 create function public.specialist_amount(player uuid) returns integer
@@ -307,7 +223,6 @@ begin
  join public.achievement_catalogue tier on tier.condition_categorie=substr(e.key,10)
    and tier.condition_type='catalog_cards_collected_category_percent' and tier.condition_value=50 and tier.category_enabled
  where e.key like 'category:%' and (e.value::text)::numeric>=50
-   and not exists(select 1 from public.user_legacy_specialist_categories where user_id=player)
    and (tier.condition_categorie<>'ANIME/MANGA' or public.manga_alias_claim(player,50) is null)
  order by(e.value::text)::numeric desc,e.key limit 1 on conflict(user_id) do nothing;
 $part$||substr(src,end_pos);
@@ -315,10 +230,7 @@ $part$||substr(src,end_pos);
     and (a.id<>'specialiste' or exists(select 1 from public.user_legacy_specialist_categories where user_id=player))
     and (not a.pro_required$part$);
   src:=replace(src,$part$'karasReward',a.karas_reward$part$,
-    $part$'karasReward',case when a.id='specialiste' then public.specialist_amount(player) else a.karas_reward end,
-      'karasEligibleAt',case when u.completed_at is not null and u.claimed_at is null then
-        case when a.id='specialiste' then public.category_reward_due(player,legacy.category,legacy.karas_required)
-        else public.category_reward_due(player,a.condition_categorie,u.karas_required) end end$part$);
+    $part$'karasReward',case when a.id='specialiste' then public.specialist_amount(player) else a.karas_reward end$part$);
   src:=replace(src,$part$where (a.family_key<>'completionist'$part$,
     $part$where a.category_enabled and (a.id<>'specialiste' or public.specialist_amount(player) is not null)
     and (a.family_key<>'completionist'$part$);
@@ -335,9 +247,6 @@ $part$||substr(src,end_pos);
   if p_achievement_id='specialiste' then
     reward:=public.specialist_amount(player_id);
     if reward is null then raise exception 'ACHIEVEMENT_LOCKED'; end if;
-    if exists(select 1 from public.user_legacy_specialist_categories l where l.user_id=player_id
-      and public.category_reward_due(player_id,l.category,l.karas_required) is not null)
-      then raise exception 'KARAS_PENDING'; end if;
   end if;
   $part$||marker);
 
@@ -351,12 +260,6 @@ $part$||substr(src,end_pos);
       and exists(select 1 from public.user_legacy_specialist_categories l
         where l.user_id=player and l.category=a.condition_categorie));
   if amount is null then raise exception 'ACHIEVEMENT_LOCKED'; end if;
-  if earned.karas_required is not null then
-    perform 1 from public.user_profiles where user_id=player for update;
-    if exists(select 1 from public.achievement_catalogue a where a.id=p_achievement_id
-      and public.category_reward_due(player,a.condition_categorie,earned.karas_required) is not null)
-      then raise exception 'KARAS_PENDING'; end if;
-  end if;
   $part$);
 
   src:=pg_get_functiondef('public.claim_achievement_upgrade(text)'::regprocedure);

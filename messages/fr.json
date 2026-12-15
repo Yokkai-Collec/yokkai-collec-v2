@@ -470,7 +470,7 @@
   "playerTitles": {
     "catalog": {
       "categoryTitles": "Catégories à 100 %",
-      "finishCategory": "Complète la catégorie {category} à 100 %.",
+      "finishCategory": "Garde la catégorie {category} à 100 % pour porter ce titre.",
       "pioneer": "Exclusif au lancement du Prestige. Il fallait avoir terminé au moins un classeur éligible.",
       "category": "Toutes les catégories",
       "source": "Obtention",
@@ -482,7 +482,7 @@
       "exclusive": "Titres exclusifs",
       "reserved": "Titre réservé à un seul compte.",
       "completions": "Classeurs à 100 %",
-      "completion": "Complète le classeur {binder} à 100 %.",
+      "completion": "Garde le classeur {binder} à 100 % pour porter ce titre.",
       "categories": {
         "animeManga": "Anime et manga",
         "artist": "Musique",
@@ -519,7 +519,7 @@
       "none": "Aucun titre trouvé",
       "reset": "Réinitialiser la recherche",
       "markSeen": "Marquer comme vus",
-      "master": "Atteins Prestige Master sur {binder}.",
+      "master": "Atteins Prestige Master sur {binder} et garde ce classeur à 100 %.",
       "anime": "{binder} (anime et manga)",
       "film": "{binder} (film)",
       "starter": "Disponible dès la création du profil.",
@@ -4569,10 +4569,6 @@
     "animationPlayback": "{action, select, pause {Mettre en pause} other {Lire les animations}}"
   },
   "achievementUi": {
-    "holdUntil": "Achat ou échange · 48 h de détention requises, jusqu’au {date}",
-    "holdMissing": "En attente · réunis à nouveau les cartes requises",
-    "holdProcessing": "Versement en cours",
-    "holdError": "Réunis les cartes requises et conserve celles achetées ou échangées pendant 48 h.",
     "claimed": "Récupérée",
     "ready": "À récupérer",
     "progress": "En cours",

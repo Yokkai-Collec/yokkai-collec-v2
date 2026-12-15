@@ -2,7 +2,6 @@
 
 import { useId, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { KarasHold } from "@/components/karas-hold";
 import { Button, Modal, Pagination } from "@/components/ui";
 import { CardShell } from "@/components/card-shell";
 import { YokaiCard } from "@/components/yokai-card";
@@ -286,14 +285,6 @@ export function BinderPrestigePanel({
   function karasLabel(index: number) {
     const amount = state.karas?.[index];
     if (amount === undefined) return null;
-    const pending = state.pending?.[ranks[index]];
-    if (pending)
-      return (
-        <>
-          {t("karaReward", { amount: pending })} ·{" "}
-          <KarasHold until={state.eligibleAt?.[index]} />
-        </>
-      );
     const paid = state.settled?.[ranks[index]];
     if (paid) return t("karaPaid", { amount: paid });
     if (index === 0 && amount === 0 && state.total <= 5)

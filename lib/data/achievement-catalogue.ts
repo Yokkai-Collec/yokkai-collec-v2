@@ -41,7 +41,7 @@ export async function claimCatalogueAchievement(
     throw new Error("Achievement claim unavailable", {
       cause: {
         i18nKey:
-          error.message === "KARAS_PENDING" ? "achievementUi.holdError" : error.message === "ACHIEVEMENT_ALREADY_CLAIMED"
+          error.message === "ACHIEVEMENT_ALREADY_CLAIMED"
             ? "achievementUi.alreadyClaimed"
             : "achievementUi.claimError"
       }
