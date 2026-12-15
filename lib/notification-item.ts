@@ -40,13 +40,27 @@ export function notificationItem(
   time?: string,
   achievementT?: ReturnType<typeof useTranslations<"achievementUi">>,
   missionT?: ReturnType<typeof useTranslations<"missionUi">>,
-  catalogueT?: ReturnType<typeof useTranslations<"achievementCatalog">>
+  catalogueT?: ReturnType<typeof useTranslations<"achievementCatalog">>,
+  titles?: ReturnType<typeof useTranslations<"playerTitles.names">>
 ): NotificationItem {
   const common = {
     id: notification.id,
     time: time ?? new Date(notification.createdAt).toLocaleString("en-US"),
     read: !!notification.readAt
   };
+  if (notification.type === "player_title_unlocked") {
+    const id = notification.titleId;
+    return {
+      ...common,
+      title: t("notificationNewTitle"),
+      text:
+        id && titles?.has(id)
+          ? t("notificationNewTitleText", { title: titles(id) })
+          : t("notificationNewTitleFallback"),
+      href: "/profile",
+      kind: "pack"
+    };
+  }
   if (
     notification.type === "market_request_obtained" ||
     notification.type === "market_request_locked" ||

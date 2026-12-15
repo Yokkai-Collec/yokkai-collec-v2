@@ -28,6 +28,7 @@ vm.runInNewContext(
 
 test("all notification codes resolve in EN/FR without translating player or card data", () => {
   const types = [
+    "player_title_unlocked",
     "market_request_outbid",
     "market_request_open",
     "market_request_locked",
@@ -64,6 +65,30 @@ test("all notification codes resolve in EN/FR without translating player or card
       messages: catalogues[locale],
       namespace: "topbar"
     });
+    const titles = createTranslator({
+      locale,
+      messages: catalogues[locale],
+      namespace: "playerTitles.names"
+    });
+    const earned = exports.notificationItem(
+      {
+        ...input,
+        type: "player_title_unlocked",
+        titleId: "master_jujutsu_kaisen"
+      },
+      t,
+      "now",
+      undefined,
+      undefined,
+      undefined,
+      titles
+    );
+    assert.equal(earned.href, "/profile");
+    assert.equal(
+      earned.title,
+      locale === "fr" ? "Nouveau titre débloqué" : "New title unlocked"
+    );
+    assert.match(earned.text, /King of Curse/);
     for (const type of types) {
       const item = exports.notificationItem(
         { ...input, type },

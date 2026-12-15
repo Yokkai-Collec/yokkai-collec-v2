@@ -4,8 +4,13 @@ import type { Rarity } from "@/lib/data/cards";
 import { notFound } from "next/navigation";
 import { BindersPreview } from "@/components/binders-preview";
 
-async function onePieceCatalogue() {
-  const csv = await readFile("data/characters_clean.csv", "utf8");
+async function previewCatalogue(mode: "one-piece" | "blackpink") {
+  const blackpink = mode === "blackpink";
+  const csv = await readFile(
+    blackpink ? "data/kpop_v2_clean.csv" : "data/characters_clean.csv",
+    "utf8"
+  );
+  const members = new Set(["BLACKPINK", "Jennie", "Jisoo", "Lisa", "Rosé"]);
   const rows: {
     source_id: string;
     nom: string;
@@ -14,12 +19,16 @@ async function onePieceCatalogue() {
     rarete_base: Rarity;
   }[] = parse(csv, { columns: true, skip_empty_lines: true });
   return rows
-    .filter(row => row.franchise === "ONE PIECE")
+    .filter(row =>
+      blackpink ? members.has(row.nom) : row.franchise === "ONE PIECE"
+    )
     .map(row => ({
-      id: "one-piece-" + row.source_id,
+      id: mode + "-" + (blackpink ? row.nom : row.source_id),
       name: row.nom,
       image: row.image_url,
-      rarity: row.rarete_base
+      // The local K-pop CSV predates the five LR slots in the BLACKPINK binder.
+      rarity: blackpink ? ("LR" as const) : row.rarete_base,
+      category: blackpink ? "ARTIST" : "ANIME/MANGA"
     }));
 }
 
@@ -34,7 +43,7 @@ export default async function Page({
     <BindersPreview
       mode={p.mode ?? "home"}
       initialFirst={p.first}
-      onePieceStage={
+      previewStage={
         p.stage === "elite" ||
         p.stage === "lr-infinity" ||
         p.stage === "all-infinity" ||
@@ -43,8 +52,14 @@ export default async function Page({
           ? p.stage
           : undefined
       }
-      initialMaster={p.mode !== "one-piece" && p.stage === "master"}
-      onePiece={p.mode === "one-piece" ? await onePieceCatalogue() : undefined}
+      initialMaster={
+        p.mode !== "one-piece" && p.mode !== "blackpink" && p.stage === "master"
+      }
+      previewCards={
+        p.mode === "one-piece" || p.mode === "blackpink"
+          ? await previewCatalogue(p.mode)
+          : undefined
+      }
     />
   );
 }

@@ -1201,6 +1201,11 @@
   letter-spacing: 0.12em;
   color: #abbad1;
 }
+.yk-rank-copy p b {
+  display: block;
+  margin-top: 6px;
+  color: var(--rank-light);
+}
 .yk-rank-copy > strong {
   display: block;
   font-size: clamp(1.65rem, 6.8vw, 2.25rem);

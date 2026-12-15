@@ -242,6 +242,11 @@ export function BinderPrestigePanel({
   refresh
 }: Props) {
   const t = useTranslations("collectionUi.prestige");
+  const titles = useTranslations("playerTitles.names");
+  const masterTitle =
+    state.masterTitleId && titles.has(state.masterTitleId)
+      ? titles(state.masterTitleId)
+      : undefined;
   const detailsId = useId();
   const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
@@ -267,15 +272,15 @@ export function BinderPrestigePanel({
   const { stage, ready } = state;
   const choosingMaster = stage === 3 && !!state.worldRank && !state.masterCard;
   const needsCard = stage === 0 || choosingMaster;
-  const skipLR = state.lr === 0;
-  const nextRank = stage === 1 && skipLR ? 3 : stage + 1;
+  const skipElite = state.lr === 0 || state.ssr === 0;
+  const nextRank = stage === 1 && skipElite ? 3 : stage + 1;
   const ranks = [1, 2, 3] as const;
   const steps = [
     [state.owned, state.total],
     [state.lrInfinity, state.lr],
-    [state.ssrInfinity, state.ssr]
+    state.ssr ? [state.ssrInfinity, state.ssr] : [state.lrInfinity, state.lr]
   ];
-  const labels = [t("classic"), t("lr"), t("ssr")];
+  const labels = [t("classic"), t("lr"), state.ssr ? t("ssr") : t("lr")];
   const rewards = [t("first"), t("lrReward"), t("all")];
   async function confirm() {
     if (lock.current || (!ready && !choosingMaster) || (needsCard && !chosen))
@@ -388,7 +393,7 @@ export function BinderPrestigePanel({
         <div className="yk-prestige-head">
           {stage === 3 ? (
             state.worldRank ? null : (
-              <span>✓ {skipLR ? "2/2" : "3/3"}</span>
+              <span>✓ {skipElite ? "2/2" : "3/3"}</span>
             )
           ) : (
             <Button
@@ -421,7 +426,7 @@ export function BinderPrestigePanel({
         )}
         <ol>
           {steps.map(([current, total], i) =>
-            i === 1 && skipLR ? null : (
+            i === 1 && skipElite ? null : (
               <li
                 key={i}
                 data-step={
@@ -473,6 +478,13 @@ export function BinderPrestigePanel({
                 ) : (
                   <small>
                     {stage === 3 && i === 2 ? t("master") : rewards[i]}
+                    {i === 2 && masterTitle && (
+                      <b>
+                        {t(stage === 3 ? "titleUnlocked" : "masterTitle", {
+                          title: masterTitle
+                        })}
+                      </b>
+                    )}
                   </small>
                 )}
                 {stage > i && (
@@ -501,6 +513,7 @@ export function BinderPrestigePanel({
           stage={stage}
           state={state}
           binderName={binderName}
+          masterTitle={stage === 3 ? masterTitle : undefined}
           reward={
             stage === 1 && chosen
               ? t("firstUnlocked", { name: chosen.name })
@@ -525,7 +538,7 @@ export function BinderPrestigePanel({
           binderKey={state.key}
           binderName={binderName}
           initialStage={board}
-          skipLR={skipLR}
+          skipElite={skipElite}
           previewBoard={previewBoard}
           onClose={() => setBoard(undefined)}
         />
@@ -558,7 +571,15 @@ export function BinderPrestigePanel({
               </>
             ) : !ready && !choosingMaster ? (
               <>
-                <p>{t(skipLR ? "requirementsNoLR" : "requirements")}</p>
+                <p>
+                  {t(
+                    !state.lr
+                      ? "requirementsNoLR"
+                      : !state.ssr
+                        ? "requirementsNoSSR"
+                        : "requirements"
+                  )}
+                </p>
                 <p>{t("trade")}</p>
               </>
             ) : needsCard && !chosen ? (
@@ -698,6 +719,7 @@ function PrestigeRecap({
   stage,
   binderName,
   reward,
+  masterTitle,
   goal,
   onRanking,
   onClose
@@ -706,6 +728,7 @@ function PrestigeRecap({
   stage: 1 | 2 | 3;
   binderName: string;
   reward: string;
+  masterTitle?: string;
   goal: string;
   onRanking: (stage: PrestigeStage) => void;
   onClose: () => void;
@@ -739,6 +762,11 @@ function PrestigeRecap({
         </small>
         <strong>{rank}</strong>
         <p>{reward}</p>
+        {masterTitle && (
+          <p>
+            <b>{t("titleUnlocked", { title: masterTitle })}</b>
+          </p>
+        )}
       </div>
       <div className="yk-rank-stats">
         <MasterRecord

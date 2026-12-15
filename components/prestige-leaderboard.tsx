@@ -37,14 +37,14 @@ export function PrestigeLeaderboard({
   binderKey,
   binderName,
   initialStage,
-  skipLR,
+  skipElite,
   previewBoard,
   onClose
 }: {
   binderKey: string;
   binderName: string;
   initialStage: PrestigeStage;
-  skipLR: boolean;
+  skipElite: boolean;
   previewBoard?: BoardPreview;
   onClose: () => void;
 }) {
@@ -121,7 +121,7 @@ export function PrestigeLeaderboard({
         </header>
         <div className="yk-board-tabs" role="group" aria-label={t("board")}>
           {([1, 2, 3] as const).map(s =>
-            s === 2 && skipLR ? null : (
+            s === 2 && skipElite ? null : (
               <button
                 key={s}
                 type="button"

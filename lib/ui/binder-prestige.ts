@@ -16,6 +16,7 @@ export type BinderPrestige = {
   >;
   worldRank?: number;
   masteredAt?: string;
+  masterTitleId?: string | null;
   masters?: number;
   players?: number;
   masterCard?:

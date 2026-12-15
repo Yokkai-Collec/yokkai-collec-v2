@@ -330,6 +330,83 @@ try {
       await page.close();
     }
   }
+  // With one required rarity, players choose a card and go directly to Master.
+  for (const [mode, license, id, rarity, count, width] of [
+    ["blackpink", "BLACKPINK", 3, "LR", 5, 1440],
+    ["prestige-no-lr", "Prestige", 1, "SSR", 2, 375]
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height: 880 } });
+    page.setDefaultTimeout(15000);
+    await page
+      .context()
+      .addCookies([
+        { name: "yokkai_locale", value: "v1:manual:fr:seen", url: origin }
+      ]);
+    const url =
+      origin +
+      "/design-system/binders-preview?mode=" +
+      mode +
+      "&view=binders&binder=series:10000000-0000-4000-8000-00000000000" +
+      id +
+      "&name=" +
+      license +
+      "&stage=all-infinity";
+    await page.goto(url, { timeout: 90000, waitUntil: "domcontentloaded" });
+    const panel = page.locator(".yk-prestige"),
+      action = panel.locator(".yk-prestige-head button"),
+      dialog = page.locator("dialog.yk-prestige-modal[open]"),
+      options = dialog.locator(".yk-prestige-options button"),
+      recap = panel.locator(".yk-rank-recap[open]");
+    await action.waitFor();
+    assert.equal(await panel.locator("li").count(), 2);
+    assert.equal(
+      await panel.locator("li progress").last().getAttribute("max"),
+      rarity === "LR" ? "5" : "1"
+    );
+    assert.match(
+      await panel.locator("li").last().textContent(),
+      new RegExp("Toutes les " + rarity + " Infinity")
+    );
+    for (const step of [1, 3]) {
+      await action.click();
+      await dialog.waitFor();
+      if (step === 1) {
+        await options.first().waitFor();
+        assert.equal(await options.count(), count);
+        await options.first().click();
+      }
+      await dialog.locator(".yk-prestige-action").click();
+      await recap.waitFor();
+      if (mode === "blackpink") {
+        assert.equal(
+          (await recap.innerText()).includes("Best BLINK"),
+          step === 3
+        );
+        assert.ok(
+          await recap.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
+        );
+      }
+      if (step === 1)
+        assert.match(
+          await recap.innerText(),
+          new RegExp("Prestige Master.*" + rarity + " Infinity")
+        );
+      await recap.locator(".yk-world-rank").click();
+      const board = panel.locator(".yk-stage-board[open]");
+      await board.locator("table").waitFor();
+      assert.equal(await board.locator(".yk-board-tabs button").count(), 2);
+      assert.equal(
+        await board.locator(".yk-board-content").getAttribute("data-stage"),
+        String(step)
+      );
+      await page.keyboard.press("Escape");
+      await board.waitFor({ state: "hidden" });
+      await recap.locator(".yk-button").click();
+    }
+    await panel.locator(".yk-master-open").waitFor();
+    console.log(mode, "ok");
+    await page.close();
+  }
 } finally {
   await browser.close();
 }

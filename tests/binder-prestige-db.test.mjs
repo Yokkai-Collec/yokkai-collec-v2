@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
@@ -24,6 +25,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     ('test','l','L','SERIE','Alpha','LR','https://i.imgur.com/abcd123.jpg'),('test','c','C','SERIE','Alpha','C',''),
     ('test','l2','L2','SERIE','Alpha','LR',''),
     ('test','solo','Solo','SERIE','Solo','SSR',''),('test','lr','LR','SERIE','No SSR','LR',''),
+    ('test','low','Low','SERIE','No Infinity','SR',''),
     ('test','x','X','SERIE','Beta','SSR',''),('test','y','Y','SERIE','Beta','SR','');
     select public.refresh_catalogue_links_cache();`);
   const ids = Object.fromEntries(
@@ -45,6 +47,44 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   const keys = Object.fromEntries(
     (await albumList()).map(r => [r.license, r.binderKey])
   );
+  const catalog = (
+    await db.query(
+      "select title_id from public.binder_master_titles order by title_id"
+    )
+  ).rows.map(r => r.title_id);
+  assert.equal(catalog.length, 467);
+  for (const locale of ["en", "fr"]) {
+    const names = JSON.parse(
+      readFileSync(
+        new URL("../messages/" + locale + ".json", import.meta.url),
+        "utf8"
+      )
+    ).playerTitles.names;
+    assert.equal(names.master_jujutsu_kaisen, "King of Curse");
+    assert.equal(names.master_jujutsu_kaisen_modulo, "The Strongest Sorcerer");
+    assert.equal(
+      names.master_boruto_naruto_next_generations,
+      "The Last Shinobi"
+    );
+    assert.ok(catalog.every(id => names[id]));
+    assert.equal(new Set(catalog.map(id => names[id])).size, catalog.length);
+  }
+  // Point two real rewards at isolated fixture keys, without importing production cards.
+  await db.query(
+    "update public.binder_master_titles set binder_key=$1 where title_id='master_one_piece'",
+    [keys.Alpha]
+  );
+  await db.query(
+    "update public.binder_master_titles set binder_key=$1 where title_id='master_blackpink'",
+    [keys["No SSR"]]
+  );
+  const notices = async () =>
+    (
+      await db.query("select public.list_notifications() items")
+    ).rows[0].items.filter(n => n.type === "player_title_unlocked");
+  const profile = async () =>
+    (await db.query("select public.get_profile(null) p")).rows[0].p;
+  assert.deepEqual(await notices(), []);
   const page = async (key = keys.Alpha) =>
     (
       await db.query(
@@ -80,6 +120,9 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
         cards
       ])
     ).rows[0].value.sort();
+  await assert.rejects(db.query("select * from public.binder_master_titles"), {
+    code: "42501"
+  });
   await assert.rejects(visible([], []), { code: "42501" });
   await assert.rejects(advance(1, ids.s), { code: "42501" });
   await db.exec("reset role; set role authenticated");
@@ -175,6 +218,9 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(second.ssrInfinity, 1);
   assert.equal(second.second, null);
   assert.equal(second.first, ids.c);
+  assert.equal(second.masterTitleId, "master_one_piece");
+  assert.ok(!(await profile()).unlockedTitleIds.includes(second.masterTitleId));
+  assert.deepEqual(await notices(), []);
   assert.deepEqual(
     await visible([lr, ...ssr], [ids.l, ids.l2, ids.c, ids.t]),
     ["c:" + ids.l, "c:" + ids.l2, "c:" + ids.c, "i:" + lr].sort()
@@ -195,6 +241,29 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.deepEqual((await page()).records, master.records);
   assert.equal(master.worldRank, 1);
   assert.ok(master.masteredAt);
+  assert.ok((await profile()).unseenTitleIds.includes(master.masterTitleId));
+  assert.equal((await profile()).titleId, "collector");
+  const [notice] = await notices();
+  assert.equal(notice.titleId, master.masterTitleId);
+  assert.equal(notice.readAt, null);
+  const push = (
+    await db.query("select public.get_push_notification($1,$2) p", [
+      notice.id,
+      notice.createdAt
+    ])
+  ).rows[0].p;
+  assert.equal(push.notification.titleId, master.masterTitleId);
+  await login(b);
+  assert.deepEqual(await notices(), []);
+  assert.ok(!(await profile()).unlockedTitleIds.includes(master.masterTitleId));
+  await login(a);
+  await db.query("select public.mark_notification_read($1)", [notice.id]);
+  assert.ok((await notices())[0].readAt);
+  await db.query(
+    "select public.update_profile_appearance_titled('',null,'{}',null,null,null,$1)",
+    [master.masterTitleId]
+  );
+  assert.equal((await profile()).titleId, master.masterTitleId);
   await db.exec("set role authenticated");
   await assert.rejects(setMaster(ids.x), /INVALID_MASTER_CARD/);
   await assert.rejects(
@@ -226,11 +295,42 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     (await albumList()).find(item => item.license === "Alpha").prestigeStage,
     3
   );
-  assert.equal(await page(keys["No SSR"]), null);
+  assert.equal(await page(keys["No Infinity"]), null);
   await assert.rejects(
-    advance(1, ids.lr, keys["No SSR"]),
+    advance(1, ids.low, keys["No Infinity"]),
     /PRESTIGE_NOT_READY/
   );
+  const lrOnly = keys["No SSR"];
+  await assert.rejects(advance(3, null, lrOnly), /PRESTIGE_NOT_READY/);
+  await db.query(
+    "update public.user_cards set is_shiny=true where card_id=$1",
+    [ids.lr]
+  );
+  const startLR = await advance(1, ids.lr, lrOnly);
+  assert.equal(startLR.first, ids.lr);
+  assert.equal(startLR.lr, 1);
+  assert.equal(startLR.ssr, 0);
+  assert.equal(startLR.lrInfinity, 0);
+  assert.equal(startLR.ready, false);
+  await assert.rejects(advance(3, null, lrOnly), /PRESTIGE_NOT_READY/);
+  await db.query(
+    "update public.user_cards set is_shiny=false,is_evolved=true where card_id=$1",
+    [ids.lr]
+  );
+  assert.equal((await page(lrOnly)).ready, true);
+  await assert.rejects(advance(2, null, lrOnly), /PRESTIGE_NOT_READY/);
+  const masterLR = await advance(3, null, lrOnly);
+  assert.equal(masterLR.worldRank, 1);
+  assert.equal(masterLR.masterTitleId, "master_blackpink");
+  assert.equal((await profile()).titleId, master.masterTitleId);
+  assert.deepEqual((await notices()).map(n => n.titleId).sort(), [
+    "master_blackpink",
+    "master_one_piece"
+  ]);
+  assert.equal(masterLR.records[1].rank, 1);
+  assert.equal(masterLR.records[2], undefined);
+  assert.equal((await board(lrOnly, 2)).total, 0);
+  assert.equal((await setMaster(ids.lr, lrOnly)).masterCard.cardId, ids.lr);
   await db.query(
     "update public.user_cards set is_evolved=false,is_shiny=false where card_id=$1",
     [ids.x]
