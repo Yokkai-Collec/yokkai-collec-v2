@@ -21,7 +21,12 @@ async function marketRequestsBrowser(page) {
       avatarUrl: "/assets/premium-examples/gojo-custom.gif",
       profileStyle: {
         active: true,
-        style: { effect: "neon", font: "gothic", avatarFrame: "bloodmoon" }
+        style: {
+          effect: "neon",
+          font: "gothic",
+          avatarFrame: "bloodmoon",
+          badges: ["bolt", "gamepad", "crystal"]
+        }
       }
     },
     mine: false,
@@ -375,7 +380,7 @@ async function marketRequestsBrowser(page) {
     });
     if (!(await avatar.getAttribute("src")).endsWith(".gif"))
       throw new Error("Animated avatar URL must remain unchanged");
-    for (const width of [320, 375, 540, 768, 1024, 1440]) {
+    for (const width of [320, 375, 390, 430, 540, 760, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const size = await page.evaluate(() => ({
         scroll: document.documentElement.scrollWidth,
@@ -384,6 +389,30 @@ async function marketRequestsBrowser(page) {
       if (size.scroll > size.client)
         throw new Error(
           `${locale} overflow at ${width}: ${JSON.stringify(size)}`
+        );
+      const badges = await author.evaluate(link => {
+        const bounds = link.closest(".yk-request-tile").getBoundingClientRect();
+        const pro = link
+          .querySelector("[data-pro-badge]")
+          ?.getBoundingClientRect();
+        const name = link
+          .querySelector(".yk-request-buyer-name")
+          .getBoundingClientRect();
+        return {
+          fits:
+            pro &&
+            pro.width > 0 &&
+            name.left >= bounds.left - 1 &&
+            name.right <= bounds.right + 1 &&
+            pro.right <= name.right + 1,
+          decorations: [
+            ...link.querySelectorAll(".yk-style-cosmetic-badge")
+          ].filter(badge => badge.getClientRects().length).length
+        };
+      });
+      if (!badges.fits || badges.decorations !== (width <= 760 ? 0 : 3))
+        throw new Error(
+          `Buyer badge layout at ${width}px: ${JSON.stringify(badges)}`
         );
       results.push(`${locale} ${width}px: no page overflow`);
       if (width === 320 || width === 1440)

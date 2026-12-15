@@ -158,3 +158,41 @@ test("Referral Event mounts the balance-loading navigation instead of an unfed T
   assert.equal(header.props.view, "events");
   assert.equal(header.props.account.type, "account-menu");
 });
+
+test("Christmas packs and community tree mount the live Karas balance", async () => {
+  const exports = {};
+  const imports = {
+    "next-intl/server": {},
+    "next/navigation": {},
+    "@/lib/auth/session": { getCurrentUser: async () => ({ id: "player" }) },
+    "@/lib/data/christmas-season": { christmasContentAvailable: () => true },
+    "@/data/christmas-cards.json": { default: [] },
+    "@/components/topbar": { Topbar: "unfed-topbar" },
+    "@/components/leaderboard-topbar": {
+      LeaderboardTopbar: "balance-loading-topbar"
+    },
+    "@/components/account-menu": { AccountMenu: "account-menu" },
+    "@/components/christmas-event": { ChristmasEvent: "christmas-event" },
+    "@/components/site-footer": { SiteFooter: "footer" }
+  };
+  vm.runInNewContext(
+    ts.transpileModule(readFileSync("app/events/christmas/page.tsx", "utf8"), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX
+      }
+    }).outputText,
+    { exports, require: name => imports[name] ?? require(name) }
+  );
+  for (const tab of [undefined, "packs", "tree"]) {
+    const page = await exports.default({
+      searchParams: Promise.resolve({ tab })
+    });
+    const [header, event] = page.props.children;
+    assert.equal(header.type, "balance-loading-topbar");
+    assert.equal(header.props.view, "events");
+    assert.equal(header.props.account.type, "account-menu");
+    assert.equal(event.props.tab, tab);
+  }
+});
