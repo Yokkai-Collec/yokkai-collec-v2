@@ -1454,6 +1454,7 @@ html:has(.yk-market) {
   left: -8rem;
   display: grid;
   grid-template-columns: var(--market-art-width) minmax(0, 1fr);
+  grid-template-rows: min-content 1fr;
   grid-template-areas: "art main" "history main";
   align-items: start;
   gap: var(--layout-gutter) clamp(2rem, 5vw, 4.5rem);
@@ -2188,6 +2189,7 @@ html:has(.yk-market) {
   .yk-auction-page {
     left: 0;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
     grid-template-areas: "art" "main" "history";
     margin-top: var(--layout-gutter-compact);
   }
