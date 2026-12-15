@@ -616,6 +616,10 @@
   "public.wall_reply_media_cleanup": {
     "excluded": "Internal exact-object cleanup authorization and single-use path fence, not authored content. No API table access; player receipts cascade on Auth deletion. Operator orphan claims have no player identity. Storage paths and capabilities are never exported."
   },
+  "public.wall_reply_reactions": {
+    "sections": ["wall_reply_reactions"],
+    "note": "The player's own likes and emoji reactions on replies, including the reply ID and time of reaction."
+  },
   "public.wishlist": {
     "sections": ["wishlist"],
     "note": "Compatibility view of wishlists, not duplicated in the file."

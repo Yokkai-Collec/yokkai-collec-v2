@@ -158,7 +158,7 @@ function failure(error: { message?: string; code?: string }) {
     CATALOGUE_INCOMPLETE: "The catalog isn't ready yet. Please try again later.",
     THREE_DISTINCT_LR_COPIES_REQUIRED: "Choose exactly three different copies of the same LR card.",
     FIVE_DISTINCT_LR_COPIES_REQUIRED: "Choose exactly three different copies of the same LR card.",
-    INVALID_LR_COPIES: "Only three identical LR copies can evolve. Already evolved cards are excluded.",
+    INVALID_LR_COPIES: "Use three identical, unevolved LR cards, either all standard or all Shiny.",
     FIVE_DISTINCT_SSR_COPIES_REQUIRED: "Choose exactly five different copies of the same standard SSR card.",
     INVALID_SSR_COPIES: "Choose five identical standard SSR copies.",
     SSR_CARD_NOT_OWNED: "This SSR copy is no longer in your collection.",

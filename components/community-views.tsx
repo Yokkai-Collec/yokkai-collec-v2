@@ -1,4 +1,5 @@
 "use client";
+import { CardOwnerList } from "@/components/card-owner-list";
 import { EventsHub } from "@/components/events-hub";
 import { CardRequests } from "@/components/market-requests";
 import { ExploreNavigation } from "@/components/explore-navigation";
@@ -94,7 +95,6 @@ import {
   getWishlist,
   toggleWishlist as liveToggleWishlist,
   type CardDiscovery,
-  type CardOwner,
   type WishlistCard
 } from "@/lib/data/wishlist";
 import { markNotificationRead } from "@/lib/data/notifications";
@@ -179,44 +179,7 @@ const catalogueRarityText: Record<Rarity, string> = {
   SSR: "text-rarity-ssr",
   LR: "text-rarity-lr"
 };
-function CardOwnerList({
-  title,
-  owners
-}: {
-  title: string;
-  owners: CardOwner[];
-}) {
-  const tv = useTranslations("catalogueUi");
-  const format = useFormatter();
-  return (
-    <div className="yk-catalogue-owner-group">
-      <h4>{title}</h4>
-      {owners.length ? (
-        <ul>
-          {owners.map(owner => (
-            <li key={owner.id}>
-              <Link href={`/profile/${owner.id}`} title={owner.pseudo}>
-                <span className="yk-catalogue-owner-name">{owner.pseudo}</span>
-                <span className="yk-catalogue-owner-copies">
-                  {format.number(owner.copies)}{" "}
-                  {owner.copies === 1
-                    ? tv("countPluralOneCopyOtherCopies", {
-                        count: owner.copies
-                      })
-                    : tv("countPluralOneCopyOtherCopies", {
-                        count: owner.copies
-                      })}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>{tv("none")}</p>
-      )}
-    </div>
-  );
-}
+
 export type CatalogueCardAdapter = {
   get: typeof liveGetCardDiscovery;
   toggle: typeof liveToggleWishlist;
@@ -358,7 +321,7 @@ export function CatalogueCardModal({
             {detail?.marketValue != null ? (
               <Karas
                 amount={Math.round(detail.marketValue)}
-                className="mt-2 text-xl"
+                className="mt-2 w-fit max-w-full self-start text-xl"
               />
             ) : (
               <p className="mt-2 text-sm text-ink-3">{tv("noSalesRecorded")}</p>

@@ -260,6 +260,7 @@ export function BoosterReveal({
   );
   const [detailCard, setDetailCard] = useState<RevealCard | null>(null);
   const [decisionCard, setDecisionCard] = useState<RevealCard | null>(null);
+  const [sold, setSold] = useState(() => new Set<string>());
   const [auctioned, setAuctioned] = useState(() => new Set<string>());
   const [batchReview, setBatchReview] = useState<{ at: number; page: number } | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -300,7 +301,7 @@ export function BoosterReveal({
   // Summary counts only the cards that stay in the collection (not destroyed, not lost in a Decision Pack).
   const keptCards = cards.filter(
     c =>
-      !discarded.has(c.instanceId) &&
+      !discarded.has(c.instanceId) && !sold.has(c.instanceId) &&
       !decision?.soldAll &&
       (!decision?.keptId || decision.keptId === c.instanceId)
   );
@@ -323,7 +324,7 @@ export function BoosterReveal({
     card =>
       selection.has(card.instanceId) &&
       !discarded.has(card.instanceId) &&
-      !auctioned.has(card.instanceId) &&
+      !sold.has(card.instanceId) && !auctioned.has(card.instanceId) &&
       !locked.has(card.instanceId)
   );
   const selectedValue =
@@ -345,7 +346,7 @@ export function BoosterReveal({
       ? collection
       : [...collection, liveDetailCard]
     : collection;
-  const detailCards = sourceDetailCards.filter(card => !discarded.has(card.instanceId)).map(card => ({ ...card, locked: locked.has(card.instanceId) || !!card.locked }));
+  const detailCards = sourceDetailCards.filter(card => !sold.has(card.instanceId) && !discarded.has(card.instanceId)).map(card => ({ ...card, locked: locked.has(card.instanceId) || !!card.locked }));
   const decisionReward = (keptId: string) => {
     if (decision?.recycleUnchosen === false) return undefined;
     const lost = cards.filter(
@@ -518,7 +519,7 @@ export function BoosterReveal({
     }
   }
   function toggleSelection(instanceId: string) {
-    if (bulkActionLock.current || locked.has(instanceId) || auctioned.has(instanceId) || discarded.has(instanceId)) return;
+    if (bulkActionLock.current || sold.has(instanceId) || locked.has(instanceId) || auctioned.has(instanceId) || discarded.has(instanceId)) return;
     setSelection(current => {
       const next = new Set(current);
       if (next.has(instanceId)) next.delete(instanceId);
@@ -527,7 +528,7 @@ export function BoosterReveal({
     });
   }
   async function discard(instanceId: string) {
-    if (!onDiscard || discarding || discarded.has(instanceId)) return;
+    if (!onDiscard || discarding || sold.has(instanceId) || discarded.has(instanceId)) return;
     setDiscarding(instanceId);
     setError("");
     try {
@@ -587,7 +588,7 @@ export function BoosterReveal({
     }
   }
   async function auction(instanceId: string, price: number, duration: number) {
-    if (!onAuction) return;
+    if (!onAuction || sold.has(instanceId)) return;
     await onAuction(instanceId, price, duration);
     setAuctioned(current => new Set(current).add(instanceId));
     setSelection(current => {
@@ -661,7 +662,7 @@ export function BoosterReveal({
           <span>{visibleCards.length === cards.length ? tp("allCards", { count: cards.length }) : tp("remainingCards", { count: visibleCards.length })} </span>
           <span>{tp("selectACardForACloserLook")}</span>
         </p>}
-        {(!localPreview || onDiscard) && done && !decision && visibleCards.length > 0 && (
+        {(!localPreview || onDiscard) && done && !decision && keptCards.length > 0 && (
           <SelectionModeButton
             active={selecting}
             inactiveLabel={tp("select")}
@@ -711,9 +712,10 @@ export function BoosterReveal({
         {overviewCards.map((card, visibleIndex) => {
           const i = batch ? cards.indexOf(card) : visibleIndex;
           if (batch && (i < batchWindow.start || i >= batchWindow.end)) return null;
+          const isSold = sold.has(card.instanceId);
           const isDiscarded = discarded.has(card.instanceId);
           const lost =
-            isDiscarded ||
+            isSold || isDiscarded ||
             !!decision?.soldAll ||
             (!!decision?.keptId && decision.keptId !== card.instanceId);
           const kept = decision?.keptId === card.instanceId;
@@ -734,7 +736,7 @@ export function BoosterReveal({
                       !done ||
                       confirming ||
                       sellingAll ||
-                      isDiscarded ||
+                      isSold || isDiscarded ||
                       (selecting && (auctioned.has(card.instanceId) || locked.has(card.instanceId))) ||
                       (!overview && !choosing && !selecting && !onAuction && !onSetLocked)
                     }
@@ -780,15 +782,15 @@ export function BoosterReveal({
                     )}
                     {lost && (
                       <span className="yk-lost-stamp">
-                        {isDiscarded ? t("destroyed") : t("lost")}
+                        {isSold ? tp("soldCopy") : isDiscarded ? t("destroyed") : t("lost")}
                       </span>
                     )}
                   </button>
                   {favorite && <span className="sr-only" id={`pack-favorite-${card.instanceId}`}>{tp("favoriteCollection")}</span>}
                   {overview && (card.rarity === "SSR" || card.rarity === "LR") && <span className="yk-batch-rarity-label" title={card.rarity === "LR" ? tp("legendaryPull") : tp("exceptionalPull")}>✦ {card.rarity}</span>}
-                  {overview && <span className="yk-batch-copy-label">{auctioned.has(card.instanceId) ? tp("listed") : locked.has(card.instanceId) ? tp("locked") : card.isNew ? tp("new") : card.copies && card.copies > 1 ? `×${card.copies}` : ""}</span>}
+                  {overview && <span className="yk-batch-copy-label">{isSold ? tp("soldCopy") : auctioned.has(card.instanceId) ? tp("listed") : locked.has(card.instanceId) ? tp("locked") : card.isNew ? tp("new") : card.copies && card.copies > 1 ? `×${card.copies}` : ""}</span>}
                   {done && !overview && <div className="yk-reveal-actions">
-                    {auctioned.has(card.instanceId) ? (
+                    {isSold ? (<StatusPill>{tp("soldCopy")}</StatusPill>) : auctioned.has(card.instanceId) ? (
                       <StatusPill tone="info">{tp("listed")}</StatusPill>
                     ) : kept ? (
                       <StatusPill>{t("kept")}</StatusPill>
@@ -894,7 +896,7 @@ export function BoosterReveal({
                 visibleCards
                   .filter(
                     card =>
-                      !auctioned.has(card.instanceId) &&
+                      !sold.has(card.instanceId) && !auctioned.has(card.instanceId) &&
                       !locked.has(card.instanceId)
                   )
                   .map(card => card.instanceId)
@@ -1144,6 +1146,10 @@ export function BoosterReveal({
           onDetailClose={() => setDetailCard(null)}
           onMoveCard={onMoveCard}
           onCreateAuction={auction}
+          onRequestSold={id => {
+            setSold(current => new Set(current).add(id));
+            setSelection(current => new Set([...current].filter(item => item !== id)));
+          }}
           onSetLocked={lock}
           onEvolve={onEvolve}
           onSetCustomImage={onSetCustomImage}

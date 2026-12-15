@@ -1146,7 +1146,9 @@ test("le catalogue reprend la sidebar sans notion de possession ni action de mas
     )
   );
   assert.match(
-    normalizeWhitespace(source),
+    normalizeWhitespace(
+      readFileSync(path.join(root, "components/card-owner-list.tsx"), "utf8")
+    ),
     normalizeWhitespace(/title=\{owner\.pseudo\}/)
   );
   assert.match(
@@ -1441,8 +1443,43 @@ test("le chat d’enchère est visible mais réservé au vendeur et aux utilisat
   );
 });
 
+test("les détails de carte gardent le montant du marché à sa largeur naturelle", () => {
+  for (const component of ["catalogue-card-modal", "community-views"]) {
+    const source = readFileSync(
+      path.join(root, "components", component + ".tsx"),
+      "utf8"
+    );
+    assert.match(
+      source,
+      /amount=\{Math.round\(detail.marketValue\)\}\s+className="mt-2 w-fit max-w-full self-start text-xl"/
+    );
+  }
+});
+
+test("les LR événement conservent leur cadre en Infinity", () => {
+  const css = readFileSync(path.join(root, "styles/cards.css"), "utf8");
+  assert.match(
+    css,
+    /\.yk-card\[data-christmas="true"\]\.yk-rarity-LR:not\(\.yk-shiny\) \{[^}]*--card-frame: conic-gradient/
+  );
+  for (const event of ["christmas", "sunset", "blackout"]) {
+    const rule = css
+      .split(".yk-evolved.yk-rarity-LR[data-" + event + "] {")[1]
+      ?.split("}")[0];
+    assert.match(rule, /--evolution-rgb:/);
+  }
+});
+
 test("le panneau d’enchère ne grandit pas avec la hauteur du chat", () => {
   const market = readFileSync(path.join(root, "styles/market.css"), "utf8");
+  assert.match(
+    market,
+    /\.yk-auction-page \{[^}]*grid-template-rows: min-content 1fr;/
+  );
+  assert.match(
+    market,
+    /\.yk-auction-page \{[^}]*grid-template-rows: auto;\s*grid-template-areas: "art" "main" "history";/
+  );
   assert.match(market, /\.yk-auction-panel \{[^}]*align-self: start;/);
 });
 
@@ -1925,6 +1962,11 @@ test("collection requires five normal SSR copies or three normal/Shiny LR copies
     normalizeWhitespace(
       /\{evolvableCopies\}\/\{evolutionRequired\}\{tc\("copiesLeadingSpace"\)\}/
     )
+  );
+  assert.match(source, /!!c\.shiny === !!selected\.shiny/);
+  assert.match(
+    source,
+    /evolutionShiny\s*\?\s*"lrShinyRecipe"\s*:\s*"lrNormalRecipe"/
   );
   assert.match(
     normalizeWhitespace(source),
@@ -2431,7 +2473,7 @@ test("une carte révélée ouvre le détail de collection avant sa mise en vente
   assert.match(
     normalizeWhitespace(boosters),
     normalizeWhitespace(
-      /visibleCards\.filter\(card=>!auctioned\.has\(card\.instanceId\)&&!locked\.has\(card\.instanceId\)\)/
+      /visibleCards\.filter\(card=>!sold\.has\(card\.instanceId\)&&!auctioned\.has\(card\.instanceId\)&&!locked\.has\(card\.instanceId\)\)/
     )
   );
   assert.match(
@@ -2446,6 +2488,12 @@ test("le détail d'une carte révélée propose verrouillage puis enchère", () 
     "utf8"
   );
   const game = readFileSync(path.join(root, "components/game.tsx"), "utf8");
+  assert.match(
+    boosters,
+    /onRequestSold=\{id => \{\s*setSold\(current => new Set\(current\).add\(id\)\)/
+  );
+  assert.match(boosters, /disabled=\{[^}]*isSold \|\| isDiscarded/);
+  assert.match(boosters, /isSold \? tp\("soldCopy"\)/);
   assert.match(boosters, /onMoveCard=\{onMoveCard\}/);
   assert.match(boosters, /onCreateAuction=\{auction\}/);
   assert.match(boosters, /onSetLocked=\{lock\}/);

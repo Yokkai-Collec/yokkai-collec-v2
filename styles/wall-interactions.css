@@ -53,14 +53,13 @@
 }
 .yk-post-thread {
   display: grid;
-  gap: 16px;
-  margin-top: 14px;
-  padding: 18px;
-  border: 1px solid #344964;
-  border-radius: 16px;
-  background: #080d19;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 18px;
+  color: #edf3fc;
 }
 .yk-thread-heading {
+  margin-bottom: 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -73,6 +72,7 @@
   font-size: 12px;
 }
 .yk-post-thread form {
+  margin-bottom: 16px;
   display: grid;
   gap: 10px;
 }
@@ -120,7 +120,9 @@
   border-radius: 12px;
 }
 .yk-reply-media {
-  margin: 12px 0;
+  margin: 8px 0 4px;
+  max-height: 180px;
+  max-width: min(100%, 22rem);
 }
 .yk-reply-attachment button {
   color: #c4d9f5;
@@ -135,21 +137,39 @@
 .yk-post-reply {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
-  gap: 10px;
+  background: #070b15;
+  gap: 12px;
+  padding: 12px 6px 4px;
+  border-radius: 10px;
+  scroll-margin-block: 9rem 5rem;
 }
 .yk-post-reply > div {
   min-width: 0;
-  padding: 11px 14px;
-  border: 1px solid #344964;
-  border-radius: 0 14px 14px;
-  background: #0d1525;
+  background: #070b15;
 }
-.yk-post-reply header {
+.yk-post-reply > div > header {
   display: flex;
+  align-items: center;
+  justify-content: flex-start;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 13px;
+  min-height: 24px;
+  gap: 2px 9px;
+  font-size: 14px;
+}
+.yk-post-reply header .yk-wall-post-menu {
+  margin-left: auto;
+  position: absolute;
+  right: 0;
+  top: 4px;
+}
+.yk-post-reply header .yk-wall-post-menu > summary {
+  font-size: 20px;
+}
+.yk-post-reply > div > header {
+  padding-right: 40px;
+}
+.yk-post-reply .yk-wall-post-menu-items .yk-button-danger {
+  color: #ff809c;
 }
 .yk-post-reply header a {
   font-weight: 600;
@@ -164,8 +184,8 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 14px;
-  line-height: 1.7;
-  margin: 6px 0;
+  line-height: 1.5;
+  margin: 4px 0;
   color: #edf3fc;
 }
 .yk-post-reply button {
@@ -317,16 +337,6 @@
     padding: 7px 9px;
     font-size: 13px;
   }
-  .yk-post-thread {
-    padding: 14px 10px;
-  }
-  .yk-post-reply {
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 8px;
-  }
-  .yk-post-reply > div {
-    padding: 10px;
-  }
   .yk-modal.yk-reaction-modal {
     padding: 20px;
   }
@@ -342,41 +352,420 @@
   }
 }
 
-/* One conversation branch, with bounded indentation even on small screens. */
+/* Keep each exchange on the same avatar rail, including deep mobile replies. */
+.yk-reply-branch {
+  min-width: 0;
+  border-top: 1px solid #22314a;
+  padding: 6px 0;
+}
 .yk-reply-thread-item {
+  position: relative;
   min-width: 0;
 }
-.yk-reply-thread-item[data-depth="1"],
-.yk-reply-thread-item[data-depth="2"] {
-  margin-left: 12px;
-  padding-left: 10px;
-  border-left: 1px solid var(--color-veil-strong);
+.yk-reply-thread-item[data-continues]::before {
+  content: "";
+  position: absolute;
+  top: 50px;
+  left: 21px;
+  bottom: -7px;
+  width: 2px;
+  background: #354e70;
+  border-radius: 2px;
+  pointer-events: none;
 }
 .yk-reply-thread-item > form {
-  margin: 12px 0 0 20px;
+  margin: 4px 0 16px 44px;
+}
+.yk-reply-start,
+.yk-reply-fold,
+.yk-reply-actions > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.yk-reply-start {
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #101a2b;
+  color: #b9c9df;
+  border: 1px solid #2a405e;
+  border-radius: 14px;
+  min-height: 44px;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.yk-reply-start:hover {
+  border-color: #7398c7;
+}
+.yk-reply-fold {
+  margin-left: 44px;
+  min-height: 40px;
+  color: #97c6ff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.yk-reply-fold[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.yk-reply-fold:hover {
+  color: #daeaff;
 }
 .yk-reply-actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 8px 18px;
-  margin-top: 6px;
+  gap: 0 20px;
 }
-.yk-reply-actions > button,
+.yk-reply-actions > button {
+  min-height: 36px;
+  font-weight: 500;
+}
 .yk-reply-target > button {
   min-height: 44px;
 }
+.yk-post-reply .yk-reply-actions > button:first-child {
+  color: #a7cdff;
+}
+
+.yk-post-reply .yk-reply-parent-link,
 .yk-post-reply .yk-reply-parent-label {
+  display: block;
+  text-align: left;
+  color: #92b7e5;
   font-size: 12px;
-  color: var(--color-ink-3);
+  overflow-wrap: anywhere;
+  min-height: 24px;
 }
 .yk-reply-target {
   flex-wrap: wrap;
 }
-@media (min-width: 640px) {
-  .yk-reply-thread-item[data-depth="1"] {
-    margin-left: 24px;
+.yk-post-reply[data-reply-highlight] {
+  background: #10233b;
+  box-shadow: inset 3px 0 #83b9ff;
+}
+.yk-post-reply[data-reply-highlight] > div {
+  background: #10233b;
+}
+.yk-post-reply .yk-reply-parent-link {
+  max-width: 100%;
+}
+.yk-post-reply .yk-reply-parent-label {
+  min-height: 0;
+}
+.yk-parent-excerpt {
+  display: block;
+  border-left: 2px solid #507099;
+  padding-left: 8px;
+  margin: 4px 0 7px;
+  color: #b3c5e0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.yk-post-reply:focus {
+  outline: 1px solid #608bc7;
+  outline-offset: -1px;
+}
+.yk-post-reply[data-reply-highlight]:focus {
+  outline: none;
+}
+.yk-post-reply .yk-wall-media-button {
+  width: fit-content;
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .yk-reply-thread-item > form {
+    margin-left: 0;
   }
-  .yk-reply-thread-item[data-depth="2"] {
-    margin-left: 48px;
+  .yk-reply-actions > button,
+  .yk-reply-fold {
+    min-height: 44px;
   }
+  .yk-post-reply .yk-reply-media {
+    max-height: 150px;
+  }
+}
+@media (max-width: 640px) {
+  .yk-wall-post .yk-wall-interactions {
+    container-type: inline-size;
+    margin-top: 4px;
+  }
+  .yk-wall-post .yk-post-actions > button {
+    justify-content: center;
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@container (max-width: 315px) {
+  .yk-wall-post .yk-post-actions > button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.yk-modal.yk-reactors {
+  width: min(440px, calc(100vw - 24px));
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid #304464;
+  background: #080f1c;
+  color: #f2f6ff;
+}
+.yk-reactors > div:first-child {
+  margin-bottom: 16px;
+}
+.yk-reactors h2 {
+  font-size: 18px;
+  line-height: 1.25;
+}
+.yk-reactor-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 24dvh;
+  overflow-y: auto;
+}
+.yk-reactor-filters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 5px 8px;
+  border: 1px solid #324763;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #111e32;
+  color: #dbe8ff;
+}
+.yk-reactor-filters button:is([aria-pressed="true"], :hover) {
+  border-color: #90bfff;
+  background: #274a79;
+  color: white;
+}
+.yk-like-mark {
+  color: #ff799d;
+  flex: none;
+}
+.yk-reactor-list {
+  margin-top: 16px;
+  border-top: 1px solid #25334b;
+  overflow: auto;
+  max-height: 48dvh;
+}
+.yk-reactor-list > a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 4px;
+  font-size: 15px;
+}
+.yk-reactor-list > a + a {
+  border-top: 1px solid #192639;
+}
+.yk-reactor-list > a:hover strong {
+  text-decoration: underline;
+}
+.yk-reactor-list strong {
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 0;
+}
+.yk-reactor-list p,
+.yk-reactor-list [role="alert"] {
+  padding: 16px 0;
+  color: #b8cce6;
+  font-size: 14px;
+}
+.yk-reactor-marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  max-width: 42%;
+  font-size: 18px;
+}
+
+@media (max-width: 480px) {
+  .yk-reaction-chips button[aria-pressed] {
+    min-width: 46px;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+}
+
+.yk-reaction-tip a,
+.yk-reaction-tip button {
+  color: #bad8ff;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: #83baff73;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.yk-reaction-tip :is(a, button):is(:hover, :focus-visible) {
+  color: white;
+  text-decoration-color: currentColor;
+}
+.yk-post-like,
+.yk-reaction-chips button,
+.yk-home-reaction-summary button {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.yk-reaction-tip {
+  position: fixed;
+  inset: auto;
+  z-index: 1100;
+  margin: 0;
+  padding: 14px 16px;
+  width: max-content;
+  max-width: min(310px, calc(100vw - 16px));
+  border: 1px solid #36445b;
+  border-radius: 10px;
+  background: #161f30;
+  box-shadow: 0 6px 22px #0007;
+  color: #ced9ed;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.yk-reaction-tip:popover-open {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.yk-reaction-tip strong {
+  font-weight: 650;
+  color: #fff;
+}
+.yk-reaction-tip > div:first-child {
+  display: flex;
+  align-items: center;
+  flex: none;
+  font-size: 36px;
+  line-height: 1.15;
+}
+.yk-reaction-tip .yk-like-mark {
+  width: 34px;
+  height: 34px;
+}
+.yk-reaction-tip::after {
+  content: "";
+  position: absolute;
+  left: var(--tip-x);
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+  border: solid #36445b;
+  border-width: 0 1px 1px 0;
+}
+.yk-reaction-tip[data-below="true"]::after {
+  top: -6px;
+  bottom: auto;
+  border-width: 1px 0 0 1px;
+}
+
+.yk-post-reply .yk-reply-actions {
+  gap: 4px 18px;
+  min-width: 0;
+}
+.yk-post-reply .yk-reply-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  transition: color 0.15s;
+}
+.yk-post-reply .yk-reply-actions > button:hover {
+  text-decoration: none;
+  color: #fff;
+}
+.yk-post-reply .yk-reply-actions .yk-reply-like[aria-pressed="true"] {
+  color: #ff81a2;
+}
+.yk-post-reply .yk-reaction-chips {
+  margin: 0 0 8px;
+  gap: 6px;
+}
+.yk-post-reply .yk-reaction-chips button {
+  color: #d5e7ff;
+  min-width: 44px;
+  min-height: 30px;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  gap: 6px;
+  background: #142138;
+  border-color: #304661;
+}
+.yk-post-reply .yk-reaction-chips button[aria-pressed="true"] {
+  background: #203d62;
+  border-color: #7ab5ff;
+}
+.yk-post-reply .yk-reaction-chips button:hover {
+  background: #27476b;
+  text-decoration: none;
+}
+.yk-post-reply .yk-reaction-chips button > span {
+  font-size: 16px;
+}
+.yk-post-reply .yk-reaction-chips strong {
+  font-size: 12px;
+}
+.yk-reply-like {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.yk-reply-actions > button:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 640px) {
+  .yk-post-reply .yk-reply-actions {
+    gap: 4px 12px;
+  }
+  .yk-post-reply .yk-reply-actions > button {
+    min-width: 40px;
+    min-height: 42px;
+  }
+  .yk-post-reply .yk-reaction-chips button {
+    min-height: 36px;
+  }
+}
+@container (max-width:325px) {
+  .yk-post-reply .yk-reply-actions .yk-add-reaction > span,
+  .yk-reply-like-label {
+    display: none;
+  }
+  .yk-post-reply .yk-reply-actions {
+    gap: 0 6px;
+  }
+}
+
+[data-reaction="point-laugh"] {
+  white-space: nowrap;
+}
+.yk-reaction-grid button:has([data-reaction="point-laugh"]) {
+  container-type: inline-size;
+}
+.yk-reaction-grid [data-reaction="point-laugh"] {
+  font-size: min(22px, 33cqi);
+}
+.yk-reaction-tip [data-reaction="point-laugh"] {
+  font-size: 24px;
 }

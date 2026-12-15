@@ -31,7 +31,7 @@
   --card-glow: 0 0 0 1px #ffedf4aa, 0 7px 22px #bd315846;
   --card-badge-border: #ffdaeb;
 }
-.yk-card[data-christmas="true"].yk-rarity-LR:not(.yk-evolved):not(.yk-shiny) {
+.yk-card[data-christmas="true"].yk-rarity-LR:not(.yk-shiny) {
   --card-inset: 4px;
   --card-frame: conic-gradient(
     from 55deg,
@@ -676,6 +676,28 @@
   --evolution-accent: #edbc42;
   --evolution-base: #44300c;
   --evolution-mid: #191307;
+}
+
+.yk-evolved.yk-rarity-LR[data-christmas] {
+  --evolved-glow: #e8487660;
+  --evolution-rgb: 234, 108, 136;
+  --evolution-light-rgb: 255, 237, 244;
+  --evolution-dark-rgb: 153, 30, 61;
+  --evolution-edge: #fff4f9;
+  --evolution-accent: #ff809c;
+  --evolution-base: #481528;
+  --evolution-mid: #180d13;
+}
+
+.yk-evolved.yk-rarity-LR[data-sunset] {
+  --evolved-glow: #ed4ea953;
+  --evolution-rgb: 255, 100, 138;
+  --evolution-light-rgb: 255, 226, 185;
+  --evolution-dark-rgb: 123, 53, 163;
+  --evolution-edge: #ffb8c9;
+  --evolution-accent: #ff42bd;
+  --evolution-base: #401530;
+  --evolution-mid: #170d19;
 }
 
 .yk-evolved.yk-rarity-LR[data-blackout] {

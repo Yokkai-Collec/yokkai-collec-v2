@@ -15,7 +15,7 @@ export function EmojiReactionPicker({
   disabled: boolean;
   selected: string[];
   onSelect: (emoji: string) => void;
-  mode?: "reaction" | "message";
+  mode?: "reaction" | "message" | "reply";
 }) {
   const t = useTranslations();
   const message = mode === "message";
@@ -37,13 +37,16 @@ export function EmojiReactionPicker({
     });
     return () => cancelAnimationFrame(frame);
   }, [open, disabled]);
-  const filtered = REACTION_EMOJIS.filter(
-    item =>
-      (category === "All" || category === item.group) &&
-      `${item.label} ${item.id} ${item.emoji} ${t(`profileUi.emoji${item.id.replace(/(^|-)(\w)/g, (_, _separator, letter: string) => letter.toUpperCase())}`)}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase())
-  );
+  const filtered = !open
+    ? []
+    : REACTION_EMOJIS.filter(
+        item =>
+          (!message || item.id !== "point-laugh") &&
+          (category === "All" || category === item.group) &&
+          `${item.label} ${item.id} ${item.emoji} ${t(`profileUi.emoji${item.id.replace(/(^|-)(\w)/g, (_, _separator, letter: string) => letter.toUpperCase())}`)}`
+            .toLowerCase()
+            .includes(query.trim().toLowerCase())
+      );
   return (
     <>
       <button
@@ -87,7 +90,11 @@ export function EmojiReactionPicker({
       >
         {!message && (
           <p className="yk-reaction-intro">
-            {t("profileUi.reactionPickerHint")}{" "}
+            {t(
+              mode === "reply"
+                ? "profileUi.replyPickerHint"
+                : "profileUi.reactionPickerHint"
+            )}{" "}
           </p>
         )}
         <label htmlFor={searchId} className="sr-only">
@@ -141,7 +148,12 @@ export function EmojiReactionPicker({
                 close();
               }}
             >
-              <span aria-hidden="true">{item.emoji}</span>
+              <span
+                aria-hidden="true"
+                data-reaction={message ? undefined : item.id}
+              >
+                {item.emoji}
+              </span>
             </button>
           ))}
         </div>

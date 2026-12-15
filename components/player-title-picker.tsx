@@ -25,6 +25,7 @@ const sources = [
   "starterTitles",
   "achievements",
   "events",
+  "exclusive",
   "completions",
   "masters"
 ];
@@ -40,6 +41,7 @@ const categoryNames: Record<string, string> = {
 };
 function groups(id: string) {
   if (masters[id]) return ["masters", ...masters[id].slice(1)];
+  if (id === "bbw_ceo") return ["exclusive"];
   if (starters.includes(id)) return ["starterTitles"];
   return [milestones[id] ? "achievements" : "events"];
 }
@@ -47,6 +49,7 @@ const baseIds = [
   ...starters,
   ...Object.keys(milestones),
   "recruiter",
+  "bbw_ceo",
   ...Object.keys(podium),
   ...Object.keys(masters)
 ];
@@ -117,6 +120,7 @@ export function PlayerTitlePicker({
               : formatLicenseName(masters[id][0]);
         return c("master", { binder });
       }
+      if (id === "bbw_ceo") return c("reserved");
       if (milestones[id]) return c("pity", { count: milestones[id] });
       if (podium[id]) return c("christmas", { place: c(podium[id]) });
       return id === "recruiter" ? c("recruiter") : c("starter");

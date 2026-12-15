@@ -19,7 +19,7 @@
         "read": false,
         "title": "New reply to your post",
         "text": "Kitsune {FR} replied to your post.",
-        "href": "/profile?tab=wall",
+        "href": "/social/replies/note?at=2026-10-28T10%3A00%3A00Z",
         "kind": "reply"
       }
     },
@@ -41,7 +41,7 @@
         "read": false,
         "title": "New reply to your post",
         "text": "A friend replied to your post.",
-        "href": "/profile?tab=wall",
+        "href": "/social/replies/note?at=2026-10-28T10%3A00%3A00Z",
         "kind": "reply"
       }
     },

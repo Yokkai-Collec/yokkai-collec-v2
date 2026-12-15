@@ -909,6 +909,7 @@ html:has(.yk-market) {
 }
 .yk-request-buyer-name {
   min-width: 0;
+  max-width: 100%;
 }
 .yk-request-buyer-name > .yk-styled-player-name {
   flex-wrap: nowrap;
@@ -922,6 +923,18 @@ html:has(.yk-market) {
 }
 .yk-request-buyer-name .yk-style-cosmetic-badge {
   flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .yk-request-tile .yk-request-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .yk-request-tile .yk-request-buyer {
+    flex-wrap: nowrap;
+  }
+  .yk-request-buyer-name .yk-style-cosmetic-badge,
+  .yk-request-buyer-name .yk-official-account-badge {
+    display: none;
+  }
 }
 .yk-request-meta > .yk-button {
   width: 100%;
@@ -1441,6 +1454,7 @@ html:has(.yk-market) {
   left: -8rem;
   display: grid;
   grid-template-columns: var(--market-art-width) minmax(0, 1fr);
+  grid-template-rows: min-content 1fr;
   grid-template-areas: "art main" "history main";
   align-items: start;
   gap: var(--layout-gutter) clamp(2rem, 5vw, 4.5rem);
@@ -2175,6 +2189,7 @@ html:has(.yk-market) {
   .yk-auction-page {
     left: 0;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
     grid-template-areas: "art" "main" "history";
     margin-top: var(--layout-gutter-compact);
   }
@@ -3149,4 +3164,123 @@ html:has(.yk-market) {
 }
 .yk-request-selection-bar > .yk-request-capacity {
   margin-bottom: 4px;
+}
+
+.yk-sale-receipt {
+  width: min(100%, 780px);
+  margin: 0 auto;
+  padding: 24px 12px;
+  overflow-wrap: anywhere;
+}
+.yk-sale-receipt > a,
+.yk-receipt-info p,
+.yk-receipt-info dt {
+  color: var(--color-ink-3);
+  font-size: 14px;
+}
+.yk-sale-receipt > a:hover {
+  color: var(--color-ink);
+}
+.yk-sale-receipt h1 {
+  font-size: clamp(23px, 4vw, 34px);
+  line-height: 1.2;
+  margin: 16px 0 24px;
+}
+.yk-sale-receipt article {
+  display: flex;
+  align-items: stretch;
+  background: linear-gradient(115deg, #101c32, #080e1c 75%);
+  border: 1px solid #293956;
+  border-radius: 22px;
+  overflow: hidden;
+}
+.yk-receipt-art {
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background: radial-gradient(ellipse, #34568870, transparent 72%), #0d1629;
+  border-right: 1px dashed #354969;
+}
+.yk-receipt-art > .yk-card {
+  width: 210px;
+}
+.yk-receipt-info {
+  flex: 1;
+  min-width: 0;
+  padding: 32px;
+}
+.yk-receipt-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #67edc6;
+  font-weight: 600;
+  font-size: 13px;
+}
+.yk-receipt-success span {
+  display: grid;
+  place-items: center;
+  background: #123734;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+}
+.yk-receipt-info h2 {
+  font-size: clamp(21px, 3vw, 26px);
+  line-height: 1.2;
+  margin: 14px 0 6px;
+}
+.yk-receipt-info dl {
+  border-top: 1px solid #26324a;
+  margin-top: 20px;
+  padding-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+.yk-receipt-info dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.yk-receipt-info dd {
+  font-size: 14px;
+  font-weight: 600;
+  margin-left: auto;
+}
+.yk-receipt-price {
+  border-top: 1px dashed #354969;
+  margin-top: 6px;
+  padding-top: 16px;
+}
+.yk-receipt-price dd {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 21px;
+  color: #ffda84;
+}
+@media (max-width: 680px) {
+  .yk-sale-receipt {
+    padding: 12px 0;
+  }
+  .yk-sale-receipt article {
+    flex-direction: column;
+  }
+  .yk-receipt-art {
+    padding: 20px;
+    border-right: 0;
+    border-bottom: 1px dashed #354969;
+  }
+  .yk-receipt-art > .yk-card {
+    width: 146px;
+  }
+  .yk-receipt-info {
+    padding: 20px;
+  }
+  .yk-sale-receipt h1 {
+    margin: 12px 0 16px;
+  }
 }

@@ -327,6 +327,14 @@ const allowlist = {
     "authenticated"
   ], // Bounded live public-wall projection; requires active viewer and enforces privacy, deletion and bilateral blocks.
   "public.cancel_friend_request(uuid)": ["authenticated"], // Caller can delete only their own pending outgoing request, under the existing social pair lock.
+  "public.get_wall_reply_reaction_players(uuid, uuid, text, uuid)": [
+    "authenticated"
+  ], // Live post, reply and player visibility, paged.
+  "public.set_wall_reply_reaction(uuid, uuid, text, boolean)": [
+    "authenticated"
+  ], // Caller only, authorized reply, bounded and idempotent.
+  "public.get_wall_reaction_players(uuid, text, uuid)": ["authenticated"], // Visible reactors only, after the post access check.
+  "public.get_social_reply(uuid)": ["authenticated"], // Recipient-only post and reply with live wall and actor checks.
   "public.get_wall_posts_activity(uuid[])": ["authenticated"], // Maximum 20 posts; delegates each ACL and activity projection to the existing unit reader, omitting unavailable posts.
 
   "public.admin_delete_reported_wall_content(uuid)": ["authenticated"], // Admin predicate, existing wall report only, atomic audit; private cleanup paths for trusted server Storage removal and retry.
@@ -359,7 +367,7 @@ const allowlist = {
   ], // Bounded public catalogue choices for own widget editor, no preferences.
   "public.set_profile_binder_widgets(jsonb)": ["authenticated"], // Own profile only, bounded category/key validation; historical widgets retained.
   "public.get_profile_details_with_binders(text)": ["authenticated"], // Delegates existing profile/block/ban ACL and canViewCollection before favorite progress.
-  "public.evolve_lr_card(uuid[])": ["authenticated"], // Three owned identical normal LR copies only; stable row locks, Shiny/evolved/locked/auction exclusions and atomic replacement.
+  "public.evolve_lr_card(uuid[])": ["authenticated"], // Three owned identical LR copies of the same variant only; stable row locks, evolved/locked/auction exclusions and atomic replacement.
   "public.publish_wall_post_reply_media(uuid, uuid, text, text, text)": [
     "authenticated"
   ], // Same friend/self wall ACL, bounded own reply and rate limits; one validated own private upload or allowlisted GIF. Walid review required.

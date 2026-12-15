@@ -1,12 +1,16 @@
 import { createClient } from "@/utils/supabase/client";
 import { withLiveCardFranchises, type Card } from "@/lib/data/cards";
 
-export type CardOwner = {
-  id: string;
-  pseudo: string;
-  copies: number;
-  isFriend: boolean;
-};
+export type CardOwner = { firstLrCopy?: boolean } & (
+  | { private: true; isFriend?: never }
+  | {
+      private?: false;
+      id: string;
+      pseudo: string;
+      copies: number;
+      isFriend: boolean;
+    }
+);
 export type CardDiscovery = {
   card: Card;
   marketValue: number | null;

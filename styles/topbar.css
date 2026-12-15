@@ -257,6 +257,11 @@
   gap: var(--spacing);
   margin: calc(var(--spacing) * 2) 0;
 }
+.yk-notification-list a > .yk-notification-cards {
+  flex: none;
+  align-self: center;
+  margin: 0;
+}
 .yk-notification-cards > span {
   display: grid;
   place-items: center;

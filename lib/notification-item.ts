@@ -35,6 +35,10 @@ export type NotificationItem = {
   href?: string;
   kind: keyof typeof notificationStyle;
 };
+function socialReplyHref(notification: AppNotification) {
+  // A new reply can reuse the same grouped notification id.
+  return `/social/replies/${encodeURIComponent(notification.id)}?at=${encodeURIComponent(notification.createdAt)}`;
+}
 export function notificationItem(
   notification: AppNotification,
   t: ReturnType<typeof useTranslations<"topbar">>,
@@ -164,8 +168,7 @@ export function notificationItem(
       tab: "wall",
       post: notification.postId ?? ""
     });
-    if (isReply && notification.replyId)
-      query.set("reply", notification.replyId);
+
     return {
       ...common,
       title: t("notificationWallMentionTitle"),
@@ -178,9 +181,11 @@ export function notificationItem(
             notification.actorPseudo ?? t("notificationFriendFallback")
         }
       ),
-      href: notification.postOwnerId
-        ? `/profile/${encodeURIComponent(notification.postOwnerId)}?${query}`
-        : "/social",
+      href: isReply
+        ? socialReplyHref(notification)
+        : notification.postOwnerId
+          ? `/profile/${encodeURIComponent(notification.postOwnerId)}?${query}`
+          : "/social",
       kind: "mention"
     };
   }
@@ -191,9 +196,7 @@ export function notificationItem(
       text: t("notificationCommentReplyText", {
         actorPseudo: notification.actorPseudo ?? t("notificationFriendFallback")
       }),
-      href: notification.postOwnerId
-        ? `/profile/${encodeURIComponent(notification.postOwnerId)}?tab=wall&post=${encodeURIComponent(notification.postId ?? "")}&reply=${encodeURIComponent(notification.replyId ?? "")}`
-        : "/social",
+      href: socialReplyHref(notification),
       kind: "reply"
     };
   if (notification.type === "wall_post_reply")
@@ -203,7 +206,7 @@ export function notificationItem(
       text: t("notificationReplyText", {
         actorPseudo: notification.actorPseudo ?? t("notificationFriendFallback")
       }),
-      href: "/profile?tab=wall",
+      href: socialReplyHref(notification),
       kind: "reply"
     };
   if (notification.type === "private_message_received")
@@ -314,10 +317,24 @@ export function notificationItem(
       href: `/trades?offre=${notification.referenceId}`,
       kind: "trade-cancelled"
     };
+  if (notification.type === "auction_won" && notification.purchaseCount === 1)
+    return {
+      ...common,
+      title: t("notificationPurchaseTitle"),
+      requestCards: notification.requestCards,
+      text: t("notificationPurchaseText", {
+        cardName: notification.cardName ?? t("notificationCardFallback"),
+        karaAmount: notification.karaAmount ?? 0
+      }),
+      kind: "won",
+      href: `/market/${notification.referenceId}`
+    };
   if (notification.type === "auction_won" && notification.purchaseCount)
     return {
       ...common,
       title: t("notificationPurchases"),
+      requestCards: notification.requestCards,
+      requestCount: notification.purchaseCount,
       text: t("notificationPurchasesText", {
         count: notification.purchaseCount,
         karaAmount: notification.karaAmount ?? 0

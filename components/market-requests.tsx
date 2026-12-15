@@ -99,8 +99,12 @@ function useRequestError() {
 export function RequestSale({
   request,
   balance,
+  preferredCopyId,
+  onSold,
   onChange
 }: {
+  preferredCopyId?: string;
+  onSold?: (copyId: string) => void;
   request: MarketRequest;
   balance?: number;
   onChange: () => void;
@@ -131,6 +135,7 @@ export function RequestSale({
         undefined,
         last && confirmed
       );
+      onSold?.(selectedCopy.id);
       onChange();
       setOpen(false);
     } catch (e) {
@@ -148,7 +153,11 @@ export function RequestSale({
         aria-label={t("sell", { amount: request.price })}
         onClick={() => {
           setQuoted(request.price);
-          setCopy(request.copies[0]?.id ?? "");
+          setCopy(
+            request.copies.find(item => item.id === preferredCopyId)?.id ??
+              request.copies[0]?.id ??
+              ""
+          );
           setConfirmed(false);
           setError("");
           setOpen(true);
@@ -949,10 +958,12 @@ function RequestGuide() {
 
 export function CardRequests({
   card,
+  onSold,
   onChange
 }: {
   onChange?: () => void;
-  card: Card & { isEvolved?: boolean };
+  onSold?: (copyId: string) => void;
+  card: Card & { isEvolved?: boolean; instanceId?: string };
 }) {
   const t = useTranslations("marketRequests"),
     message = useRequestError();
@@ -1015,6 +1026,8 @@ export function CardRequests({
           <RequestSale
             key={best.id}
             request={best}
+            preferredCopyId={card.instanceId}
+            onSold={onSold}
             onChange={() => void refresh()}
           />
         </div>

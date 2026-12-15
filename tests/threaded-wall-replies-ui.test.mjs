@@ -72,7 +72,7 @@ test("comment notification is localized, targets the exact post and reply, and n
       t,
       "fixed"
     );
-    assert.equal(n.href, "/profile/owner%2B1?tab=wall&post=p%2B1&reply=c%2B1");
+    assert.equal(n.href, "/social/replies/n?at=2026-11-03T08%3A00%3A00Z");
     assert.equal(n.kind, "reply");
     assert.equal(n.read, false);
     assert.equal(

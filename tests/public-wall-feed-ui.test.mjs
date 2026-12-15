@@ -1,3 +1,4 @@
+import { wallReactions, wallReplyContent } from "./helpers/wall-reactions.mjs";
 import { intl, gameMessages, loadLocaleModule } from "./helpers/i18n.mjs";
 import { wallMentions } from "./helpers/wall-mentions.mjs";
 import assert from "node:assert/strict";
@@ -144,37 +145,43 @@ test("seeded post UI never issues an initial unit read; profile still does", asy
   for (const seed of [activity, null, undefined]) {
     const effects = [];
     let reads = 0;
+    const dependencies = {
+      "@/components/use-wall-reactions": wallReactions,
+      "@/components/expandable-image": { ExpandableImage: "img" },
+      "@/components/wall-mentions": wallMentions,
+      "@/lib/ui/paste-image": { pasteImage: () => {} },
+      react: { ...React, useEffect: effect => effects.push(effect) },
+      "next/link": {
+        __esModule: true,
+        default: ({ children, ...props }) =>
+          React.createElement("a", props, children)
+      },
+      "@/components/ui": {
+        Avatar: () => null,
+        Button: ({ children, ...props }) =>
+          React.createElement("button", props, children)
+      },
+      "@/components/emoji-reaction-picker": {
+        EmojiReactionPicker: () => null
+      },
+      "@/components/gif-picker": { GifPicker: () => null },
+      "@/components/player-moderation": { PlayerModeration: () => null },
+      "@/lib/ui/reaction-emojis": {},
+      "@/lib/data/wall-interactions": {
+        liveWallInteractions: {
+          read: async () => {
+            reads++;
+            return activity;
+          }
+        }
+      },
+      "@/styles/wall-interactions.css": {}
+    };
     const { WallPostInteractions } = load(
       "components/wall-post-interactions.tsx",
       {
-        "@/components/wall-mentions": wallMentions,
-        "@/lib/ui/paste-image": { pasteImage: () => {} },
-        react: { ...React, useEffect: effect => effects.push(effect) },
-        "next/link": {
-          __esModule: true,
-          default: ({ children, ...props }) =>
-            React.createElement("a", props, children)
-        },
-        "@/components/ui": {
-          Avatar: () => null,
-          Button: ({ children, ...props }) =>
-            React.createElement("button", props, children)
-        },
-        "@/components/emoji-reaction-picker": {
-          EmojiReactionPicker: () => null
-        },
-        "@/components/gif-picker": { GifPicker: () => null },
-        "@/components/player-moderation": { PlayerModeration: () => null },
-        "@/lib/ui/reaction-emojis": {},
-        "@/lib/data/wall-interactions": {
-          liveWallInteractions: {
-            read: async () => {
-              reads++;
-              return activity;
-            }
-          }
-        },
-        "@/styles/wall-interactions.css": {}
+        ...dependencies,
+        "@/components/wall-reply-content": wallReplyContent(dependencies)
       }
     );
     renderToStaticMarkup(

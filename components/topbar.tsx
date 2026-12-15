@@ -330,11 +330,9 @@ export function Topbar({
               {t("social")}
               <UnreadBadge
                 variant="nav"
-                count={
-                  (social?.messageCount ?? 0) + (social?.requestCount ?? 0)
-                }
-                label={t("unreadMessagesAndPendingFriendRequests")}
-                singularLabel={t("unreadMessageOrPendingFriendRequest")}
+                count={social?.requestCount ?? 0}
+                label={t("pendingFriendRequests")}
+                singularLabel={t("pendingFriendRequest")}
               />
             </span>
           </Link>
@@ -493,24 +491,30 @@ export function Topbar({
                     <ul className="yk-notification-list">
                       {shown.map(n => {
                         const [glyph, color] = notificationStyle[n.kind];
+                        const purchasedCard =
+                          n.kind === "won" && n.requestCards?.length === 1;
                         const content = (
                           <>
-                            <span
-                              className={`flex size-9 shrink-0 items-center justify-center rounded-input ${color}`}
-                            >
-                              {glyph || (
-                                <span
-                                  aria-hidden="true"
-                                  className="yk-karas-gem"
-                                />
-                              )}
-                            </span>
+                            {purchasedCard ? (
+                              <RequestCardPreviews item={n} />
+                            ) : (
+                              <span
+                                className={`flex size-9 shrink-0 items-center justify-center rounded-input ${color}`}
+                              >
+                                {glyph || (
+                                  <span
+                                    aria-hidden="true"
+                                    className="yk-karas-gem"
+                                  />
+                                )}
+                              </span>
+                            )}
                             <span className="min-w-0 flex-1 text-xs leading-5">
                               <strong className="font-semibold text-ink">
                                 {n.title}
                               </strong>
                               <span className="block text-ink-2">{n.text}</span>
-                              {n.requestCards && (
+                              {n.requestCards && !purchasedCard && (
                                 <RequestCardPreviews item={n} />
                               )}
                               <span className="text-ink-3">{n.time}</span>

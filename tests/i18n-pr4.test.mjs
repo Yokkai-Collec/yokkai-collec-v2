@@ -114,6 +114,21 @@ test("all notification codes resolve in EN/FR without translating player or card
     );
     assert.match(completed.text, /100% One Piece/);
     assert.equal(completed.href, "/profile");
+    const purchase = exports.notificationItem(
+      { ...input, type: "auction_won", purchaseCount: 1 },
+      t
+    );
+    assert.equal(
+      purchase.title,
+      locale === "fr" ? "Achat immédiat confirmé" : "Instant purchase confirmed"
+    );
+    assert.ok(purchase.text.includes(input.cardName));
+    assert.equal(purchase.href, "/market/ref");
+    const grouped = exports.notificationItem(
+      { ...input, type: "auction_won", purchaseCount: 2 },
+      t
+    );
+    assert.equal(grouped.href, "/market/requests?view=mine&status=filled");
     for (const type of types) {
       const item = exports.notificationItem(
         { ...input, type },

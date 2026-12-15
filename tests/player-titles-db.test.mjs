@@ -222,3 +222,57 @@ test("players can equip only their own unlocked titles", async t => {
     /permission denied/
   );
 });
+
+test("BBW CEO stays with its account even when a different player uses the name", async t => {
+  const dir = new URL("../supabase/migrations/", import.meta.url);
+  const file = "20261215200000_bbw_ceo_title.sql";
+  const { db } = await replayMigrations({
+    migrations: readdirSync(dir)
+      .filter(x => x.endsWith(".sql") && x < file)
+      .sort()
+  });
+  t.after(() => db.close());
+  const owner = "9810465e-0cd2-4d5d-830d-cda2c4b0ab31",
+    other = "7d000000-0000-4000-8000-000000000022";
+  for (const [id, pseudo] of [
+    [owner, "NewName"],
+    [other, "BBDOU"]
+  ]) {
+    await db.query(
+      "insert into auth.users(id,raw_user_meta_data) values($1,$2::jsonb)",
+      [id, JSON.stringify({ pseudo })]
+    );
+  }
+  await db.exec(readFileSync(new URL(file, dir), "utf8"));
+  await assert.rejects(
+    db.query(
+      "insert into public.player_title_unlocks(user_id,title_id) values($1,'bbw_ceo')",
+      [other]
+    ),
+    /bbw_ceo_owner_only/
+  );
+  await db.exec("set role authenticated");
+  const login = id =>
+    db.query("select set_config('request.jwt.claim.sub',$1,false)", [id]);
+  const profile = async () =>
+    (await db.query("select public.get_profile(null) p")).rows[0].p;
+  const equip = () =>
+    db.query(
+      "select public.update_profile_appearance_titled('',null,'{}',null,null,null,'bbw_ceo')"
+    );
+  await login(owner);
+  assert.ok((await profile()).unseenTitleIds.includes("bbw_ceo"));
+  assert.equal((await profile()).titleId, "collector");
+  await equip();
+  assert.equal((await profile()).titleId, "bbw_ceo");
+  await db.query(
+    "select public.update_profile_appearance_titled('',null,'{}',null,null,null,'reseller')"
+  );
+  assert.equal((await profile()).titleId, "reseller");
+  assert.ok((await profile()).unlockedTitleIds.includes("bbw_ceo"));
+  await equip();
+  assert.equal((await profile()).titleId, "bbw_ceo");
+  await login(other);
+  assert.ok(!(await profile()).unlockedTitleIds.includes("bbw_ceo"));
+  await assert.rejects(equip(), /TITLE_NOT_UNLOCKED/);
+});
