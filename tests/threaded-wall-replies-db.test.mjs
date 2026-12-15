@@ -65,6 +65,25 @@ test("nested replies preserve their parent, audience, pagination and targeted id
   assert.equal(note.postId, post);
   assert.equal(note.postOwnerId, owner);
   assert.equal(note.replyId, child);
+  const target = await as(alice, "get_social_reply", [note.id]);
+  assert.equal(target.replyId, child);
+  assert.equal(target.post.id, post);
+  assert.equal(target.post.isMe, false);
+  assert.equal(await as(owner, "get_social_reply", [note.id]), null);
+  await db.exec("begin");
+  await db.query(
+    "insert into public.wall_post_replies(id,post_id,user_id,body,created_at) select gen_random_uuid(),$1,$2,'Recent',clock_timestamp()+i*interval '1 second' from generate_series(1,14) i",
+    [post, owner]
+  );
+  const older = await as(alice, "get_social_reply", [note.id]);
+  assert.ok(older.activity.next);
+  assert.ok(
+    older.activity.threadContext.some(
+      r => r.id === child && r.parentId === parent
+    )
+  );
+  assert.ok(older.activity.threadContext.some(r => r.id === parent));
+  await db.exec("rollback");
   assert(!JSON.stringify(note).includes("Child"));
   assert.equal(
     (await as(owner, "list_notifications")).filter(
@@ -132,6 +151,7 @@ test("nested replies preserve their parent, audience, pagination and targeted id
     ).length,
     0
   );
+  assert.equal(await as(alice, "get_social_reply", [note.id]), null);
   await assert.rejects(
     as(bob, "publish_wall_post_reply_to", [post, id(34), parent, "Blocked"]),
     /WALL_REPLY_UNAVAILABLE/

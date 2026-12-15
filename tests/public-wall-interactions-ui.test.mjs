@@ -91,6 +91,7 @@ function interactions(read) {
   const { WallPostInteractions } = load(
     "components/wall-post-interactions.tsx",
     {
+      "@/components/expandable-image": { ExpandableImage: "img" },
       "@/components/wall-mentions": wallMentions,
       "@/lib/ui/paste-image": { pasteImage: () => {} },
       react: mockReact,

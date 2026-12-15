@@ -42,12 +42,29 @@ test("emoji reactions are persistent, idempotent, bounded and filtered by the li
   const read = async () =>
     (await db.query("select public.get_wall_post_activity($1) value", [post]))
       .rows[0].value;
+  const players = async (filter = null, after = null) =>
+    (
+      await db.query(
+        "select public.get_wall_reaction_players($1,$2,$3) value",
+        [post, filter, after]
+      )
+    ).rows[0].value;
   await login(viewer, "anon");
+  await assert.rejects(players(), /permission denied/);
   await assert.rejects(react(), /permission denied/);
   await login(null);
+  await assert.rejects(players(), /AUTH_REQUIRED/);
   await assert.rejects(react(), /AUTH_REQUIRED/);
   await login(stranger);
   assert.equal((await react()).reactions[0].reactedByMe, true);
+  await db.exec("reset role");
+  await db.query(
+    "update public.user_profiles set is_public=false where user_id=$1",
+    [stranger]
+  );
+  await login(viewer);
+  assert.deepEqual((await players()).items, []);
+  await login(stranger);
   await react("fire", false);
   await login(viewer);
   await assert.rejects(
@@ -77,6 +94,21 @@ test("emoji reactions are persistent, idempotent, bounded and filtered by the li
   await login(friend);
   assert.equal((await react()).reactions[0].count, 2);
   await login(viewer);
+  assert.deepEqual(
+    (await players()).items.map(p => [p.id, p.kinds]),
+    [
+      [viewer, ["like", "fire"]],
+      [friend, ["fire"]]
+    ]
+  );
+  assert.deepEqual(
+    (await players("like")).items.map(p => p.name),
+    ["Reaction0"]
+  );
+  assert.deepEqual(
+    (await players("fire", viewer)).items.map(p => p.id),
+    [friend]
+  );
   assert.equal((await react("fire", false)).reactions[0].count, 1);
   assert.equal((await read()).reactions[0].reactedByMe, false);
   for (const emoji of [
@@ -161,6 +193,14 @@ test("emoji reactions are persistent, idempotent, bounded and filtered by the li
     ).rows[0].n,
     0
   );
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await db.query(
+    "update public.user_profiles set is_public=false where user_id=$1",
+    [friend]
+  );
+  await login(stranger);
+  await assert.rejects(players(), /WALL_POST_UNAVAILABLE/);
+  await db.exec("reset role");
   await db.query("select set_config('request.jwt.claim.sub','',false)");
   await db.query("delete from public.profile_wall_posts where id=$1", [post]);
   assert.equal(
