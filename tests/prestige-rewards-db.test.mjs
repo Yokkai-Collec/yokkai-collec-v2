@@ -4,14 +4,15 @@ import test from "node:test";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
 const directory = new URL("../supabase/migrations/", import.meta.url);
+const categoriesRollout = "20261215230000_category_completion_rewards.sql";
 const rollout = "20261215231000_prestige_karas.sql";
 const a = "ac100000-0000-4000-8000-000000000001";
 const b = "ac100000-0000-4000-8000-000000000002";
 const c = "ac100000-0000-4000-8000-000000000003";
-async function fixture(t) {
+async function fixture(t, before = rollout) {
   const { db } = await replayMigrations({
     migrations: readdirSync(directory)
-      .filter(n => n.endsWith(".sql") && n < rollout)
+      .filter(n => n.endsWith(".sql") && n < before)
       .sort()
   });
   t.after(() => db.close());
@@ -33,6 +34,93 @@ async function fixture(t) {
   ]);
   return db;
 }
+
+test("Manga aliases share payments only with the same player's earned Anime/Manga tier", async t => {
+  const db = await fixture(t, categoriesRollout);
+  const login = id =>
+    db.query("select set_config('request.jwt.claim.sub',$1,false)", [id]);
+  const list = async () =>
+    (
+      await db.query("select public.get_achievement_catalogue() items")
+    ).rows[0].items
+      .filter(
+        x =>
+          x.family === "completionist" && x.conditionCategory === "ANIME/MANGA"
+      )
+      .sort((x, y) => x.conditionValue - y.conditionValue);
+  const claim = async id =>
+    (await db.query("select public.claim_catalogue_achievement($1) item", [id]))
+      .rows[0].item.reward;
+  const balance = async () =>
+    (
+      await db.query(
+        "select karas_balance k from public.user_profiles where user_id=auth.uid()"
+      )
+    ).rows[0].k;
+  // Isolate the four-card category from the event cards seeded by migrations.
+  await db.exec(`update public.cards set categorie='SEED' where categorie='ANIME/MANGA';
+    insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
+    select 'manga',i::text,'Example '||i,'ANIME/MANGA','Example','C','' from generate_series(1,4) i;
+    insert into public.achievement_catalogue
+      (id,titre,description,condition_type,condition_value,condition_categorie,karas_reward,family_key,section)
+    select 'completionist-'||md5(cat)||'-'||t,'Old','Old','catalog_cards_collected_category_percent',
+      t,cat,250,'completionist','collection'
+    from unnest(array['MANGA','MANGA / ANIME']) cat cross join unnest(array[25,50,100]) t;`);
+  const give = (id, first, last) =>
+    db.query(
+      `insert into public.user_cards(user_id,card_id,rarity)
+      select $1,id,rarete_base from public.cards where source='manga' and source_id::int between $2 and $3`,
+      [id, first, last]
+    );
+  for (const id of [a, b]) {
+    await login(id);
+    await give(id, 1, 1);
+    await list();
+  }
+  await db.exec(`insert into public.user_catalogue_achievements(user_id,achievement_id,completed_at,claimed_at)
+    values ('${a}','completionist-'||md5('MANGA / ANIME')||'-25',now(),now()),
+           ('${a}','completionist-'||md5('MANGA')||'-100',now(),now()),
+           ('${b}','completionist-'||md5('MANGA')||'-25',now(),null),
+           ('${b}','completionist-'||md5('MANGA / ANIME')||'-50',now(),now());
+    insert into public.user_legacy_specialist_categories(user_id,category) values ('${a}','MANGA');
+    insert into public.user_catalogue_achievements(user_id,achievement_id,completed_at,claimed_at)
+      values ('${a}','specialiste',now(),now());`);
+  await login(a);
+  const start = await balance();
+  await db.exec(readFileSync(new URL(categoriesRollout, directory), "utf8"));
+  const first = await list();
+  assert.ok(first[0].claimedAt);
+  assert.equal(first[3].completedAt, null);
+  const titleCount = async () =>
+    (
+      await db.query(
+        "select count(*)::int n from public.player_title_unlocks where user_id=auth.uid() and title_id='full_category_'||md5('ANIME/MANGA')"
+      )
+    ).rows[0].n;
+  assert.equal(await titleCount(), 0);
+  await assert.rejects(claim(first[0].id), /ALREADY_CLAIMED/);
+  assert.equal(await balance(), start);
+  await give(a, 2, 4);
+  const all = await list();
+  assert.equal(all.length, 4);
+  assert.ok(all[1].claimedAt);
+  assert.ok(all[3].claimedAt);
+  assert.equal(await titleCount(), 1);
+  await assert.rejects(claim(all[1].id), /ALREADY_CLAIMED/);
+  await assert.rejects(claim(all[3].id), /ALREADY_CLAIMED/);
+  assert.equal(await claim(all[2].id), 120);
+  assert.equal(await balance(), start + 120);
+  await login(b);
+  const before = await balance();
+  await give(b, 2, 2);
+  const other = await list();
+  assert.equal(other[0].claimedAt, null);
+  assert.ok(other[1].claimedAt);
+  assert.equal(await claim(other[0].id), 20);
+  await assert.rejects(claim(other[0].id), /ALREADY_CLAIMED/);
+  await assert.rejects(claim(other[1].id), /ALREADY_CLAIMED/);
+  assert.equal(await balance(), before + 20);
+});
 
 test("V5.1 settles one historic binder, closes the others, keeps later upgrades and new completions payable once", async t => {
   const db = await fixture(t);

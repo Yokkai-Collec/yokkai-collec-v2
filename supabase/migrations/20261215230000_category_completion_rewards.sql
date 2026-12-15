@@ -104,6 +104,53 @@ insert into public.player_title_unlocks(user_id,title_id,seen_at)
  where u.completed_at is not null and a.condition_type='catalog_cards_collected_category_percent'
    and a.condition_value=100 and a.category_enabled on conflict do nothing;
 
+-- The old Manga categories had their own achievement IDs. Reuse receipts
+-- by player and percentage, never the old progress or completion itself.
+create function public.manga_alias_claim(player uuid, target integer) returns timestamptz
+language sql stable set search_path='' as $$
+  select min(paid_at) from (
+    select u.claimed_at paid_at
+    from public.user_catalogue_achievements u
+    join public.achievement_catalogue a on a.id=u.achievement_id
+    where u.user_id=player and a.condition_type='catalog_cards_collected_category_percent'
+      and a.condition_categorie in ('MANGA','MANGA / ANIME','MANGA/ANIME')
+      and a.condition_value=target and u.claimed_at is not null
+    union all
+    select least(c.claimed_at,l.claimed_at)
+    from public.user_legacy_specialist_categories s
+    left join public.user_catalogue_achievements c on c.user_id=s.user_id and c.achievement_id='specialiste'
+    left join public.user_achievements l on l.user_id=s.user_id and l.achievement_id='specialiste'
+    where target=50 and s.user_id=player and s.category in ('MANGA','MANGA / ANIME','MANGA/ANIME')
+  ) claims
+$$;
+revoke all on function public.manga_alias_claim(uuid,integer) from public,anon,authenticated,service_role;
+
+-- A canonical tier may already be open, or become earned after launch.
+-- In both cases the normal claim guard sees the original payment date.
+create function public.inherit_manga_claim() returns trigger
+language plpgsql set search_path='' as $$
+begin
+  select public.manga_alias_claim(new.user_id,a.condition_value::int) into new.claimed_at
+  from public.achievement_catalogue a where a.id=new.achievement_id;
+  return new;
+end;
+$$;
+revoke all on function public.inherit_manga_claim() from public,anon,authenticated,service_role;
+create trigger inherit_manga_claim before insert or update of completed_at on public.user_catalogue_achievements
+  for each row when (new.completed_at is not null and new.claimed_at is null
+    and new.achievement_id like 'completionist-'||md5('ANIME/MANGA')||'-%')
+  execute function public.inherit_manga_claim();
+
+with receipts as materialized (
+  select u.user_id,u.achievement_id,public.manga_alias_claim(u.user_id,a.condition_value::int) paid_at
+  from public.user_catalogue_achievements u join public.achievement_catalogue a on a.id=u.achievement_id
+  where a.condition_type='catalog_cards_collected_category_percent' and a.condition_categorie='ANIME/MANGA'
+    and u.completed_at is not null and u.claimed_at is null
+)
+update public.user_catalogue_achievements u set claimed_at=r.paid_at from receipts r
+where r.user_id=u.user_id and r.achievement_id=u.achievement_id and r.paid_at is not null
+  and u.claimed_at is null;
+
 -- Specialist represents exactly one of the per-category 50% tiers. Resolve it
 -- on the server even for an old client that never opened the new catalogue.
 create function public.specialist_amount(player uuid) returns integer
@@ -118,6 +165,7 @@ begin
       select player,a.condition_categorie from public.achievement_catalogue a
       join jsonb_each_text(snapshot) s on s.key='category:'||a.condition_categorie
       where a.condition_type='catalog_cards_collected_category_percent' and a.condition_value=50
+        and (a.condition_categorie<>'ANIME/MANGA' or public.manga_alias_claim(player,50) is null)
         and a.category_enabled and (snapshot->>('category:'||a.condition_categorie))::numeric>=50
       order by (snapshot->>('category:'||a.condition_categorie))::numeric desc,s.key limit 1 on conflict do nothing;
     select category into cat from public.user_legacy_specialist_categories where user_id=player;
@@ -129,6 +177,7 @@ begin
     end if;
     return null;
   end if;
+  if cat='ANIME/MANGA' and public.manga_alias_claim(player,50) is not null then return null; end if;
   select a.karas_reward into amount from public.achievement_catalogue a
     where a.condition_type='catalog_cards_collected_category_percent' and a.condition_categorie=cat
       and a.condition_value=50 and a.category_enabled;
@@ -156,6 +205,7 @@ begin
  join public.achievement_catalogue tier on tier.condition_categorie=substr(e.key,10)
    and tier.condition_type='catalog_cards_collected_category_percent' and tier.condition_value=50 and tier.category_enabled
  where e.key like 'category:%' and (e.value::text)::numeric>=50
+   and (tier.condition_categorie<>'ANIME/MANGA' or public.manga_alias_claim(player,50) is null)
  order by(e.value::text)::numeric desc,e.key limit 1 on conflict(user_id) do nothing;
 $part$||substr(src,end_pos);
   src:=replace(src,'where(not a.pro_required', $part$where a.category_enabled
