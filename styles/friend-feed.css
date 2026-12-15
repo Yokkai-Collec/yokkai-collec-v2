@@ -346,13 +346,40 @@
 .yk-home-reaction-summary strong {
   font-size: 14px;
 }
-.yk-home-thread-modal {
+.yk-modal.yk-home-thread-modal {
   width: min(760px, calc(100vw - 24px));
+  padding: clamp(16px, 4vw, 28px);
+}
+.yk-thread-post {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 12px;
+}
+.yk-thread-post > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: center;
+  align-items: baseline;
+  gap: 2px 7px;
+  font-size: 12px;
+  color: #b9c9df;
+}
+.yk-thread-post > p {
+  grid-column: 1 / -1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #edf3fc;
+  line-height: 1.5;
+}
+.yk-home-thread-modal .yk-thread-post .yk-feed-media-preview {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  height: min(32dvh, 280px);
 }
 .yk-home-thread-modal .yk-post-thread {
-  margin-top: 0;
-  padding: 12px;
-  border: 0;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #263449;
 }
 @media (max-width: 639px) {
   .yk-feed-post[data-has-media="false"] .yk-feed-text {
