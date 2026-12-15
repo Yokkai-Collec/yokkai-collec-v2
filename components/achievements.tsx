@@ -8,6 +8,7 @@ import {
   claimAchievementUpgrade,
   getAchievementCatalogue
 } from "@/lib/data/achievement-catalogue";
+import { KarasHold } from "@/components/karas-hold";
 import { MissionsPanel } from "@/components/missions";
 import { Topbar } from "@/components/topbar";
 import { Button, Karas, StatusPill, Toast } from "@/components/ui";
@@ -62,7 +63,7 @@ export function AchievementCard({
     <article
       id={item.id}
       hidden={collapsed}
-      className={`yk-achievement-card is-${state}`}
+      className={`yk-achievement-card is-${item.karasEligibleAt ? "progress" : state}`}
     >
       <header>
         <span className="yk-achievement-icon" aria-hidden="true">
@@ -123,6 +124,10 @@ export function AchievementCard({
           <Button disabled={busy} onClick={() => void onClaim(item)}>
             {t("upgrade", { amount: item.upgradeReward })}
           </Button>
+        ) : item.karasEligibleAt ? (
+          <span className="yk-achievement-pending">
+            <KarasHold until={item.karasEligibleAt} />
+          </span>
         ) : item.locked ? (
           <StatusPill tone="info">{t("proLocked")}</StatusPill>
         ) : state === "completed" ? (
@@ -249,7 +254,10 @@ export function AchievementsGallery({
   const claimable = (item: Achievement) =>
     Boolean(
       item.upgradeReward ||
-      (item.completedAt && !item.claimedAt && !item.locked)
+      (item.completedAt &&
+        !item.claimedAt &&
+        !item.locked &&
+        !item.karasEligibleAt)
     );
   // Rewards to claim first, fully claimed families last.
   const rank = (item: Achievement) =>
@@ -260,9 +268,8 @@ export function AchievementsGallery({
         (a, b) => a.conditionValue - b.conditionValue
       );
       const next =
-        ordered.find(
-          item => item.upgradeReward || (item.completedAt && !item.claimedAt)
-        ) ??
+        ordered.find(claimable) ??
+        ordered.find(item => item.karasEligibleAt) ??
         ordered.find(item => !item.completedAt) ??
         ordered[ordered.length - 1];
       return { key, next, tiers: ordered };
@@ -337,6 +344,28 @@ export function AchievementsPage({ account }: { account?: ReactNode }) {
   const [toast, setToast] = useState("");
   const [focusedId, setFocusedId] = useState<string>();
   const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const next = Math.min(
+      ...items.map(item => Date.parse(item.karasEligibleAt ?? "") || Infinity)
+    );
+    if (!Number.isFinite(next)) return;
+    let active = true;
+    const timer = window.setTimeout(
+      () => {
+        void getAchievementCatalogue().then(
+          updated => {
+            if (active) setItems(updated);
+          },
+          () => {}
+        );
+      },
+      Math.max(10000, next - Date.now() + 1000)
+    );
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [items]);
   useEffect(() => {
     let active = true;
     const unsubscribe = subscribePlayerSnapshotInvalidation(scopes => {

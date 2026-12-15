@@ -172,9 +172,11 @@ export function BindersPreview({
   previewCards,
   initialFirst,
   previewStage,
+  previewDeadline,
   initialMaster = false
 }: {
   mode: string;
+  previewDeadline?: string;
   initialMaster?: boolean;
   initialFirst?: string;
   previewStage?:
@@ -220,6 +222,11 @@ export function BindersPreview({
   const t = useTranslations("collectionUi.prestige");
   const [previewKey, setPreviewKey] = useState(0);
   function demoState(stage: BinderPrestige["stage"]): BinderPrestige {
+    const amounts = {
+      1: mode === "blackpink" ? 0 : 5400,
+      ...(stage >= 2 && !skipElite ? { 2: 5950 } : {}),
+      ...(stage === 3 ? { 3: mode === "blackpink" ? 5000 : 6650 } : {})
+    };
     return {
       key: album.binderKey!,
       ...demoRecords(stage, skipElite),
@@ -228,11 +235,16 @@ export function BindersPreview({
             karas: (mode === "blackpink"
               ? [0, 0, 5000]
               : [5400, 5950, 6650]) as BinderPrestige["karas"],
-            settled: {
-              1: mode === "blackpink" ? 0 : 5400,
-              ...(stage >= 2 && !skipElite ? { 2: 5950 } : {}),
-              ...(stage === 3 ? { 3: mode === "blackpink" ? 5000 : 6650 } : {})
-            }
+            ...(previewDeadline && mode === "one-piece"
+              ? {
+                  pending: amounts,
+                  eligibleAt: [
+                    previewDeadline,
+                    previewDeadline,
+                    previewDeadline
+                  ]
+                }
+              : { settled: amounts })
           }
         : {}),
       masterTitleId:
@@ -767,11 +779,14 @@ export function BindersPreview({
           previewPrestige={
             isPrestige
               ? async (key, stage, id) => {
+                  const { pending, settled } = demoState(
+                    stage as BinderPrestige["stage"]
+                  );
                   const next: BinderPrestige = {
                     ...prestige,
                     ...demoRecords(stage, skipElite),
-                    settled: demoState(stage as BinderPrestige["stage"])
-                      .settled,
+                    pending,
+                    settled,
                     key,
                     stage: stage as BinderPrestige["stage"],
                     ready: canAdvance(stage),

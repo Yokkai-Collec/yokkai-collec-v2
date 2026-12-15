@@ -625,3 +625,228 @@ test("the 18 categories have one title and one final reward each, even with lega
     assert.equal(new Set(keys.map(k => names[k])).size, categories.length);
   }
 });
+
+test("48h holds cover launch, transfers, early resale, replacement, category claims and offline payment", async t => {
+  const db = await fixture(t);
+  const one = async (q, params = []) => (await db.query(q, params)).rows[0];
+  const balance = async () =>
+    (
+      await one(
+        "select karas_balance k from public.user_profiles where user_id=$1",
+        [b]
+      )
+    ).k;
+  await db.exec(`insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
+    select 'hold',i::text,'Example '||i,'HOLDCAT',case when i<=6 then 'Hold' else 'Spare' end,
+      (case i when 1 then 'LR' when 2 then 'SSR' else 'C' end)::public.card_rarity,''
+    from generate_series(1,8) i;
+    select public.refresh_catalogue_links_cache();`);
+  const { key, card } = await one(
+    "select binder_key key,card_id card from public.catalogue_binder_links l join public.cards c on l.card_id=c.id where c.source='hold' and c.source_id='1'"
+  );
+  const grant = (owner, start, end) =>
+    db.query(
+      `insert into public.user_cards(user_id,card_id,rarity)
+     select $1,id,rarete_base from public.cards where source='hold' and source_id::int between $2 and $3`,
+      [owner, start, end]
+    );
+  await grant(b, 1, 2);
+  await grant(a, 3, 6);
+  const move = (from, to, n) =>
+    db.query(
+      `update public.user_cards u set user_id=$2,date_obtention=clock_timestamp(),is_first_owner=false
+    from public.cards c where u.card_id=c.id and c.source='hold' and c.source_id=$3 and u.user_id=$1
+    returning u.karas_eligible_at between now()+interval '47 hours 59 minutes' and clock_timestamp()+interval '48 hours' valid`,
+      [from, to, String(n)]
+    );
+  for (let i = 3; i <= 6; i++)
+    assert.equal((await move(a, b, i)).rows[0].valid, true);
+  const original = await balance();
+  await db.exec(readFileSync(new URL(rollout, directory), "utf8"));
+  const state = async () =>
+    (await one("select public.binder_prestige_progress($1,$2) s", [b, key])).s;
+  const run = () => db.query("select public.process_pending_prestige_karas()");
+  const forceCheck = () =>
+    db.query(
+      "update public.binder_prestige_rewards set pending_until=now() where user_id=$1 and pending_until is not null",
+      [b]
+    );
+  assert.equal(await balance(), original);
+  assert.equal((await state()).pending[1], 850);
+  assert.deepEqual((await state()).settled, {});
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [b]);
+  await db.query("select public.advance_binder_prestige($1,1,$2)", [key, card]);
+  assert.equal((await state()).stage, 1);
+  const items = async () =>
+    (await one("select public.get_achievement_catalogue() items")).items.filter(
+      x => x.conditionCategory === "HOLDCAT" && x.family === "completionist"
+    );
+  const levels = await items();
+  const level = n => levels.find(x => x.conditionValue === n);
+  assert.equal(level(25).karasEligibleAt, null);
+  assert.ok(Date.parse(level(50).karasEligibleAt));
+  assert.ok(Date.parse(level(75).karasEligibleAt));
+  const claim = n =>
+    db.query("select public.claim_catalogue_achievement($1)", [level(n).id]);
+  await assert.rejects(claim(50), /KARAS_PENDING/);
+  await assert.rejects(claim(75), /KARAS_PENDING/);
+  await assert.rejects(
+    db.query("select public.claim_achievement('specialiste')"),
+    /KARAS_PENDING/
+  );
+  await move(b, a, 6);
+  await forceCheck();
+  await run();
+  assert.equal((await state()).eligibleAt[0], "infinity");
+  assert.equal(await balance(), original);
+  assert.equal(
+    (await items()).find(x => x.conditionValue === 75).karasEligibleAt,
+    "infinity"
+  );
+  await db.query(
+    "update public.user_cards set karas_eligible_at=now()-interval '1 second' where user_id=$1 and karas_eligible_at is not null",
+    [b]
+  );
+  await run();
+  await assert.rejects(claim(75), /KARAS_PENDING/);
+  await move(a, b, 6);
+  await run();
+  assert.equal(await balance(), original, "a return starts another 48 hours");
+  await grant(b, 6, 6);
+  await db.query("select set_config('request.jwt.claim.sub','',false)");
+  await run();
+  await run();
+  assert.equal(
+    await balance(),
+    original + 850,
+    "mature duplicate permits exactly one offline payout"
+  );
+  assert.deepEqual((await state()).settled, { 1: 850 });
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [b]);
+  await claim(50);
+  await claim(75);
+  await assert.rejects(claim(75), /ALREADY_CLAIMED/);
+  assert.equal(await balance(), original + 850 + 120 + 240);
+  // New completion after launch. No separate click is needed to earn stage 1.
+  await grant(a, 1, 5);
+  await move(b, a, 6);
+  const live = await one("select public.binder_prestige_progress($1,$2) s", [
+    a,
+    key
+  ]);
+  assert.equal(live.s.pending[1], 850);
+  assert.equal(live.s.stage, 0);
+  assert.equal(
+    (
+      await one(
+        "select historical from public.binder_prestige_rewards where user_id=$1 and binder_key=$2",
+        [a, key]
+      )
+    ).historical,
+    false
+  );
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [a]);
+  await db.exec("set role authenticated");
+  await assert.rejects(run(), /permission denied/);
+  await db.exec("reset role");
+  await db.query(
+    "update public.user_cards set karas_eligible_at=now() where user_id=$1 and karas_eligible_at is not null",
+    [a]
+  );
+  await db.query(
+    "update public.binder_prestige_rewards set pending_until=now() where user_id=$1",
+    [a]
+  );
+  await run();
+  assert.equal(
+    (await one("select public.binder_prestige_progress($1,$2) s", [a, key])).s
+      .settled[1],
+    850
+  );
+  await db.query("delete from public.user_cards where user_id=$1", [a]);
+  const earned = (await items()).find(x => x.conditionValue === 75);
+  assert.ok(earned.completedAt);
+  assert.equal(
+    earned.karasEligibleAt,
+    null,
+    "mature peak survives resale before claim"
+  );
+});
+
+test("Infinity retains the latest deadline through both evolutions, regular duplicates do not unlock higher tiers", async t => {
+  const db = await fixture(t);
+  await db.exec(`insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url) values
+    ('fuse','lr','LR','SERIE','Fusion','LR',''),('fuse','ssr','SSR','SERIE','Fusion','SSR','');
+    select public.refresh_catalogue_links_cache();`);
+  await db.exec(readFileSync(new URL(rollout, directory), "utf8"));
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [b]);
+  const { key, card } = (
+    await db.query(
+      "select binder_key key,card_id card from public.catalogue_binder_links l join public.cards c on l.card_id=c.id where c.source='fuse' and c.source_id='lr'"
+    )
+  ).rows[0];
+  const balance = async () =>
+    (
+      await db.query(
+        "select karas_balance k from public.user_profiles where user_id=$1",
+        [b]
+      )
+    ).rows[0].k;
+  const original = await balance();
+  for (const [rarity, n] of [
+    ["lr", 3],
+    ["ssr", 5]
+  ]) {
+    const cards = (
+      await db.query(
+        `insert into public.user_cards(user_id,card_id,rarity)
+      select case when i=1 then $1::uuid else $2::uuid end,id,rarete_base from public.cards cross join generate_series(1,$3::int) i
+      where source='fuse' and source_id=$4 returning id`,
+        [a, b, n + 1, rarity]
+      )
+    ).rows.map(x => x.id);
+    const deadline = (
+      await db.query(
+        "update public.user_cards set user_id=$1 where user_id=$2 returning karas_eligible_at::text deadline",
+        [b, a]
+      )
+    ).rows[0].deadline;
+    const evolved = (
+      await db.query(`select public.evolve_${rarity}_card($1::uuid[]) item`, [
+        cards.slice(0, n)
+      ])
+    ).rows[0].item;
+    assert.equal(
+      (
+        await db.query(
+          "select karas_eligible_at::text deadline from public.user_cards where id=$1",
+          [evolved.instanceId]
+        )
+      ).rows[0].deadline,
+      deadline
+    );
+  }
+  await db.query("select public.advance_binder_prestige($1,1,$2)", [key, card]);
+  await db.query("select public.advance_binder_prestige($1,2,null)", [key]);
+  const result = (
+    await db.query("select public.advance_binder_prestige($1,3,null) item", [
+      key
+    ])
+  ).rows[0].item;
+  assert.deepEqual(result.pending, { 2: 300, 3: 450 });
+  assert.equal(result.eligibleAt[0], null);
+  assert.equal(await balance(), original);
+  for (const [rarity, total] of [
+    ["LR", 300],
+    ["SSR", 750]
+  ]) {
+    await db.query(
+      "update public.user_cards set karas_eligible_at=now() where user_id=$1 and rarity=$2 and is_evolved",
+      [b, rarity]
+    );
+    await db.exec(
+      "update public.binder_prestige_rewards set pending_until=now() where pending_until is not null;select public.process_pending_prestige_karas();select public.process_pending_prestige_karas();"
+    );
+    assert.equal(await balance(), original + total);
+  }
+});

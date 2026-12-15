@@ -103,6 +103,14 @@ test("67-for-41 trade batches achievements and preserves transfers, balances and
     ).rows[0].status,
     "accepted"
   );
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int held from public.user_cards where karas_eligible_at between date_obtention+interval '48 hours' and date_obtention+interval '48 hours 1 minute'"
+      )
+    ).rows[0].held,
+    108
+  );
   assert.deepEqual(
     (
       await db.query(`select user_id,count(*)::int as evaluations from public.large_trade_evaluations

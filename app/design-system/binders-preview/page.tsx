@@ -35,7 +35,12 @@ async function previewCatalogue(mode: "one-piece" | "blackpink") {
 export default async function Page({
   searchParams
 }: {
-  searchParams: Promise<{ mode?: string; stage?: string; first?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    stage?: string;
+    first?: string;
+    hold?: string;
+  }>;
 }) {
   if (process.env.NODE_ENV === "production") notFound();
   const p = await searchParams;
@@ -43,6 +48,7 @@ export default async function Page({
     <BindersPreview
       mode={p.mode ?? "home"}
       initialFirst={p.first}
+      previewDeadline={p.hold === "1" ? "2026-12-18T16:30:00Z" : undefined}
       previewStage={
         p.stage === "elite" ||
         p.stage === "lr-infinity" ||

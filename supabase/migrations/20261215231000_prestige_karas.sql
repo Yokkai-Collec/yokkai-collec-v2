@@ -10,10 +10,13 @@ create table public.binder_prestige_rewards (
   binder_key text not null,
   stage integer not null check(stage between 1 and 3),
   amount integer not null check(amount between 0 and 18000),
+  pending_until timestamptz check(pending_until is null or amount>0),
   historical boolean not null default false,
   recorded_at timestamptz not null default now(),
   primary key(user_id,binder_key,stage)
 );
+create index prestige_rewards_due on public.binder_prestige_rewards(pending_until)
+  where pending_until is not null;
 alter table public.binder_prestige_rewards enable row level security;
 revoke all on public.binder_prestige_rewards from public,anon,authenticated,service_role;
 create trigger account_deletion_write_guard before insert or update or delete on public.binder_prestige_rewards
@@ -67,7 +70,11 @@ returns jsonb language sql stable set search_path='' as $$
     select distinct l.card_id from public.catalogue_binder_links l
     where l.binder_key=p_key and l.counts_for_completion
   ), copies as (
-    select u.card_id,bool_or(u.is_evolved) evolved,bool_or(u.is_shiny) shiny
+    -- One mature copy suffices. A regular LR cannot stand in for an Infinity LR.
+    select u.card_id,
+      min(coalesce(u.karas_eligible_at,'-infinity')) base_at,
+      min(coalesce(u.karas_eligible_at,'-infinity')) filter(where u.is_evolved) lr_at,
+      min(coalesce(u.karas_eligible_at,'-infinity')) filter(where u.is_evolved or u.is_shiny) ssr_at
     from public.user_cards u join required r using(card_id)
     where u.user_id=p_player group by u.card_id
   ), counts as (
@@ -75,25 +82,35 @@ returns jsonb language sql stable set search_path='' as $$
       case when count(c.categorie)=count(*) and min(c.categorie)=max(c.categorie)
         then min(c.categorie) end category,
       count(*) filter(where c.rarete_base='SSR') ssr,
-      count(*) filter(where c.rarete_base='SSR' and (o.evolved or o.shiny)) ssr_inf,
+      count(*) filter(where c.rarete_base='SSR' and o.ssr_at is not null) ssr_inf,
       count(*) filter(where c.rarete_base='LR') lr,
-      count(*) filter(where c.rarete_base='LR' and o.evolved) lr_inf
+      count(*) filter(where c.rarete_base='LR' and o.lr_at is not null) lr_inf,
+      max(coalesce(o.base_at,'infinity')) base_due,
+      max(coalesce(case when c.rarete_base='LR' then o.lr_at else o.base_at end,'infinity')) elite_due,
+      max(coalesce(case c.rarete_base when 'LR' then o.lr_at when 'SSR' then o.ssr_at
+        else o.base_at end,'infinity')) master_due
     from required r join public.cards c on c.id=r.card_id left join copies o using(card_id)
   ), prices as (
     select counts.*, public.prestige_karas(p_key,total,lr,ssr,exists(
       select 1 from public.achievement_catalogue a where a.category_enabled and a.condition_value=100
         and a.condition_categorie=category and a.category_size=total
         and a.condition_type='catalog_cards_collected_category_percent')) as amounts,
-      (select coalesce(jsonb_object_agg(r.stage,r.amount),'{}'::jsonb)
-        from public.binder_prestige_rewards r where r.user_id=p_player and r.binder_key=p_key) settled
-    from counts
+      ledger.*
+    from counts cross join lateral (
+      select coalesce(jsonb_object_agg(r.stage,r.amount) filter(where r.pending_until is null),'{}'::jsonb) settled,
+        coalesce(jsonb_object_agg(r.stage,r.amount) filter(where r.pending_until is not null),'{}'::jsonb) pending
+      from public.binder_prestige_rewards r where r.user_id=p_player and r.binder_key=p_key
+    ) ledger
   )
   select case when ssr>0 or lr>0 then jsonb_build_object(
     -- A second rarity can appear after the 40% first payment. Apply the
     -- lifetime ceiling to Master using actual receipts for earlier tiers.
     'karas',array[amounts[1],amounts[2],least(amounts[3],greatest(0,18000
-      -coalesce((settled->>'1')::int,amounts[1])-coalesce((settled->>'2')::int,amounts[2])))],
-    'settled',settled,
+      -coalesce((settled->>'1')::int,(pending->>'1')::int,amounts[1])
+      -coalesce((settled->>'2')::int,(pending->>'2')::int,amounts[2])))],
+    'settled',settled,'pending',pending,
+    'eligibleAt',array[case when base_due>now() then base_due end,
+      case when elite_due>now() then elite_due end,case when master_due>now() then master_due end],
     'masterTitleId',(select title_id from public.binder_master_titles where binder_key=p_key),
     'key',p_key,'stage',coalesce(p.stage,0),'first',p.first_card,'second',p.second_card,
     'total',total,'owned',owned,'ssr',ssr,'ssrInfinity',ssr_inf,'lr',lr,'lrInfinity',lr_inf,
@@ -114,6 +131,7 @@ declare
   level_no integer;
   progress jsonb;
   reward integer;
+  due timestamptz;
 begin
   if tg_table_name='player_title_unlocks' then
     select completion_key into k from public.player_title_catalog where id=new.title_id;
@@ -130,9 +148,10 @@ begin
   reward:=(progress->'karas'->>(level_no-1))::integer;
   if exists(select 1 from auth.users u where u.id=new.user_id and
     (to_jsonb(u)->>'banned_until')::timestamptz>now()) then reward:=0; end if;
-  insert into public.binder_prestige_rewards(user_id,binder_key,stage,amount)
-    values(new.user_id,k,level_no,reward) on conflict do nothing;
-  if found and reward>0 then
+  if reward>0 then due:=(progress->'eligibleAt'->>(level_no-1))::timestamptz; end if;
+  insert into public.binder_prestige_rewards(user_id,binder_key,stage,amount,pending_until)
+    values(new.user_id,k,level_no,reward,due) on conflict do nothing;
+  if found and reward>0 and due is null then
     perform public.credit_karas(new.user_id,reward);
     perform public.advance_player_progress(new.user_id,'karas_earned',reward);
   end if;
@@ -140,6 +159,58 @@ begin
 end;
 $$;
 revoke all on function public.settle_prestige_reward() from public,anon,authenticated,service_role;
+
+-- Wake only affected receipts on acquisition, even if the player already
+-- owns the permanent title. A missing requirement sleeps until replaced.
+do $wake$
+declare
+  src text:=pg_get_functiondef('public.on_cards_check_completion_titles()'::regprocedure);
+  marker text:='if acquired is null then return null; end if;';
+begin
+  if strpos(src,marker)=0 then raise exception 'PRESTIGE_WAKE_DRIFT'; end if;
+  execute replace(src,marker,marker||$part$
+    update public.binder_prestige_rewards r set pending_until=now()
+    from unnest(owners,acquired) n(user_id,card_id)
+    join public.catalogue_binder_links l using(card_id)
+    where r.user_id=n.user_id and r.binder_key=l.binder_key and l.counts_for_completion
+      and r.pending_until>now();
+  $part$);
+end;
+$wake$;
+
+-- Same profile-first locking order as market/trade settlement. Re-read
+-- ownership under lock and consume the reservation in the credit transaction.
+create function public.process_pending_prestige_karas() returns void
+language plpgsql set search_path='' as $$
+declare
+  item record;
+  progress jsonb;
+  due timestamptz;
+begin
+  for item in
+    select r.* from public.binder_prestige_rewards r
+    join public.user_profiles p using(user_id)
+    join auth.users u on u.id=r.user_id
+    where r.pending_until<=now() and (to_jsonb(u)->>'deleted_at') is null
+      and coalesce((to_jsonb(u)->>'banned_until')::timestamptz,'-infinity')<=now()
+    order by r.pending_until,r.user_id,r.binder_key,r.stage
+    limit 100 for update of p,r skip locked
+  loop
+    progress:=public.binder_prestige_progress(item.user_id,item.binder_key);
+    due:=case when progress is null then 'infinity'::timestamptz
+      else (progress->'eligibleAt'->>(item.stage-1))::timestamptz end;
+    update public.binder_prestige_rewards set pending_until=due
+      where user_id=item.user_id and binder_key=item.binder_key and stage=item.stage
+        and pending_until<=now();
+    if found and due is null then
+      perform public.credit_karas(item.user_id,item.amount);
+      perform public.advance_player_progress(item.user_id,'karas_earned',item.amount);
+    end if;
+  end loop;
+end;
+$$;
+revoke all on function public.process_pending_prestige_karas() from public,anon,authenticated,service_role;
+select cron.schedule('prestige-pending-karas','* * * * *','select public.process_pending_prestige_karas()');
 
 do $export$
 declare src text:=pg_get_functiondef('public.build_data_export(uuid,uuid)'::regprocedure);
@@ -182,19 +253,21 @@ begin
           else 1 end last_stage
       from candidates where j->>'total'=j->>'owned'
     ), amounts as (
-      select user_id,k,banned,stage,(j->'karas'->>(stage-1))::int reward
+      select user_id,k,banned,stage,(j->'karas'->>(stage-1))::int reward,
+        (j->'eligibleAt'->>(stage-1))::timestamptz due
       from ready cross join lateral generate_series(1,last_stage) stage
       where stage<>2 or ((j->>'lr')::int>0 and (j->>'ssr')::int>0)
     ), ranked as (
       select user_id,k,banned,row_number() over(partition by user_id order by sum(reward) desc,k) place
       from amounts group by user_id,k,banned
     ), receipts as (
-      insert into public.binder_prestige_rewards(user_id,binder_key,stage,amount,historical)
-        select user_id,k,stage,case when place=1 and not banned then reward else 0 end,true
+      insert into public.binder_prestige_rewards(user_id,binder_key,stage,amount,historical,pending_until)
+        select user_id,k,stage,case when place=1 and not banned then reward else 0 end,true,
+          case when place=1 and not banned and reward>0 then due end
         from amounts join ranked using(user_id,k,banned)
-        on conflict do nothing returning user_id,amount
+        on conflict do nothing returning user_id,amount,pending_until
     )
-    select user_id,sum(amount)::int total from receipts group by user_id order by user_id
+    select user_id,coalesce(sum(amount) filter(where pending_until is null),0)::int total from receipts group by user_id order by user_id
   loop
     if exists(select 1 from auth.users a where a.id=payment.user_id
       and coalesce((to_jsonb(a)->>'banned_until')::timestamptz,'-infinity')<=now()

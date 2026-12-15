@@ -4569,6 +4569,10 @@
     "animationPlayback": "{action, select, pause {Mettre en pause} other {Lire les animations}}"
   },
   "achievementUi": {
+    "holdUntil": "Achat ou échange · 48 h de détention requises, jusqu’au {date}",
+    "holdMissing": "En attente · réunis à nouveau les cartes requises",
+    "holdProcessing": "Versement en cours",
+    "holdError": "Réunis les cartes requises et conserve celles achetées ou échangées pendant 48 h.",
     "claimed": "Récupérée",
     "ready": "À récupérer",
     "progress": "En cours",

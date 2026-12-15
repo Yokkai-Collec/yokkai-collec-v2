@@ -4569,6 +4569,10 @@
     "animationPlayback": "{action, select, pause {Pause animations} other {Play animations}}"
   },
   "achievementUi": {
+    "holdUntil": "Purchase or trade · hold for 48 hours, until {date}",
+    "holdMissing": "Pending · collect the required cards again",
+    "holdProcessing": "Payment processing",
+    "holdError": "Collect the required cards and keep purchased or traded copies for 48 hours.",
     "claimed": "Claimed",
     "ready": "Ready to claim",
     "progress": "In progress",
