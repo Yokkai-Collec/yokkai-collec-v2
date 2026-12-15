@@ -71,6 +71,11 @@ test("emoji reactions are persistent, idempotent, bounded and filtered by the li
     db.exec("select * from public.wall_post_reactions"),
     /permission denied/
   );
+  assert.deepEqual((await react("point-laugh")).reactions, [
+    { emoji: "point-laugh", count: 1, reactedByMe: true }
+  ]);
+  assert.equal((await players("point-laugh")).items[0].id, viewer);
+  assert.deepEqual((await react("point-laugh", false)).reactions, []);
   await assert.rejects(react("<script>"), /WALL_REACTION_INVALID/);
   await assert.rejects(react(null), /WALL_REACTION_INVALID/);
   await assert.rejects(react("fire", null), /WALL_REACTION_INVALID/);

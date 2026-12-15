@@ -206,3 +206,35 @@ test("reply composer supports one image/GIF, removable previews and media-only r
   assert.match(replies, /loading="lazy"/);
   assert.doesNotMatch(replies, /not-exposed/);
 });
+
+test("each reply has independent, accessible likes and emoji counts", () => {
+  const html = render({
+    activity: {
+      ...initial,
+      items: [
+        {
+          ...own,
+          feedback: {
+            likes: 3,
+            likedByMe: true,
+            reactions: [{ emoji: "fire", count: 2, reactedByMe: true }]
+          }
+        },
+        initial.items[1]
+      ]
+    }
+  });
+  const replies = [
+    ...html.matchAll(/<article[^>]*data-wall-reply="[^"]+"[\s\S]*?<\/article>/g)
+  ].map(m => m[0]);
+  assert.equal(replies.length, 2);
+  assert.match(
+    replies[0],
+    /class="yk-reply-like"[^>]+aria-pressed="true"[^>]+aria-label="Like this reply · 3"/
+  );
+  assert.match(replies[0], /aria-label="Reply reactions"/);
+  assert.match(replies[0], /aria-label="Fire: 2 reactions"/);
+  assert.match(replies[1], /class="yk-reply-like"[^>]+aria-pressed="false"/);
+  assert.doesNotMatch(replies[1], /Fire: 2 reactions/);
+  assert.match(html, /Liked.*4/);
+});

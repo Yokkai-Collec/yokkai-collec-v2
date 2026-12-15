@@ -200,7 +200,7 @@ test("Eggplant is a named, searchable reaction and its SQL guard matches the ful
   assert.equal(reactionEmoji("eggplant").emoji, "🍆");
   assert.equal(reactionEmoji("eggplant").label, "Eggplant");
   const sql = readFileSync(
-    "supabase/migrations/20261021030000_home_wall_feed_and_eggplant.sql",
+    "supabase/migrations/20261215201000_point_laugh_reaction.sql",
     "utf8"
   );
   const lists = [...sql.matchAll(/array\[([^\]]+)\]/g)].map(match =>
@@ -209,5 +209,11 @@ test("Eggplant is a named, searchable reaction and its SQL guard matches the ful
   assert.equal(lists.length, 2);
   for (const list of lists)
     assert.deepEqual(list, Array.from(REACTION_EMOJIS, item => item.id).sort());
-  assert.equal(REACTION_EMOJIS.length, 25);
+  assert.equal(REACTION_EMOJIS.length, 26);
+  const reply = sql.match(/check \(emoji in \(([^)]+)\)\)/);
+  assert.ok(reply);
+  assert.deepEqual(
+    [...reply[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort(),
+    ["like", ...REACTION_EMOJIS.map(item => item.id)].sort()
+  );
 });

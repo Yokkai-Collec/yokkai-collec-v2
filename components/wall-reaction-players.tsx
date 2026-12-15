@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations, useFormatter } from "next-intl";
 import { Avatar, Button, Modal } from "@/components/ui";
 import { reactionEmoji } from "@/lib/ui/reaction-emojis";
-import type { WallActivity } from "@/lib/data/wall-interactions";
+import type { WallFeedback } from "@/lib/data/wall-interactions";
 import { createClient } from "@/utils/supabase/client";
 
 type Player = {
@@ -34,6 +34,7 @@ function Mark({ kind }: { kind: string }) {
   if (!choice) return null;
   return (
     <span
+      data-reaction={choice.id}
       role="img"
       aria-label={t(
         `emoji${choice.id.replace(/(^|-)(\w)/g, (_, _separator, letter: string) => letter.toUpperCase())}`
@@ -44,7 +45,7 @@ function Mark({ kind }: { kind: string }) {
   );
 }
 
-function usePlayers(postId: string, filter: string | null) {
+function usePlayers(postId: string, filter: string | null, replyId?: string) {
   const [players, setPlayers] = useState<Player[]>([]);
   const [after, setAfter] = useState<string | null>(null);
   const [more, setMore] = useState(false);
@@ -56,11 +57,17 @@ function usePlayers(postId: string, filter: string | null) {
     async function load() {
       try {
         const { data, error } = await createClient()
-          .rpc("get_wall_reaction_players", {
-            p_post_id: postId,
-            p_filter: filter,
-            p_after: after
-          })
+          .rpc(
+            replyId
+              ? "get_wall_reply_reaction_players"
+              : "get_wall_reaction_players",
+            {
+              ...(replyId ? { p_reply_id: replyId } : {}),
+              p_post_id: postId,
+              p_filter: filter,
+              p_after: after
+            }
+          )
           .abortSignal(
             AbortSignal.any([controller.signal, AbortSignal.timeout(12000)])
           );
@@ -81,7 +88,7 @@ function usePlayers(postId: string, filter: string | null) {
       active = false;
       controller.abort();
     };
-  }, [postId, filter, after, retry]);
+  }, [postId, replyId, filter, after, retry]);
   return {
     players,
     state,
@@ -99,13 +106,19 @@ function usePlayers(postId: string, filter: string | null) {
 }
 function Players({
   postId,
+  replyId,
   filter
 }: {
   postId: string;
+  replyId?: string;
   filter: string | null;
 }) {
   const t = useTranslations("profileUi");
-  const { players, state, more, loadMore, retry } = usePlayers(postId, filter);
+  const { players, state, more, loadMore, retry } = usePlayers(
+    postId,
+    filter,
+    replyId
+  );
   return (
     <div className="yk-reactor-list" aria-busy={state === "loading"}>
       {players.map(p => (
@@ -151,11 +164,13 @@ export default function WallReactionPlayers({
   activity,
   initialFilter,
   postId,
+  replyId,
   onClose
 }: {
   initialFilter: string;
-  activity: WallActivity;
+  activity: WallFeedback;
   postId: string;
+  replyId?: string;
   onClose: () => void;
 }) {
   const t = useTranslations("profileUi");
@@ -169,7 +184,7 @@ export default function WallReactionPlayers({
       open
       onClose={onClose}
       className="yk-reactors"
-      title={t("postReactions")}
+      title={t(replyId ? "replyReactions" : "postReactions")}
     >
       <div className="yk-reactor-filters">
         <button
@@ -191,12 +206,18 @@ export default function WallReactionPlayers({
           </button>
         ))}
       </div>
-      <Players key={filter ?? "all"} filter={filter} postId={postId} />
+      <Players
+        key={filter ?? "all"}
+        filter={filter}
+        postId={postId}
+        replyId={replyId}
+      />
     </Modal>
   );
 }
 export function ReactionTooltip({
   postId,
+  replyId,
   kind,
   anchor,
   count,
@@ -207,6 +228,7 @@ export function ReactionTooltip({
   dismiss
 }: {
   postId: string;
+  replyId?: string;
   kind: string;
   anchor: HTMLButtonElement;
   count: number;
@@ -219,7 +241,7 @@ export function ReactionTooltip({
   const t = useTranslations("profileUi");
   const fmt = useFormatter();
   const ref = useRef<HTMLDivElement>(null);
-  const { players, state, more } = usePlayers(postId, kind);
+  const { players, state, more } = usePlayers(postId, kind, replyId);
   const names = players.slice(0, 4).map(p => (
     <Link
       key={p.id}
@@ -237,7 +259,13 @@ export function ReactionTooltip({
         {t("otherReactors", { count: extra })}
       </button>
     );
-  const message = kind === "like" ? "playersLiked" : "playersReacted";
+  const message = replyId
+    ? kind === "like"
+      ? "playersLikedReply"
+      : "playersReactedReply"
+    : kind === "like"
+      ? "playersLiked"
+      : "playersReacted";
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !anchor.isConnected) return;
@@ -279,7 +307,7 @@ export function ReactionTooltip({
     <div
       id={id}
       role="group"
-      aria-label={t("postReactions")}
+      aria-label={t(replyId ? "replyReactions" : "postReactions")}
       onPointerEnter={stay}
       onPointerLeave={leave}
       onFocus={stay}

@@ -2,7 +2,9 @@ import { createClient } from "@/utils/supabase/client";
 import type { FriendFeedCursor, FriendFeedPost } from "./friend-feed";
 import { liveWall } from "./profile-wall";
 
+export type WallFeedback = Pick<WallActivity, "likes" | "likedByMe" | "reactions">;
 export type WallReply = {
+  feedback?: WallFeedback;
   id: string;
   parentId?: string | null;
   text: string;
@@ -28,6 +30,7 @@ export type WallActivity = {
   deletedMediaPath?: string | null;
 };
 export type WallInteractions = {
+  reactToReply?: (post: string, reply: string, kind: string, active: boolean) => Promise<WallFeedback>;
   react: (post: string, emoji: string, reacted: boolean) => Promise<WallActivity>;
   read: (post: string, cursor?: FriendFeedCursor | null) => Promise<WallActivity>;
   like: (post: string, liked: boolean) => Promise<WallActivity>;
@@ -57,6 +60,15 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<WallAct
   return decorateWallActivity(data as WallActivity);
 }
 export const liveWallInteractions: WallInteractions = {
+  reactToReply: async (post, reply, kind, active) => {
+    const { data, error } = await createClient()
+      .rpc("set_wall_reply_reaction", {
+        p_post_id: post, p_reply_id: reply, p_emoji: kind, p_reacted: active
+      })
+      .abortSignal(AbortSignal.timeout(12000));
+    if (error || !data) throw new Error(error?.message ?? "WALL_REPLY_UNAVAILABLE");
+    return data as WallFeedback;
+  },
   react: (post, emoji, reacted) => rpc("set_wall_post_reaction", { p_post_id: post, p_emoji: emoji, p_reacted: reacted }),
   read: (post, cursor) => rpc("get_wall_post_activity", { p_post_id: post, p_before: cursor?.at ?? null, p_before_id: cursor?.id ?? null }),
   like: (post, liked) => rpc("set_wall_post_like", { p_post_id: post, p_liked: liked }),
