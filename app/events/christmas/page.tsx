@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { AccountMenu } from "@/components/account-menu";
 import { ChristmasEvent } from "@/components/christmas-event";
 import { SiteFooter } from "@/components/site-footer";
-import { Topbar } from "@/components/topbar";
+import { LeaderboardTopbar } from "@/components/leaderboard-topbar";
 import { getCurrentUser } from "@/lib/auth/session";
 import cards from "@/data/christmas-cards.json";
 import type { Card } from "@/lib/data/cards";
@@ -26,7 +26,7 @@ export default async function ChristmasPage({
   const { tab } = await searchParams;
   return (
     <div className="flex min-h-dvh flex-col">
-      <Topbar view="events" account={<AccountMenu />} />
+      <LeaderboardTopbar view="events" account={<AccountMenu />} />
       <ChristmasEvent
         tab={typeof tab === "string" ? tab : undefined}
         cards={cards as Card[]}
