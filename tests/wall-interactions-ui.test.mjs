@@ -1,3 +1,4 @@
+import { wallReactions, wallReplyContent } from "./helpers/wall-reactions.mjs";
 import { intl, gameMessages, loadLocaleModule } from "./helpers/i18n.mjs";
 import { wallMentions } from "./helpers/wall-mentions.mjs";
 import assert from "node:assert/strict";
@@ -51,6 +52,7 @@ function render({
   let stateIndex = 0;
   const testModule = { exports: {} };
   const mocks = {
+    "@/components/use-wall-reactions": wallReactions,
     "@/components/wall-mentions": wallMentions,
     "@/components/player-moderation": {
       PlayerModeration: ({ contextId }) =>
@@ -94,6 +96,7 @@ function render({
         name === "next-intl" ? intl : (mocks[name] ?? require(name))
     }
   );
+  mocks["@/components/wall-reply-content"] = wallReplyContent(mocks);
   const js = ts.transpileModule(
     readFileSync("components/wall-post-interactions.tsx", "utf8"),
     {

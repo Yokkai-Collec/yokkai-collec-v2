@@ -3,10 +3,8 @@ import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations, useFormatter } from "next-intl";
 /* eslint-disable @next/next/no-img-element -- authenticated private media and animated GIFs. */
 
-import Link from "next/link";
+import { WallReplyContent } from "@/components/wall-reply-content";
 import {
-  lazy,
-  Suspense,
   startTransition,
   useCallback,
   useEffect,
@@ -16,14 +14,9 @@ import {
 } from "react";
 import { Avatar, Button, Modal } from "@/components/ui";
 import { EmojiReactionPicker } from "@/components/emoji-reaction-picker";
-import { ExpandableImage } from "@/components/expandable-image";
 import { GifPicker } from "@/components/gif-picker";
-import {
-  WallMentionText,
-  WallMentionTextarea
-} from "@/components/wall-mentions";
-import { PlayerModeration } from "@/components/player-moderation";
-import { reactionEmoji } from "@/lib/ui/reaction-emojis";
+import { WallMentionTextarea } from "@/components/wall-mentions";
+import { useWallReactions } from "@/components/use-wall-reactions";
 import {
   liveWallInteractions,
   type WallReply,
@@ -32,14 +25,6 @@ import {
 } from "@/lib/data/wall-interactions";
 import "@/styles/wall-interactions.css";
 
-const WallReactionPlayers = lazy(
-  () => import("@/components/wall-reaction-players")
-);
-const ReactionTooltip = lazy(() =>
-  import("@/components/wall-reaction-players").then(m => ({
-    default: m.ReactionTooltip
-  }))
-);
 export function WallPostInteractions({
   postId,
   focusedReplyId,
@@ -91,83 +76,13 @@ export function WallPostInteractions({
   const [cleanup, setCleanup] = useState<string[]>([]);
   const [unavailable, setUnavailable] = useState(initialActivity === null);
   const [replyTo, setReplyTo] = useState<WallReply | null>(null);
-  const [playerFilter, setPlayerFilter] = useState<string | null>(null);
-  const [previewReaction, setPreviewReaction] = useState<{
-    kind: string;
-    anchor: HTMLButtonElement;
-    count: number;
-  } | null>(null);
-  const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined
-  );
-  const clearTimer = useCallback(() => clearTimeout(reactionTimer.current), []);
-  useEffect(() => clearTimer, [clearTimer]);
-  const dismiss = useCallback(() => {
-    clearTimer();
-    setPreviewReaction(null);
-  }, [clearTimer]);
   const fieldId = useId();
-  const tipId = fieldId + "-reaction";
-  const longPressed = useRef(false);
-  function openPlayers(kind: string) {
-    dismiss();
-    setPlayerFilter(kind);
-  }
-  function leave() {
-    clearTimer();
-    reactionTimer.current = setTimeout(() => {
-      if (!document.getElementById(tipId)?.contains(document.activeElement))
-        dismiss();
-    }, 190);
-  }
-  function previewProps(kind: string, count: number) {
-    if (!count) return {};
-    function enter(anchor: HTMLButtonElement) {
-      dismiss();
-      reactionTimer.current = setTimeout(() => {
-        if (anchor.isConnected) setPreviewReaction({ kind, anchor, count });
-      }, 180);
-    }
-    return {
-      "aria-describedby": previewReaction?.kind === kind ? tipId : undefined,
-      "aria-keyshortcuts": "ArrowDown",
-      onPointerEnter: (e: React.PointerEvent<HTMLButtonElement>) => {
-        if (e.pointerType === "mouse") enter(e.currentTarget);
-      },
-      onPointerLeave: leave,
-      onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
-        longPressed.current = false;
-        if (e.pointerType === "mouse" || !e.isPrimary) return;
-        dismiss();
-        reactionTimer.current = setTimeout(() => {
-          longPressed.current = true;
-          openPlayers(kind);
-        }, 480);
-      },
-      onPointerUp: clearTimer,
-      onPointerCancel: dismiss,
-      onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-      onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
-        longPressed.current = false;
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          openPlayers(kind);
-        }
-      },
-      onFocus: (e: React.FocusEvent<HTMLButtonElement>) => {
-        if (e.currentTarget.matches(":focus-visible")) enter(e.currentTarget);
-      },
-      onBlur: leave,
-      onClickCapture: (e: React.MouseEvent) => {
-        dismiss();
-        if (longPressed.current) {
-          e.preventDefault();
-          e.stopPropagation();
-          longPressed.current = false;
-        }
-      }
-    };
-  }
+  const reactions = useWallReactions(
+    postId,
+    activity,
+    busy,
+    emoji => void update("react", emoji)
+  );
   const uploaded = useRef<{ file: File; path: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
@@ -343,7 +258,7 @@ export function WallPostInteractions({
     <div className="yk-post-actions">
       <button
         type="button"
-        {...previewProps("like", activity?.likes ?? 0)}
+        {...reactions.previewProps("like", activity?.likes ?? 0)}
         className="yk-post-like"
         aria-pressed={activity?.likedByMe ?? false}
         disabled={busy || !activity}
@@ -530,81 +445,9 @@ export function WallPostInteractions({
       </div>
     </form>
   );
-  const hasReactions = activity && !!activity.reactions?.length;
-  const tooltip = previewReaction && activity && !playerFilter && (
-    <Suspense fallback={null}>
-      <ReactionTooltip
-        key={previewReaction.kind}
-        {...previewReaction}
-        postId={postId}
-        id={tipId}
-        stay={clearTimer}
-        leave={leave}
-        morePlayers={() => openPlayers(previewReaction.kind)}
-        dismiss={dismiss}
-      />
-    </Suspense>
-  );
-  const players = playerFilter && activity && (
-    <Suspense fallback={<p role="status">{t("profileUi.reactionLoading")}</p>}>
-      <WallReactionPlayers
-        postId={postId}
-        activity={activity}
-        initialFilter={playerFilter}
-        onClose={() => setPlayerFilter(null)}
-      />
-    </Suspense>
-  );
   const details = (
     <>
-      {hasReactions && (
-        <div
-          className="yk-reaction-chips"
-          aria-label={t("profileUi.postReactions")}
-        >
-          {activity.reactions?.map(item => {
-            const choice = reactionEmoji(item.emoji);
-            if (!choice) return null;
-            return (
-              <button
-                key={item.emoji}
-                {...previewProps(item.emoji, item.count)}
-                aria-describedby={
-                  previewReaction?.kind === item.emoji
-                    ? tipId
-                    : fieldId + "-" + item.emoji
-                }
-                type="button"
-                aria-label={t("profileUi.reactionCount", {
-                  label: t(
-                    `profileUi.emoji${choice.id.replace(/(^|-)(\w)/g, (_, _separator, letter: string) => letter.toUpperCase())}`
-                  ),
-                  count: item.count
-                })}
-                aria-pressed={item.reactedByMe}
-                disabled={busy}
-                onClick={() => void update("react", item.emoji)}
-              >
-                <span aria-hidden="true">{choice.emoji}</span>
-                <strong>{fmt.number(item.count)}</strong>
-                <span className="sr-only" id={fieldId + "-" + item.emoji}>
-                  {item.reactedByMe
-                    ? t("profileUi.removeReaction", {
-                        label: t(
-                          `profileUi.emoji${choice.id.replace(/(^|-)(\w)/g, (_, _separator, letter: string) => letter.toUpperCase())}`
-                        )
-                      })
-                    : t("profileUi.reactWith", {
-                        label: t(
-                          `profileUi.emoji${choice.id.replace(/(^|-)(\w)/g, (_, _separator, letter: string) => letter.toUpperCase())}`
-                        )
-                      })}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {reactions.chips()}
       {error && (
         <div role="alert" className="yk-post-error">
           <p>{t(gameErrorKey(error, "profileUi.profileUnavailable"))}</p>
@@ -710,110 +553,16 @@ export function WallPostInteractions({
                         size={32}
                       />
                       <div>
-                        <header>
-                          <Link
-                            href={`/profile/${encodeURIComponent(reply.author.id)}?tab=wall`}
-                          >
-                            {reply.author.name}
-                          </Link>
-                          <time dateTime={reply.createdAt}>
-                            {fmt.dateTime(new Date(reply.createdAt), {
-                              month: "short",
-                              day: "numeric",
-                              hour: "numeric",
-                              minute: "2-digit",
-                              timeZone:
-                                Intl.DateTimeFormat().resolvedOptions().timeZone
-                            })}
-                          </time>
-                          {highlight === reply.id && (
-                            <span className="sr-only">
-                              {t("profileUi.replyFromNotification")}
-                            </span>
-                          )}
-                          <details className="yk-wall-post-menu">
-                            <summary
-                              aria-label={t("profileUi.playerActions", {
-                                name: reply.author.name
-                              })}
-                            >
-                              ⋯
-                            </summary>
-                            <div className="yk-wall-post-menu-items">
-                              {!reply.isMe && (
-                                <PlayerModeration
-                                  userId={reply.author.id}
-                                  pseudo={reply.author.name}
-                                  contextType="wall_reply"
-                                  contextId={reply.id}
-                                />
-                              )}
-                              {(reply.isMe || reply.canDelete) && (
-                                <Button
-                                  variant="danger"
-                                  type="button"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    void update("remove", reply.id)
-                                  }
-                                >
-                                  {t("profileUi.deleteReply")}
-                                </Button>
-                              )}
-                            </div>
-                          </details>
-                        </header>
-                        {reply.parentId &&
-                          (parent ? (
-                            <button
-                              className="yk-reply-parent-link"
-                              type="button"
-                              onClick={() => {
-                                const node = document.getElementById(
-                                  `wall-reply-${parent.id}`
-                                );
-                                node?.scrollIntoView({ block: "center" });
-                                node?.focus({ preventScroll: true });
-                              }}
-                            >
-                              <span className="yk-reply-parent-label">
-                                {t("profileUi.replyingTo", {
-                                  name: parent.author.name
-                                })}
-                              </span>
-                              {shown[index - 1]?.reply.id !== parent.id &&
-                                parent.text && (
-                                  <span className="yk-parent-excerpt">
-                                    {parent.text}
-                                  </span>
-                                )}
-                            </button>
-                          ) : (
-                            <p className="yk-reply-parent-label">
-                              {t("profileUi.replyParentUnavailable")}
-                            </p>
-                          ))}
-                        {reply.text && (
-                          <p>
-                            <WallMentionText text={reply.text} />
-                          </p>
-                        )}
-                        {(reply.hasMedia || reply.gifUrl) && (
-                          <ExpandableImage
-                            className="yk-reply-media"
-                            src={
-                              reply.hasMedia
-                                ? (reply.previewUrl ??
-                                  `/api/profile-wall/reply-media/${encodeURIComponent(reply.id)}`)
-                                : reply.gifUrl!
-                            }
-                            alt={
-                              reply.hasMedia
-                                ? t("profileUi.imageAttachedToReply")
-                                : t("profileUi.gifattachedToReply")
-                            }
-                          />
-                        )}
+                        <WallReplyContent
+                          reply={reply}
+                          parent={parent}
+                          highlighted={highlight === reply.id}
+                          showExcerpt={
+                            shown[index - 1]?.reply.id !== reply.parentId
+                          }
+                          busy={busy}
+                          onRemove={() => void update("remove", reply.id)}
+                        />
                         <div className="yk-reply-actions">
                           <button
                             type="button"
@@ -899,40 +648,8 @@ export function WallPostInteractions({
         className="yk-wall-interactions yk-compact-post-interactions"
         data-post-activity={postId}
       >
-        {!error && hasReactions && (
-          <div
-            className="yk-home-reaction-summary"
-            aria-label={t("profileUi.postReactions")}
-          >
-            {activity.reactions?.map(item => {
-              const choice = reactionEmoji(item.emoji);
-              if (!choice) return null;
-              const label = t(
-                `profileUi.emoji${choice.id.replace(/(^|-)(\w)/g, (_, _separator, letter: string) => letter.toUpperCase())}`
-              );
-              return (
-                <button
-                  key={item.emoji}
-                  {...previewProps(item.emoji, item.count)}
-                  type="button"
-                  disabled={busy || !activity}
-                  aria-pressed={item.reactedByMe}
-                  onClick={() => void update("react", item.emoji)}
-                  data-selected={item.reactedByMe}
-                  aria-label={t("profileUi.reactionCount", {
-                    label,
-                    count: item.count
-                  })}
-                >
-                  <span aria-hidden="true">{choice.emoji}</span>
-                  <strong aria-hidden="true">{fmt.number(item.count)}</strong>
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {tooltip}
-        {players}
+        {!error && reactions.chips(true)}
+        {reactions.overlays}
         {error && !open ? (
           <button
             type="button"
@@ -962,8 +679,7 @@ export function WallPostInteractions({
   return (
     <div className="yk-wall-interactions" data-post-activity={postId}>
       {controls}
-      {tooltip}
-      {players}
+      {reactions.overlays}
       {details}
     </div>
   );

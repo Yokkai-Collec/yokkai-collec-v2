@@ -1,3 +1,4 @@
+import { wallReactions, wallReplyContent } from "./helpers/wall-reactions.mjs";
 import * as wallMediaCleanup from "../lib/server/wall-media-cleanup.mjs";
 import { intl, gameMessages, loadLocaleModule } from "./helpers/i18n.mjs";
 import { wallMentions } from "./helpers/wall-mentions.mjs";
@@ -88,26 +89,31 @@ function interactions(read) {
       }
     }
   };
+  const dependencies = {
+    "@/components/expandable-image": { ExpandableImage: "img" },
+    "@/components/use-wall-reactions": wallReactions,
+    "@/components/wall-mentions": wallMentions,
+    "@/lib/ui/paste-image": { pasteImage: () => {} },
+    react: mockReact,
+    "next/link": {
+      __esModule: true,
+      default: ({ children, ...props }) =>
+        React.createElement("a", props, children)
+    },
+    "@/components/ui": ui,
+    "@/components/emoji-reaction-picker": { EmojiReactionPicker: () => null },
+    "@/hooks/use-is-admin": { useIsAdmin: () => false },
+    "@/components/gif-picker": { GifPicker: () => null },
+    "@/components/player-moderation": { PlayerModeration: () => null },
+    "@/lib/ui/reaction-emojis": {},
+    "@/lib/data/wall-interactions": { liveWallInteractions: { read } },
+    "@/styles/wall-interactions.css": {}
+  };
   const { WallPostInteractions } = load(
     "components/wall-post-interactions.tsx",
     {
-      "@/components/expandable-image": { ExpandableImage: "img" },
-      "@/components/wall-mentions": wallMentions,
-      "@/lib/ui/paste-image": { pasteImage: () => {} },
-      react: mockReact,
-      "next/link": {
-        __esModule: true,
-        default: ({ children, ...props }) =>
-          React.createElement("a", props, children)
-      },
-      "@/components/ui": ui,
-      "@/components/emoji-reaction-picker": { EmojiReactionPicker: () => null },
-      "@/hooks/use-is-admin": { useIsAdmin: () => false },
-      "@/components/gif-picker": { GifPicker: () => null },
-      "@/components/player-moderation": { PlayerModeration: () => null },
-      "@/lib/ui/reaction-emojis": {},
-      "@/lib/data/wall-interactions": { liveWallInteractions: { read } },
-      "@/styles/wall-interactions.css": {}
+      ...dependencies,
+      "@/components/wall-reply-content": wallReplyContent(dependencies)
     }
   );
   return {
