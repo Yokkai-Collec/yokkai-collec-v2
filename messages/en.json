@@ -5667,6 +5667,7 @@
     "clearSelection": "Clear selection",
     "setPrices": "Set prices",
     "editSelection": "Edit selection",
+    "removeCard": "Remove {name}",
     "priceFor": "Price for {name} in Karas",
     "total": "Total to reserve: {amount, number} Karas",
     "publishMany": "{count, plural, one {Publish the request and reserve Karas} other {Publish # requests and reserve Karas}}",

@@ -676,6 +676,16 @@ export function CreateRequest({
               setBlocked([]);
               setError("");
             }}
+            onRemove={cardId => {
+              setSelected(selected.filter(item => item.card.id !== cardId));
+              setBlocked([]);
+              setError("");
+              if (selected.length === 1) {
+                discardSaved();
+                setPricing(false);
+                if (card) setOpen(false);
+              }
+            }}
             drafts={selected}
             autoCancel={autoCancel}
             onAutoCancel={setAutoCancel}
