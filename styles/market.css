@@ -571,6 +571,24 @@ html:has(.yk-market) {
   width: 100%;
   margin: 0;
 }
+.yk-request-remove-card {
+  position: absolute;
+  z-index: 2;
+  inset: auto 4px 4px auto;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--color-night);
+  color: var(--color-ink-1);
+  cursor: pointer;
+}
+.yk-request-remove-card:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .yk-request-price-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

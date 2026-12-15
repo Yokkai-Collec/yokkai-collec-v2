@@ -1633,6 +1633,15 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       for (const [index, item] of cards.slice(0, 70).entries())
         await copy(buyer, item.id, index === 0, index === 1);
       await copy(seller, cards[70].id);
+      const bonus = await card("Limited edition for binder");
+      await db.query("update public.cards set event_only=true where id=$1", [
+        bonus
+      ]);
+      await db.query(
+        "insert into public.card_franchises(card_id,franchise,position) values($1,'Request Missing Binder',1)",
+        [bonus]
+      );
+      await copy(seller, bonus);
       await db.query(
         "insert into public.user_cards(user_id,card_id,rarity) select $1,id,rarete_base from public.cards where source='test' and source_id like 'missing-%'",
         [other]
