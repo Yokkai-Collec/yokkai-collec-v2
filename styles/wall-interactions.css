@@ -380,3 +380,27 @@
     margin-left: 48px;
   }
 }
+
+@media (max-width: 640px) {
+  .yk-wall-post .yk-wall-interactions {
+    container-type: inline-size;
+    margin-top: 4px;
+  }
+  .yk-wall-post .yk-post-actions > button {
+    justify-content: center;
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@container (max-width: 315px) {
+  .yk-wall-post .yk-post-actions > button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -54,6 +54,47 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       await drain();
     return value;
   };
+  await t.test(
+    "LR #1 follows its current holder and private owners stay anonymous",
+    async () => {
+      const lr = await card("Discovery LR", "LR");
+      const add = async (id, shiny = false) =>
+        (
+          await db.query(
+            "insert into public.user_cards(user_id,card_id,rarity,is_shiny) values($1,$2,'LR',$3) returning id",
+            [id, lr, shiny]
+          )
+        ).rows[0].id;
+      const first = await add(seller);
+      await add(other);
+      await add(other, true);
+      const page = (offset = 0, shiny = false) =>
+        rpc(buyer, "get_card_discovery($1,$2,1,$3)", [lr, offset, shiny]);
+      assert.equal((await page()).owners[0].id, seller);
+      await db.query(
+        "update public.user_profiles set is_public=false where user_id=$1",
+        [seller]
+      );
+      const hidden = await page();
+      assert.equal(hidden.ownerCount, 2);
+      assert.deepEqual(hidden.owners, [{ private: true, firstLrCopy: true }]);
+      assert.equal((await page(1)).owners[0].firstLrCopy, false);
+      assert.equal((await page(0, true)).owners[0].firstLrCopy, true);
+      await db.query("update public.user_cards set user_id=$1 where id=$2", [
+        other,
+        first
+      ]);
+      const transferred = await page();
+      assert.equal(transferred.owners[0].id, other);
+      assert.equal(transferred.owners[0].firstLrCopy, true);
+      await db.query(
+        "update public.user_profiles set is_public=true where user_id=$1",
+        [seller]
+      );
+      await db.query("delete from public.user_cards where card_id=$1", [lr]);
+      await db.query("delete from public.cards where id=$1", [lr]);
+    }
+  );
   const create = (
     user,
     id = christmas,
@@ -535,6 +576,13 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       const buyerReceipt = await saleReceipt(buyer);
       assert.equal(buyerReceipt.name, "HISOKA (CHRISTMAS)");
       assert.equal(buyerReceipt.amount, 8000);
+      assert.equal(buyerReceipt.card.image, "https://example.test/card.png");
+      const purchase = (await rpc(buyer, "list_notifications()")).find(
+        n => n.referenceId === saleId && n.type === "auction_won"
+      );
+      assert.equal(purchase.purchaseCount, 1);
+      assert.equal(purchase.requestCards[0].image, buyerReceipt.card.image);
+      assert.equal(purchase.karaAmount, 8000);
       assert.deepEqual(await saleReceipt(seller), buyerReceipt);
       assert.equal(await saleReceipt(other), null);
       assert.equal(
@@ -2101,6 +2149,7 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       );
       assert.equal(purchases.length, 1);
       assert.equal(purchases[0].purchaseCount, 2);
+      assert.equal(purchases[0].requestCards.length, 2);
       assert.equal(purchases[0].karaAmount, 190);
       const history = await rpc(
         buyer,
