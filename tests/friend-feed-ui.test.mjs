@@ -36,6 +36,23 @@ const data = load("lib/data/friend-feed.ts", {
   "@/utils/supabase/client": {},
   "@/lib/data/read-request": {}
 });
+const mentions = load("components/wall-mentions.tsx", {
+  react: {
+    ...React,
+    useState: () => [
+      [{ pseudo: "Tyleer5", userId: "mentioned-player" }],
+      () => {}
+    ]
+  },
+  "next/link": {
+    __esModule: true,
+    default: ({ children, className, href }) =>
+      React.createElement("a", { className, href }, children)
+  },
+  "@/lib/data/wall-mentions": {},
+  "@/lib/ui/wall-mentions": load("lib/ui/wall-mentions.ts", {}),
+  "@/styles/wall-mentions.css": {}
+});
 const { HomeFriendFeed } = load("components/home-friend-feed.tsx", {
   "next/link": {
     default: ({ children, ...props }) =>
@@ -60,6 +77,7 @@ const { HomeFriendFeed } = load("components/home-friend-feed.tsx", {
         "data-wall-name": props.pseudo
       })
   },
+  "@/components/wall-mentions": mentions,
   "@/components/wall-post-interactions": {
     WallPostInteractions: ({ postId }) =>
       React.createElement("div", { "data-post-activity": postId })
@@ -95,6 +113,27 @@ test("feed renders existing posts safely and links directly to the author's Wall
   assert.doesNotMatch(html, /Load older posts/);
   const profile = readFileSync("components/profile.tsx", "utf8");
   assert.match(profile, /searchParams.get\("tab"\) === "wall"/);
+});
+
+test("Home links resolved mentions in both feeds and preserves unknown names and emails", () => {
+  for (const scope of ["everyone", "friends"]) {
+    const html = renderToStaticMarkup(
+      React.createElement(HomeFriendFeed, {
+        scope,
+        initial: {
+          items: [
+            { ...post, text: "Merci @tyleer5, @Inconnu et mail@tyleer5" }
+          ],
+          next: null
+        }
+      })
+    );
+    assert.ok(
+      html.includes(
+        '<p class="yk-feed-text">Merci <a class="yk-wall-mention" href="/profile/mentioned-player">@tyleer5</a>, @Inconnu et mail@tyleer5</p>'
+      )
+    );
+  }
 });
 
 test("Home previews never expose deletion, including the signed-in player's posts", () => {
