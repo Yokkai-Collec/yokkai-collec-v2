@@ -1,3 +1,4 @@
+import { wallMentions } from "./helpers/wall-mentions.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -69,6 +70,7 @@ test("Home leaves deletion to the wall and never calls the removal adapter", asy
     },
     "@/components/styled-player-name": { StyledPlayerName: () => null },
     "@/components/profile-wall": { ProfileWall: () => null },
+    "@/components/wall-mentions": wallMentions,
     "@/components/wall-post-interactions": { WallPostInteractions: () => null },
     "@/lib/data/profile-wall": { liveWall: {} },
     "@/lib/data/friend-feed": {},
