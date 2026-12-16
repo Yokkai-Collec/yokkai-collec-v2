@@ -3268,7 +3268,7 @@ test("Phase 6 : détail d'enchère, solde, minute ajoutée, historique et issues
   assert.match(live, /Not enough Karas \(your balance: 100 Karas\)/);
   assert.match(
     live,
-    /Oni<\/a><span class="text-ink-3"> · <\/span><span class="text-karas tabular-nums">120 Karas<\/span><span class="text-ink-3"> · <\/span><time[^>]*>14:32<\/time>/
+    /class="yk-bid-player"><a[^>]*href="\/profile\/Oni">Oni<\/a><\/div><span[^>]*>Leading<\/span><\/div><div class="yk-bid-details"><span class="text-karas tabular-nums">120 Karas<\/span><time[^>]*>14:32<\/time>/
   );
   assert.ok(
     live.indexOf("yk-auction-history") > live.indexOf("yk-auction-panel")

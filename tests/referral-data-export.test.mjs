@@ -194,6 +194,31 @@ test("every public, Auth and Storage relation has an explicit export projection 
   }
 });
 
+test("PRO export isolates the player's periods and badges without internal references", async t => {
+  const { db, build } = await setup(t);
+  await db.query(
+    "insert into public.pro_loyalty_periods(user_id,source,coverage) values " +
+      "($1,'private-scope','{[2025-01-01T00:00:00Z,2025-06-01T00:00:00Z)}'),($1,'grant','{[2025-05-01T00:00:00Z,2025-10-01T00:00:00Z)}')," +
+      "($2,'grant','{[2024-01-01T00:00:00Z,)}')",
+    [a, b]
+  );
+  await db.query(
+    "insert into public.pro_badge_preferences values ($1,3),($2,10)",
+    [a, b]
+  );
+  await db.query(
+    "insert into public.pro_badge_unlocks(user_id,badge_month) values ($1,0),($1,8),($2,12)",
+    [a, b]
+  );
+  assert.deepEqual((await build(a)).pro_loyalty, {
+    selected_month: 3,
+    highest_recorded_month: 8,
+    periods: [
+      { start: "2025-01-01T00:00:00+00:00", end: "2025-10-01T00:00:00+00:00" }
+    ]
+  });
+});
+
 test("cosmetic exports contain only the player’s inventory, order details and selections", async t => {
   const { db, build } = await setup(t);
   await db.query(
