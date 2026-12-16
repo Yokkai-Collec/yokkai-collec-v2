@@ -1,5 +1,6 @@
 "use client";
 import { CardOwnerList } from "@/components/card-owner-list";
+import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations } from "next-intl";
@@ -37,7 +38,7 @@ export function CatalogueCardModal({
   showRequests = true,
   className
 }: {
-  selected: Card | null;
+  selected: (Card & { isEvolved?: boolean }) | null;
   onClose: () => void;
   ownedCopies?: number;
   loadOwners?: LoadOwners;
@@ -188,7 +189,12 @@ export function CatalogueCardModal({
           </div>
           <div className="flex min-w-0 flex-col">
             <p className="text-sm text-ink-2">
-              {selected.category} · {selected.rarity}
+              {selected.category} ·{" "}
+              {cardRarityLabel(
+                selected.rarity,
+                selected.shiny,
+                selected.isEvolved
+              )}
             </p>
             {selected.anime && (
               <p className="mt-2 text-sm text-ink-3">

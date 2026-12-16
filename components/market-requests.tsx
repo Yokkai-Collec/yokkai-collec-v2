@@ -1,4 +1,5 @@
 "use client";
+import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 
 import {
   useSyncExternalStore,
@@ -182,9 +183,12 @@ export function RequestSale({
           </div>
           <div className="space-y-4 min-w-0">
             <p>
-              {request.card.name} · {request.card.rarity}
-              {request.card.shiny ? " ✧" : ""}
-              {request.card.isEvolved ? " Evolved" : ""}
+              {request.card.name} ·{" "}
+              {cardRarityLabel(
+                request.card.rarity,
+                request.card.shiny,
+                request.card.isEvolved
+              )}
             </p>
             <label className="block">
               {t("chooseCopy")}

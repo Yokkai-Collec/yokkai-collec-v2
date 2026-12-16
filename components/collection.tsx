@@ -3180,14 +3180,23 @@ export function CollectionView({
                         aria-label={tc("copyProtected", {
                           index: index + 1,
                           locked: String(!!card.locked),
-                          shiny: String(card.shiny)
+                          shiny:
+                            card.rarity === "SSR" &&
+                            (card.shiny || card.isEvolved)
+                              ? "infinity"
+                              : String(card.shiny)
                         })}
                         aria-pressed={card.instanceId === selected.instanceId}
                         onClick={() => viewCopy(card)}
                       >
                         <span>
                           {index + 1}
-                          {card.shiny && <span aria-hidden="true"> ✧</span>}
+                          {card.rarity === "SSR" &&
+                          (card.shiny || card.isEvolved) ? (
+                            <span aria-hidden="true"> ∞</span>
+                          ) : (
+                            card.shiny && <span aria-hidden="true"> ✧</span>
+                          )}
                           {card.customImageUrl ? " ✦" : ""}
                         </span>
                         {card.locked ? (
@@ -3997,8 +4006,11 @@ export function CollectionView({
                   <p
                     className={`text-sm font-bold tracking-widest ${rarityText[selected.rarity]}`}
                   >
-                    {selected.rarity}
-                    {selected.shiny ? " ✦" : ""}
+                    {cardRarityLabel(
+                      selected.rarity,
+                      selected.shiny,
+                      selected.isEvolved
+                    )}
                   </p>
                   <h3 className="mt-1 font-display text-2xl leading-tight">
                     {selected.name}
