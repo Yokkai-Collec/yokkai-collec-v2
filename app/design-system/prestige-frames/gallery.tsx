@@ -1,4 +1,6 @@
 "use client";
+import Image from "next/image";
+import { ranks } from "@/lib/ui/pro-loyalty";
 import { useRef, useState } from "react";
 import { YokaiCard } from "@/components/yokai-card";
 import { PrestigeEmblem } from "@/components/prestige-emblem";
@@ -141,22 +143,23 @@ function Sample({
   );
 }
 
-const palettes = [
-  "monarch",
-  "seraph",
-  "shinobi",
-  "emerald",
-  "amethyst",
-  "ruby",
-  "gold",
-  "diamond",
-  "lotus",
-  "bronze",
-  "silver",
-  "platinum",
-  "azure"
-] as const;
-type Palette = (typeof palettes)[number];
+const months = {
+  monarch: 12,
+  seraph: 11,
+  shinobi: 9,
+  emerald: 6,
+  amethyst: 5,
+  ruby: 8,
+  gold: 3,
+  diamond: 7,
+  lotus: 10,
+  bronze: 1,
+  silver: 2,
+  platinum: 4,
+  azure: 0
+} as const;
+type Palette = keyof typeof months;
+const palettes = Object.keys(months) as Palette[];
 
 function PalettePairs({
   labels,
@@ -174,6 +177,11 @@ function PalettePairs({
       {palettes.map((palette, index) => {
         if (filter && palette !== filter) return null;
         const name = labels.tierNames[palette];
+        const rank = ranks[months[palette]];
+        const icon =
+          rank.month < 6
+            ? rank.src
+            : rank.src.replace("/loyalty/", "/loyalty/still/");
         return (
           <section
             key={palette}
@@ -182,6 +190,7 @@ function PalettePairs({
             aria-label={name}
           >
             <h2>
+              <Image unoptimized src={icon} width={32} height={32} alt="" />
               <span>{String(index + 1).padStart(2, "0")}</span>
               {name}
             </h2>

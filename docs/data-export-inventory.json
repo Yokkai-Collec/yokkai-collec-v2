@@ -528,6 +528,18 @@
   "public.pro_access_grants": {
     "excluded": "Operator attribution and free-text notes require manual privacy review; never expose another account's operator data."
   },
+  "public.pro_badge_preferences": {
+    "sections": ["pro_loyalty"],
+    "note": "The player's manual choice, or null for automatic progression."
+  },
+  "public.pro_badge_unlocks": {
+    "sections": ["pro_loyalty"],
+    "note": "Highest recorded unlock only. Internal notification references are omitted."
+  },
+  "public.pro_loyalty_periods": {
+    "sections": ["pro_loyalty"],
+    "note": "Merged membership periods without internal billing scopes."
+  },
   "public.profile_customizations": {
     "sections": ["profile_customizations"]
   },

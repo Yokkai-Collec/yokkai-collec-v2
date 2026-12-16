@@ -1,5 +1,6 @@
 // Disposable PostgreSQL only; no host ports, SSH or production configuration.
 import assert from "node:assert/strict";
+import { expectedPostgresImage } from "./postgres17-image.mjs";
 import { randomUUID } from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
@@ -17,7 +18,7 @@ assert.equal(
     ["inspect", "--format", "{{.Config.Image}}", container],
     { encoding: "utf8" }
   ).trim(),
-  "supabase/postgres:17.6.1.136"
+  expectedPostgresImage
 );
 const database = `market_requests_${Date.now()}`;
 function session(sql, db = database) {

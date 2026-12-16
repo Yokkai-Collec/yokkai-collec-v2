@@ -5,7 +5,7 @@ import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
 test("100% rewards survive transfers and use required cards only, including historical completions", async t => {
   const directory = new URL("../supabase/migrations/", import.meta.url);
-  const migration = "20261216030800_binder_completion_titles.sql";
+  const migration = "20261216220800_binder_completion_titles.sql";
   const { db } = await replayMigrations({
     migrations: readdirSync(directory)
       .filter(name => name.endsWith(".sql") && name < migration)

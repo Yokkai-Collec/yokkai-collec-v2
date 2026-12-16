@@ -16,6 +16,7 @@ import {
 import { Avatar } from "@/components/ui";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { WallPostInteractions } from "@/components/wall-post-interactions";
+import { WallMentionText } from "@/components/wall-mentions";
 import { ProfileWall } from "@/components/profile-wall";
 import { type WallAdapter } from "@/lib/data/profile-wall";
 import type { WallInteractions } from "@/lib/data/wall-interactions";
@@ -285,6 +286,7 @@ export function HomeFriendFeed({
           const wall = `/profile/${encodeURIComponent(post.author.id)}?tab=wall`;
           const destination =
             scope === "everyone" ? publicPostHref(post) : wall;
+          const text = post.text && <WallMentionText text={post.text} />;
           const avatar = (
             <Link
               href={wall}
@@ -358,7 +360,7 @@ export function HomeFriendFeed({
               <div className="yk-feed-post-content">
                 {byline}
                 {attachment}
-                {post.text && <p className="yk-feed-text">{post.text}</p>}
+                {text && <p className="yk-feed-text">{text}</p>}
                 <HomeFeedActions
                   post={post}
                   adapter={interactions}
@@ -366,7 +368,7 @@ export function HomeFriendFeed({
                     <article className="yk-thread-post">
                       {avatar}
                       {byline}
-                      {post.text && <p>{post.text}</p>}
+                      {text && <p>{text}</p>}
                       {attachment}
                     </article>
                   }

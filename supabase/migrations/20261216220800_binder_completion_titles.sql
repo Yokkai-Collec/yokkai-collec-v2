@@ -117,8 +117,9 @@ create trigger reconcile_completion_titles after insert or update of binder_prog
   for each row when (new.binder_progress is not null) execute function public.reconcile_completion_titles();
 
 -- Keep the existing bell and Web Push paths, including the fallback for static titles.
+-- The PRO notification wrapper delegates title lookups to this function.
 do $projection$
-declare source text:=pg_get_functiondef('public.progress_notification_details(public.notifications)'::regprocedure);
+declare source text:=pg_get_functiondef('public.non_pro_progress_notification_details(public.notifications)'::regprocedure);
   original text:='select id from public.player_title_catalog where notification_ref=note.reference_id';
 begin
   if strpos(source, original)=0 then raise exception 'Unexpected notification projection'; end if;

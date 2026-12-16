@@ -1,3 +1,4 @@
+import { LoyaltyJump, LoyaltyShowcase } from "@/components/loyalty";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -53,6 +54,8 @@ export default async function PremiumPage() {
         <PremiumOffer
           signedIn={!!user}
           billing={billing}
+          loyaltyJump={<LoyaltyJump />}
+          loyaltyShowcase={<LoyaltyShowcase signedIn={!!user} />}
 
           profilePreview={<PremiumProfileEmbed />}
         />

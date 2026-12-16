@@ -52,10 +52,14 @@ test("profile editing is loaded on demand and matches the reviewed editor body",
   const body = ts
     .createPrinter({ removeComments: true })
     .printNode(ts.EmitHint.Unspecified, implementation.body, editorAst);
+  assert.match(
+    body,
+    /updated\.profileStyle = \{ \.\.\.profile\.profileStyle, active: true, style \};/
+  );
   // Reviewed editor body, including the title catalogue, preview, banners, uploads,
   // filters, reordering, limits, errors and save guards.
   assert.equal(
     createHash("sha256").update(body).digest("hex"),
-    "58dec03783fdf24ace9a2bc3f65025f173ea2e6b6c5d07cd42b208b81fc1d6cb"
+    "3ef0fc8a713edd1b38be7c5bee76b1bba0aaa7f1137006664736663e611e8968"
   );
 });

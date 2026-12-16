@@ -194,6 +194,9 @@ function renderProfile(profile) {
       "components/avatar-decoration.tsx",
       {}
     ),
+    "@/components/loyalty": {
+      BadgeSettingsLink: () => h("span", { "data-badge-settings": "true" })
+    },
     "@/components/styled-player-name": { StyledPlayerName: ({ name }) => name },
     "@/lib/ui/profile-style": load("lib/ui/profile-style.ts", {
       "@/lib/ui/name-contrast": load("lib/ui/name-contrast.ts", {})
@@ -229,6 +232,21 @@ function renderProfile(profile) {
   });
   return renderToStaticMarkup(h(ProfileExperience, {}));
 }
+test("profiles omit the badge selection shortcut even for PRO owners", () => {
+  const pro = { ...base, profileStyle: { active: true, style: {} } };
+  assert.doesNotMatch(
+    renderProfile(pro),
+    /data-badge-settings|settings#pro-badges/
+  );
+  assert.doesNotMatch(
+    renderProfile({ ...pro, friendshipStatus: "accepted" }),
+    /data-badge-settings/
+  );
+  assert.doesNotMatch(
+    renderProfile({ ...base, profileStyle: { active: false, style: {} } }),
+    /data-badge-settings/
+  );
+});
 test("profil rendu : propriétaire sans ami voit 0, visiteurs sans tuile ni colonne", () => {
   for (const friends of [undefined, null, []]) {
     const html = renderProfile({ ...base, friends, friendsVisible: true });

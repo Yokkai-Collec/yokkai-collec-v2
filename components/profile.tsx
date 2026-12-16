@@ -1656,7 +1656,7 @@ export function ProfileExperience({
             onSaved={style => {
               setProfile({
                 ...profile,
-                profileStyle: { active: true, style }
+                profileStyle: { ...profile.profileStyle, active: true, style }
               });
               setToast("Profile style updated");
             }}

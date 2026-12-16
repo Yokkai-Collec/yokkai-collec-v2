@@ -1,3 +1,7 @@
+import { LoyaltyProgress } from "@/components/loyalty";
+import { cookies } from "next/headers";
+import { createClient } from "@/utils/supabase/server";
+import { proClient } from "@/lib/pro/server";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -28,6 +32,35 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("settings") };
 }
 
+async function canChooseAnyBadge() {
+  try {
+    const { data, error } = await createClient(await cookies()).rpc(
+      "is_current_user_admin"
+    );
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
+async function getMembershipMonths(
+  userId: string
+): Promise<{ age: number; streak: number; badgeMonth: number | null } | null> {
+  try {
+    const { data, error } = await proClient().rpc("billing_profile_cosmetics", {
+      p_user: userId
+    });
+    if (!error && data?.active && Number.isInteger(data.proMonths))
+      return {
+        age: data.proMonths,
+        badgeMonth: data.proBadgeMonth ?? null,
+        streak: Number.isInteger(data.proStreak) ? data.proStreak : 0
+      };
+  } catch {
+    /* Subscription management must remain available during an outage. */
+  }
+  return null;
+}
 export default async function SettingsPage({
   searchParams
 }: {
@@ -36,12 +69,15 @@ export default async function SettingsPage({
   const t = await getTranslations();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const [name, karas, billing, referral] = await Promise.all([
-    getCurrentPseudo(user.id),
-    getCurrentKarasBalance(),
-    getBillingSettings(user.id),
-    getReferralStatus()
-  ]);
+  const [name, karas, billing, referral, loyalty, canChooseAny] =
+    await Promise.all([
+      getCurrentPseudo(user.id),
+      getCurrentKarasBalance(),
+      getBillingSettings(user.id),
+      getReferralStatus(),
+      getMembershipMonths(user.id),
+      canChooseAnyBadge()
+    ]);
   const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL;
   const siteOrigin = (() => {
     try {
@@ -63,7 +99,12 @@ export default async function SettingsPage({
         <h1 className="yk-title mt-3">{t("settingsUi.settings")}</h1>
         <div className="mt-8">
           <LocaleSelector full />
-          <SubscriptionSettings billing={billing} />
+          {!loyalty && <span id="pro-badges" className="block scroll-mt-24" />}
+          <SubscriptionSettings billing={billing}>
+            {loyalty !== null && (
+              <LoyaltyProgress {...loyalty} canChooseAny={canChooseAny} />
+            )}
+          </SubscriptionSettings>
           <KarasGiftRedeemer />
           <ReferralPanel initialStatus={referral} siteOrigin={siteOrigin} />
           {getDiscordInviteUrl() && (

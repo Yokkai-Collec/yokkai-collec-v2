@@ -108,6 +108,8 @@ test("leaderboard styles follow current paid and manual Pro access without chang
     for (const n of [1, 2])
       assert.deepEqual(result.profileStyles[id(n)], {
         active: true,
+        proMonths: 0,
+        proStreak: 0,
         style,
         titleId: "collector"
       });

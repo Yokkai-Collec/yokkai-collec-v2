@@ -45,6 +45,7 @@ export function fixture(locale = "en", source = read) {
           React.createElement("img", props)
       },
       "next/navigation": {
+        useRouter: () => ({ refresh() {} }),
         notFound: () => {
           throw Error("404");
         }

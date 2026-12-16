@@ -4,6 +4,7 @@ import { FrameGallery } from "./gallery";
 
 export default async function PrestigeFrames() {
   if (process.env.NODE_ENV === "production") notFound();
+  const badge = await getTranslations("loyalty.names");
   const t = await getTranslations("prestigeFrames");
   return (
     <FrameGallery
@@ -14,19 +15,19 @@ export default async function PrestigeFrames() {
         allPro: t("allPro"),
         tier: t("tier"),
         tierNames: {
-          monarch: t("tierNames.monarch"),
-          seraph: t("tierNames.seraph"),
-          shinobi: t("tierNames.shinobi"),
-          emerald: t("tierNames.emerald"),
-          amethyst: t("tierNames.amethyst"),
-          ruby: t("tierNames.ruby"),
-          gold: t("tierNames.gold"),
-          diamond: t("tierNames.diamond"),
-          lotus: t("tierNames.lotus"),
-          bronze: t("tierNames.bronze"),
-          silver: t("tierNames.silver"),
-          platinum: t("tierNames.platinum"),
-          azure: t("tierNames.azure")
+          monarch: badge("tier12"),
+          seraph: badge("tier11"),
+          shinobi: badge("tier9"),
+          emerald: badge("tier6"),
+          amethyst: badge("tier5"),
+          ruby: badge("tier8"),
+          gold: badge("tier3"),
+          diamond: badge("tier7"),
+          lotus: badge("tier10"),
+          bronze: badge("tier1"),
+          silver: badge("tier2"),
+          platinum: badge("tier4"),
+          azure: badge("tier0")
         },
         favorites: t("favorites"),
         hybrid: t("hybrid"),

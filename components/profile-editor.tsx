@@ -542,7 +542,7 @@ export function Editor({
             : import("@/lib/data/showcase-style").then(module =>
                 module.persistProfileStyle(style)
               ));
-        updated.profileStyle = { active: true, style };
+        updated.profileStyle = { ...profile.profileStyle, active: true, style };
       }
       onSaved(updated);
       onClose();

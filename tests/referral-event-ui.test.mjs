@@ -48,6 +48,8 @@ function load(file, state) {
     {
       exports,
       require: name => {
+        if (name === "@/lib/ui/pro-loyalty")
+          return load("lib/ui/pro-loyalty.ts");
         if (name === "next/dynamic")
           return {
             __esModule: true,

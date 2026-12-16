@@ -51,7 +51,20 @@ language sql volatile security definer set search_path = '' as $$
     else '{}'::jsonb end,
     'titleId', coalesce((select title_id from public.player_equipped_titles where user_id = p_user
       and public.collection_title_available(p_user,title_id)), 'collector'))
-  from (select public.billing_has_game_pro(p_user) paid) membership;
+    || loyalty.info
+    || coalesce((select case
+         when badge_month <= (loyalty.info->>'proMonths')::integer
+           then jsonb_build_object('proBadgeMonth', badge_month)
+         -- Check the wearer's current role, never the viewer's. An expired
+         -- subscription or revoked role must immediately hide the override.
+         when exists (select 1 from public.admin_users where user_id=p_user)
+           then jsonb_build_object('proBadgeMonth', badge_month, 'proBadgeOverride', true)
+       end
+       from public.pro_badge_preferences where user_id=p_user and paid),'{}'::jsonb)
+  from (select public.billing_has_game_pro(p_user) paid) membership
+  cross join lateral (
+    select case when paid then public.pro_loyalty_months(p_user) else '{}'::jsonb end as info offset 0
+  ) loyalty;
 $$;
 revoke all on function public.billing_profile_cosmetics(uuid) from public, anon, authenticated;
 grant execute on function public.billing_profile_cosmetics(uuid) to service_role;
