@@ -9,6 +9,25 @@ export default async function PrestigeFrames() {
     <FrameGallery
       labels={{
         title: t("title"),
+        pro: t("pro"),
+        palette: t("palette"),
+        allPro: t("allPro"),
+        tier: t("tier"),
+        tierNames: {
+          monarch: t("tierNames.monarch"),
+          seraph: t("tierNames.seraph"),
+          shinobi: t("tierNames.shinobi"),
+          emerald: t("tierNames.emerald"),
+          amethyst: t("tierNames.amethyst"),
+          ruby: t("tierNames.ruby"),
+          gold: t("tierNames.gold"),
+          diamond: t("tierNames.diamond"),
+          lotus: t("tierNames.lotus"),
+          bronze: t("tierNames.bronze"),
+          silver: t("tierNames.silver"),
+          platinum: t("tierNames.platinum"),
+          azure: t("tierNames.azure")
+        },
         favorites: t("favorites"),
         hybrid: t("hybrid"),
         hybridHint: t("hybridHint"),

@@ -1000,3 +1000,359 @@
     transform: scale(0.2);
   }
 }
+
+/* Preview only. Highlight, face, shadow, ink and secondary metal from each PRO badge. */
+.page [data-palette="monarch"] {
+  --shine: #fff0e3;
+  --face: #79e5f5;
+  --tone: #1194ac;
+  --ink: #081635;
+  --trim: #ffd8bb;
+}
+.page [data-palette="seraph"] {
+  --shine: #fff0cd;
+  --face: #ff83bc;
+  --tone: #ed479e;
+  --ink: #460d51;
+  --trim: #ffb041;
+}
+.page [data-palette="shinobi"] {
+  --shine: #fdfdfc;
+  --face: #dedddd;
+  --tone: #67646c;
+  --ink: #101017;
+  --trim: #f4f3f0;
+}
+.page [data-palette="emerald"] {
+  --shine: #edffed;
+  --face: #8dffb8;
+  --tone: #00b579;
+  --ink: #002838;
+  --trim: #a3ffef;
+}
+.page [data-palette="amethyst"] {
+  --shine: #fff0ff;
+  --face: #f1a4ff;
+  --tone: #8728f4;
+  --ink: #210452;
+  --trim: #c555ff;
+}
+.page [data-palette="ruby"] {
+  --shine: #fff0f8;
+  --face: #ff739b;
+  --tone: #cd004e;
+  --ink: #370622;
+  --trim: #ff9db2;
+}
+.page [data-palette="gold"] {
+  --shine: #fff9cf;
+  --face: #ffca23;
+  --tone: #eb8005;
+  --ink: #572400;
+  --trim: #ffea70;
+}
+.page [data-palette="diamond"] {
+  --shine: #faffff;
+  --face: #8cddff;
+  --tone: #5590ec;
+  --ink: #162252;
+  --trim: #c3b5ff;
+}
+.page [data-palette="lotus"] {
+  --shine: #fff9f9;
+  --face: #ff9ac9;
+  --tone: #dc518f;
+  --ink: #471347;
+  --trim: #a2ffe4;
+}
+.page [data-palette="bronze"] {
+  --shine: #ffefd0;
+  --face: #ffb974;
+  --tone: #c0481b;
+  --ink: #380d12;
+  --trim: #f77d39;
+}
+.page [data-palette="silver"] {
+  --shine: #ffffff;
+  --face: #e2faff;
+  --tone: #6588b3;
+  --ink: #0c1b33;
+  --trim: #afcce3;
+}
+.page [data-palette="platinum"] {
+  --shine: #efffff;
+  --face: #36dcff;
+  --tone: #008ade;
+  --ink: #091353;
+  --trim: #79fffc;
+}
+.page [data-palette="azure"] {
+  --shine: #def3ff;
+  --face: #93caff;
+  --tone: #3858cf;
+  --ink: #0a123d;
+  --trim: #648df8;
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px clamp(36px, 4vw, 86px);
+  margin: 30px auto 0;
+}
+.pairs[data-single="true"] {
+  grid-template-columns: minmax(0, 710px);
+  justify-content: center;
+}
+.pair {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px clamp(14px, 1.65vw, 32px);
+}
+.pair h2 {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--shine);
+  font-size: 18px;
+  font-weight: 690;
+  letter-spacing: -0.02em;
+}
+.pair h2 span {
+  color: var(--face);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.pair h2::after {
+  content: "";
+  height: 2px;
+  flex: 1;
+  margin-left: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--tone),
+    var(--face) 18%,
+    var(--trim) 38%,
+    transparent
+  );
+  opacity: 0.75;
+}
+.pair .open > span {
+  color: var(--face);
+  font-size: 14px;
+  margin-top: 14px;
+}
+.pair .open:first-of-type > span {
+  color: #bfc9df;
+}
+.zoom[data-palette] {
+  width: min(78vw, 42dvh, 480px);
+}
+.zoomPicker {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.zoomPicker .tabs {
+  margin: 0;
+}
+.zoomPicker .tabs button {
+  width: auto;
+  padding: 8px 10px;
+}
+.zoomPicker select {
+  border-radius: 8px;
+  border: 1px solid #49566f;
+  background: #0b1220;
+  color: var(--face);
+  padding: 7px;
+  font-size: 14px;
+}
+@media (max-width: 1180px) {
+  .pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 790px) {
+  .pairs {
+    grid-template-columns: minmax(0, 540px);
+    justify-content: center;
+    gap: 32px;
+  }
+  .pair {
+    row-gap: 16px;
+  }
+  .pair h2 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 680px) {
+  .tools > .tabs:first-child button:first-child {
+    grid-column: 1/-1;
+  }
+}
+
+/* Keep the character art neutral. The colour lives in the two bevels and inner rule. */
+.page [data-palette] .sample :global(.yk-card[data-prestige]) {
+  --pf-accent: var(--face);
+  --pf-light: var(--shine);
+  --master-accent: var(--face);
+  --master-light: var(--shine);
+  --master-ink: var(--ink);
+  --pf-glow: color-mix(in srgb, var(--face) 46%, transparent);
+  --card-inset: clamp(2px, 1.15cqw, 4px);
+  --card-frame: linear-gradient(
+    133deg,
+    var(--shine),
+    var(--face) 10%,
+    var(--tone) 21%,
+    var(--ink) 32%,
+    var(--face) 45%,
+    var(--shine) 51%,
+    var(--tone) 63%,
+    var(--ink) 79%,
+    var(--face) 92%,
+    var(--shine)
+  );
+  --card-glow:
+    0 0 0 1px color-mix(in srgb, var(--face) 38%, transparent),
+    0 8px 18px #0009,
+    0 3px 14px color-mix(in srgb, var(--tone) 25%, transparent);
+  --card-spin: none;
+  --diamond-line: 3cqw;
+  box-shadow: var(--card-glow);
+  animation: none;
+  & :global(.yk-card-clip) {
+    outline: none;
+  }
+  & :global(.yk-card-frame) {
+    inset: 0;
+    background: var(--card-frame);
+    animation: none;
+  }
+  & :global(.yk-card-interior) {
+    border-radius: calc(12px - var(--card-inset));
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+  & :global(.yk-card-interior)::before {
+    content: "";
+    position: absolute;
+    inset: var(--diamond-line);
+    z-index: 2;
+    border-radius: 7px;
+    pointer-events: none;
+    border: 1px solid color-mix(in srgb, var(--face) 45%, transparent);
+    box-shadow: 0 1px 2px #0005;
+  }
+  & :global(.yk-card-interior)::after {
+    box-shadow: inset 0 0 5cqw #0009;
+    background: linear-gradient(#050610e6, transparent 28% 60%, #04050be8 98%);
+  }
+  & :global(.yk-card-line),
+  & :global(.yk-sparkle),
+  & :global(.yk-card-foil),
+  & :global(.yk-card-art)::before {
+    display: none;
+  }
+  & :global(.yk-card-art) {
+    filter: none;
+  }
+  & :global(.yk-card-content)::before,
+  & :global(.yk-card-content)::after {
+    --pf-orbit-inset: calc(var(--diamond-line) + 0.5px);
+    opacity: 0.8;
+    width: 21cqw;
+    height: 7cqw;
+  }
+  & :global(.yk-card-name) {
+    text-shadow: 0 1px 3px #000;
+  }
+  & :global(.yk-card-badge),
+  & :global(.yk-evolved-badge) {
+    --badge-metal: linear-gradient(145deg, var(--ink), #090b13 70%, var(--ink));
+    --badge-ink: var(--face);
+    --badge-flash: var(--shine);
+    --badge-halo: transparent;
+    border-color: var(--face);
+    box-shadow:
+      0 1px 4px #0009,
+      inset 0 1px #fff3;
+  }
+}
+.page
+  [data-palette]
+  .sample
+  :global(.yk-card[data-prestige][data-master-style]) {
+  --card-inset: clamp(3.5px, 2.15cqw, 6px);
+  --card-frame: linear-gradient(
+    135deg,
+    var(--shine),
+    var(--trim) 12%,
+    var(--tone) 17%,
+    var(--face) 24%,
+    var(--shine) 29%,
+    var(--face) 34%,
+    var(--tone) 45%,
+    var(--ink) 52%,
+    var(--trim) 59%,
+    var(--shine) 69%,
+    var(--face) 76%,
+    var(--tone) 85%,
+    var(--trim) 95%,
+    var(--shine)
+  );
+  --card-glow:
+    0 0 0 1px var(--face),
+    0 0 16px color-mix(in srgb, var(--tone) 50%, transparent), 0 9px 18px #0008;
+  & :global(.yk-card-content)::before,
+  & :global(.yk-card-content)::after {
+    width: 31cqw;
+    height: 5cqw;
+    filter: drop-shadow(0 0 2px var(--tone));
+  }
+  & :global(.yk-card-clip)::after {
+    background: none;
+    box-shadow:
+      inset 0 1px 1px var(--shine),
+      inset 0 -1px 1px var(--ink);
+  }
+  & :global(.yk-card-interior) {
+    box-shadow:
+      0 0 0 1px var(--ink),
+      0 0 0 2px color-mix(in srgb, var(--shine) 70%, transparent);
+  }
+  & :global(.yk-card-interior)::before {
+    border-color: color-mix(in srgb, var(--face) 75%, transparent);
+  }
+  & :global(.yk-card-badge),
+  & :global(.yk-evolved-badge) {
+    --badge-metal: linear-gradient(
+      130deg,
+      var(--face),
+      var(--shine) 38%,
+      var(--trim) 90%
+    );
+    --badge-ink: var(--ink);
+    --badge-flash: var(--ink);
+    border-color: var(--shine);
+  }
+  & :global(.yk-card-art)::after {
+    background: linear-gradient(
+      112deg,
+      transparent 42%,
+      #fff2 51%,
+      transparent 60%
+    );
+    animation-duration: 6s;
+  }
+  & :global(.yk-card-frame)::before {
+    opacity: 0.55;
+    animation-duration: 6s;
+  }
+}

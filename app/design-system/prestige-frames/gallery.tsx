@@ -5,6 +5,11 @@ import { PrestigeEmblem } from "@/components/prestige-emblem";
 import s from "./frames.module.css";
 
 type Labels = {
+  pro: string;
+  palette: string;
+  allPro: string;
+  tier: string;
+  tierNames: Record<Palette, string>;
   title: string;
   favorites: string;
   glints: string;
@@ -136,11 +141,115 @@ function Sample({
   );
 }
 
+const palettes = [
+  "monarch",
+  "seraph",
+  "shinobi",
+  "emerald",
+  "amethyst",
+  "ruby",
+  "gold",
+  "diamond",
+  "lotus",
+  "bronze",
+  "silver",
+  "platinum",
+  "azure"
+] as const;
+type Palette = (typeof palettes)[number];
+
+function PalettePairs({
+  labels,
+  choice,
+  filter,
+  enlarge
+}: {
+  labels: Labels;
+  choice: number;
+  filter: Palette | "";
+  enlarge: (palette: Palette, prestige: boolean) => void;
+}) {
+  return (
+    <section className={s.pairs} data-single={!!filter} aria-label={labels.pro}>
+      {palettes.map((palette, index) => {
+        if (filter && palette !== filter) return null;
+        const name = labels.tierNames[palette];
+        return (
+          <section
+            key={palette}
+            data-palette={palette}
+            className={s.pair}
+            aria-label={name}
+          >
+            <h2>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              {name}
+            </h2>
+            {(["Prestige", "Master"] as const).map(tier => {
+              const prestige = tier === "Prestige";
+              return (
+                <button
+                  key={tier}
+                  type="button"
+                  className={s.open}
+                  aria-label={[
+                    labels.zoom,
+                    name,
+                    tier,
+                    characters[choice].name
+                  ].join(" · ")}
+                  onClick={() => enlarge(palette, prestige)}
+                >
+                  <Sample
+                    choice={choice}
+                    glint="hybrid"
+                    finish={prestige ? undefined : "diamond"}
+                  />
+                  <span>{tier}</span>
+                </button>
+              );
+            })}
+          </section>
+        );
+      })}
+    </section>
+  );
+}
+
+function PaletteSelect({
+  labels,
+  value,
+  change,
+  allowAll = false
+}: {
+  labels: Labels;
+  value: Palette | "";
+  change: (value: Palette | "") => void;
+  allowAll?: boolean;
+}) {
+  return (
+    <select
+      aria-label={labels.palette}
+      value={value}
+      onChange={event => change(event.target.value as Palette | "")}
+    >
+      {allowAll && <option value="">{labels.allPro}</option>}
+      {palettes.map(palette => (
+        <option value={palette} key={palette}>
+          {labels.tierNames[palette]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function FrameGallery({ labels }: { labels: Labels }) {
   const [choice, choose] = useState(0);
-  const [view, setView] = useState<"favorites" | "glints" | "all" | "both">(
-    "both"
-  );
+  const [view, setView] = useState<
+    "pro" | "favorites" | "glints" | "all" | "both"
+  >("pro");
+  const [palette, setPalette] = useState<Palette | "">("");
+  const [zoomPalette, setZoomPalette] = useState<Palette>(palettes[0]);
   const [paused, setPaused] = useState(false);
   const [finish, setFinish] = useState<Finish>("diamond");
   const [glint, setGlint] = useState<Glint>("hybrid");
@@ -234,47 +343,60 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         </header>
         <div className={s.tools}>
           <div className={s.tabs}>
-            {(["favorites", "glints", "all", "both"] as const).map(mode => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={view === mode}
-                onClick={() => {
-                  setView(mode);
-                }}
-              >
-                {labels[mode]}
-              </button>
-            ))}
+            {(["pro", "both", "all", "favorites", "glints"] as const).map(
+              mode => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={view === mode}
+                  onClick={() => {
+                    setView(mode);
+                  }}
+                >
+                  {labels[mode]}
+                </button>
+              )
+            )}
           </div>
           {view === "both" && picker()}
-          <label className={s.setting}>
-            {compareLights ? labels.frame : labels.light}
-            {compareLights ? (
-              <select
-                value={finish}
-                onChange={e => setFinish(e.target.value as Finish)}
-              >
-                {finishes.map((f, i) => (
-                  <option value={f} key={f}>
-                    {"ABCDEF"[i]} · {labels[f]}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <select
-                value={glint}
-                onChange={e => setGlint(e.target.value as Glint)}
-              >
-                <option value="classic">{labels.classic}</option>
-                {allGlints.map((g, i) => (
-                  <option value={g} key={g}>
-                    {i + 1} · {labels[g]}
-                  </option>
-                ))}
-              </select>
-            )}
-          </label>
+          {view === "pro" ? (
+            <div className={s.setting}>
+              <PaletteSelect
+                labels={labels}
+                value={palette}
+                change={setPalette}
+                allowAll
+              />
+            </div>
+          ) : (
+            <label className={s.setting}>
+              {compareLights ? labels.frame : labels.light}
+              {compareLights ? (
+                <select
+                  value={finish}
+                  onChange={e => setFinish(e.target.value as Finish)}
+                >
+                  {finishes.map((f, i) => (
+                    <option value={f} key={f}>
+                      {"ABCDEF"[i]} · {labels[f]}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  value={glint}
+                  onChange={e => setGlint(e.target.value as Glint)}
+                >
+                  <option value="classic">{labels.classic}</option>
+                  {allGlints.map((g, i) => (
+                    <option value={g} key={g}>
+                      {i + 1} · {labels[g]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </label>
+          )}
           <button
             className={s.pause}
             type="button"
@@ -285,27 +407,56 @@ export function FrameGallery({ labels }: { labels: Labels }) {
           </button>
         </div>
         <References label={labels.originals} />
-        <section
-          className={s.gallery}
-          data-pair={view === "both"}
-          data-favorites={view === "favorites"}
-          aria-label={labels[view]}
-        >
-          {view === "both"
-            ? [
-                tile(finishes.indexOf(finish), true),
-                tile(finishes.indexOf(finish))
-              ]
-            : options.map((_, i) => tile(i))}
-        </section>
+        {view === "pro" ? (
+          <PalettePairs
+            labels={labels}
+            choice={choice}
+            filter={palette}
+            enlarge={(selected, prestige) => {
+              setZoomPalette(selected);
+              setZoomPrestige(prestige);
+              dialog.current?.showModal();
+            }}
+          />
+        ) : (
+          <section
+            className={s.gallery}
+            data-pair={view === "both"}
+            data-favorites={view === "favorites"}
+            aria-label={labels[view]}
+          >
+            {view === "both"
+              ? [
+                  tile(finishes.indexOf(finish), true),
+                  tile(finishes.indexOf(finish))
+                ]
+              : options.map((_, i) => tile(i))}
+          </section>
+        )}
       </div>
       <dialog
         ref={dialog}
         className={s.zoom}
+        data-palette={view === "pro" ? zoomPalette : undefined}
         aria-label={labels.zoom}
         onKeyDown={e => {
-          if (zoomPrestige || !["ArrowLeft", "ArrowRight"].includes(e.key))
+          if (
+            !["ArrowLeft", "ArrowRight"].includes(e.key) ||
+            e.target instanceof HTMLSelectElement
+          )
             return;
+          if (view === "pro") {
+            e.preventDefault();
+            const step = e.key === "ArrowLeft" ? -1 : 1;
+            setZoomPalette(
+              palettes[
+                (palettes.indexOf(zoomPalette) + step + palettes.length) %
+                  palettes.length
+              ]
+            );
+            return;
+          }
+          if (zoomPrestige) return;
           e.preventDefault();
           const i = options.findIndex(o => o === selected);
           select(
@@ -325,17 +476,54 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         >
           ×
         </button>
-        <Sample
-          choice={choice}
-          finish={zoomPrestige ? undefined : finish}
-          glint={glint}
-        />
-        <strong aria-live="polite">
-          {zoomPrestige
-            ? "Prestige"
-            : name(options.findIndex(o => o === selected))}
-        </strong>
-        {!zoomPrestige && picker()}
+        {view === "pro" ? (
+          <>
+            <Sample
+              choice={choice}
+              glint="hybrid"
+              finish={zoomPrestige ? undefined : "diamond"}
+            />
+            <div className={s.zoomPicker}>
+              <PaletteSelect
+                labels={labels}
+                value={zoomPalette}
+                change={p => {
+                  if (p) setZoomPalette(p);
+                }}
+              />
+              <div className={s.tabs} role="group" aria-label={labels.tier}>
+                <button
+                  type="button"
+                  aria-pressed={zoomPrestige}
+                  onClick={() => setZoomPrestige(true)}
+                >
+                  Prestige
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!zoomPrestige}
+                  onClick={() => setZoomPrestige(false)}
+                >
+                  Master
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <Sample
+              choice={choice}
+              finish={zoomPrestige ? undefined : finish}
+              glint={glint}
+            />
+            <strong aria-live="polite">
+              {zoomPrestige
+                ? "Prestige"
+                : name(options.findIndex(o => o === selected))}
+            </strong>
+            {!zoomPrestige && picker()}
+          </>
+        )}
       </dialog>
     </main>
   );

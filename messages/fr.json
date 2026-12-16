@@ -1,5 +1,24 @@
 {
   "prestigeFrames": {
+    "pro": "Palettes PRO",
+    "palette": "Palette",
+    "allPro": "Toutes les palettes",
+    "tier": "Palier",
+    "tierNames": {
+      "monarch": "Monarque",
+      "seraph": "Séraphin",
+      "shinobi": "Shinobi",
+      "emerald": "Émeraude",
+      "amethyst": "Améthyste",
+      "ruby": "Rubis",
+      "gold": "Or",
+      "diamond": "Diamant",
+      "lotus": "Lotus",
+      "bronze": "Bronze",
+      "silver": "Argent",
+      "platinum": "Platine",
+      "azure": "Azur"
+    },
     "favorites": "Favoris",
     "hybrid": "Comète double",
     "hybridHint": "Deux traînées en va-et-vient",
@@ -19,7 +38,7 @@
     "waveHint": "Va-et-vient sur les côtés",
     "relay": "Relais",
     "relayHint": "Les étoiles se passent la lumière",
-    "title": "Cadres Master",
+    "title": "Cadres Prestige et Master",
     "all": "Tous les cadres",
     "both": "Prestige et Master",
     "pause": "Figer les effets",

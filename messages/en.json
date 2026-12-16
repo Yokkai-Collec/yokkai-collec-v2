@@ -1,5 +1,24 @@
 {
   "prestigeFrames": {
+    "pro": "PRO palettes",
+    "palette": "Palette",
+    "allPro": "All palettes",
+    "tier": "Tier",
+    "tierNames": {
+      "monarch": "Monarch",
+      "seraph": "Seraph",
+      "shinobi": "Shinobi",
+      "emerald": "Emerald",
+      "amethyst": "Amethyst",
+      "ruby": "Ruby",
+      "gold": "Gold",
+      "diamond": "Diamond",
+      "lotus": "Lotus",
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "platinum": "Platinum",
+      "azure": "Azure"
+    },
     "favorites": "Favourites",
     "hybrid": "Twin comets",
     "hybridHint": "Two trails glide back and forth",
@@ -19,7 +38,7 @@
     "waveHint": "Glides up and down the sides",
     "relay": "Relay",
     "relayHint": "Stars take turns lighting up",
-    "title": "Master frames",
+    "title": "Prestige and Master frames",
     "all": "All frames",
     "both": "Prestige and Master",
     "pause": "Pause effects",
