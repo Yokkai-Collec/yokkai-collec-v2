@@ -5862,6 +5862,8 @@
     "autoHint": "Ton dernier badge débloqué s’affiche automatiquement. Sélectionne un badge pour le garder.",
     "manualHint": "Sélectionne un autre badge débloqué ou réactive le mode automatique pour suivre ta progression.",
     "useBadge": "Afficher {name}",
+    "chooseBadge": "Choisir mon badge",
+    "adminHint": "En tant qu’admin, tu peux porter tous les badges. Ton palier réel et ta série restent inchangés.",
     "lockedBadge": "{name} se débloque à {time}",
     "saving": "Enregistrement du badge…",
     "saved": "Badge affiché : {name}",

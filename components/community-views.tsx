@@ -410,6 +410,7 @@ export function CatalogueCardModal({
 // View models receive display values from their eventual API adapters. No prices,
 // minimum bids, durations, balances or auction rules are computed in these views.
 export type AuctionPresentation = {
+  sellerProBadgeOverride?: boolean | null;
   sellerProBadgeMonth?: number | null;
   sellerProStreak?: number | null;
   sellerProMonths?: number | null;
@@ -444,6 +445,7 @@ export type AuctionPresentation = {
   antiSnipeMessage?: string;
   extended?: boolean;
   history?: {
+    proBadgeOverride?: boolean | null;
     proBadgeMonth?: number | null;
     proStreak?: number | null;
     proMonths?: number | null;
@@ -1850,6 +1852,7 @@ export function AuctionView({
                       <MemberStar
                         name={auction.seller}
                         badgeMonth={auction.sellerProBadgeMonth}
+                        badgeOverride={auction.sellerProBadgeOverride === true}
                         streak={auction.sellerProStreak ?? 0}
                         age={auction.sellerProMonths}
                       />
@@ -2148,6 +2151,7 @@ export function AuctionView({
                         <MemberStar
                           name={h.name}
                           badgeMonth={h.proBadgeMonth}
+                          badgeOverride={h.proBadgeOverride === true}
                           streak={h.proStreak ?? 0}
                           age={h.proMonths}
                         />

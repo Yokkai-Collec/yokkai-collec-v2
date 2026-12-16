@@ -194,6 +194,7 @@ function harness(adapter) {
       "components/avatar-decoration.tsx",
       {}
     ),
+    "@/components/loyalty": { BadgeSettingsLink: stub },
     "@/components/styled-player-name": { StyledPlayerName: ({ name }) => name },
     "@/lib/ui/profile-style": load("lib/ui/profile-style.ts", {
       "@/lib/ui/name-contrast": load("lib/ui/name-contrast.ts", {})

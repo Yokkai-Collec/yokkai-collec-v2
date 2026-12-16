@@ -3,6 +3,7 @@
 // match String.localeCompare("en-US", { sensitivity: "base", numeric: true }).
 // PGlite has no ICU, so this check runs on the production PostgreSQL image.
 import assert from "node:assert/strict";
+import { expectedPostgresImage } from "./postgres17-image.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
@@ -20,7 +21,7 @@ assert.equal(
     ["inspect", "--format", "{{.Config.Image}}", container],
     { encoding: "utf8" }
   ).trim(),
-  "supabase/postgres:17.6.1.136"
+  expectedPostgresImage
 );
 const database = "collection_order_ci";
 function query(sql, db = database) {

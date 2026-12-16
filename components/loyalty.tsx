@@ -75,6 +75,7 @@ function RankList({
   end?: number;
   group?: string;
   picker?: {
+    canChooseAny: boolean;
     shown: number;
     manual: boolean;
     busy: boolean;
@@ -82,6 +83,7 @@ function RankList({
   };
 }) {
   const { t, i, duration, label, ranks } = useRank(age);
+  const limit = picker?.canChooseAny ? ranks.length - 1 : i;
   return (
     <ol start={first + 1} aria-label={group} className={"yl-list yl-" + mode}>
       {ranks.slice(first, end).map((r, j) => (
@@ -93,7 +95,7 @@ function RankList({
               ? "step"
               : undefined
           }
-          className={mode === "mine" && j + first > i ? "yl-future" : ""}
+          className={mode === "mine" && r.month > limit ? "yl-future" : ""}
         >
           <BadgeArt rank={r} size={112} />
           <b>{label(j + first)}</b>
@@ -102,10 +104,10 @@ function RankList({
             <button
               className="yl-choose"
               type="button"
-              disabled={j + first > i || picker?.busy}
+              disabled={r.month > limit || picker?.busy}
               aria-pressed={picker?.manual && picker.shown === r.month}
               aria-label={
-                j + first > i
+                r.month > limit
                   ? t("lockedBadge", {
                       name: label(r.month),
                       time: duration(r.month)
@@ -120,6 +122,22 @@ function RankList({
     </ol>
   );
 }
+export function BadgeSettingsLink({ onFollow }: { onFollow?: () => void }) {
+  const t = useTranslations("loyalty");
+  return (
+    <Link
+      href="/settings#pro-badges"
+      className="yl-link yl-manage"
+      onClick={event => {
+        event.stopPropagation();
+        onFollow?.();
+      }}
+    >
+      {t("chooseBadge")} <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
+
 export function LoyaltyShowcase({ signedIn }: { signedIn: boolean }) {
   const t = useTranslations("loyalty");
   return (
@@ -145,11 +163,7 @@ export function LoyaltyShowcase({ signedIn }: { signedIn: boolean }) {
           );
         })}
       </div>
-      {signedIn && (
-        <Link className="yl-link" href="/settings#subscription">
-          {t("progress")} <span>↗</span>
-        </Link>
-      )}
+      {signedIn && <BadgeSettingsLink />}
     </section>
   );
 }
@@ -162,20 +176,21 @@ function Streak({ months }: { months: number }) {
   );
 }
 function Evolution({
-  badgeMonth,
+  showSettings = false,
+  shown,
   name,
   streak,
   age,
   close
 }: {
-  badgeMonth?: number | null;
+  showSettings?: boolean;
+  shown: number;
   name: string;
   streak: number;
   age: number;
   close: () => void;
 }) {
   const { t, i, label, since } = useRank(age);
-  const shown = displayedTier(age, badgeMonth);
   const rank = ranks[shown];
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -220,6 +235,7 @@ function Evolution({
             <Streak months={streak} />
           </div>
         </div>
+        {showSettings && <BadgeSettingsLink onFollow={close} />}
         <RankList mode="dialog" age={age} />
       </section>
     </dialog>,
@@ -238,10 +254,12 @@ async function saveBadge(month: number | null) {
   invalidatePlayerSnapshots(["profile"]);
 }
 export function LoyaltyProgress({
+  canChooseAny = false,
   badgeMonth = null,
   age,
   streak
 }: {
+  canChooseAny?: boolean;
   badgeMonth?: number | null;
   age: number;
   streak: number;
@@ -254,11 +272,16 @@ export function LoyaltyProgress({
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">(
     "idle"
   );
-  const shown = displayedTier(age, choice);
+  const shown = displayedTier(age, choice, canChooseAny);
   const manual = choice === shown;
   const busy = status === "saving";
   async function choose(month: number | null) {
-    if (busy || month === choice || (month !== null && month > i)) return;
+    if (
+      busy ||
+      month === choice ||
+      (month !== null && displayedTier(age, month, canChooseAny) !== month)
+    )
+      return;
     setStatus("saving");
     try {
       await saveBadge(month);
@@ -270,7 +293,7 @@ export function LoyaltyProgress({
     }
   }
   return (
-    <div className="yl-progress" style={glow(rank.color)}>
+    <div id="pro-badges" className="yl-progress" style={glow(rank.color)}>
       <div className="yl-summary">
         <BadgeArt rank={rank} size={112} />
         <div className="yl-status">
@@ -325,7 +348,13 @@ export function LoyaltyProgress({
           <span aria-hidden="true" />
         </button>
       </div>
-      <p className="yl-hint">{manual ? t("manualHint") : t("autoHint")}</p>
+      <p className="yl-hint">
+        {canChooseAny
+          ? t("adminHint")
+          : manual
+            ? t("manualHint")
+            : t("autoHint")}
+      </p>
       <div
         role="status"
         className={status === "error" ? "yl-error" : "sr-only"}
@@ -341,11 +370,11 @@ export function LoyaltyProgress({
       <RankList
         mode="mine"
         age={age}
-        picker={{ shown, manual, busy, choose }}
+        picker={{ shown, manual, busy, choose, canChooseAny }}
       />
       {open && (
         <Evolution
-          badgeMonth={choice}
+          shown={shown}
           streak={streak}
           name={t("you")}
           age={age}
@@ -357,19 +386,21 @@ export function LoyaltyProgress({
 }
 export function MemberStar({
   name,
+  badgeOverride = false,
   badgeMonth,
   streak,
   age,
   children
 }: {
   name: string;
+  badgeOverride?: boolean;
   badgeMonth?: number | null;
   streak: number;
   age: number;
   children?: React.ReactNode;
 }) {
   const { i: earned, label, t, since } = useRank(age);
-  const shown = displayedTier(age, badgeMonth);
+  const shown = displayedTier(age, badgeMonth, badgeOverride);
   const rank = ranks[shown];
   const level = t("level", { n: earned + 1 });
   const earnedName = shown !== earned ? label(earned) : null;
@@ -543,9 +574,10 @@ export function MemberStar({
         )}
       {open && (
         <Evolution
-          badgeMonth={badgeMonth}
+          shown={shown}
           streak={streak}
           name={name}
+          showSettings
           age={age}
           close={() => setOpen(false)}
         />
