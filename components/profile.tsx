@@ -29,7 +29,6 @@ import { ProfileWall } from "@/components/profile-wall";
 import { BannerImage } from "@/components/banner-image";
 import { ProfileStyleFields } from "@/components/profile-style-fields";
 import { AvatarDecoration } from "@/components/avatar-decoration";
-import { BadgeSettingsLink } from "@/components/loyalty";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { PlayerTitle, NewTitlesBadge } from "@/components/player-title";
 import {
@@ -1093,7 +1092,6 @@ export function ProfileExperience({
                   />
                 )}
               </div>
-              {isMe && profile.profileStyle?.active && <BadgeSettingsLink />}
               <p className="yk-profile-bio">
                 {profile.bio || t("profileUi.noBioYet")}
               </p>
