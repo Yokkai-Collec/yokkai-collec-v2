@@ -368,9 +368,11 @@ export function MemberStar({
   age: number;
   children?: React.ReactNode;
 }) {
-  const { label, t, since } = useRank(age);
-  const i = displayedTier(age, badgeMonth);
-  const rank = ranks[i];
+  const { i: earned, label, t, since } = useRank(age);
+  const shown = displayedTier(age, badgeMonth);
+  const rank = ranks[shown];
+  const level = t("level", { n: earned + 1 });
+  const earnedName = shown !== earned ? label(earned) : null;
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null),
@@ -400,7 +402,7 @@ export function MemberStar({
       ) + "px";
     box.style.top =
       Math.max(8, Math.min(innerHeight / scale - h - 8, top)) + "px";
-  }, [visible, rank, name]);
+  }, [visible, rank, name, earnedName]);
   function hide() {
     if (!visible) return;
     clear();
@@ -454,7 +456,12 @@ export function MemberStar({
         data-badge={rank.name}
         className="yl-star"
         aria-expanded={visible || open}
-        aria-label={name + " · Yokkai PRO · " + label(i)}
+        aria-label={
+          name +
+          " · Yokkai PRO · " +
+          label(shown) +
+          (earnedName ? " · " + level + " · " + earnedName : "")
+        }
         aria-haspopup="dialog"
         onPointerDown={e => {
           touch.current = e.pointerType !== "mouse";
@@ -505,8 +512,18 @@ export function MemberStar({
             <BadgeArt rank={rank} size={36} />
             <div className="yl-info">
               <strong>
-                <b>{name}</b> · <span>{label(i)}</span>
+                <b>{name}</b> · <span>{label(shown)}</span>
               </strong>
+              <p>
+                {level}
+                {earnedName && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <span style={glow(ranks[earned].color)}>{earnedName}</span>
+                  </>
+                )}
+              </p>
               <p>{since()}</p>
               <Streak months={streak} />
               <button

@@ -68,3 +68,32 @@ test("selecting a badge changes only the displayed tier, including the first bad
   for (const choice of [null, 12, -1, 1.5])
     assert.match(show(MemberStar, choice), /data-badge="Rubis"/);
 });
+
+test("the badge identifies the worn tier and the highest earned tier without duplicating matching names", () => {
+  for (const [locale, gold, level, monarch] of [
+    ["fr", "Or", "Palier 13 / 13", "Monarque"],
+    ["en", "Gold", "Tier 13 / 13", "Monarch"]
+  ]) {
+    const { MemberStar } = fixture(locale).page("components/loyalty.tsx");
+    function accessibleName(badgeMonth) {
+      const html = renderToStaticMarkup(
+        React.createElement(MemberStar, {
+          name: "BBDOU",
+          age: 15,
+          streak: 3,
+          badgeMonth
+        })
+      );
+      return html.match(/aria-label="([^"]+)"/)?.[1];
+    }
+    assert.equal(
+      accessibleName(3),
+      ["BBDOU", "Yokkai PRO", gold, level, monarch].join(" · ")
+    );
+    for (const choice of [null, 12])
+      assert.equal(
+        accessibleName(choice),
+        ["BBDOU", "Yokkai PRO", monarch].join(" · ")
+      );
+  }
+});
