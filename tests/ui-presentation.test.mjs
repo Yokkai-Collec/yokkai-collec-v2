@@ -1099,9 +1099,16 @@ test("le catalogue reprend la sidebar sans notion de possession ni action de mas
     normalizeWhitespace(catalogue),
     normalizeWhitespace(/<CardShell><YokaiCard/)
   );
+  const grid = readFileSync(
+    path.join(root, "components/use-catalogue-grid.ts"),
+    "utf8"
+  );
+  assert.match(catalogue, /useCatalogueGrid\(\)/);
+  assert.match(grid, /CARD_PAGE_SIZES\.map/);
+  assert.match(catalogue, /<CatalogueShinyToggle\s+active=\{shinyOnly\}/);
   assert.match(
-    normalizeWhitespace(catalogue),
-    normalizeWhitespace(/CARD_PAGE_SIZES\.map/)
+    catalogue,
+    /shinyOnly && loadShinyPage \? loadShinyPage : normalPage/
   );
   assert.match(
     normalizeWhitespace(catalogue),

@@ -438,6 +438,9 @@ const allowlist = {
   "public.get_card_discovery(uuid, integer, integer, boolean)": [
     "authenticated"
   ], // Discovery exposes permitted collector information for exactly one card variant.
+  "public.get_shiny_catalogue_page(text, text, text, integer, integer)": [
+    "authenticated"
+  ], // Catalogue fields only, no copy or player identifiers.
   "public.get_first_lr_copy_badges(uuid[])": ["authenticated"], // Public #1 distinction for requested LR instance IDs only.
   "public.get_decision_pack_status()": ["authenticated"], // Reads the current player's pack state.
   "public.get_friend_collection(uuid)": ["authenticated"], // Collection read enforces friendship and privacy.
