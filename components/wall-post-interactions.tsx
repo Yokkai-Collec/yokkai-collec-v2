@@ -8,6 +8,7 @@ import {
   WallReplyActions
 } from "@/components/wall-reply-content";
 import {
+  type ReactNode,
   startTransition,
   useCallback,
   useEffect,
@@ -34,6 +35,7 @@ export function WallPostInteractions({
   initialActivity,
   hideUnavailable = false,
   compact = false,
+  originalPost,
   adapter = liveWallInteractions
 }: {
   postId: string;
@@ -41,6 +43,7 @@ export function WallPostInteractions({
   initialActivity?: WallActivity | null;
   hideUnavailable?: boolean;
   compact?: boolean;
+  originalPost?: ReactNode;
   adapter?: WallInteractions;
 }) {
   const fmt = useFormatter();
@@ -489,7 +492,7 @@ export function WallPostInteractions({
       {open && (
         <div id={`${fieldId}-thread`} className="yk-post-thread">
           <div className="yk-thread-heading">
-            <strong>{t("profileUi.conversation")}</strong>
+            {!compact && <strong>{t("profileUi.conversation")}</strong>}
             <span>
               {t("profileUi.replyCount", { count: activity?.replyCount ?? 0 })}
             </span>
@@ -681,6 +684,7 @@ export function WallPostInteractions({
           title={t("profileUi.conversation")}
           className="yk-home-thread-modal"
         >
+          {originalPost}
           {details}
         </Modal>
       </div>

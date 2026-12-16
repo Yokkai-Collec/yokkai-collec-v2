@@ -64,6 +64,17 @@ const loader =
       total: matching.length
     };
   };
+const loadShinyPage = loader(
+  responsiveCards
+    .filter(card => card.rarity === "LR")
+    .map((card, index) => ({
+      ...card,
+      name: index === 0 ? "NEYMAR JR" : `Preview card ${index + 1}`,
+      ...(index === 0 ? { category: "SPORT", anime: "Football" } : {}),
+      shiny: true,
+      shinyCopies: 1 + (index % 3)
+    }))
+);
 const loadPage = loader(cards);
 const loadResponsivePage = loader(responsiveCards);
 
@@ -90,7 +101,10 @@ function BrandCatalogFixture() {
       >
         <SearchView
           loadPage={responsive ? loadResponsivePage : loadPage}
-          previewCategories={responsive ? responsiveCategories : categories}
+          loadShinyPage={loadShinyPage}
+          previewCategories={
+            responsive ? responsiveCategories : [...categories, "SPORT"]
+          }
           pageHeading={
             <>
               <p className="eyebrow">Every card in the game</p>

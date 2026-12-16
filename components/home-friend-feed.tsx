@@ -6,6 +6,7 @@ import { i18nEnabled } from "@/i18n/locale";
 
 import Link from "next/link";
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useRef,
@@ -32,9 +33,11 @@ const subscribeToHydration = () => () => {};
 
 function HomeFeedActions({
   post,
+  originalPost,
   adapter
 }: {
   post: FriendFeedPost;
+  originalPost: ReactNode;
   adapter?: WallInteractions;
 }) {
   const container = useRef<HTMLDivElement>(null),
@@ -69,6 +72,7 @@ function HomeFeedActions({
         <WallPostInteractions
           postId={post.id}
           initialActivity={post.activity}
+          originalPost={originalPost}
           adapter={adapter}
           compact
           hideUnavailable
@@ -167,6 +171,8 @@ export function HomeFriendFeed({
     const strip = timeline.current;
     if (!strip) return;
     const scroll = (event: WheelEvent) => {
+      if (event.target instanceof Element && event.target.closest("dialog"))
+        return;
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY))
         return;
       if (strip.scrollWidth <= strip.clientWidth || !event.deltaY) return;
@@ -279,6 +285,68 @@ export function HomeFriendFeed({
           const wall = `/profile/${encodeURIComponent(post.author.id)}?tab=wall`;
           const destination =
             scope === "everyone" ? publicPostHref(post) : wall;
+          const avatar = (
+            <Link
+              href={wall}
+              aria-label={t("viewPlayerWall", { player: post.author.name })}
+              className="yk-feed-avatar"
+            >
+              <Avatar
+                name={post.author.name}
+                image={post.author.avatarUrl ?? undefined}
+                size={42}
+              />
+            </Link>
+          );
+          const byline = (
+            <header>
+              <Link href={wall} className="yk-feed-author">
+                <StyledPlayerName
+                  name={post.author.name}
+                  playerId={post.author.id}
+                  cosmetics={post.author.profileStyle ?? undefined}
+                />
+              </Link>
+              <span aria-hidden="true">·</span>
+              <time dateTime={post.createdAt}>
+                {i18nEnabled() && !hydrated
+                  ? "…"
+                  : new Date(post.createdAt).toLocaleString(
+                      i18nEnabled() && locale === "fr" ? "fr-FR" : "en-US",
+                      {
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit"
+                      }
+                    )}
+              </time>
+            </header>
+          );
+          const attachment = (post.hasMedia || post.gifUrl) && (
+            <Link
+              href={destination}
+              className="yk-feed-media-preview"
+              aria-label={t("viewPlayerPost", {
+                player: post.author.name
+              })}
+            >
+              <img
+                src={
+                  post.hasMedia
+                    ? `/api/profile-wall/media/${post.id}`
+                    : post.gifUrl!
+                }
+                alt={post.gifUrl ? t("sharedGif") : t("sharedImage")}
+                loading="lazy"
+                decoding="async"
+                className="yk-feed-media"
+              />
+              <span className="yk-feed-media-kind" aria-hidden="true">
+                {t(post.gifUrl ? "gifKind" : "imageKind")}
+              </span>
+            </Link>
+          );
           return (
             <article
               className="yk-feed-post"
@@ -286,67 +354,23 @@ export function HomeFriendFeed({
               data-feed-post={post.id}
               data-has-media={Boolean(post.hasMedia || post.gifUrl)}
             >
-              <Link
-                href={wall}
-                aria-label={t("viewPlayerWall", { player: post.author.name })}
-                className="yk-feed-avatar"
-              >
-                <Avatar
-                  name={post.author.name}
-                  image={post.author.avatarUrl ?? undefined}
-                  size={42}
-                />
-              </Link>
+              {avatar}
               <div className="yk-feed-post-content">
-                <header>
-                  <Link href={wall} className="yk-feed-author">
-                    <StyledPlayerName
-                      name={post.author.name}
-                      playerId={post.author.id}
-                      cosmetics={post.author.profileStyle ?? undefined}
-                    />
-                  </Link>
-                  <span aria-hidden="true">·</span>
-                  <time dateTime={post.createdAt}>
-                    {i18nEnabled() && !hydrated
-                      ? "…"
-                      : new Date(post.createdAt).toLocaleString(
-                          i18nEnabled() && locale === "fr" ? "fr-FR" : "en-US",
-                          {
-                            month: "short",
-                            day: "numeric",
-                            hour: "numeric",
-                            minute: "2-digit"
-                          }
-                        )}
-                  </time>
-                </header>
-                {(post.hasMedia || post.gifUrl) && (
-                  <Link
-                    href={destination}
-                    className="yk-feed-media-preview"
-                    aria-label={t("viewPlayerPost", {
-                      player: post.author.name
-                    })}
-                  >
-                    <img
-                      src={
-                        post.hasMedia
-                          ? `/api/profile-wall/media/${post.id}`
-                          : post.gifUrl!
-                      }
-                      alt={post.gifUrl ? t("sharedGif") : t("sharedImage")}
-                      loading="lazy"
-                      decoding="async"
-                      className="yk-feed-media"
-                    />
-                    <span className="yk-feed-media-kind" aria-hidden="true">
-                      {t(post.gifUrl ? "gifKind" : "imageKind")}
-                    </span>
-                  </Link>
-                )}
+                {byline}
+                {attachment}
                 {post.text && <p className="yk-feed-text">{post.text}</p>}
-                <HomeFeedActions post={post} adapter={interactions} />
+                <HomeFeedActions
+                  post={post}
+                  adapter={interactions}
+                  originalPost={
+                    <article className="yk-thread-post">
+                      {avatar}
+                      {byline}
+                      {post.text && <p>{post.text}</p>}
+                      {attachment}
+                    </article>
+                  }
+                />
                 <Link href={destination} className="yk-feed-wall-link">
                   {t(scope === "everyone" ? "viewPost" : "viewWall")}
                   <span aria-hidden="true">↗</span>

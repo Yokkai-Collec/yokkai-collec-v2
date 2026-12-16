@@ -96,25 +96,29 @@ test("all notification codes resolve in EN/FR without translating player or card
       messages: catalogues[locale],
       namespace: "playerTitles.names"
     });
-    const earned = exports.notificationItem(
-      {
-        ...input,
-        type: "player_title_unlocked",
-        titleId: "master_jujutsu_kaisen"
-      },
-      t,
-      "now",
-      undefined,
-      undefined,
-      undefined,
-      titles
-    );
-    assert.equal(earned.href, "/profile");
-    assert.equal(
-      earned.title,
-      locale === "fr" ? "Nouveau titre débloqué" : "New title unlocked"
-    );
-    assert.match(earned.text, /King of Curse/);
+    for (const titleId of ["unlucky", "master_jujutsu_kaisen"]) {
+      const earned = exports.notificationItem(
+        {
+          ...input,
+          type: "player_title_unlocked",
+          titleId
+        },
+        t,
+        "now",
+        undefined,
+        undefined,
+        undefined,
+        titles
+      );
+      assert.equal(earned.href, "/profile");
+      assert.equal(
+        earned.title,
+        locale === "fr" ? "Nouveau titre débloqué" : "New title unlocked"
+      );
+      if (titleId === "unlucky")
+        assert.ok(earned.text.includes(titles("unlucky")));
+      else assert.match(earned.text, /King of Curse/);
+    }
     const completed = exports.notificationItem(
       {
         ...input,

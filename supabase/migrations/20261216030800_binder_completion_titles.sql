@@ -128,9 +128,8 @@ begin
 end;
 $projection$;
 notify pgrst, 'reload schema';
-commit;
 
--- Backfill outside the DDL transaction. Existing completions appear in the profile
+-- Existing completions appear in the profile
 -- without flooding the bell. A Prestige record also proves a past completion.
 insert into public.player_title_unlocks(user_id,title_id,seen_at)
   select completed.user_id,t.id,now()
@@ -144,3 +143,5 @@ insert into public.player_title_unlocks(user_id,title_id,seen_at)
     group by u.user_id,l.binder_key,b.total having count(distinct u.card_id)=b.total
   ) completed join public.player_title_catalog t on t.completion_key=completed.binder_key
   order by completed.user_id,t.id on conflict do nothing;
+
+commit;

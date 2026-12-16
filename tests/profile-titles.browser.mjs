@@ -62,6 +62,26 @@ try {
         ].every(e => e.scrollWidth <= e.clientWidth + 1)
       )
     );
+    await category.selectOption("starterTitles");
+    await filters.nth(1).click();
+    assert.equal(await rows.count(), 3);
+    await category.selectOption("achievements");
+    await filters.nth(2).click();
+    await search.fill(locale === "fr" ? "tres malchanceux" : "very unlucky");
+    assert.equal(await rows.count(), 1);
+    assert.ok(await rows.first().isDisabled());
+    await category.selectOption("events");
+    await list.locator(".yk-title-empty button").click();
+    assert.equal(await rows.count(), 964);
+    await category.selectOption("starterTitles");
+    await search.fill(locale === "fr" ? "revendeur" : "reseller");
+    const starterTitle = locale === "fr" ? "Revendeur" : "Reseller";
+    await list.locator("[data-title-id=reseller]").click();
+    assert.equal(
+      await modal.locator(".yk-edit-preview-name span").textContent(),
+      starterTitle
+    );
+    await search.fill("");
     await category.selectOption("completions");
     assert.equal(await rows.count(), 467);
     await search.fill("100% one piece");
@@ -91,7 +111,10 @@ try {
     await category.selectOption("exclusive");
     assert.equal(await rows.count(), 2);
     assert.ok(await list.locator("[data-title-id=bbw_ceo]").isDisabled());
-    assert.match(await list.innerText(), /BBW CEO/);
+    assert.match(
+      await list.locator("[data-title-id=bbw_ceo]").innerText(),
+      /BBdou, .*BBW CEO/
+    );
     assert.match(
       await list.innerText(),
       /Pionnier du Prestige|Prestige Pioneer/

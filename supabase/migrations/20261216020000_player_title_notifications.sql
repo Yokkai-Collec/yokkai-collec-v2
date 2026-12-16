@@ -1,5 +1,6 @@
 begin;
 set local lock_timeout='3s';
+set local statement_timeout='5s';
 
 -- One UUID per title fits the existing unique (user_id,type,reference_id)
 -- without duplicating localized labels or changing the notifications payload.
@@ -73,7 +74,6 @@ create trigger notify_player_title_unlocked after insert on public.player_title_
   for each row when (new.seen_at is null and new.title_id not in ('collector','explorer','reseller'))
   execute function public.notify_player_title_unlocked();
 
-commit;
-
--- Scan historical rows without holding the migration's exclusive table lock.
 alter table public.notifications validate constraint notifications_type_check;
+
+commit;
