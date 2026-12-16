@@ -1,3 +1,5 @@
+import { LoyaltyProgress } from "@/components/loyalty";
+import { proClient } from "@/lib/pro/server";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -28,6 +30,18 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("settings") };
 }
 
+async function getMembershipMonths(userId: string): Promise<number | null> {
+  try {
+    const { data, error } = await proClient().rpc("billing_profile_cosmetics", {
+      p_user: userId
+    });
+    if (!error && data?.active && Number.isInteger(data.proMonths))
+      return data.proMonths;
+  } catch {
+    /* Subscription management must remain available during an outage. */
+  }
+  return null;
+}
 export default async function SettingsPage({
   searchParams
 }: {
@@ -36,11 +50,12 @@ export default async function SettingsPage({
   const t = await getTranslations();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const [name, karas, billing, referral] = await Promise.all([
+  const [name, karas, billing, referral, months] = await Promise.all([
     getCurrentPseudo(user.id),
     getCurrentKarasBalance(),
     getBillingSettings(user.id),
-    getReferralStatus()
+    getReferralStatus(),
+    getMembershipMonths(user.id)
   ]);
   const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL;
   const siteOrigin = (() => {
@@ -63,7 +78,9 @@ export default async function SettingsPage({
         <h1 className="yk-title mt-3">{t("settingsUi.settings")}</h1>
         <div className="mt-8">
           <LocaleSelector full />
-          <SubscriptionSettings billing={billing} />
+          <SubscriptionSettings billing={billing}>
+            {months !== null && <LoyaltyProgress age={months} />}
+          </SubscriptionSettings>
           <KarasGiftRedeemer />
           <ReferralPanel initialStatus={referral} siteOrigin={siteOrigin} />
           {getDiscordInviteUrl() && (

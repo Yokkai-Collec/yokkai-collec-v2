@@ -9,7 +9,9 @@ import {
 } from "@/lib/ui/profile-style";
 import { DecorativeBadge } from "@/components/decorative-badge";
 
+import { MemberStar } from "@/components/loyalty";
 export type PlayerCosmetics = {
+  proMonths?: number;
   active: boolean;
   style: Partial<ProfileStyle>;
   titleId?: string;
@@ -21,7 +23,6 @@ export function ProBadge() {
       role="img"
       aria-label="Yokkai Pro"
       title="Yokkai Pro"
-      data-pro-badge="true"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path
@@ -90,7 +91,9 @@ export function StyledPlayerName({
         {label}
       </span>
       {official && <OfficialAccountBadge />}
-      <ProBadge />
+      <MemberStar name={name} age={cosmetics.proMonths ?? 0}>
+        {cosmetics.proMonths ? null : <ProBadge />}
+      </MemberStar>
       {style.badges.map(badge => (
         <DecorativeBadge key={badge} badge={badge} />
       ))}

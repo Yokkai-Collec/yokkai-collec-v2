@@ -67,6 +67,7 @@ export function presentAuction(
     seller: raw.seller || "Deleted player",
     sellerId: raw.sellerId,
     sellerAvatarUrl: raw.sellerAvatarUrl,
+    sellerProMonths: detail.sellerProMonths,
     bids: raw.bids ?? detail.history?.length ?? 0,
     popularity: raw.popularity,
     status,
@@ -90,6 +91,7 @@ export function presentAuction(
       id: b.id,
       name: b.name,
       avatarUrl: b.avatarUrl,
+      proMonths: b.proMonths,
       amount: b.amount,
       createdAt: b.createdAt,
       time: new Date(b.createdAt).toLocaleTimeString("en-US", {

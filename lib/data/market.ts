@@ -32,12 +32,14 @@ export type AuctionData = {
   ownedCount?: number;
 };
 export type AuctionDetail = AuctionData & {
+  sellerProMonths?: number | null;
   startingPrice?: number | null;
   bidIncrement?: number | null;
   lateBidIncrement?: number | null;
   winner?: string | null;
   balance: number;
   history: {
+    proMonths?: number | null;
     id: string;
     name: string;
     avatarUrl?: string | null;

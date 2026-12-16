@@ -39,8 +39,12 @@ export function PremiumOffer({
   signedIn,
   billing,
   profileMotion,
-  profilePreview
+  profilePreview,
+  loyaltyJump,
+  loyaltyShowcase
 }: {
+  loyaltyJump?: ReactNode;
+  loyaltyShowcase?: ReactNode;
   signedIn: boolean;
   billing: BillingSettings | null;
   profileMotion?: ReactNode;
@@ -70,6 +74,7 @@ export function PremiumOffer({
               <span aria-hidden="true">↓</span>
             </a>
           </div>
+          {loyaltyJump}
         </div>
         <div
           className="yk-pro-hero-showcase"
@@ -229,6 +234,7 @@ export function PremiumOffer({
           </figure>
         )}
       </section>
+      {loyaltyShowcase}
       <section
         id="plan-comparison"
         className="yk-pro-comparison"

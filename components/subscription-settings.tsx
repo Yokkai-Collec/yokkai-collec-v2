@@ -12,8 +12,10 @@ import type { BillingSettings } from "@/lib/billing/settings";
 import { watchBillingStatus } from "@/lib/billing/status-sync";
 
 export function SubscriptionSettings({
-  billing
+  billing,
+  children
 }: {
+  children?: React.ReactNode;
   billing: BillingSettings;
 }) {
   const fmt = useFormatter();
@@ -221,6 +223,7 @@ export function SubscriptionSettings({
           )}
         </p>
       )}
+      {children}
       <div className="mt-6 flex flex-wrap gap-3">
         {!status?.active &&
           (!status ||

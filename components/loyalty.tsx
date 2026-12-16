@@ -1,0 +1,398 @@
+"use client";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent
+} from "react";
+import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import Image from "next/image";
+import { ranks, tierIndex } from "@/lib/ui/pro-loyalty";
+function useRank(age: number) {
+  const t = useTranslations("loyalty");
+  const i = tierIndex(age);
+  const rank = ranks[i];
+  const label = (index: number) => t(("names.tier" + index) as "names.tier0");
+  const duration = (n: number) =>
+    n === 0
+      ? t("now")
+      : n % 12
+        ? t("months", { n })
+        : t("years", { n: n / 12 });
+  const since = () =>
+    age ? t("tenure", { age: duration(age) }) : t("firstMonth");
+  return { t, i, rank, label, duration, since, ranks };
+}
+function BadgeArt({
+  rank,
+  size
+}: {
+  rank: (typeof ranks)[number];
+  size: number;
+}) {
+  const icon = (
+    <Image unoptimized alt="" src={rank.src} width={size} height={size} />
+  );
+  if (rank.month < 6) return icon;
+  return (
+    <picture style={{ display: "contents" }}>
+      <source
+        media="(prefers-reduced-motion: reduce)"
+        srcSet={rank.src.replace("/loyalty/", "/loyalty/still/")}
+      />
+      {icon}
+    </picture>
+  );
+}
+export function LoyaltyJump() {
+  const t = useTranslations("loyalty");
+  return (
+    <a className="yl-jump" href="#badges-pro">
+      <BadgeArt rank={ranks[ranks.length - 1]} size={28} />
+      {t("jump")} ↓
+    </a>
+  );
+}
+function glow(color: string) {
+  return { "--yl": color } as CSSProperties;
+}
+function RankList({
+  age = 0,
+  mode,
+  first = 0,
+  end,
+  group
+}: {
+  age?: number;
+  mode: "public" | "mine" | "dialog";
+  first?: number;
+  end?: number;
+  group?: string;
+}) {
+  const { t, i, duration, label, ranks } = useRank(age);
+  return (
+    <ol start={first + 1} aria-label={group} className={"yl-list yl-" + mode}>
+      {ranks.slice(first, end).map((r, j) => (
+        <li
+          key={r.name}
+          style={glow(r.color)}
+          aria-current={
+            mode !== "public" && j + first === i ? "step" : undefined
+          }
+          className={mode === "mine" && j + first > i ? "yl-future" : ""}
+        >
+          <BadgeArt rank={r} size={112} />
+          <b>{label(j + first)}</b>
+          <span>{duration(r.month)}</span>
+          {mode === "mine" && (
+            <small className="sr-only">
+              {j + first > i ? t("locked") : t("obtained")}
+            </small>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+export function LoyaltyShowcase({ signedIn }: { signedIn: boolean }) {
+  const t = useTranslations("loyalty");
+  return (
+    <section id="badges-pro" className="yl-show" aria-labelledby="yl-heading">
+      <p className="eyebrow">{t("title")}</p>
+      <h2 id="yl-heading">{t("heading")}</h2>
+      <p className="yl-text">{t("intro")}</p>
+      <div className="yl-families">
+        {(
+          [
+            ["start", 0, 1],
+            ["metals", 1, 5],
+            ["gems", 5, 9],
+            ["legends", 9, 13]
+          ] as const
+        ).map(([group, first, end]) => {
+          const title = t(`groups.${group}`);
+          return (
+            <div key={group}>
+              <h3>{title}</h3>
+              <RankList mode="public" first={first} end={end} group={title} />
+            </div>
+          );
+        })}
+      </div>
+      {signedIn && (
+        <Link className="yl-link" href="/settings#subscription">
+          {t("progress")} <span>↗</span>
+        </Link>
+      )}
+    </section>
+  );
+}
+function Evolution({
+  name,
+  age,
+  close
+}: {
+  name: string;
+  age: number;
+  close: () => void;
+}) {
+  const { t, i, label, rank, since } = useRank(age);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    return () => d.close();
+  }, []);
+  return createPortal(
+    <dialog
+      className="yl-modal"
+      ref={ref}
+      style={glow(rank.color)}
+      aria-labelledby="yl-dialog-title"
+      onCancel={close}
+      onClick={e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.target === ref.current) close();
+      }}
+    >
+      <section>
+        <button
+          className="yl-x"
+          type="button"
+          aria-label={t("close")}
+          onClick={close}
+        >
+          ×
+        </button>
+        <p className="eyebrow">Yokkai PRO</p>
+        <h2 id="yl-dialog-title">{t("title")}</h2>
+        <div className="yl-owner">
+          <BadgeArt rank={rank} size={56} />
+          <div>
+            <b>
+              {name} · {label(i)}
+            </b>
+            <p>
+              {since()} · {t("level", { n: i + 1 })}
+            </p>
+          </div>
+        </div>
+        <RankList mode="dialog" age={age} />
+      </section>
+    </dialog>,
+    document.body
+  );
+}
+export function LoyaltyProgress({ age }: { age: number }) {
+  const { i, rank, label, duration, t, ranks } = useRank(age);
+  const [open, setOpen] = useState(false);
+  const next = ranks[i + 1];
+  return (
+    <div className="yl-progress" style={glow(rank.color)}>
+      <div className="yl-summary">
+        <BadgeArt rank={rank} size={112} />
+        <div className="yl-status">
+          <div>
+            <h3>{label(i)}</h3>
+            <span>{t("level", { n: i + 1 })}</span>
+          </div>
+          <p>{age ? t("member", { age: duration(age) }) : t("firstMonth")}</p>
+          {next && (
+            <progress value={age} max={next.month} aria-label={t("title")} />
+          )}
+          <strong>
+            {!next
+              ? t("last")
+              : t("next", {
+                  name: label(i + 1),
+                  time: duration(next.month - age)
+                })}
+          </strong>
+        </div>
+        <button
+          type="button"
+          className="yl-link"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          {t("all")} ↗
+        </button>
+      </div>
+      <RankList mode="mine" age={age} />
+      {open && (
+        <Evolution name={t("you")} age={age} close={() => setOpen(false)} />
+      )}
+    </div>
+  );
+}
+export function MemberStar({
+  name,
+  age,
+  children
+}: {
+  name: string;
+  age: number;
+  children?: React.ReactNode;
+}) {
+  const { i, rank, label, t, since } = useRank(age);
+  const [visible, setVisible] = useState(false);
+  const [open, setOpen] = useState(false);
+  const anchor = useRef<HTMLSpanElement>(null),
+    panel = useRef<HTMLDivElement>(null),
+    timer = useRef<number>(0),
+    touch = useRef(false);
+  const clear = () => window.clearTimeout(timer.current);
+  function show() {
+    document.dispatchEvent(new Event("yokkai:badge-open"));
+    clear();
+    setVisible(true);
+  }
+  useLayoutEffect(() => {
+    if (!visible || !panel.current || !anchor.current) return;
+    const box = panel.current,
+      rect = anchor.current.getBoundingClientRect();
+    const scale =
+      parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    const { offsetWidth: w, offsetHeight: h } = box;
+    const left = (rect.left + rect.width / 2) / scale - w / 2;
+    const above = rect.top / scale - h - 6;
+    const top = above >= 8 ? above : rect.bottom / scale + 6;
+    box.style.left =
+      Math.max(
+        8,
+        Math.min(document.documentElement.clientWidth / scale - w - 8, left)
+      ) + "px";
+    box.style.top =
+      Math.max(8, Math.min(innerHeight / scale - h - 8, top)) + "px";
+  }, [visible, rank, name]);
+  function hide() {
+    if (!visible) return;
+    clear();
+    timer.current = window.setTimeout(() => setVisible(false), 250);
+  }
+  function expand() {
+    clear();
+    setVisible(false);
+    setOpen(true);
+  }
+  useEffect(() => {
+    if (!visible) return;
+    const dismiss = () => setVisible(false);
+    function outside(e: Event) {
+      if (
+        !panel.current?.contains(e.target as Node) &&
+        !anchor.current?.contains(e.target as Node)
+      )
+        dismiss();
+    }
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") dismiss();
+    }
+    document.addEventListener("yokkai:badge-open", dismiss);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", key);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      clear();
+      document.removeEventListener("yokkai:badge-open", dismiss);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", key);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [visible]);
+  function activate(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (touch.current && !visible) show();
+    else expand();
+  }
+  return (
+    <>
+      <span
+        ref={anchor}
+        role="button"
+        tabIndex={0}
+        data-pro-badge="true"
+        data-badge={rank.name}
+        className="yl-star"
+        aria-expanded={visible || open}
+        aria-label={name + " · Yokkai PRO · " + label(i)}
+        aria-haspopup="dialog"
+        onPointerDown={e => {
+          touch.current = e.pointerType !== "mouse";
+          e.stopPropagation();
+        }}
+        onPointerEnter={e => {
+          if (e.pointerType === "mouse" && !open) show();
+        }}
+        onPointerLeave={e => {
+          if (e.pointerType === "mouse") hide();
+        }}
+        onKeyDown={e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            expand();
+          }
+        }}
+        onClick={activate}
+      >
+        {children ?? <BadgeArt rank={rank} size={24} />}
+      </span>
+      {visible &&
+        createPortal(
+          <div
+            ref={panel}
+            role="dialog"
+            aria-label={t("title")}
+            style={glow(rank.color)}
+            className="yl-pop"
+            onPointerEnter={clear}
+            onPointerLeave={e => {
+              if (e.pointerType === "mouse") hide();
+            }}
+            onClick={e => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+          >
+            <button
+              type="button"
+              className="yl-x"
+              aria-label={t("close")}
+              onClick={() => setVisible(false)}
+            >
+              ×
+            </button>
+            <BadgeArt rank={rank} size={36} />
+            <div className="yl-info">
+              <strong>
+                <b>{name}</b> · <span>{label(i)}</span>
+              </strong>
+              <p>{since()}</p>
+              <button
+                type="button"
+                className="yl-link"
+                onClick={e => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  expand();
+                }}
+              >
+                {t("discover")} →
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
+      {open && <Evolution name={name} age={age} close={() => setOpen(false)} />}
+    </>
+  );
+}

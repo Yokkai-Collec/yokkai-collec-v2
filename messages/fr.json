@@ -5808,5 +5808,48 @@
     },
     "previous": "Précédent",
     "copyNumber": "Copie {index}"
+  },
+  "loyalty": {
+    "heading": "Ton étoile évolue avec toi.",
+    "intro": "Tu reçois Azur dès l’activation. Ton badge évolue chaque mois jusqu’à Monarque, que tu débloques pour ton premier anniversaire PRO.",
+    "title": "Badges de fidélité",
+    "tenure": "PRO depuis {age}",
+    "discover": "Voir les 13 paliers",
+    "all": "Voir toutes les évolutions",
+    "progress": "Voir ma progression",
+    "level": "Palier {n} / 13",
+    "now": "Dès l’activation",
+    "months": "{n, plural, other {# mois}}",
+    "years": "{n, plural, one {1 an} other {# ans}}",
+    "member": "Abonné depuis {age}",
+    "next": "{name} dans {time}",
+    "last": "Tous les badges sont débloqués",
+    "obtained": "Obtenu",
+    "locked": "À débloquer",
+    "close": "Fermer",
+    "names": {
+      "tier0": "Azur",
+      "tier1": "Bronze",
+      "tier2": "Argent",
+      "tier3": "Or",
+      "tier4": "Platine",
+      "tier5": "Améthyste",
+      "tier6": "Émeraude",
+      "tier7": "Diamant",
+      "tier8": "Rubis",
+      "tier9": "Shinobi",
+      "tier10": "Lotus",
+      "tier11": "Séraphin",
+      "tier12": "Monarque"
+    },
+    "groups": {
+      "start": "Départ",
+      "metals": "Métaux",
+      "gems": "Pierres précieuses",
+      "legends": "Légendes"
+    },
+    "firstMonth": "Premier mois PRO",
+    "jump": "Découvrir les badges de fidélité",
+    "you": "Toi"
   }
 }

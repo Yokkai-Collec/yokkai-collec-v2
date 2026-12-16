@@ -5808,5 +5808,48 @@
     },
     "previous": "Previous",
     "copyNumber": "Copy {index}"
+  },
+  "loyalty": {
+    "heading": "Your star grows with you.",
+    "intro": "Start with Azure and unlock a new badge each month until you earn Monarch on your first PRO anniversary.",
+    "title": "Loyalty badges",
+    "tenure": "PRO for {age}",
+    "discover": "View all 13 tiers",
+    "all": "See all milestones",
+    "progress": "View my progress",
+    "level": "Tier {n} / 13",
+    "now": "On activation",
+    "months": "{n, plural, one {1 month} other {# months}}",
+    "years": "{n, plural, one {1 year} other {# years}}",
+    "member": "Member for {age}",
+    "next": "{name} in {time}",
+    "last": "All badges unlocked",
+    "obtained": "Unlocked",
+    "locked": "Locked",
+    "close": "Close",
+    "names": {
+      "tier0": "Azure",
+      "tier1": "Bronze",
+      "tier2": "Silver",
+      "tier3": "Gold",
+      "tier4": "Platinum",
+      "tier5": "Amethyst",
+      "tier6": "Emerald",
+      "tier7": "Diamond",
+      "tier8": "Ruby",
+      "tier9": "Shinobi",
+      "tier10": "Lotus",
+      "tier11": "Seraph",
+      "tier12": "Monarch"
+    },
+    "groups": {
+      "start": "Start",
+      "metals": "Metals",
+      "gems": "Gemstones",
+      "legends": "Legends"
+    },
+    "firstMonth": "First month of PRO",
+    "jump": "Discover loyalty badges",
+    "you": "You"
   }
 }
