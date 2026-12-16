@@ -61,13 +61,19 @@ export async function POST(request: Request) {
       .eq("user_id", data.userId);
     if (subscriptionError) throw subscriptionError;
     const locale = i18nEnabled() && data.locale === "fr" ? "fr" : "en";
-    const { topbar, achievementUi, missionUi, achievementCatalog } =
-      locale === "fr" ? french : english;
+    const {
+      topbar,
+      achievementUi,
+      missionUi,
+      achievementCatalog,
+      playerTitles
+    } = locale === "fr" ? french : english;
     const messages: Record<string, unknown> = {
       topbar,
       achievementUi,
       missionUi,
-      achievementCatalog
+      achievementCatalog,
+      playerTitles
     };
     const t = createTranslator({ locale, messages, namespace: "topbar" });
     const achievementT = createTranslator({
@@ -81,7 +87,8 @@ export async function POST(request: Request) {
       undefined,
       achievementT,
       createTranslator({ locale, messages, namespace: "missionUi" }),
-      createTranslator({ locale, messages, namespace: "achievementCatalog" })
+      createTranslator({ locale, messages, namespace: "achievementCatalog" }),
+      createTranslator({ locale, messages, namespace: "playerTitles.names" })
     );
     const { default: webpush } = await import("web-push");
     const failures = await deliverPush(

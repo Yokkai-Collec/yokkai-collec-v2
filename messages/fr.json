@@ -488,7 +488,39 @@
     "saving": "Enregistrement du titre…",
     "saved": "Titre mis à jour.",
     "notUnlocked": "Tu n’as pas débloqué ce titre.",
-    "saveFailed": "Impossible de modifier ton titre. Réessaie."
+    "saveFailed": "Impossible de modifier ton titre. Réessaie.",
+    "catalog": {
+      "category": "Toutes les catégories",
+      "source": "Obtention",
+      "starterTitles": "Titres de départ",
+      "events": "Événements",
+      "achievements": "Succès",
+      "exclusive": "Titres exclusifs",
+      "reserved": "Titre réservé à un seul compte.",
+      "profile": "Profil",
+      "titles": "Titres",
+      "banner": "Bannière",
+      "count": "{owned} / {total}",
+      "progress": "{owned} titres débloqués sur {total}",
+      "search": "Rechercher un titre…",
+      "all": "Tous",
+      "owned": "Débloqués",
+      "locked": "Verrouillés",
+      "new": "Nouveau",
+      "selected": "Titre choisi",
+      "results": "{count, plural, one {# titre} other {# titres}}",
+      "lockedLabel": "Verrouillé",
+      "none": "Aucun titre trouvé",
+      "reset": "Réinitialiser la recherche",
+      "markSeen": "Marquer comme vus",
+      "starter": "Disponible dès la création du profil.",
+      "recruiter": "Valide 20 parrainages pendant l’événement de novembre 2026 (terminé).",
+      "pity": "Atteins la garantie LR du Regular Pack {count, plural, one {une fois} other {# fois}}.",
+      "christmas": "Termine {place} du classement des donateurs du sapin de Noël 2026.",
+      "gold": "1ᵉʳ",
+      "silver": "2ᵉ",
+      "bronze": "3ᵉ"
+    }
   },
   "discordReward": {
     "discordLabel": "Discord",
@@ -1588,7 +1620,10 @@
     "notificationRequestsClosed": "Offres indisponibles",
     "notificationRequestsClosedText": "Aucune de ces demandes ne correspond encore à tes cartes disponibles. Voir le marché.",
     "notificationRequestsTitle": "Tes cartes sont recherchées",
-    "notificationRequestsText": "{count, number} demandes pour tes cartes, jusqu’à {karaAmount, number} Karas par carte. Voir les offres."
+    "notificationRequestsText": "{count, number} demandes pour tes cartes, jusqu’à {karaAmount, number} Karas par carte. Voir les offres.",
+    "notificationNewTitle": "Nouveau titre débloqué",
+    "notificationNewTitleText": "Tu as gagné « {title} » ! Équipe-le depuis ton profil.",
+    "notificationNewTitleFallback": "Ton nouveau titre est disponible sur ton profil."
   },
   "accountMenu": {
     "signIn": "Se connecter",

@@ -60,7 +60,7 @@ test("the title picker is restricted to the edit-profile dialog", () => {
   );
   assert.match(editor, /onChange=\{setTitleId\}/);
   const picker = readFileSync(
-    new URL("../components/player-title.tsx", import.meta.url),
+    new URL("../components/player-title-picker.tsx", import.meta.url),
     "utf8"
   );
   assert.doesNotMatch(picker, /equipPlayerTitle|onSaved|await save/);
