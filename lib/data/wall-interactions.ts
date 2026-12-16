@@ -4,6 +4,12 @@ import { liveWall } from "./profile-wall";
 
 export type WallFeedback = Pick<WallActivity, "likes" | "likedByMe" | "reactions">;
 export type WallReply = {
+  proBadge?: {
+    proMonths: number;
+    proStreak: number;
+    proBadgeMonth?: number;
+    proBadgeOverride?: boolean;
+  };
   feedback?: WallFeedback;
   id: string;
   parentId?: string | null;

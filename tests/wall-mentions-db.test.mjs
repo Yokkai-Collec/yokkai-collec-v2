@@ -70,6 +70,15 @@ test("wall mentions notify eligible players once and link to the original post o
   assert.equal(note.actorPseudo, "Author");
   assert.equal(note.postOwnerId, author);
   assert.equal(note.postId, post);
+  const destination = async (viewer, notification) =>
+    (await as(viewer, "get_social_reply", [notification.id]))[0];
+  const target = await destination(alice, note);
+  assert.equal(target.post.id, post);
+  assert.equal(target.post.text, body);
+  assert.equal(target.replyId, null);
+  assert.equal(await destination(bob, note), null);
+  await as(alice, "mark_notification_read", [note.id]);
+  assert.equal((await destination(alice, note)).post.id, post);
   assert(!JSON.stringify(note).includes(body));
   assert.equal((await notesOf(bob)).length, 1);
   assert.equal((await notesOf(author)).length, 0);
@@ -109,6 +118,14 @@ test("wall mentions notify eligible players once and link to the original post o
   ]);
   const afterNested = await notesOf(alice);
   assert.equal(afterNested.length, 2);
+  const nestedNote = afterNested.find(n => n.replyId === nested);
+  const focused = await destination(alice, nestedNote);
+  assert.equal(focused.replyId, nested);
+  assert.equal(focused.post.id, post);
+  assert.equal(
+    focused.activity.items.find(r => r.id === nested).parentId,
+    reply
+  );
   assert(
     afterNested.some(
       item => item.type === "wall_reply_mention" && item.replyId === nested
@@ -130,6 +147,8 @@ test("wall mentions notify eligible players once and link to the original post o
     null
   ]);
   assert.deepEqual(await notesOf(alice), []);
+  assert.equal(await destination(alice, note), null);
+  assert.equal(await destination(alice, nestedNote), null);
   assert.equal(
     (
       await db.query("select public.get_push_notification($1, $2) result", [

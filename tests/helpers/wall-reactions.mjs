@@ -23,6 +23,7 @@ export const wallReactions = load("components/use-wall-reactions.tsx", {
 export function wallReplyContent(mocks) {
   return load("components/wall-reply-content.tsx", {
     "next-intl": intl,
+    "@/components/loyalty": { MemberStar: () => null },
     ...mocks
   });
 }

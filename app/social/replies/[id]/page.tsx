@@ -9,7 +9,7 @@ import { wallReplyThread } from "@/lib/ui/wall-reply-thread";
 
 type Destination = {
   post: FriendFeedPost & { isMe: boolean };
-  replyId: string;
+  replyId: string | null;
   activity: WallActivity;
 };
 
@@ -39,7 +39,7 @@ export default async function ReplyPage({
       {post && destination ? (
         <div className="yk-social-feed-post">
           <ProfileWall
-            key={destination.replyId}
+            key={destination.replyId ?? post.id}
             feedPost={{
               ...post,
               mediaPath: null,
@@ -53,7 +53,7 @@ export default async function ReplyPage({
             canRead
             active
             canInteract
-            focusedReplyId={destination.replyId}
+            focusedReplyId={destination.replyId ?? undefined}
             initialActivity={{
               ...destination.activity,
               thread: wallReplyThread(destination.activity)

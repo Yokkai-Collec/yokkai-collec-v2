@@ -71,12 +71,29 @@ test("nested replies preserve their parent, audience, pagination and targeted id
   assert.equal(target.post.isMe, false);
   assert.equal(await as(owner, "get_social_reply", [note.id]), null);
   await db.exec("begin");
+  const scope = "test:acct_fixture:price_fixture";
+  await db.query("select public.billing_set_entitlement_scope($1,true)", [
+    scope
+  ]);
+  await db.query(
+    "insert into public.billing_accounts(user_id,scope,active,status,period_end,verified_at) values ($1,$2,true,'active',now()+interval '1 month',clock_timestamp())",
+    [alice, scope]
+  );
+  await as(alice, "equip_pro_badge", [0]);
+  const badge = { proBadgeMonth: 0, proMonths: 0, proStreak: 0 };
+  const page = await as(bob, "get_wall_post_activity", [post]);
+  assert.deepEqual(page.items.find(r => r.id === parent).proBadge, badge);
+  assert.equal(page.items.find(r => r.id === child).proBadge, undefined);
   await db.query(
     "insert into public.wall_post_replies(id,post_id,user_id,body,created_at) select gen_random_uuid(),$1,$2,'Recent',clock_timestamp()+i*interval '1 second' from generate_series(1,14) i",
     [post, owner]
   );
   const older = await as(alice, "get_social_reply", [note.id]);
   assert.ok(older.activity.next);
+  assert.deepEqual(
+    older.activity.threadContext.find(r => r.id === parent).proBadge,
+    badge
+  );
   assert.ok(
     older.activity.threadContext.some(
       r => r.id === child && r.parentId === parent

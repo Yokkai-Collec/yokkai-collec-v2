@@ -344,6 +344,10 @@
   border-radius: 12px;
   line-height: 1.35;
 }
+.yl-pop[popover] {
+  inset: auto;
+  margin: 0;
+}
 .yl-pop img {
   width: 36px;
   height: 36px;
