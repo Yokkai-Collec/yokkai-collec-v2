@@ -3,14 +3,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { createRequire } from "node:module";
 import vm from "node:vm";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createTranslator, createFormatter } from "next-intl";
+import { createTranslator } from "next-intl";
 import { gameMessages } from "./helpers/i18n.mjs";
-const require = createRequire(import.meta.url);
 const read = p => readFileSync(p, "utf8");
 const catalogues = Object.fromEntries(
   ["en", "fr"].map(l => [l, JSON.parse(read(`messages/${l}.json`))])
@@ -395,8 +393,33 @@ test("PR5 static catalogue calls resolve in both locales in their lexical scope"
 });
 
 test("Premium English HTML preserves the reviewed presentation with normalized license names", async () => {
+  const guest = fixture("en");
+  const html = await guest.render("app/premium/page.tsx");
+  assert.match(html, /href="#badges-pro"/);
+  const gallery = html.match(/<section id="badges-pro".*?<\/section>/s)?.[0];
+  assert.ok(gallery);
+  assert.equal((gallery.match(/<li /g) ?? []).length, 13);
   assert.equal(
-    hash(await fixture("en").render("app/premium/page.tsx")),
+    hash(html),
+    "64c4a29ca8305c02efa01d1be8366b6d55e085a3ba052ab59a9ac4c44731d989"
+  );
+
+  // Verify the rest of the offer against its original snapshot, including
+  // the existing badge inside the new interactive profile wrapper.
+  const legacy = html
+    .replace(gallery, "")
+    .replace(/<link rel="preload" as="image" href="\/loyalty\/[^"]+"\/>/g, "")
+    .replace(/<a class="yl-jump".*?<\/a>/s, "")
+    .replace(
+      /<span role="button" [^>]*class="yl-star"[^>]*>(<span class="yk-profile-pro-badge".*?<\/span>)<\/span>/s,
+      "$1"
+    )
+    .replace(
+      'title="Yokkai Pro">',
+      'title="Yokkai Pro" data-pro-badge="true">'
+    );
+  assert.equal(
+    hash(legacy),
     "e01795743dbd50a3cb6acfda55a5edef8ac43cea734314ad36dd802e0a9c03dd"
   );
 });

@@ -1,4 +1,5 @@
 "use client";
+import { MemberStar } from "@/components/loyalty";
 import { CardOwnerList } from "@/components/card-owner-list";
 import { EventsHub } from "@/components/events-hub";
 import { CardRequests } from "@/components/market-requests";
@@ -409,6 +410,9 @@ export function CatalogueCardModal({
 // View models receive display values from their eventual API adapters. No prices,
 // minimum bids, durations, balances or auction rules are computed in these views.
 export type AuctionPresentation = {
+  sellerProBadgeMonth?: number | null;
+  sellerProStreak?: number | null;
+  sellerProMonths?: number | null;
   isBlackMarket?: boolean;
   isMystery?: boolean;
   mysteryHidden?: boolean;
@@ -440,6 +444,9 @@ export type AuctionPresentation = {
   antiSnipeMessage?: string;
   extended?: boolean;
   history?: {
+    proBadgeMonth?: number | null;
+    proStreak?: number | null;
+    proMonths?: number | null;
     id: string;
     name: string;
     avatarUrl?: string | null;
@@ -1837,6 +1844,16 @@ export function AuctionView({
                       {auction.seller}
                     </Link>
                   )}
+                  {!auction.isBlackMarket &&
+                    auction.sellerId &&
+                    auction.sellerProMonths != null && (
+                      <MemberStar
+                        name={auction.seller}
+                        badgeMonth={auction.sellerProBadgeMonth}
+                        streak={auction.sellerProStreak ?? 0}
+                        age={auction.sellerProMonths}
+                      />
+                    )}
                 </p>
               )}
             </div>
@@ -2110,46 +2127,58 @@ export function AuctionView({
                   image={h.avatarUrl ?? undefined}
                   size={28}
                 />
-                <p className="min-w-0 flex-1 text-sm">
-                  {h.mine ? (
-                    <strong>{t("profileUi.you")}</strong>
-                  ) : !h.name ||
-                    h.name === "Joueur supprimé" ||
-                    h.name === "Deleted player" ? (
-                    <strong>{t("profileUi.deletedPlayer")}</strong>
-                  ) : (
-                    <Link
-                      href={`/profile/${encodeURIComponent(h.name)}`}
-                      className="font-semibold hover:text-accent-gold"
+                <div className="yk-bid-info min-w-0 flex-1 text-sm">
+                  <div className="yk-bid-header">
+                    <div className="yk-bid-player">
+                      {h.mine ? (
+                        <strong>{t("profileUi.you")}</strong>
+                      ) : !h.name ||
+                        h.name === "Joueur supprimé" ||
+                        h.name === "Deleted player" ? (
+                        <strong>{t("profileUi.deletedPlayer")}</strong>
+                      ) : (
+                        <Link
+                          href={`/profile/${encodeURIComponent(h.name)}`}
+                          className="font-semibold hover:text-accent-gold"
+                        >
+                          {h.name}
+                        </Link>
+                      )}
+                      {h.proMonths != null && (
+                        <MemberStar
+                          name={h.name}
+                          badgeMonth={h.proBadgeMonth}
+                          streak={h.proStreak ?? 0}
+                          age={h.proMonths}
+                        />
+                      )}
+                    </div>
+                    {i === 0 && (
+                      <StatusPill tone="success">
+                        {auction.finished
+                          ? t("profileUi.winner")
+                          : t("profileUi.leading")}
+                      </StatusPill>
+                    )}
+                  </div>
+                  <div className="yk-bid-details">
+                    <span className="text-karas tabular-nums">
+                      {formatKaras(h.amount)}
+                    </span>
+                    <time
+                      dateTime={h.createdAt}
+                      className="text-ink-3 tabular-nums"
                     >
-                      {h.name}
-                    </Link>
-                  )}
-                  <span className="text-ink-3"> · </span>
-                  <span className="text-karas tabular-nums">
-                    {formatKaras(h.amount)}
-                  </span>
-                  <span className="text-ink-3"> · </span>
-                  <time
-                    dateTime={h.createdAt}
-                    className="text-ink-3 tabular-nums"
-                  >
-                    {h.createdAt
-                      ? format.dateTime(new Date(h.createdAt), {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          timeZone
-                        })
-                      : h.time}
-                  </time>
-                </p>
-                {i === 0 && (
-                  <StatusPill tone="success">
-                    {auction.finished
-                      ? t("profileUi.winner")
-                      : t("profileUi.leading")}
-                  </StatusPill>
-                )}
+                      {h.createdAt
+                        ? format.dateTime(new Date(h.createdAt), {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            timeZone
+                          })
+                        : h.time}
+                    </time>
+                  </div>
+                </div>
               </li>
             ))}
           </ol>

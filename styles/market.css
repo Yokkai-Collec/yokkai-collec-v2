@@ -1678,6 +1678,40 @@ html:has(.yk-market) {
   outline-offset: 4px;
   border-radius: 4px;
 }
+.yk-auction-history-list:has(.yk-bid-info):not(:has(> li:nth-child(5))) {
+  scrollbar-gutter: auto;
+  padding-right: 0;
+}
+.yk-bid-header,
+.yk-bid-details,
+.yk-bid-player {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.yk-bid-header,
+.yk-bid-details {
+  justify-content: space-between;
+  column-gap: 6px;
+}
+.yk-bid-player > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.yk-bid-header > :last-child:not(.yk-bid-player) {
+  flex: none;
+  white-space: nowrap;
+}
+.yk-bid-details {
+  margin-top: 2px;
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+.yk-bid-details time {
+  font-size: var(--text-xs);
+  margin-left: auto;
+}
 .yk-auction-history li > p {
   overflow-wrap: anywhere;
 }

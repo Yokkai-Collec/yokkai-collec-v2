@@ -31,6 +31,7 @@ import "../styles/private-messages.css";
 import "../styles/messenger.css";
 import "../styles/profile.css";
 import "../styles/profile-style.css";
+import "../styles/loyalty.css";
 import "../styles/collection.css";
 import "../styles/card-customize.css";
 import "../styles/boosters.css";
@@ -199,6 +200,7 @@ export default async function RootLayout({
       "profileUi",
       "socialUi",
       "premiumUi",
+      "loyalty",
       "shareUi",
       "achievementUi",
       "achievementCatalog",

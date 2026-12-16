@@ -440,3 +440,31 @@
   grid-row: 2;
   grid-column: 1;
 }
+
+.yk-feed-post-content > header:has(.yl-star) {
+  align-items: center;
+  row-gap: 0;
+  line-height: 14px;
+}
+.yk-feed-author:has(.yl-star) {
+  display: flex;
+  align-items: center;
+}
+.yk-feed-author:has(.yl-star) .yk-styled-player-name {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.yk-feed-author:has(.yl-star) .yk-style-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 20px;
+}
+@media (max-width: 480px) {
+  .yk-feed-post-content > header:has(.yl-star) > span[aria-hidden] {
+    display: none;
+  }
+  .yk-feed-post-content > header:has(.yl-star) > time {
+    flex-basis: 100%;
+  }
+}
