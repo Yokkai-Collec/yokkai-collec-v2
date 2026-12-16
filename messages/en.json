@@ -1293,8 +1293,8 @@
   },
   "collectionUi": {
     "prestige": {
-      "framesPaused": "Frames paused",
-      "framesResume": "Complete this binder again to restore your frames and titles. Your choices and rank are saved.",
+      "prestigePaused": "Prestige paused",
+      "prestigeResume": "Complete this binder again to restore your frames and titles and rejoin the rankings based on your original unlock dates.",
       "karaReward": "{amount, number} Karas",
       "karaPaid": "{amount, number} Karas received",
       "karaCategory": "Rewarded by the category achievement",

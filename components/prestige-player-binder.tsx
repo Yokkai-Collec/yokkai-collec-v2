@@ -90,6 +90,8 @@ function PrestigeShowcase({
     };
   }, [player.playerId, binderKey, loadCards, retry]);
   if (state === undefined) return <p role="status">{t("loading")}</p>;
+  if (state && !prestigeActive(state))
+    return <p role="status">{t("prestigePaused")}</p>;
   // A Master can also appear on the two earlier leaderboards.
   const master = stage === 3 && state?.stage === 3 ? state.masterCard : null;
   const card = master
@@ -146,7 +148,6 @@ function PrestigeShowcase({
           </span>
           <span>{card.name}</span>
           {!card.owned && <small>{t("unowned")}</small>}
-          {card.owned && !framed && <small>{t("framesPaused")}</small>}
         </span>
         {renderCard(false)}
       </button>

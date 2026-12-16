@@ -605,6 +605,21 @@
     linear-gradient(110deg, #95672e, #584531 33%, #293449 80%) border-box;
   font-size: var(--text-sm);
 }
+.yk-prestige-paused {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+  background: #0c1220;
+  border-color: #293449;
+}
+.yk-prestige-paused progress,
+.yk-prestige-paused p {
+  grid-column: 1 / -1;
+}
+.yk-prestige-paused p {
+  color: #b6c4da;
+}
 .yk-prestige-summary,
 .yk-prestige-toggle,
 .yk-prestige-summary .yk-world-rank,
@@ -780,6 +795,7 @@
   width: 15px;
   flex: none;
 }
+.yk-prestige-paused progress,
 .yk-prestige li progress {
   appearance: none;
   width: 100%;

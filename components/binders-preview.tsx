@@ -304,7 +304,10 @@ export function BindersPreview({
             reached: demoMaster.masters
           }
         : records.records[stage];
-    const myRank = prestige.stage >= stage && entry ? entry.rank : null;
+    const myRank =
+      prestigeActive(prestige) && prestige.stage >= stage && entry
+        ? entry.rank
+        : null;
     const total = entry?.reached ?? 0;
     const names = [
       "Kairo",
@@ -609,7 +612,9 @@ export function BindersPreview({
           owned: prestige.owned,
           total: binderSize,
           percent: (100 * prestige.owned) / binderSize,
-          prestigeStage: prestige.stage || undefined
+          prestigeStage: prestigeActive(prestige)
+            ? prestige.stage || undefined
+            : undefined
         }
       ]
     : isEventPreview

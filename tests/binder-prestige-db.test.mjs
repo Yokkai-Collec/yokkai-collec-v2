@@ -220,6 +220,23 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     const incomplete = await page();
     assert.equal(incomplete.owned, incomplete.total - 1);
     assert.equal(incomplete.stage, state.stage);
+    assert.deepEqual(incomplete.records, {});
+    assert.equal(incomplete.worldRank, undefined);
+    assert.equal(incomplete.masteredAt, undefined);
+    assert.equal(incomplete.masters, undefined);
+    assert.equal(
+      (await albumList()).find(item => item.license === "Alpha").prestigeStage,
+      undefined
+    );
+    for (let i = 1; i <= state.stage; i++) {
+      const empty = await board(keys.Alpha, i);
+      assert.deepEqual(empty, {
+        total: 0,
+        myIndex: null,
+        myRank: null,
+        items: []
+      });
+    }
     assert.equal(incomplete.firstCard.owned, true);
     assert.deepEqual(incomplete.masterCard, state.masterCard);
     assert.deepEqual(await frames(), []);
@@ -229,7 +246,16 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     }
     await transfer(a);
     assert.deepEqual(await frames(), before);
-    assert.deepEqual((await page()).records, state.records);
+    const restored = await page();
+    assert.deepEqual(restored.records, state.records);
+    assert.equal(restored.worldRank, state.worldRank);
+    assert.equal(restored.masteredAt, state.masteredAt);
+    assert.equal(
+      (await albumList()).find(item => item.license === "Alpha").prestigeStage,
+      state.stage
+    );
+    for (let i = 1; i <= state.stage; i++)
+      assert.equal((await board(keys.Alpha, i)).myRank, 1);
     assert.equal((await shared()).prestige, state.stage >= 2);
     assert.equal(await funds(), initial);
     await db.exec("set role authenticated");
@@ -442,6 +468,12 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(buyer.lrInfinity, 1);
   await login(a);
   assert.equal((await page()).stage, 3);
+  assert.deepEqual((await page()).records, {});
+  assert.equal((await board(keys.Alpha, 2)).total, 0);
+  await db.query("update public.user_cards set user_id=$1 where card_id=$2", [
+    a,
+    ids.l
+  ]);
   assert.deepEqual((await page()).records, master.records);
   const soloRecord = (await page(keys.Solo)).records[1];
   assert.equal(soloRecord.rank, 1);
@@ -503,6 +535,40 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.ok(!visited.items.some(card => card.id === ids.c));
   assert.equal((await board(keys.Solo, 3, 1, 1)).items[0].mine, true);
   await db.exec("reset role");
+  // The runner-up becomes #1 at both milestones until the original winner returns.
+  const moved = await db.query(
+    "update public.user_cards set user_id=$1 where card_id=$2 and user_id=$3 returning id",
+    [b, ids.solo, a]
+  );
+  for (const stage of [1, 3]) {
+    const live = await board(keys.Solo, stage);
+    assert.equal(live.total, 1);
+    assert.equal(live.myRank, 1);
+    assert.equal(live.myIndex, 0);
+    assert.equal(live.items[0].playerId, b);
+    assert.equal(live.items[0].rank, 1);
+  }
+  const leading = await page(keys.Solo);
+  assert.equal(leading.worldRank, 1);
+  assert.equal(leading.masters, 1);
+  assert.equal(leading.records[1].rank, 1);
+  assert.equal(leading.records[1].reached, 1);
+  await db.query("update public.user_cards set user_id=$1 where id=$2", [
+    a,
+    moved.rows[0].id
+  ]);
+  for (const stage of [1, 3]) {
+    const again = await board(keys.Solo, stage);
+    assert.equal(again.myRank, 2);
+    assert.equal(again.myIndex, 1);
+    assert.equal(again.items[0].playerId, a);
+    assert.equal(again.items[0].rank, 1);
+  }
+  assert.equal((await page(keys.Solo)).worldRank, 2);
+  await db.query("update public.user_cards set user_id=$1 where card_id=$2", [
+    b,
+    ids.l
+  ]);
   await db.query(
     "update public.user_profiles set is_public=false where user_id=$1",
     [a]

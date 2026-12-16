@@ -125,8 +125,10 @@ export function BinderContents({
         />
         <div className="yk-profile-binder-detail-copy">
           <strong>{albumName(album)}</strong>
-          {data?.prestige?.worldRank && <MasterRecord state={data.prestige} />}
-          {!!data?.prestige?.stage && (
+          {data?.prestige?.worldRank && prestigeActive(data.prestige) && (
+            <MasterRecord state={data.prestige} />
+          )}
+          {!!data?.prestige?.stage && prestigeActive(data.prestige) && (
             <span className="text-sm text-karas">
               {" "}
               · {tc(`prestige.rank${data.prestige.stage}`)}

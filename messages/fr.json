@@ -1293,8 +1293,8 @@
   },
   "collectionUi": {
     "prestige": {
-      "framesPaused": "Cadres suspendus",
-      "framesResume": "Complète à nouveau ce classeur à 100 % pour retrouver tes cadres et tes titres. Tes choix et ton rang sont conservés.",
+      "prestigePaused": "Prestige suspendu",
+      "prestigeResume": "À 100 %, tu retrouves tes cadres et tes titres. Tu réintègres chaque classement avec ta date de déblocage initiale.",
       "karaReward": "{amount, number} Karas",
       "karaPaid": "{amount, number} Karas reçus",
       "karaCategory": "Récompense du succès de catégorie",
