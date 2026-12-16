@@ -1621,6 +1621,11 @@
     "notificationRequestsClosedText": "Aucune de ces demandes ne correspond encore à tes cartes disponibles. Voir le marché.",
     "notificationRequestsTitle": "Tes cartes sont recherchées",
     "notificationRequestsText": "{count, number} demandes pour tes cartes, jusqu’à {karaAmount, number} Karas par carte. Voir les offres.",
+    "notificationProBadgeTitle": "Nouveau badge PRO débloqué",
+    "notificationProBadgeFirst": "Bienvenue en PRO ! Tu as débloqué le badge {name}.",
+    "notificationProBadgeText": "Tu as débloqué {name} après {months, plural, other {# mois}} de PRO.",
+    "notificationProBadgeFallback": "Ton nouveau badge est disponible dans tes paramètres.",
+    "notificationProBadgeLink": "Voir mes badges",
     "notificationNewTitle": "Nouveau titre débloqué",
     "notificationNewTitleText": "Tu as gagné « {title} » ! Équipe-le depuis ton profil.",
     "notificationNewTitleFallback": "Ton nouveau titre est disponible sur ton profil."

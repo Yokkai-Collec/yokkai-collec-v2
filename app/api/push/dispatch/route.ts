@@ -66,14 +66,16 @@ export async function POST(request: Request) {
       achievementUi,
       missionUi,
       achievementCatalog,
-      playerTitles
+      playerTitles,
+      loyalty
     } = locale === "fr" ? french : english;
     const messages: Record<string, unknown> = {
       topbar,
       achievementUi,
       missionUi,
       achievementCatalog,
-      playerTitles
+      playerTitles,
+      loyalty
     };
     const t = createTranslator({ locale, messages, namespace: "topbar" });
     const achievementT = createTranslator({
@@ -88,7 +90,8 @@ export async function POST(request: Request) {
       achievementT,
       createTranslator({ locale, messages, namespace: "missionUi" }),
       createTranslator({ locale, messages, namespace: "achievementCatalog" }),
-      createTranslator({ locale, messages, namespace: "playerTitles.names" })
+      createTranslator({ locale, messages, namespace: "playerTitles.names" }),
+      createTranslator({ locale, messages, namespace: "loyalty.names" })
     );
     const { default: webpush } = await import("web-push");
     const failures = await deliverPush(

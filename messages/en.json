@@ -1621,6 +1621,11 @@
     "notificationRequestsClosedText": "None of these requests still match your available cards. Visit the market.",
     "notificationRequestsTitle": "Your cards are in demand",
     "notificationRequestsText": "{count, number} requests for your cards, up to {karaAmount, number} Karas per card. View offers.",
+    "notificationProBadgeTitle": "New PRO badge unlocked",
+    "notificationProBadgeFirst": "Welcome to PRO! You unlocked the {name} badge.",
+    "notificationProBadgeText": "You unlocked {name} after {months, plural, one {# month} other {# months}} of PRO.",
+    "notificationProBadgeFallback": "Your new badge is available in settings.",
+    "notificationProBadgeLink": "View my badges",
     "notificationNewTitle": "New title unlocked",
     "notificationNewTitleText": "You earned “{title}”! Equip it on your profile.",
     "notificationNewTitleFallback": "Your new title is available on your profile."

@@ -3,6 +3,7 @@ import { readRequest } from "@/lib/data/read-request";
 import { createClient } from "@/utils/supabase/client";
 
 export type KnownNotificationType =
+  | "pro_badge_unlocked"
   | "player_title_unlocked"
   | "market_request_outbid"
   | "market_request_open"
@@ -43,6 +44,7 @@ export type AppNotification = {
   actorPseudo: string | null;
   achievementName: string | null;
   titleId?: string;
+  proBadgeMonth?: number;
   achievementFamily?: string;
   achievementTarget?: number;
   achievementCategory?: string | null;

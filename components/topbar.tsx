@@ -52,6 +52,7 @@ export function useNotificationItems(notifications?: AppNotification[]) {
   const tMissions = useTranslations("missionUi");
   const tCatalogue = useTranslations("achievementCatalog");
   const titles = useTranslations("playerTitles.names");
+  const badgeNames = useTranslations("loyalty.names");
   const fmt = useFormatter();
   const hydrated = useSyncExternalStore(
     subscribeToHydration,
@@ -78,7 +79,8 @@ export function useNotificationItems(notifications?: AppNotification[]) {
       i18nEnabled() ? tAchievements : undefined,
       tMissions,
       tCatalogue,
-      titles
+      titles,
+      badgeNames
     )
   );
 }
@@ -501,11 +503,21 @@ export function Topbar({
                               <span
                                 className={`flex size-9 shrink-0 items-center justify-center rounded-input ${color}`}
                               >
-                                {glyph || (
-                                  <span
-                                    aria-hidden="true"
-                                    className="yk-karas-gem"
+                                {n.proBadgeSrc ? (
+                                  <Image
+                                    src={n.proBadgeSrc}
+                                    width={36}
+                                    height={36}
+                                    alt=""
+                                    unoptimized
                                   />
+                                ) : (
+                                  glyph || (
+                                    <span
+                                      aria-hidden="true"
+                                      className="yk-karas-gem"
+                                    />
+                                  )
                                 )}
                               </span>
                             )}
@@ -516,6 +528,11 @@ export function Topbar({
                               <span className="block text-ink-2">{n.text}</span>
                               {n.requestCards && !purchasedCard && (
                                 <RequestCardPreviews item={n} />
+                              )}
+                              {n.kind === "pro-badge" && (
+                                <span className="block font-semibold text-accent-gold">
+                                  {t("notificationProBadgeLink")} →
+                                </span>
                               )}
                               <span className="text-ink-3">{n.time}</span>
                             </span>
