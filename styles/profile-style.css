@@ -1,5 +1,6 @@
 @import "./profile-fonts.css";
 @import "./showcase-design.css";
+@import "./profile-editor.css";
 
 /* Shared lighting for the profile, live preview and effect choices. */
 :is(.yk-profile-hub, .yk-style-profile-preview, .yk-style-showcase-sample) {
@@ -991,10 +992,6 @@
   border-top: 1px solid #9abcff24;
   padding-top: 24px;
 }
-.yk-modal.yk-profile-edit-modal {
-  width: min(1480px, calc(100% - 32px));
-  max-width: none;
-}
 .yk-profile-edit-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1290,13 +1287,6 @@
   }
 }
 
-.yk-modal.yk-profile-edit-modal {
-  width: min(920px, calc(100vw - 32px));
-  max-width: 920px;
-}
-.yk-profile-edit-grid[data-profile-editor="profile"] {
-  display: block;
-}
 .yk-profile-edit-actions {
   margin-top: 24px;
 }

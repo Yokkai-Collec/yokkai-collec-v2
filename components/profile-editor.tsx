@@ -13,7 +13,8 @@ import {
   type PointerEvent
 } from "react";
 import { Avatar, Button } from "@/components/ui";
-import { PlayerTitlePicker } from "@/components/player-title";
+import { PlayerTitle, NewTitlesBadge } from "@/components/player-title";
+import { PlayerTitlePicker } from "@/components/player-title-picker";
 import { YokaiCard } from "@/components/yokai-card";
 import dynamic from "next/dynamic";
 import { BannerCrop } from "@/components/banner-crop";
@@ -111,6 +112,9 @@ export function Editor({
   const t = useTranslations();
   const [bio, setBio] = useState(profile.bio);
   const [titleId, setTitleId] = useState(profile.titleId ?? "collector");
+  const [panel, setPanel] = useState<"profile" | "titles" | "banner">(
+    profile.unlockedTitleIds ? "titles" : "banner"
+  );
   const proAccess = useProAccess();
   const pro = proAccess || Boolean(adapter.saveShowcaseStyle);
   const FEATURED_CARD_LIMIT = pro ? 10 : 5;
@@ -549,47 +553,124 @@ export function Editor({
     }
   }
   return (
-    <div
-      className={
-        mode === "profile"
-          ? "space-y-6 yk-profile-edit-grid"
-          : "yk-profile-edit-grid"
-      }
-      data-profile-editor={mode}
-    >
+    <div className="yk-profile-edit-grid" data-profile-editor={mode}>
       <div
         ref={body}
         className={
-          mode === "showcase" ? "yk-showcase-editor-body" : "space-y-6"
+          mode === "showcase"
+            ? "yk-showcase-editor-body"
+            : "yk-profile-workspace"
         }
+        data-panel={panel}
       >
         {mode === "profile" && (
           <>
-            <div className="flex items-center gap-4">
-              <Avatar
-                name={profile.pseudo}
-                image={avatar ?? undefined}
-                size={80}
-              />
-              <label className="yk-button yk-button-secondary cursor-pointer">
-                {t("profileUi.choosePhoto")}{" "}
-                <input
-                  className="sr-only"
-                  type="file"
-                  disabled={busy}
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={e => void photo(e.target.files?.[0])}
-                />
-              </label>
+            <div className="yk-profile-overview">
+              <div className="yk-edit-preview">
+                <div className="yk-banner-framed-preview">
+                  {bannerSource && (
+                    <BannerImage
+                      src={bannerSource}
+                      frame={
+                        bannerFrame ?? { x: 50, y: 50, zoom: 1, rotation: 0 }
+                      }
+                    />
+                  )}
+                </div>
+                <div className="yk-edit-avatar">
+                  <Avatar
+                    name={profile.pseudo}
+                    image={avatar ?? undefined}
+                    size={80}
+                  />
+                </div>
+                <div className="yk-edit-preview-name" aria-live="polite">
+                  <span>
+                    <PlayerTitle titleId={titleId} />
+                  </span>
+                  <strong>{profile.pseudo}</strong>
+                </div>
+              </div>
+              <div className="yk-edit-photo">
+                <label className="yk-button yk-button-secondary cursor-pointer">
+                  {t("profileUi.choosePhoto")}{" "}
+                  <input
+                    className="sr-only"
+                    type="file"
+                    disabled={busy}
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={e => void photo(e.target.files?.[0])}
+                  />
+                </label>
+                <p className="text-xs text-ink-3">
+                  {t("profileUi.jpgpngwebPOrGIFUpTo4")}{" "}
+                </p>
+                {!pro && (
+                  <ProFeatureNotice
+                    feature={t("profileUi.animatedProfilePictures")}
+                  />
+                )}
+              </div>
             </div>
-            <p className="text-xs text-ink-3">
-              {t("profileUi.jpgpngwebPOrGIFUpTo4")}{" "}
-            </p>
-            {!pro && (
-              <ProFeatureNotice
-                feature={t("profileUi.animatedProfilePictures")}
-              />
-            )}
+            <div
+              className="yk-edit-switch"
+              role="group"
+              aria-label={t("profileUi.editMyProfile")}
+            >
+              <button
+                type="button"
+                className="yk-edit-small"
+                aria-pressed={panel === "profile"}
+                onClick={() => setPanel("profile")}
+              >
+                {t("playerTitles.catalog.profile")}
+              </button>
+              {profile.unlockedTitleIds && (
+                <button
+                  type="button"
+                  aria-pressed={panel === "titles"}
+                  data-view="titles"
+                  onClick={() => setPanel("titles")}
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m3 6 5 5 4-7 4 7 5-5-2 11H5Z M6 20h12" />
+                  </svg>
+                  {t("playerTitles.catalog.titles")}
+                  <NewTitlesBadge count={profile.unseenTitleIds?.length ?? 0} />
+                </button>
+              )}
+              <button
+                type="button"
+                aria-pressed={panel === "banner"}
+                data-view="banner"
+                onClick={() => setPanel("banner")}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <circle cx="8" cy="9" r="1.6" />
+                  <path d="m4 18 5-5 3 3 4-5 5 6" />
+                </svg>
+                {t("playerTitles.catalog.banner")}
+              </button>
+            </div>
             {profile.unlockedTitleIds && (
               <PlayerTitlePicker
                 titleId={titleId}
@@ -601,19 +682,22 @@ export function Editor({
                 disabled={busy}
               />
             )}
-            <label className="block text-sm text-ink-2">
-              {t("profileUi.bio")}{" "}
-              <textarea
-                className="auth-input mt-2 min-h-28 resize-none overflow-y-auto py-3"
-                maxLength={300}
-                value={bio}
-                onChange={e => setBio(e.target.value)}
-                placeholder={t("profileUi.tellUsAboutYourCollection")}
-              />
-              <span className="mt-1 block text-right text-xs text-ink-3">
-                {bio.length}/300
-              </span>
-            </label>
+
+            <div className="yk-edit-bio">
+              <label className="block text-sm text-ink-2">
+                {t("profileUi.bio")}{" "}
+                <textarea
+                  className="auth-input mt-2 min-h-28 resize-none overflow-y-auto py-3"
+                  maxLength={300}
+                  value={bio}
+                  onChange={e => setBio(e.target.value)}
+                  placeholder={t("profileUi.tellUsAboutYourCollection")}
+                />
+                <span className="mt-1 block text-right text-xs text-ink-3">
+                  {bio.length}/300
+                </span>
+              </label>
+            </div>
             <section
               className="yk-profile-banner-editor"
               data-owned-banner-picker
@@ -1303,6 +1387,14 @@ export function Editor({
               ? t("playerTitles.saveFailed")
               : t(gameErrorKey(error, "profileUi.profileUnavailable"))}
         </p>
+      )}
+      {profile.unlockedTitleIds && mode === "profile" && (
+        <span className="yk-title-selected" aria-live="polite">
+          {t("playerTitles.catalog.selected")} ·{" "}
+          <strong>
+            <PlayerTitle titleId={titleId} />
+          </strong>
+        </span>
       )}
       <div className="flex justify-end gap-3 yk-profile-edit-actions">
         <Button variant="secondary" onClick={onClose}>

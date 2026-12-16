@@ -488,7 +488,39 @@
     "saving": "Saving title…",
     "saved": "Title updated.",
     "notUnlocked": "You have not unlocked this title.",
-    "saveFailed": "Couldn't update your title. Please try again."
+    "saveFailed": "Couldn't update your title. Please try again.",
+    "catalog": {
+      "category": "All categories",
+      "source": "How to earn",
+      "starterTitles": "Starter titles",
+      "events": "Events",
+      "achievements": "Achievements",
+      "exclusive": "Exclusive titles",
+      "reserved": "Reserved for a single account.",
+      "profile": "Profile",
+      "titles": "Titles",
+      "banner": "Banner",
+      "count": "{owned} / {total}",
+      "progress": "{owned} of {total} titles unlocked",
+      "search": "Search titles…",
+      "all": "All",
+      "owned": "Unlocked",
+      "locked": "Locked",
+      "new": "New",
+      "selected": "Selected title",
+      "results": "{count, plural, one {# title} other {# titles}}",
+      "lockedLabel": "Locked",
+      "none": "No titles found",
+      "reset": "Reset search",
+      "markSeen": "Mark as seen",
+      "starter": "Available when you create your profile.",
+      "recruiter": "Get 20 qualifying referrals during the November 2026 event (ended).",
+      "pity": "Reach the Regular Pack LR pity {count, plural, one {once} other {# times}}.",
+      "christmas": "Finish {place} on the 2026 Christmas tree donor leaderboard.",
+      "gold": "1st",
+      "silver": "2nd",
+      "bronze": "3rd"
+    }
   },
   "discordReward": {
     "discordLabel": "Discord",
@@ -1588,7 +1620,10 @@
     "notificationRequestsClosed": "Offers unavailable",
     "notificationRequestsClosedText": "None of these requests still match your available cards. Visit the market.",
     "notificationRequestsTitle": "Your cards are in demand",
-    "notificationRequestsText": "{count, number} requests for your cards, up to {karaAmount, number} Karas per card. View offers."
+    "notificationRequestsText": "{count, number} requests for your cards, up to {karaAmount, number} Karas per card. View offers.",
+    "notificationNewTitle": "New title unlocked",
+    "notificationNewTitleText": "You earned “{title}”! Equip it on your profile.",
+    "notificationNewTitleFallback": "Your new title is available on your profile."
   },
   "accountMenu": {
     "signIn": "Sign in",

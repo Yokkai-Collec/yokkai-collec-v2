@@ -51,6 +51,7 @@ export function useNotificationItems(notifications?: AppNotification[]) {
   const tAchievements = useTranslations("achievementUi");
   const tMissions = useTranslations("missionUi");
   const tCatalogue = useTranslations("achievementCatalog");
+  const titles = useTranslations("playerTitles.names");
   const fmt = useFormatter();
   const hydrated = useSyncExternalStore(
     subscribeToHydration,
@@ -76,7 +77,8 @@ export function useNotificationItems(notifications?: AppNotification[]) {
         : undefined,
       i18nEnabled() ? tAchievements : undefined,
       tMissions,
-      tCatalogue
+      tCatalogue,
+      titles
     )
   );
 }
