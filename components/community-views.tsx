@@ -2348,6 +2348,16 @@ function SearchViewContent({
           placeholder={tv("search")}
         />
       </div>
+      {loadShinyPage && (
+        <CatalogueShinyToggle
+          active={shinyOnly}
+          onClick={() => {
+            setShinyOnly(!shinyOnly);
+            setResults([]);
+            resetPage();
+          }}
+        />
+      )}
       <CatalogueFilterSection title="Rarity" count={rarity.length}>
         <RarityChips
           selected={rarity}
@@ -2424,16 +2434,6 @@ function SearchViewContent({
                   ? tv("cardCountUnavailable")
                   : tv("cardCount", { count: total })}
             </p>
-            {loadShinyPage && (
-              <CatalogueShinyToggle
-                active={shinyOnly}
-                onClick={() => {
-                  setShinyOnly(!shinyOnly);
-                  setResults([]);
-                  resetPage();
-                }}
-              />
-            )}
             {renderActions?.({ query, category, rarity }, searching, resetPage)}
             <button
               type="button"
@@ -2454,7 +2454,7 @@ function SearchViewContent({
                 <path d="M4 6h16M7 12h10M10 18h4" />
               </svg>
               {tv("filters")}
-              {query || category.length || rarity.length ? (
+              {query || category.length || rarity.length || shinyOnly ? (
                 <span>•</span>
               ) : null}
             </button>
@@ -2500,11 +2500,6 @@ function SearchViewContent({
                         imageSizes="100vw"
                       />
                     </CardShell>
-                    {card.shinyCopies !== undefined && (
-                      <span className="yk-shiny-copies">
-                        {tv("circulatingCopies", { count: card.shinyCopies })}
-                      </span>
-                    )}
                   </button>
                 )}
               </li>

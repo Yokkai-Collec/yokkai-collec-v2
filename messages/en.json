@@ -1059,7 +1059,6 @@
     "viewCard": "View {name}, {rarity}",
     "cardCount": "{count, plural, one {# card} other {# cards}}",
     "shinyCirculation": "Shiny in circulation",
-    "circulatingCopies": "{count, plural, one {# copy} other {# copies}}",
     "catalogOverline": "Every card in the game",
     "catalogTitle": "Catalog",
     "wishlistOverline": "Cards you're looking for",

@@ -446,66 +446,6 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.yk-shiny-circulation {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 6px 14px;
-  border: 1px solid #736995;
-  border-radius: 999px;
-  background: #19192b;
-  color: #ede5ff;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.yk-shiny-circulation svg {
-  color: #cfbaff;
-}
-.yk-shiny-circulation:hover {
-  border-color: #dac3ff;
-  background: #2a2441;
-}
-.yk-shiny-circulation[aria-pressed="true"] {
-  background: linear-gradient(110deg, #ade7ff, #e3c9ff 55%, #ffe1bf);
-  border-color: #e8deff;
-  color: #151328;
-}
-.yk-shiny-circulation[aria-pressed="true"] svg {
-  color: inherit;
-}
-.yk-shiny-circulation[aria-pressed="true"]:hover {
-  filter: brightness(1.05);
-}
-.yk-catalogue-grid .yk-catalogue-card .yk-shiny {
-  --card-glow: 0 2px 9px #b8dbff40;
-}
-.yk-shiny-copies {
-  display: block;
-  margin-top: 9px;
-  color: #cec6e7;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 760px) {
-  .yk-shiny-circulation {
-    min-height: 44px;
-  }
-}
-@media (max-width: 540px) {
-  .yk-catalogue-heading:has(.yk-shiny-circulation) {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .yk-shiny-circulation {
-    order: 1;
-    width: 100%;
-  }
-}
 .yk-catalogue-card {
   display: block;
   width: 100%;

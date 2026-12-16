@@ -26,12 +26,7 @@ export function useCatalogueGrid() {
       const columns = tracks.length;
       const gap = Number.parseFloat(style.rowGap) || 0;
       // CardShell keeps the card art at a 5:7 aspect ratio.
-      const copies = grid.querySelector<HTMLElement>(".yk-shiny-copies");
-      const caption = copies
-        ? copies.offsetHeight +
-          (parseFloat(getComputedStyle(copies).marginTop) || 0)
-        : 0;
-      const rowHeight = cardWidth * (7 / 5) + caption + gap;
+      const rowHeight = cardWidth * (7 / 5) + gap;
       const rows = desktop.matches
         ? Math.round((filters.offsetHeight + 2 + gap) / rowHeight)
         : Math.ceil(CARD_PAGE_SIZES[0] / columns);

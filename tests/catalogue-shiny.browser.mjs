@@ -64,13 +64,18 @@ try {
     await p.goto(origin + "/design-system/brand-catalog-preview?responsive=1", {
       timeout: 85000
     });
-    const button = p.locator(".yk-shiny-circulation"),
+    const button = p
+        .locator("#catalogue-filters")
+        .getByRole("switch", { name: /Shiny/i, includeHidden: true }),
       total = p.locator(".yk-catalogue-total"),
       grid = p.locator("#catalog-cards-list");
     await total.filter({ hasText: "139" }).waitFor();
+    if (width < 761)
+      await p.locator(".yk-mobile-filter-trigger").first().click();
     await button.click();
+    if (width < 761) await p.locator(".yk-sidebar-mobile-head button").click();
     await total.filter({ hasText: "32" }).waitFor();
-    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    assert.equal(await button.getAttribute("aria-checked"), "true");
     assert.ok((await grid.locator(".yk-shiny").count()) > 0);
     assert.equal(
       await grid.locator(".yk-shiny").count(),
@@ -82,6 +87,12 @@ try {
           document.documentElement.scrollWidth <=
           document.documentElement.clientWidth
       )
+    );
+    assert.equal(await grid.locator(".yk-shiny-copies").count(), 0);
+    assert.doesNotMatch(await grid.innerText(), /exemplaire|\bcop(?:y|ies)\b/i);
+    assert.equal(
+      await grid.locator(".yk-catalogue-card > *").count(),
+      await grid.locator("li").count()
     );
     const status = p.waitForResponse(r =>
       r.url().includes("/rpc/market_request_card_status")
@@ -112,7 +123,7 @@ try {
     assert.doesNotMatch(await dialog.innerText(), /NormalOwner/);
     await p.keyboard.press("Escape");
     await dialog.waitFor({ state: "hidden" });
-    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    assert.equal(await button.getAttribute("aria-checked"), "true");
     if (width < 761)
       await p.locator(".yk-mobile-filter-trigger").first().click();
     await p.locator("#catalogue-query").fill("Preview card 26");
@@ -120,7 +131,7 @@ try {
     assert.equal(await grid.locator("li").count(), 1);
     await p.locator(".yk-filter-reset").first().click();
     await total.filter({ hasText: "139" }).waitFor();
-    assert.equal(await button.getAttribute("aria-pressed"), "false");
+    assert.equal(await button.getAttribute("aria-checked"), "false");
     assert.equal(await grid.locator(".yk-shiny").count(), 0);
     if (width < 761) await p.locator(".yk-sidebar-mobile-head button").click();
     await grid.locator(".yk-catalogue-card").first().click();
