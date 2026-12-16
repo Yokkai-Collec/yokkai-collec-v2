@@ -84,3 +84,13 @@ export function tierIndex(months: number) {
     ? Math.min(months, ranks.length - 1)
     : 0;
 }
+
+export function displayedTier(months: number, badgeMonth?: number | null) {
+  const earned = tierIndex(months);
+  return badgeMonth != null &&
+    Number.isInteger(badgeMonth) &&
+    badgeMonth >= 0 &&
+    badgeMonth <= earned
+    ? badgeMonth
+    : earned;
+}

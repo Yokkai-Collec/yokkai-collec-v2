@@ -5851,6 +5851,15 @@
     "firstMonth": "Premier mois PRO",
     "jump": "Découvrir les badges de fidélité",
     "you": "Toi",
-    "streak": "{n, plural, =0 {0 mois consécutifs} one {1 mois consécutif} other {# mois consécutifs}}"
+    "streak": "{n, plural, =0 {0 mois consécutifs} one {1 mois consécutif} other {# mois consécutifs}}",
+    "displayed": "Badge affiché",
+    "automatic": "Automatique",
+    "autoHint": "Ton dernier badge débloqué s’affiche automatiquement. Sélectionne un badge pour le garder.",
+    "manualHint": "Sélectionne un autre badge débloqué ou réactive le mode automatique pour suivre ta progression.",
+    "useBadge": "Afficher {name}",
+    "lockedBadge": "{name} se débloque à {time}",
+    "saving": "Enregistrement du badge…",
+    "saved": "Badge affiché : {name}",
+    "saveError": "Impossible d’enregistrer ton choix. Réessaie."
   }
 }

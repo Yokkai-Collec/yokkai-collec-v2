@@ -127,6 +127,38 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 revoke all on function public.pro_loyalty_months(uuid) from public,anon,authenticated;
 
+-- No row means the newest unlocked badge is displayed automatically.
+-- Keep a manual choice across a lapse without granting access to the badge.
+create table public.pro_badge_preferences (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  badge_month smallint not null check (badge_month between 0 and 12)
+);
+alter table public.pro_badge_preferences enable row level security;
+revoke all on public.pro_badge_preferences from public, anon, authenticated, service_role;
+
+create function public.equip_pro_badge(p_month integer) returns integer
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  player uuid := auth.uid();
+begin
+  perform public.assert_player_not_banned();
+  if player is null then raise exception 'AUTH_REQUIRED'; end if;
+  perform pg_advisory_xact_lock_shared(hashtextextended('account-deletion:' || player::text,0));
+  if not public.billing_has_game_pro(player) then raise exception 'PRO_REQUIRED'; end if;
+  if p_month is null then
+    delete from public.pro_badge_preferences where user_id=player;
+  else
+    if p_month not between 0 and 12 or p_month > (public.pro_loyalty_months(player)->>'proMonths')::integer then
+      raise exception 'PRO_BADGE_LOCKED';
+    end if;
+    insert into public.pro_badge_preferences(user_id,badge_month) values(player,p_month)
+      on conflict (user_id) do update set badge_month=excluded.badge_month;
+  end if;
+  return p_month;
+end $$;
+revoke all on function public.equip_pro_badge(integer) from public, anon, authenticated, service_role;
+grant execute on function public.equip_pro_badge(integer) to authenticated;
+
 
 create or replace function public.billing_profile_cosmetics(p_user uuid) returns jsonb
 language sql volatile security definer set search_path = '' as $$
@@ -134,8 +166,14 @@ language sql volatile security definer set search_path = '' as $$
     coalesce((select style from public.profile_customizations where user_id = p_user), '{}'::jsonb)
     else '{}'::jsonb end,
     'titleId', coalesce((select title_id from public.player_equipped_titles where user_id = p_user), 'collector'))
-    || case when paid then public.pro_loyalty_months(p_user) else '{}'::jsonb end
-  from (select public.billing_has_game_pro(p_user) paid) membership;
+    || loyalty.info
+    || coalesce((select jsonb_build_object('proBadgeMonth',badge_month)
+       from public.pro_badge_preferences
+       where user_id=p_user and badge_month <= (loyalty.info->>'proMonths')::integer),'{}'::jsonb)
+  from (select public.billing_has_game_pro(p_user) paid) membership
+  cross join lateral (
+    select case when paid then public.pro_loyalty_months(p_user) else '{}'::jsonb end as info offset 0
+  ) loyalty;
 $$;
 
 -- Preserve all existing auction access checks. Resolve each bidder only once,
@@ -146,11 +184,17 @@ declare
   updated text;
 begin
   updated := replace(original,'''sellerAvatarUrl'',p.avatar_url,',
-    '''sellerAvatarUrl'',p.avatar_url,''sellerProMonths'',case when not a.is_black_market and p.user_id is not null then public.billing_profile_cosmetics(p.user_id)->''proMonths'' end,''sellerProStreak'',case when not a.is_black_market and p.user_id is not null then public.billing_profile_cosmetics(p.user_id)->''proStreak'' end,');
+    '''sellerAvatarUrl'',p.avatar_url,''sellerProMonths'',seller_badge.info->''proMonths'',''sellerProStreak'',seller_badge.info->''proStreak'',''sellerProBadgeMonth'',seller_badge.info->''proBadgeMonth'',');
   if updated=original then raise exception 'Missing auction seller projection'; end if;
   original:=updated;
+  updated:=replace(original,'where a.id=p_auction_id',
+    'left join lateral (
+       select case when not a.is_black_market and p.user_id is not null then public.billing_profile_cosmetics(p.user_id) end as info offset 0
+     ) seller_badge on true where a.id=p_auction_id');
+  if updated=original then raise exception 'Missing auction seller join'; end if;
+  original:=updated;
   updated:=replace(original,'''avatarUrl'',bp.avatar_url,',
-    '''avatarUrl'',bp.avatar_url,''proMonths'',loyal.info->''proMonths'',''proStreak'',loyal.info->''proStreak'',');
+    '''avatarUrl'',bp.avatar_url,''proMonths'',loyal.info->''proMonths'',''proStreak'',loyal.info->''proStreak'',''proBadgeMonth'',loyal.info->''proBadgeMonth'',');
   if updated=original then raise exception 'Missing auction bid projection'; end if;
   original:=updated;
   updated:=replace(original,'where b.auction_id=a.id)) into result',

@@ -5851,6 +5851,15 @@
     "firstMonth": "First month of PRO",
     "jump": "Discover loyalty badges",
     "you": "You",
-    "streak": "{n, plural, one {1 consecutive month} other {# consecutive months}}"
+    "streak": "{n, plural, one {1 consecutive month} other {# consecutive months}}",
+    "displayed": "Displayed badge",
+    "automatic": "Automatic",
+    "autoHint": "Your newest badge is shown automatically. Select an unlocked badge to keep it on display.",
+    "manualHint": "Pick another unlocked badge or turn automatic mode back on to show your newest badge.",
+    "useBadge": "Display {name}",
+    "lockedBadge": "{name} unlocks at {time}",
+    "saving": "Saving badge…",
+    "saved": "Now displaying {name}",
+    "saveError": "Couldn’t save your badge. Try again."
   }
 }

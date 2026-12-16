@@ -11,7 +11,8 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import Image from "next/image";
-import { ranks, tierIndex } from "@/lib/ui/pro-loyalty";
+import { useRouter } from "next/navigation";
+import { ranks, tierIndex, displayedTier } from "@/lib/ui/pro-loyalty";
 function useRank(age: number) {
   const t = useTranslations("loyalty");
   const i = tierIndex(age);
@@ -65,13 +66,20 @@ function RankList({
   mode,
   first = 0,
   end,
-  group
+  group,
+  picker
 }: {
   age?: number;
   mode: "public" | "mine" | "dialog";
   first?: number;
   end?: number;
   group?: string;
+  picker?: {
+    shown: number;
+    manual: boolean;
+    busy: boolean;
+    choose: (month: number) => void;
+  };
 }) {
   const { t, i, duration, label, ranks } = useRank(age);
   return (
@@ -81,7 +89,9 @@ function RankList({
           key={r.name}
           style={glow(r.color)}
           aria-current={
-            mode !== "public" && j + first === i ? "step" : undefined
+            mode !== "public" && j + first === (picker?.shown ?? i)
+              ? "step"
+              : undefined
           }
           className={mode === "mine" && j + first > i ? "yl-future" : ""}
         >
@@ -89,9 +99,21 @@ function RankList({
           <b>{label(j + first)}</b>
           <span>{duration(r.month)}</span>
           {mode === "mine" && (
-            <small className="sr-only">
-              {j + first > i ? t("locked") : t("obtained")}
-            </small>
+            <button
+              className="yl-choose"
+              type="button"
+              disabled={j + first > i || picker?.busy}
+              aria-pressed={picker?.manual && picker.shown === r.month}
+              aria-label={
+                j + first > i
+                  ? t("lockedBadge", {
+                      name: label(r.month),
+                      time: duration(r.month)
+                    })
+                  : t("useBadge", { name: label(r.month) })
+              }
+              onClick={() => picker?.choose(r.month)}
+            />
           )}
         </li>
       ))}
@@ -140,17 +162,21 @@ function Streak({ months }: { months: number }) {
   );
 }
 function Evolution({
+  badgeMonth,
   name,
   streak,
   age,
   close
 }: {
+  badgeMonth?: number | null;
   name: string;
   streak: number;
   age: number;
   close: () => void;
 }) {
-  const { t, i, label, rank, since } = useRank(age);
+  const { t, i, label, since } = useRank(age);
+  const shown = displayedTier(age, badgeMonth);
+  const rank = ranks[shown];
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -185,10 +211,11 @@ function Evolution({
           <BadgeArt rank={rank} size={56} />
           <div>
             <b>
-              {name} · {label(i)}
+              {name} · {label(shown)}
             </b>
             <p>
-              {since()} · {t("level", { n: i + 1 })}
+              {since()} · {shown !== i && label(i) + " · "}
+              {t("level", { n: i + 1 })}
             </p>
             <Streak months={streak} />
           </div>
@@ -199,16 +226,49 @@ function Evolution({
     document.body
   );
 }
+async function saveBadge(month: number | null) {
+  const [{ createClient }, { invalidatePlayerSnapshots }] = await Promise.all([
+    import("@/utils/supabase/client"),
+    import("@/lib/data/cards")
+  ]);
+  const { data, error } = await createClient().rpc("equip_pro_badge", {
+    p_month: month
+  });
+  if (error || data !== month) throw new Error("BADGE_SAVE_FAILED");
+  invalidatePlayerSnapshots(["profile"]);
+}
 export function LoyaltyProgress({
+  badgeMonth = null,
   age,
   streak
 }: {
+  badgeMonth?: number | null;
   age: number;
   streak: number;
 }) {
   const { i, rank, label, duration, t, ranks } = useRank(age);
   const [open, setOpen] = useState(false);
   const next = ranks[i + 1];
+  const router = useRouter();
+  const [choice, setChoice] = useState<number | null>(badgeMonth);
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">(
+    "idle"
+  );
+  const shown = displayedTier(age, choice);
+  const manual = choice === shown;
+  const busy = status === "saving";
+  async function choose(month: number | null) {
+    if (busy || month === choice || (month !== null && month > i)) return;
+    setStatus("saving");
+    try {
+      await saveBadge(month);
+      setChoice(month);
+      setStatus("saved");
+      router.refresh();
+    } catch {
+      setStatus("error");
+    }
+  }
   return (
     <div className="yl-progress" style={glow(rank.color)}>
       <div className="yl-summary">
@@ -245,9 +305,47 @@ export function LoyaltyProgress({
           {t("all")} ↗
         </button>
       </div>
-      <RankList mode="mine" age={age} />
+      <div className="yl-picker" style={glow(ranks[shown].color)}>
+        <div className="yl-equipped">
+          <BadgeArt rank={ranks[shown]} size={36} />
+          <div>
+            <small>{t("displayed")}</small>
+            <b>{label(shown)}</b>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="yl-auto"
+          role="switch"
+          aria-checked={!manual}
+          disabled={busy}
+          onClick={() => choose(manual ? null : i)}
+        >
+          {t("automatic")}
+          <span aria-hidden="true" />
+        </button>
+      </div>
+      <p className="yl-hint">{manual ? t("manualHint") : t("autoHint")}</p>
+      <div
+        role="status"
+        className={status === "error" ? "yl-error" : "sr-only"}
+      >
+        {status === "saving"
+          ? t("saving")
+          : status === "saved"
+            ? t("saved", { name: label(shown) })
+            : status === "error"
+              ? t("saveError")
+              : null}
+      </div>
+      <RankList
+        mode="mine"
+        age={age}
+        picker={{ shown, manual, busy, choose }}
+      />
       {open && (
         <Evolution
+          badgeMonth={choice}
           streak={streak}
           name={t("you")}
           age={age}
@@ -259,16 +357,20 @@ export function LoyaltyProgress({
 }
 export function MemberStar({
   name,
+  badgeMonth,
   streak,
   age,
   children
 }: {
   name: string;
+  badgeMonth?: number | null;
   streak: number;
   age: number;
   children?: React.ReactNode;
 }) {
-  const { i, rank, label, t, since } = useRank(age);
+  const { label, t, since } = useRank(age);
+  const i = displayedTier(age, badgeMonth);
+  const rank = ranks[i];
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null),
@@ -424,6 +526,7 @@ export function MemberStar({
         )}
       {open && (
         <Evolution
+          badgeMonth={badgeMonth}
           streak={streak}
           name={name}
           age={age}

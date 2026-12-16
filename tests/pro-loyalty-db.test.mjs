@@ -22,6 +22,8 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
       await db.exec("reset role");
     }
   };
+  const equip = (id, month) =>
+    asUser(id, "select public.equip_pro_badge($1) result", [month]);
   const lookup = id =>
     value("select public.billing_profile_cosmetics($1) result", [id]);
   await db.query(
@@ -30,6 +32,14 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
     [owner, bidder]
   );
   assert.equal((await lookup(owner)).proMonths, undefined);
+  await assert.rejects(equip(owner, 0), /PRO_REQUIRED/);
+  await assert.rejects(
+    asUser(
+      owner,
+      "select badge_month result from public.pro_badge_preferences"
+    ),
+    /permission denied/
+  );
   await assert.rejects(
     asUser(bidder, "select public.pro_loyalty_months($1) result", [owner]),
     /permission denied/
@@ -89,7 +99,18 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
   await asUser(bidder, "select public.place_bid($1,20) result", [auction]);
   const detail = () =>
     asUser(owner, "select public.get_auction($1) result", [auction]);
+  await assert.rejects(equip(owner, 9), /PRO_BADGE_LOCKED/);
+  await assert.rejects(equip(owner, -1), /PRO_BADGE_LOCKED/);
+  await assert.rejects(equip(bidder, 13), /PRO_BADGE_LOCKED/);
+  assert.equal(await equip(owner, 3), 3);
+  assert.equal((await lookup(owner)).proBadgeMonth, 3);
+  assert.equal((await lookup(bidder)).proBadgeMonth, undefined);
+  assert.equal(await equip(bidder, 0), 0);
   const before = await detail();
+  assert.equal(before.sellerProBadgeMonth, 3);
+  assert.equal(before.history[0].proBadgeMonth, 0);
+  await assert.rejects(equip(owner, 12), /PRO_BADGE_LOCKED/);
+  assert.equal((await lookup(owner)).proBadgeMonth, 3);
   assert.equal(before.sellerProMonths, 8);
   assert.equal(before.history[0].proMonths, 12);
   assert.equal(before.history[0].proStreak, 12);
@@ -103,7 +124,11 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
     [owner]
   );
   assert.equal((await lookup(owner)).proMonths, undefined);
+  assert.equal((await lookup(owner)).proBadgeMonth, undefined);
+  await assert.rejects(equip(owner, 1), /PRO_REQUIRED/);
   const after = await detail();
+  assert.equal(after.sellerProBadgeMonth, null);
+  assert.equal(after.history[0].proBadgeMonth, null);
   assert.equal(after.history[0].proMonths, null);
   assert.equal(after.sellerProMonths, null);
   assert.equal(after.sellerProStreak, null);
@@ -153,6 +178,11 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
   assert.equal((await lookup(bidder)).proMonths, 18);
   assert.equal((await lookup(bidder)).proStreak, 6);
   const resumed = await detail();
+  assert.equal(resumed.sellerProBadgeMonth, 3);
+  assert.equal(resumed.history[0].proBadgeMonth, 0);
+  assert.equal(await equip(bidder, null), null);
+  assert.equal((await lookup(bidder)).proBadgeMonth, undefined);
+  assert.equal((await detail()).history[0].proBadgeMonth, null);
   assert.equal(resumed.history[0].proMonths, 18);
   assert.equal(resumed.history[0].proStreak, 6);
   await db.query(

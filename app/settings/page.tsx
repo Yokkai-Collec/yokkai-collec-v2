@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function getMembershipMonths(
   userId: string
-): Promise<{ age: number; streak: number } | null> {
+): Promise<{ age: number; streak: number; badgeMonth: number | null } | null> {
   try {
     const { data, error } = await proClient().rpc("billing_profile_cosmetics", {
       p_user: userId
@@ -40,6 +40,7 @@ async function getMembershipMonths(
     if (!error && data?.active && Number.isInteger(data.proMonths))
       return {
         age: data.proMonths,
+        badgeMonth: data.proBadgeMonth ?? null,
         streak: Number.isInteger(data.proStreak) ? data.proStreak : 0
       };
   } catch {

@@ -35,3 +35,36 @@ test("the PRO settings keep the earned tier and show the current streak separate
     }
   }
 });
+
+test("selecting a badge changes only the displayed tier, including the first badge at month zero", () => {
+  const view = fixture("fr");
+  const { LoyaltyProgress, MemberStar } = view.page("components/loyalty.tsx");
+  const show = (component, badgeMonth) =>
+    renderToStaticMarkup(
+      React.createElement(component, {
+        name: "Lynx",
+        age: 8,
+        streak: 3,
+        badgeMonth
+      })
+    );
+  const html = show(LoyaltyProgress, 3);
+  assert.match(html, /<h3>Rubis<\/h3>/);
+  assert.match(html, /Badge affiché<\/small><b>Or<\/b>/);
+  assert.match(html, /Shinobi à 9 mois/);
+  assert.match(html, /role="switch" aria-checked="false"/);
+  const buttons = html.match(/<button[^>]*class="yl-choose"[^>]*>/g) ?? [];
+  assert.equal(buttons.length, 13);
+  buttons.forEach((button, month) =>
+    assert.equal(button.includes(" disabled="), month > 8, button)
+  );
+  assert.match(html, /aria-pressed="true" aria-label="Afficher Or"/);
+  assert.match(
+    show(LoyaltyProgress, null),
+    /role="switch" aria-checked="true"/
+  );
+  assert.match(show(MemberStar, 3), /data-badge="Or"/);
+  assert.match(show(MemberStar, 0), /data-badge="Azur"/);
+  for (const choice of [null, 12, -1, 1.5])
+    assert.match(show(MemberStar, choice), /data-badge="Rubis"/);
+});
