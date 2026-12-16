@@ -321,7 +321,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  width: min(214px, calc(100vw - 16px));
+  width: min(232px, calc(100vw - 16px));
   padding: 9px 10px 6px;
   border-radius: 12px;
   line-height: 1.35;
@@ -664,4 +664,15 @@ body:has(.yl-modal[open]) {
 .yl-star > .yk-profile-pro-badge {
   width: 100%;
   height: 100%;
+}
+
+.yl-info .yl-streak,
+.yl-owner .yl-streak,
+.yl-status .yl-streak,
+.yl-streak > span {
+  color: #ffdc9e;
+  font-variant-numeric: tabular-nums;
+}
+.yl-streak > span {
+  font-size: 0.95em;
 }

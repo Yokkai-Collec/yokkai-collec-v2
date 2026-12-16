@@ -5811,9 +5811,9 @@
   },
   "loyalty": {
     "heading": "Ton étoile évolue avec toi.",
-    "intro": "Tu reçois Azur dès l’activation. Ton badge évolue chaque mois jusqu’à Monarque, que tu débloques pour ton premier anniversaire PRO.",
+    "intro": "Tu reçois Azur dès l’activation et Monarque après 12 mois PRO cumulés. Si tu fais une pause, tu gardes ta progression. Seule ta série de mois consécutifs repart de zéro.",
     "title": "Badges de fidélité",
-    "tenure": "PRO depuis {age}",
+    "tenure": "{age} de PRO au total",
     "discover": "Voir les 13 paliers",
     "all": "Voir toutes les évolutions",
     "progress": "Voir ma progression",
@@ -5821,8 +5821,8 @@
     "now": "Dès l’activation",
     "months": "{n, plural, other {# mois}}",
     "years": "{n, plural, one {1 an} other {# ans}}",
-    "member": "Abonné depuis {age}",
-    "next": "{name} dans {time}",
+    "member": "{age} de PRO au total",
+    "next": "{name} à {time} de PRO",
     "last": "Tous les badges sont débloqués",
     "obtained": "Obtenu",
     "locked": "À débloquer",
@@ -5850,6 +5850,7 @@
     },
     "firstMonth": "Premier mois PRO",
     "jump": "Découvrir les badges de fidélité",
-    "you": "Toi"
+    "you": "Toi",
+    "streak": "{n, plural, =0 {0 mois consécutifs} one {1 mois consécutif} other {# mois consécutifs}}"
   }
 }

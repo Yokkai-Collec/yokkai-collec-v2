@@ -44,7 +44,7 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
   );
   assert.equal((await lookup(owner)).proMonths, 0);
   await db.query(
-    "update public.billing_accounts set loyalty_started_at=now()-interval '8 months 2 days' where user_id=$1",
+    "update public.pro_loyalty_periods set coverage=tstzmultirange(tstzrange(now()-interval '8 months 2 days',upper(coverage))) where user_id=$1 and source like 'test:%'",
     [owner]
   );
   await db.query(
@@ -53,9 +53,11 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
   );
   const paid = await lookup(owner);
   assert.equal(paid.proMonths, 8);
+  assert.equal(paid.proStreak, 8);
   assert.deepEqual(Object.keys(paid).sort(), [
     "active",
     "proMonths",
+    "proStreak",
     "style",
     "titleId"
   ]);
@@ -64,7 +66,7 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
     [bidder]
   );
   await db.query(
-    "update public.pro_access_grants set loyalty_started_at=now()-interval '1 year 3 days' where user_id=$1",
+    "update public.pro_loyalty_periods set coverage=tstzmultirange(tstzrange(now()-interval '1 year 3 days',upper(coverage))) where user_id=$1 and source ='grant'",
     [bidder]
   );
   assert.equal((await lookup(bidder)).proMonths, 12);
@@ -90,6 +92,8 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
   const before = await detail();
   assert.equal(before.sellerProMonths, 8);
   assert.equal(before.history[0].proMonths, 12);
+  assert.equal(before.history[0].proStreak, 12);
+  assert.equal(before.sellerProStreak, 8);
   await db.query(
     "update public.pro_access_grants set expires_at=now()-interval '1 day' where user_id=$1",
     [bidder]
@@ -102,11 +106,14 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
   const after = await detail();
   assert.equal(after.history[0].proMonths, null);
   assert.equal(after.sellerProMonths, null);
+  assert.equal(after.sellerProStreak, null);
+  assert.equal(after.history[0].proStreak, null);
   await db.query(
     "update public.pro_access_grants set expires_at=null where user_id=$1",
     [bidder]
   );
-  assert.equal((await lookup(bidder)).proMonths, 0);
+  assert.equal((await lookup(bidder)).proMonths, 12);
+  assert.equal((await lookup(bidder)).proStreak, 0);
   await db.query(
     "update public.billing_accounts set risk_hold=false,period_end=now()-interval '2 days' where user_id=$1",
     [owner]
@@ -115,7 +122,8 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
     "update public.billing_accounts set period_end=now()+interval '1 month' where user_id=$1",
     [owner]
   );
-  assert.equal((await lookup(owner)).proMonths, 0);
+  assert.equal((await lookup(owner)).proMonths, 8);
+  assert.equal((await lookup(owner)).proStreak, 0);
   await db.query("delete from public.pro_access_grants where user_id=$1", [
     bidder
   ]);
@@ -124,19 +132,69 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
     values ($1,'biz_fixture','mem_fixture','mber_fixture','prod_fixture','plan_fixture','active',now()+interval '1 month',clock_timestamp())`,
     [bidder]
   );
-  assert.equal((await lookup(bidder)).proMonths, 0);
+  assert.equal((await lookup(bidder)).proMonths, 12);
+  assert.equal((await lookup(bidder)).proStreak, 0);
   await db.query(
-    "update public.whop_live_accounts set loyalty_started_at=now()-interval '6 months 1 day' where user_id=$1",
+    "update public.pro_loyalty_periods set coverage=tstzmultirange(tstzrange(now()-interval '6 months 1 day',upper(coverage))) where user_id=$1 and source ='whop'",
     [bidder]
   );
   await db.query(
     "update public.whop_live_accounts set access_until=now()+interval '2 months', verified_at=clock_timestamp() where user_id=$1",
     [bidder]
   );
-  assert.equal((await lookup(bidder)).proMonths, 6);
+  assert.equal((await lookup(bidder)).proMonths, 12);
+  // Six months on Whop overlap an existing year of uninterrupted coverage.
+  assert.equal((await lookup(bidder)).proStreak, 12);
+  // Move the grant to the past to simulate a real gap before the Whop period.
+  await db.query(
+    "update public.pro_loyalty_periods set coverage=tstzmultirange(tstzrange('2023-01-01 00:00Z','2024-01-01 00:00Z')) where user_id=$1 and source='grant'",
+    [bidder]
+  );
+  assert.equal((await lookup(bidder)).proMonths, 18);
+  assert.equal((await lookup(bidder)).proStreak, 6);
+  const resumed = await detail();
+  assert.equal(resumed.history[0].proMonths, 18);
+  assert.equal(resumed.history[0].proStreak, 6);
   await db.query(
     "update public.whop_live_accounts set status='expired', access_until=now()-interval '1 day' where user_id=$1",
     [bidder]
   );
   assert.equal((await lookup(bidder)).proMonths, undefined);
+
+  await assert.rejects(
+    asUser(
+      owner,
+      "select coverage result from public.pro_loyalty_periods where user_id=$1",
+      [owner]
+    ),
+    /permission denied/
+  );
+  // Two partial months separated by a long pause add up without crediting the gap.
+  await db.query(
+    "update public.pro_loyalty_periods set coverage=tstzmultirange(tstzrange(now()-interval '200 days',now()-interval '183 days'),tstzrange(now()-interval '16 days',now()+interval '1 month')) where user_id=$1",
+    [owner]
+  );
+  assert.equal((await lookup(owner)).proMonths, 1);
+  assert.equal((await lookup(owner)).proStreak, 0);
+  // Rescheduling a renewal before the period ends never breaks continuity.
+  await db.query(
+    "update public.billing_accounts set cancel_at_period_end=true, renewal_grace_until=null where user_id=$1",
+    [owner]
+  );
+  await db.query(
+    "update public.billing_accounts set cancel_at_period_end=false,period_end=now()+interval '2 months' where user_id=$1",
+    [owner]
+  );
+  assert.equal((await lookup(owner)).proMonths, 1);
+  // An expired period stops accruing even if there is no intervening webhook.
+  await db.query(
+    "update public.pro_loyalty_periods set coverage=tstzmultirange(tstzrange('2024-01-31 00:00Z','2024-02-29 00:00Z')) where user_id=$1",
+    [owner]
+  );
+  await db.query(
+    "update public.billing_accounts set period_end=now()+interval '1 month' where user_id=$1",
+    [owner]
+  );
+  assert.equal((await lookup(owner)).proMonths, 1);
+  assert.equal((await lookup(owner)).proStreak, 0);
 });

@@ -11,6 +11,7 @@ import { DecorativeBadge } from "@/components/decorative-badge";
 
 import { MemberStar } from "@/components/loyalty";
 export type PlayerCosmetics = {
+  proStreak?: number;
   proMonths?: number;
   active: boolean;
   style: Partial<ProfileStyle>;
@@ -91,7 +92,11 @@ export function StyledPlayerName({
         {label}
       </span>
       {official && <OfficialAccountBadge />}
-      <MemberStar name={name} age={cosmetics.proMonths ?? 0}>
+      <MemberStar
+        streak={cosmetics.proStreak ?? 0}
+        name={name}
+        age={cosmetics.proMonths ?? 0}
+      >
         {cosmetics.proMonths ? null : <ProBadge />}
       </MemberStar>
       {style.badges.map(badge => (

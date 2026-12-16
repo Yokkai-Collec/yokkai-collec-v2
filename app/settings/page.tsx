@@ -30,13 +30,18 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("settings") };
 }
 
-async function getMembershipMonths(userId: string): Promise<number | null> {
+async function getMembershipMonths(
+  userId: string
+): Promise<{ age: number; streak: number } | null> {
   try {
     const { data, error } = await proClient().rpc("billing_profile_cosmetics", {
       p_user: userId
     });
     if (!error && data?.active && Number.isInteger(data.proMonths))
-      return data.proMonths;
+      return {
+        age: data.proMonths,
+        streak: Number.isInteger(data.proStreak) ? data.proStreak : 0
+      };
   } catch {
     /* Subscription management must remain available during an outage. */
   }
@@ -50,7 +55,7 @@ export default async function SettingsPage({
   const t = await getTranslations();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const [name, karas, billing, referral, months] = await Promise.all([
+  const [name, karas, billing, referral, loyalty] = await Promise.all([
     getCurrentPseudo(user.id),
     getCurrentKarasBalance(),
     getBillingSettings(user.id),
@@ -79,7 +84,7 @@ export default async function SettingsPage({
         <div className="mt-8">
           <LocaleSelector full />
           <SubscriptionSettings billing={billing}>
-            {months !== null && <LoyaltyProgress age={months} />}
+            {loyalty !== null && <LoyaltyProgress {...loyalty} />}
           </SubscriptionSettings>
           <KarasGiftRedeemer />
           <ReferralPanel initialStatus={referral} siteOrigin={siteOrigin} />

@@ -24,7 +24,7 @@ function useRank(age: number) {
         ? t("months", { n })
         : t("years", { n: n / 12 });
   const since = () =>
-    age ? t("tenure", { age: duration(age) }) : t("firstMonth");
+    age ? t("tenure", { age: t("months", { n: age }) }) : t("firstMonth");
   return { t, i, rank, label, duration, since, ranks };
 }
 function BadgeArt({
@@ -131,12 +131,22 @@ export function LoyaltyShowcase({ signedIn }: { signedIn: boolean }) {
     </section>
   );
 }
+function Streak({ months }: { months: number }) {
+  const t = useTranslations("loyalty");
+  return (
+    <p className="yl-streak">
+      <span aria-hidden="true">✦</span> {t("streak", { n: months })}
+    </p>
+  );
+}
 function Evolution({
   name,
+  streak,
   age,
   close
 }: {
   name: string;
+  streak: number;
   age: number;
   close: () => void;
 }) {
@@ -180,6 +190,7 @@ function Evolution({
             <p>
               {since()} · {t("level", { n: i + 1 })}
             </p>
+            <Streak months={streak} />
           </div>
         </div>
         <RankList mode="dialog" age={age} />
@@ -188,7 +199,13 @@ function Evolution({
     document.body
   );
 }
-export function LoyaltyProgress({ age }: { age: number }) {
+export function LoyaltyProgress({
+  age,
+  streak
+}: {
+  age: number;
+  streak: number;
+}) {
   const { i, rank, label, duration, t, ranks } = useRank(age);
   const [open, setOpen] = useState(false);
   const next = ranks[i + 1];
@@ -201,7 +218,12 @@ export function LoyaltyProgress({ age }: { age: number }) {
             <h3>{label(i)}</h3>
             <span>{t("level", { n: i + 1 })}</span>
           </div>
-          <p>{age ? t("member", { age: duration(age) }) : t("firstMonth")}</p>
+          <p>
+            {age
+              ? t("member", { age: t("months", { n: age }) })
+              : t("firstMonth")}
+          </p>
+          <Streak months={streak} />
           {next && (
             <progress value={age} max={next.month} aria-label={t("title")} />
           )}
@@ -210,7 +232,7 @@ export function LoyaltyProgress({ age }: { age: number }) {
               ? t("last")
               : t("next", {
                   name: label(i + 1),
-                  time: duration(next.month - age)
+                  time: duration(next.month)
                 })}
           </strong>
         </div>
@@ -225,17 +247,24 @@ export function LoyaltyProgress({ age }: { age: number }) {
       </div>
       <RankList mode="mine" age={age} />
       {open && (
-        <Evolution name={t("you")} age={age} close={() => setOpen(false)} />
+        <Evolution
+          streak={streak}
+          name={t("you")}
+          age={age}
+          close={() => setOpen(false)}
+        />
       )}
     </div>
   );
 }
 export function MemberStar({
   name,
+  streak,
   age,
   children
 }: {
   name: string;
+  streak: number;
   age: number;
   children?: React.ReactNode;
 }) {
@@ -377,6 +406,7 @@ export function MemberStar({
                 <b>{name}</b> · <span>{label(i)}</span>
               </strong>
               <p>{since()}</p>
+              <Streak months={streak} />
               <button
                 type="button"
                 className="yl-link"
@@ -392,7 +422,14 @@ export function MemberStar({
           </div>,
           document.body
         )}
-      {open && <Evolution name={name} age={age} close={() => setOpen(false)} />}
+      {open && (
+        <Evolution
+          streak={streak}
+          name={name}
+          age={age}
+          close={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }

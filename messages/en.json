@@ -5811,9 +5811,9 @@
   },
   "loyalty": {
     "heading": "Your star grows with you.",
-    "intro": "Start with Azure and unlock a new badge each month until you earn Monarch on your first PRO anniversary.",
+    "intro": "Get Azure when you join and Monarch after 12 total months of PRO. Take a break and your progress stays with you. Only your consecutive month streak resets.",
     "title": "Loyalty badges",
-    "tenure": "PRO for {age}",
+    "tenure": "{age} of PRO in total",
     "discover": "View all 13 tiers",
     "all": "See all milestones",
     "progress": "View my progress",
@@ -5821,8 +5821,8 @@
     "now": "On activation",
     "months": "{n, plural, one {1 month} other {# months}}",
     "years": "{n, plural, one {1 year} other {# years}}",
-    "member": "Member for {age}",
-    "next": "{name} in {time}",
+    "member": "{age} of PRO in total",
+    "next": "{name} at {time} of PRO",
     "last": "All badges unlocked",
     "obtained": "Unlocked",
     "locked": "Locked",
@@ -5850,6 +5850,7 @@
     },
     "firstMonth": "First month of PRO",
     "jump": "Discover loyalty badges",
-    "you": "You"
+    "you": "You",
+    "streak": "{n, plural, one {1 consecutive month} other {# consecutive months}}"
   }
 }

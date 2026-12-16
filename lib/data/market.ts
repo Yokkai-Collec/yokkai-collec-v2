@@ -32,6 +32,7 @@ export type AuctionData = {
   ownedCount?: number;
 };
 export type AuctionDetail = AuctionData & {
+  sellerProStreak?: number | null;
   sellerProMonths?: number | null;
   startingPrice?: number | null;
   bidIncrement?: number | null;
@@ -39,6 +40,7 @@ export type AuctionDetail = AuctionData & {
   winner?: string | null;
   balance: number;
   history: {
+    proStreak?: number | null;
     proMonths?: number | null;
     id: string;
     name: string;

@@ -401,7 +401,7 @@ test("Premium English HTML preserves the reviewed presentation with normalized l
   assert.equal((gallery.match(/<li /g) ?? []).length, 13);
   assert.equal(
     hash(html),
-    "104d48013dba04bb6f951d4efceb6cb5ede4371fe316478dd7505bf9677d7fbb"
+    "64c4a29ca8305c02efa01d1be8366b6d55e085a3ba052ab59a9ac4c44731d989"
   );
 
   // Verify the rest of the offer against its original snapshot, including
