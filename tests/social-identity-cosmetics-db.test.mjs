@@ -79,6 +79,8 @@ test("friends, searches and inbox project current paid and lifetime Pro cosmetic
     for (const n of [2, 3])
       assert.deepEqual(players.find(p => p.id === id(n)).profileStyle, {
         active: true,
+        proMonths: 0,
+        proStreak: 0,
         style,
         titleId: "collector"
       });

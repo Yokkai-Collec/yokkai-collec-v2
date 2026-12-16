@@ -1188,7 +1188,13 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       assert.deepEqual(await readAuthor(), {
         pseudo: "RequestPlayer0",
         avatarUrl: avatar,
-        profileStyle: { active: true, style, titleId: "collector" }
+        profileStyle: {
+          active: true,
+          proMonths: 0,
+          proStreak: 0,
+          style,
+          titleId: "collector"
+        }
       });
       await db.query(
         "update public.pro_access_grants set expires_at=now()-interval '1 second' where user_id=$1",

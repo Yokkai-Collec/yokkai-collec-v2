@@ -1,7 +1,9 @@
 import type { useTranslations } from "next-intl";
 import type { AppNotification } from "@/lib/data/notifications";
+import { ranks } from "@/lib/ui/pro-loyalty";
 
 export const notificationStyle = {
+  "pro-badge": ["✦", "text-accent-gold"],
   "request-refund": ["↩", "text-accent-gold bg-accent-gold/14"],
   "request-offer": ["", "yk-offer-icon"],
   wishlist: ["♥", "text-rarity-ssr bg-rarity-ssr/14"],
@@ -28,6 +30,7 @@ export type NotificationItem = {
   read: boolean;
   progressCompletion?: boolean;
   profileOnly?: boolean;
+  proBadgeSrc?: string;
   requestCards?: AppNotification["requestCards"];
   requestCount?: number;
   refundCards?: AppNotification["refundCards"];
@@ -45,13 +48,34 @@ export function notificationItem(
   achievementT?: ReturnType<typeof useTranslations<"achievementUi">>,
   missionT?: ReturnType<typeof useTranslations<"missionUi">>,
   catalogueT?: ReturnType<typeof useTranslations<"achievementCatalog">>,
-  titles?: ReturnType<typeof useTranslations<"playerTitles.names">>
+  titles?: ReturnType<typeof useTranslations<"playerTitles.names">>,
+  badgeNames?: ReturnType<typeof useTranslations<"loyalty.names">>
 ): NotificationItem {
   const common = {
     id: notification.id,
     time: time ?? new Date(notification.createdAt).toLocaleString("en-US"),
     read: !!notification.readAt
   };
+  if (notification.type === "pro_badge_unlocked") {
+    const rank = ranks.find(r => r.month === notification.proBadgeMonth);
+    const name = rank && badgeNames?.(`tier${rank.month}`);
+    return {
+      ...common,
+      title: t("notificationProBadgeTitle"),
+      text:
+        !rank || !name
+          ? t("notificationProBadgeFallback")
+          : rank.month === 0
+            ? t("notificationProBadgeFirst", { name })
+            : t("notificationProBadgeText", { name, months: rank.month }),
+      proBadgeSrc:
+        rank && rank.month >= 6
+          ? rank.src.replace("/loyalty/", "/loyalty/still/")
+          : rank?.src,
+      href: "/settings#subscription",
+      kind: "pro-badge"
+    };
+  }
   if (notification.type === "player_title_unlocked") {
     const id = notification.titleId;
     return {
