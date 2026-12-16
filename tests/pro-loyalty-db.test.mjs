@@ -186,6 +186,25 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
     [owner]
   );
   assert.equal((await lookup(owner)).proMonths, 1);
+  // A returning subscriber keeps the same rank, even after a long break.
+  await db.query(
+    "update public.pro_loyalty_periods set coverage=tstzmultirange(tstzrange('2024-01-01 00:00Z','2024-09-01 00:00Z')) where user_id=$1",
+    [owner]
+  );
+  await db.query(
+    "update public.billing_accounts set status='canceled',active=false,period_end='2024-09-01 00:00Z' where user_id=$1",
+    [owner]
+  );
+  assert.equal((await lookup(owner)).proMonths, undefined);
+  await db.query(
+    "update public.billing_accounts set status='active',active=true,verified_at=clock_timestamp(),period_end=now()+interval '1 month' where user_id=$1",
+    [owner]
+  );
+  assert.equal((await lookup(owner)).proMonths, 8);
+  assert.equal((await lookup(owner)).proStreak, 0);
+  const returning = await detail();
+  assert.equal(returning.sellerProMonths, 8);
+  assert.equal(returning.sellerProStreak, 0);
   // An expired period stops accruing even if there is no intervening webhook.
   await db.query(
     "update public.pro_loyalty_periods set coverage=tstzmultirange(tstzrange('2024-01-31 00:00Z','2024-02-29 00:00Z')) where user_id=$1",
