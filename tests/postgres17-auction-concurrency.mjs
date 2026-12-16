@@ -1,5 +1,6 @@
 // Required CI job; runs only against a fresh disposable service container, never SSH/prod.
 import assert from "node:assert/strict";
+import { expectedPostgresImage } from "./postgres17-image.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
@@ -15,7 +16,7 @@ const image = execFileSync(
   ["inspect", "--format", "{{.Config.Image}}", container],
   { encoding: "utf8" }
 ).trim();
-assert.equal(image, "supabase/postgres:17.6.1.136");
+assert.equal(image, expectedPostgresImage);
 const database = "auction_lock_ci";
 function session(sql, { user = "supabase_admin", db = database } = {}) {
   const child = spawn(

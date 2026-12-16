@@ -1,5 +1,6 @@
 // Isolated CI PostgreSQL only. Never connects to the VPS.
 import assert from "node:assert/strict";
+import { expectedPostgresImage } from "./postgres17-image.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
@@ -12,7 +13,7 @@ assert.equal(
     ["inspect", "--format", "{{.Config.Image}}", container],
     { encoding: "utf8" }
   ).trim(),
-  "supabase/postgres:17.6.1.136"
+  expectedPostgresImage
 );
 const database = "economic_gate_ci";
 function session(sql, { user = "postgres", db = database } = {}) {
