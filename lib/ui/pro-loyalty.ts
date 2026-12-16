@@ -70,7 +70,7 @@ export const ranks = [
     name: "Séraphin",
     month: 11,
     src: "/loyalty/seraphin.svg",
-    color: "#ffcd68"
+    color: "#ff83bc"
   },
   {
     name: "Monarque",
