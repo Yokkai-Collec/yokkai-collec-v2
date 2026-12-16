@@ -232,9 +232,12 @@ function renderProfile(profile) {
   });
   return renderToStaticMarkup(h(ProfileExperience, {}));
 }
-test("only PRO owners see the shortcut to select their badge on the profile", () => {
+test("profiles omit the badge selection shortcut even for PRO owners", () => {
   const pro = { ...base, profileStyle: { active: true, style: {} } };
-  assert.match(renderProfile(pro), /data-badge-settings="true"/);
+  assert.doesNotMatch(
+    renderProfile(pro),
+    /data-badge-settings|settings#pro-badges/
+  );
   assert.doesNotMatch(
     renderProfile({ ...pro, friendshipStatus: "accepted" }),
     /data-badge-settings/
