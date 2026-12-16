@@ -195,6 +195,18 @@
     }
   }
 }
+.yk-card[data-prestige]:not([data-master-style]) .yk-card-clip {
+  outline-offset: -1px;
+  outline: 1px solid color-mix(in srgb, var(--pf-light) 45%, transparent);
+}
+/* Centre the glints on the inner rule, including the deeper LR gold line. */
+.yk-card[data-prestige]:is(.yk-evolved, .yk-shiny, [data-master-frame])
+  .yk-card-content {
+  --pf-orbit-inset: calc(1.8cqw + 0.5px);
+}
+.yk-card[data-prestige] .yk-card-line ~ .yk-card-content {
+  --pf-orbit-inset: calc(4cqw + 0.5px);
+}
 .yk-card[data-prestige] .yk-card-content::before,
 .yk-card[data-prestige] .yk-card-content::after {
   content: "";
@@ -202,9 +214,9 @@
   top: 0;
   left: 0;
   pointer-events: none;
-  width: 28cqw;
-  height: 15cqw;
-  offset-path: inset(1.55cqw round 7px);
+  width: 25cqw;
+  height: 11cqw;
+  offset-path: inset(var(--pf-orbit-inset, 1.55cqw) round 7px);
   offset-distance: 10%;
   background:
     linear-gradient(
@@ -223,7 +235,7 @@
       var(--pf-glow) 22%,
       transparent 75%
     );
-  filter: drop-shadow(0 0 3px var(--pf-accent));
+  filter: drop-shadow(0 0 2px var(--pf-accent));
 }
 .yk-card[data-prestige] .yk-card-content::after {
   offset-distance: 60%;
@@ -294,21 +306,42 @@
   text-overflow: ellipsis;
   min-width: 0;
 }
-/* Solstice is shared by every Master pick. Keep the original rarity badge. */
+/* "solstice" is the persisted key for the player's chosen Master card.
+   The rest of the binder keeps its rarity colours. */
 .yk-card[data-master-style="solstice"][data-prestige] {
-  --card-frame: conic-gradient(
-    from 45deg,
-    #fff4ad,
-    #ff992b 16%,
-    #c2300a 28%,
-    #ff7839 39%,
-    #fff5b4 53%,
-    #ffad17 65%,
-    #eb470b 85%,
-    #fff4ad
+  --evolution-edge: #effeff;
+  --evolution-rgb: 110, 211, 255;
+  --evolution-light-rgb: 232, 252, 255;
+  --evolution-dark-rgb: 55, 121, 206;
+  --master-accent: rgb(var(--evolution-rgb));
+  --master-light: var(--evolution-edge);
+  --master-ink: #092e50;
+  --card-frame: linear-gradient(
+    137deg,
+    #fcffff 1%,
+    #b5ebff 9%,
+    #719fdc 16%,
+    #d8faff 21%,
+    #fff 23%,
+    #a2dcff 28%,
+    #5788c7 35%,
+    #c4dcff 39%,
+    #f6fdff 45%,
+    #fff 51%,
+    #bcf6ff 57%,
+    #75baf2 64%,
+    #5687bf 70%,
+    #c5eeff 76%,
+    #fff 79%,
+    #90d8ff 87%,
+    #e8fbff 96%
   );
-  --card-inset: clamp(2.5px, 2.05cqw, 5px);
-  --card-glow: 0 0 11px #ff81214d, 0 9px 30px #ff812180;
+  --diamond-line: 3cqw;
+  --card-inset: clamp(3px, 1.65cqw, 5px);
+  --card-glow:
+    0 0 0 1px var(--evolution-edge), 0 0 18px rgba(var(--evolution-rgb), 0.5),
+    0 10px 28px rgba(var(--evolution-dark-rgb), 0.4);
+  --card-bg: linear-gradient(160deg, #07142c, #020611);
   --card-pulse: none;
   box-shadow: var(--card-glow);
   & .yk-card-frame {
@@ -317,57 +350,143 @@
     animation: none;
   }
   & .yk-card-interior {
-    box-shadow: none;
+    box-shadow:
+      0 0 0 1px #07204a9e,
+      0 1px 1px #fff,
+      0 -1px 2px rgba(var(--evolution-dark-rgb), 0.65);
     border-radius: calc(12px - var(--card-inset));
   }
-  & .yk-card-interior::after {
-    background:
-      radial-gradient(
-        ellipse 40% 24% at 1% 0%,
-        #ffc77b80,
-        #ff812135 19%,
-        transparent 72%
-      ),
-      radial-gradient(
-        ellipse 44% 24% at 100% 100%,
-        #ff821e90,
-        #ff81213d 23%,
-        transparent 73%
-      ),
-      linear-gradient(
-        0deg,
-        #2b0c01,
-        #070712aa 11%,
-        transparent 31%,
-        transparent 75%,
-        #08061190 94%,
-        #391001
-      );
-    box-shadow: inset 0 0 6cqw #ff821e2e;
-  }
-  & .yk-card-art::after {
+  & .yk-card-interior::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: var(--diamond-line);
+    z-index: 2;
+    border: 1px solid #c8efffb3;
+    box-shadow: 0 1px 2px #05113299;
+    border-radius: 7px;
     pointer-events: none;
+    animation: none;
+  }
+  & .yk-card-interior::after {
+    box-shadow: inset 0 0 4cqw 0.6cqw #020d2c99;
+    background:
+      radial-gradient(ellipse at 2% 2%, #abeaff58, transparent 20%),
+      radial-gradient(ellipse at 98% 99%, #527fff66, transparent 23%),
+      linear-gradient(
+        to bottom,
+        #03112ce0,
+        #0613376b 14%,
+        transparent 32% 57%,
+        #020a2385 76%,
+        #010715f5
+      );
+  }
+  & .yk-card-clip::after {
+    --top-catch: 24% calc(var(--card-inset) / 2);
+    --bottom-catch: 76% calc(100% - var(--card-inset) / 2);
+    box-shadow:
+      inset 0 1px 1px #fff,
+      inset 0 -1px 1px #06183d;
+    background:
+      radial-gradient(
+        ellipse 7cqw 0.48cqw at var(--top-catch),
+        white 12%,
+        transparent
+      ),
+      radial-gradient(
+        ellipse max(0.9px, 0.4cqw) 4.5cqw at var(--top-catch),
+        white 18%,
+        transparent
+      ),
+      radial-gradient(
+        ellipse 4cqw 2.2cqw at var(--top-catch),
+        white,
+        rgba(var(--evolution-light-rgb), 0.7) 14%,
+        transparent
+      ),
+      radial-gradient(
+        ellipse 7cqw 0.48cqw at var(--bottom-catch),
+        white 12%,
+        transparent
+      ),
+      radial-gradient(
+        ellipse max(0.9px, 0.4cqw) 4.5cqw at var(--bottom-catch),
+        white 18%,
+        transparent
+      ),
+      radial-gradient(
+        ellipse 4cqw 2.2cqw at var(--bottom-catch),
+        white,
+        rgba(var(--evolution-light-rgb), 0.7) 14%,
+        transparent
+      ),
+      radial-gradient(ellipse at 2% 2%, var(--master-light), transparent 7%),
+      radial-gradient(ellipse at 99% 99%, var(--master-accent), transparent 8%);
+    opacity: 0.75;
+  }
+  /* Share the Shiny pearl, foil and sweep without changing the card's rarity. */
+  & .yk-card-art {
+    filter: brightness(0.94) contrast(1.05) saturate(1.12);
+  }
+  & .yk-card-art::before {
+    z-index: 1;
+    animation: none;
+  }
+  & .yk-card-art::after {
+    z-index: 1;
+    opacity: 0;
+    animation: none;
+  }
+  & .yk-card-foil {
+    background: var(--holo-foil);
+    background-size: 300% 300%;
+    background-position: 35% 45%;
+    opacity: 0.72;
     mix-blend-mode: screen;
-    background: linear-gradient(
-      125deg,
-      #ff812136,
-      transparent 29%,
-      transparent 62%,
-      #ff812136 96%
-    );
+    animation: none;
   }
   & .yk-card-content::before,
-  & .yk-card-content::after,
-  & .yk-card-interior::before,
-  & .yk-card-clip::after,
+  & .yk-card-content::after {
+    --pf-orbit-inset: calc(var(--diamond-line) + 0.5px);
+    width: 31cqw;
+    height: 6cqw;
+    offset-rotate: auto;
+    offset-distance: calc(34% + var(--pf-side, 0%));
+    background:
+      radial-gradient(
+          circle closest-side,
+          white 22%,
+          var(--master-light) 36%,
+          var(--master-accent) 45%,
+          transparent 94%
+        )
+        center / 5cqw 5cqw no-repeat,
+      radial-gradient(
+          ellipse 48% 4%,
+          white,
+          var(--master-light) 38%,
+          transparent
+        )
+        center / 11cqw 100% no-repeat,
+      radial-gradient(
+          ellipse 50% 32%,
+          var(--master-light),
+          var(--master-accent) 28%,
+          transparent
+        )
+        center / 100% 100% no-repeat;
+    filter: drop-shadow(0 1px 1px rgba(var(--evolution-dark-rgb), 0.85))
+      drop-shadow(0 0 2px var(--master-accent));
+    animation: none;
+  }
+  & .yk-card-content::after {
+    --pf-side: 50%;
+  }
   &
     :is(
       .yk-card-line,
-      .yk-card-foil,
       .yk-evolved-energy,
+      .yk-evolved-scan,
       .yk-sparkle,
       .yk-holo,
       .yk-shiny-frame
@@ -385,7 +504,7 @@
     font-size: clamp(8px, 7.3cqw, 25px);
     text-shadow:
       0 1px 3px #000,
-      0 0 9px #ff812180;
+      0 0 9px #74c9ff80;
     letter-spacing: 0.015em;
   }
   & .yk-card-name[data-long] {
@@ -396,37 +515,101 @@
     opacity: 0.9;
     font-size: clamp(7px, 5.1cqw, 15px);
   }
+  &.yk-rarity-LR .yk-card-badge,
   & .yk-evolved-badge {
-    --badge-metal: linear-gradient(
-      135deg,
-      #ff821e,
-      #391001 45%,
-      #080512 62%,
-      #ff821e
+    --badge-metal: var(
+      --master-metal,
+      linear-gradient(
+        130deg,
+        var(--master-accent),
+        var(--master-light) 23%,
+        #fff 34%,
+        color-mix(in srgb, var(--master-accent) 68%, white) 54%,
+        var(--master-light) 84%,
+        var(--master-accent)
+      )
     );
-    --badge-ink: white;
-    --badge-flash: #ffc77b;
-    border-color: #ffc77b;
-    box-shadow: 0 0 7px #ff812180;
+    --badge-ink: var(--master-ink);
+    --badge-halo: transparent;
+    --badge-flash: var(
+      --master-flash,
+      color-mix(in srgb, var(--master-ink) 70%, var(--master-accent))
+    );
+    border-color: var(--master-light);
+    box-shadow:
+      inset 0 1px 0 #fff9,
+      0 0 7px rgba(var(--evolution-rgb), 0.7);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .yk-card[data-master-style="solstice"].yk-animated:not([data-offscreen])
-    .yk-card-frame::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    animation: pf-orbit 7s linear infinite;
-    offset-path: inset(calc(var(--card-inset) / 2) round 10px);
-    width: 39cqw;
-    height: 8cqw;
-    background: radial-gradient(
-      ellipse closest-side,
-      white 12%,
-      #ffc77b 38%,
-      transparent 98%
-    );
-    filter: blur(0.5px);
+  .yk-card[data-master-style="solstice"][data-prestige].yk-animated:not(
+      [data-offscreen]
+    ) {
+    animation: yk-evolved-aura 4.8s ease-in-out infinite;
+    /* A single reflection crosses the rim in sync with the foil. */
+    & .yk-card-frame::before {
+      content: "";
+      position: absolute;
+      inset: -35%;
+      background: linear-gradient(
+        112deg,
+        transparent 39%,
+        white 49%,
+        #d1f6ff 52%,
+        transparent 61%
+      );
+      animation: yk-shiny-glint 3.2s ease-in-out infinite;
+    }
+    & .yk-card-content::before,
+    & .yk-card-content::after {
+      animation: pf-master-shuttle 4.8s ease-in-out infinite;
+    }
+    & .yk-card-art::before {
+      animation: yk-shiny-pearl 9s ease-in-out infinite alternate;
+    }
+    & .yk-card-art::after {
+      animation: yk-shiny-glint 3.2s ease-in-out infinite;
+    }
+    & .yk-card-foil {
+      animation: yk-holo 4.5s ease-in-out infinite alternate;
+    }
+  }
+}
+/* Keep the core on the rule while its wake contracts and changes sides. */
+@keyframes pf-master-shuttle {
+  0%,
+  50%,
+  100% {
+    background-size:
+      5cqw 5cqw,
+      9cqw 100%,
+      8cqw 100%;
+    background-position: center, center, center;
+  }
+  0%,
+  100% {
+    offset-distance: calc(23% + var(--pf-side, 0%));
+  }
+  50% {
+    offset-distance: calc(47% + var(--pf-side, 0%));
+  }
+  25%,
+  75% {
+    background-size:
+      4cqw 4cqw,
+      16cqw 100%,
+      17cqw 100%;
+  }
+  25% {
+    background-position:
+      center,
+      11% 50%,
+      6% 50%;
+  }
+  75% {
+    background-position:
+      center,
+      89% 50%,
+      94% 50%;
   }
 }

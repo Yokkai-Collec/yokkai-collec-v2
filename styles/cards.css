@@ -547,7 +547,8 @@
   animation: yk-holo 4.5s ease-in-out infinite alternate;
 }
 /* The pearl finish drifts independently from the original Shiny sweep. */
-.yk-shiny .yk-card-art::before {
+.yk-shiny .yk-card-art::before,
+.yk-card[data-master-style][data-prestige] .yk-card-art::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -614,7 +615,8 @@
     opacity: 0.9;
   }
 }
-.yk-shiny .yk-card-art::after {
+.yk-shiny .yk-card-art::after,
+.yk-card[data-master-style][data-prestige] .yk-card-art::after {
   content: "";
   position: absolute;
   inset: -35%;
