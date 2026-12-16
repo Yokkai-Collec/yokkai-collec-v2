@@ -8,6 +8,7 @@ import { BinderAlbumTile } from "@/components/binder-album-tile";
 import { BinderPrestigePanel } from "@/components/binder-prestige";
 import {
   hasPrestige,
+  prestigeActive,
   masterCardFor,
   type SetMasterCard,
   type BoardPreview,
@@ -926,7 +927,9 @@ export function CollectionView({
       ? paniniCards.prestige
       : undefined;
   const masterBadgeLabel =
-    prestige?.stage === 3 ? tc("prestige.rank3") : undefined;
+    prestige?.stage === 3 && prestigeActive(prestige)
+      ? tc("prestige.rank3")
+      : undefined;
   const paniniPageCount = Math.max(
     1,
     Math.ceil(paniniCards.total / paniniPageSize)

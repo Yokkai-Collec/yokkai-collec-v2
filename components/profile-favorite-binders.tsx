@@ -11,7 +11,11 @@ import { ProfileFolderActions } from "@/components/profile-folder-actions";
 import { Button, Modal, Pagination } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
 import { MasterRecord } from "@/components/master-record";
-import { hasPrestige, masterCardFor } from "@/lib/ui/binder-prestige";
+import {
+  hasPrestige,
+  masterCardFor,
+  prestigeActive
+} from "@/lib/ui/binder-prestige";
 import {
   getFriendPaniniAlbumCardsPage,
   type ProfileDetails
@@ -88,9 +92,13 @@ export function BinderContents({
     };
   }, [loadCards, ownerId, identity, page, ownedOnly, requestKey]);
   const data = current?.data;
-  const selectedMaster = data?.prestige?.masterCard;
+  const selectedMaster = prestigeActive(data?.prestige)
+    ? data?.prestige?.masterCard
+    : undefined;
   const masterBadgeLabel =
-    data?.prestige?.stage === 3 ? tc("prestige.rank3") : undefined;
+    data?.prestige?.stage === 3 && prestigeActive(data.prestige)
+      ? tc("prestige.rank3")
+      : undefined;
   const featured = selectedMaster?.owned
     ? {
         id: selectedMaster.cardId,

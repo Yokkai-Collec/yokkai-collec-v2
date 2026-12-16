@@ -1293,6 +1293,8 @@
   },
   "collectionUi": {
     "prestige": {
+      "framesPaused": "Frames paused",
+      "framesResume": "Complete this binder again to restore your frames and titles. Your choices and rank are saved.",
       "karaReward": "{amount, number} Karas",
       "karaPaid": "{amount, number} Karas received",
       "karaCategory": "Rewarded by the category achievement",
@@ -1357,7 +1359,7 @@
       "master": "All your cards have the Prestige frame. C, R and SR cards also have the ∞ badge.",
       "details": "View requirements",
       "requirements": "Complete the binder and choose one card to upgrade to Prestige. For Prestige Elite, evolve each required LR to Infinity. Shiny alone does not count. For Prestige Master, keep the binder complete with all required LR and SSR cards at Infinity.",
-      "trade": "The Prestige frame belongs to your binder. You can still trade the card. The recipient keeps its rarity and evolution without getting your frame.",
+      "trade": "Frames belong to your binder. If you give up your last copy of a required card, they disappear and return automatically at 100%. The recipient keeps the card’s rarity and evolution.",
       "confirmChoice": "Upgrade {name} ({rarity}) to Prestige? This choice is permanent.",
       "search": "Search cards",
       "preview": "Preview {name} with Prestige",

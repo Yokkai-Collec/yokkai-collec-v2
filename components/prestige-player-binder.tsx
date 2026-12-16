@@ -10,6 +10,7 @@ import { YokaiCard } from "@/components/yokai-card";
 import { getFriendPaniniAlbumCardsPage } from "@/lib/data/profile";
 import {
   masterCardFor,
+  prestigeActive,
   type BoardPreview,
   type BinderPrestige,
   type PrestigePlayer,
@@ -113,14 +114,15 @@ function PrestigeShowcase({
         </Button>
       </div>
     );
+  const framed = card.owned && prestigeActive(state);
   const renderCard = (animated: boolean) => (
     <YokaiCard
       {...card}
       anime={binderName}
-      prestige={card.owned}
+      prestige={framed}
       masterCard={master ? masterCardFor(state, master.cardId) : undefined}
       masterBadgeLabel={
-        card.owned && stage === 3 && state?.stage === 3 ? t("rank3") : undefined
+        framed && stage === 3 && state?.stage === 3 ? t("rank3") : undefined
       }
       animated={animated}
     />
@@ -144,6 +146,7 @@ function PrestigeShowcase({
           </span>
           <span>{card.name}</span>
           {!card.owned && <small>{t("unowned")}</small>}
+          {card.owned && !framed && <small>{t("framesPaused")}</small>}
         </span>
         {renderCard(false)}
       </button>

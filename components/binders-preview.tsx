@@ -10,6 +10,7 @@ import { HomeBinders } from "@/components/home-binders";
 import { CollectionView } from "@/components/collection";
 import {
   hasPrestige,
+  prestigeActive,
   masterCardFor,
   type BoardPreview,
   type LoadPrestigeBoard,
@@ -172,10 +173,12 @@ export function BindersPreview({
   previewCards,
   initialFirst,
   previewStage,
+  missingCopy = false,
   initialMaster = false
 }: {
   mode: string;
   initialMaster?: boolean;
+  missingCopy?: boolean;
   initialFirst?: string;
   previewStage?:
     "all-infinity" | "lr-infinity" | "elite" | "ssr-infinity" | "master";
@@ -253,6 +256,28 @@ export function BindersPreview({
       lrInfinity: previewCards && !lrReady ? 0 : lrCount
     };
   }
+  const missingId = missingCopy ? cards[1].id : undefined;
+  function sampleStage(stage: BinderPrestige["stage"]): BinderPrestige {
+    const state = demoState(stage);
+    if (!missingCopy) return state;
+    return {
+      ...state,
+      owned: binderSize - 1,
+      ready: false,
+      ssrInfinity: 0,
+      masterCard:
+        stage === 3
+          ? {
+              cardId: cards[0].id,
+              frame: "solstice",
+              owned: true,
+              name: cards[0].name,
+              image: cards[0].image,
+              rarity: cards[0].rarity
+            }
+          : null
+    };
+  }
   const [prestige, setPrestige] = useState(() => {
     const chosen = previewCards?.find(card => card.id === initialFirst);
     return chosen
@@ -267,7 +292,7 @@ export function BindersPreview({
           ),
           first: chosen.id
         }
-      : demoState(initialMaster ? 3 : 0);
+      : sampleStage(initialMaster ? 3 : 0);
   });
   const previewBoard: LoadPrestigeBoard = async (_, stage, offset, limit) => {
     const records = demoRecords(3, skipElite);
@@ -346,7 +371,10 @@ export function BindersPreview({
         anime: license,
         prestige: hasPrestige(prestige, card.id, card.rarity),
         masterCard: masterCardFor(prestige, card.id),
-        masterBadgeLabel: prestige.stage === 3 ? "Prestige Master" : undefined,
+        masterBadgeLabel:
+          prestigeActive(prestige) && prestige.stage === 3
+            ? "Prestige Master"
+            : undefined,
         isEvolved: previewCards
           ? (lrReady && card.rarity === "LR") ||
             (ssrReady && card.rarity === "SSR")
@@ -401,7 +429,8 @@ export function BindersPreview({
       owned: true,
       prestige: hasPrestige(state, card.id, card.rarity),
       masterCard: masterCardFor(state, card.id),
-      masterBadgeLabel: stage === 3 ? t("rank3") : undefined,
+      masterBadgeLabel:
+        prestigeActive(state) && stage === 3 ? t("rank3") : undefined,
       isEvolved: mine
         ? card.isEvolved
         : (stage >= 2 && card.rarity === "LR") ||
@@ -577,9 +606,9 @@ export function BindersPreview({
         {
           ...album,
           license,
-          owned: binderSize,
+          owned: prestige.owned,
           total: binderSize,
-          percent: 100,
+          percent: (100 * prestige.owned) / binderSize,
           prestigeStage: prestige.stage || undefined
         }
       ]
@@ -616,7 +645,7 @@ export function BindersPreview({
                 key={rank}
                 aria-pressed={prestige.stage === rank}
                 onClick={() => {
-                  setPrestige(demoState(rank));
+                  setPrestige(sampleStage(rank));
                   setPreviewKey(n => n + 1);
                 }}
               >
@@ -804,7 +833,9 @@ export function BindersPreview({
           }
           cards={
             isPrestige
-              ? prestigeCards
+              ? missingCopy
+                ? prestigeCards.filter(card => card.id !== missingId)
+                : prestigeCards
               : isEventPreview
                 ? eventPreviewCards.filter(card => card.owned)
                 : cards.map(card => ({
@@ -872,10 +903,10 @@ export function BindersPreview({
               return {
                 items: ordered
                   .slice(offset, offset + size)
-                  .map(card => ({ ...card, owned: true })),
+                  .map(card => ({ ...card, owned: card.id !== missingId })),
                 total: ordered.length,
                 binderTotal: binderSize,
-                binderOwned: binderSize,
+                binderOwned: prestige.owned,
                 prestige
               };
             }

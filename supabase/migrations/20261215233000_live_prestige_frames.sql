@@ -1,0 +1,85 @@
+begin;
+set local lock_timeout='3s';
+
+-- A card may appear in multiple binders. Resolve each entitlement separately
+-- so a normal frame from one cannot reactivate a suspended Master from another.
+create function public.prestige_frame_sources(p_player uuid,p_card uuid)
+returns table(binder_key text,master boolean)
+language sql stable strict set search_path='' as $$
+  select b.binder_key,b.stage=3 and b.master_card=p_card
+  from public.binder_prestige b
+  join public.catalogue_binder_links l on l.binder_key=b.binder_key and l.card_id=p_card
+  join public.cards c on c.id=p_card
+  where b.user_id=p_player
+    and (p_card=b.first_card or p_card=b.second_card or b.stage=3
+      or (b.stage=2 and c.rarete_base='LR'))
+    and exists(select 1 from public.user_cards u where u.card_id=p_card and u.user_id=p_player)
+$$;
+revoke all on function public.prestige_frame_sources(uuid,uuid) from public,anon,authenticated,service_role;
+
+create or replace function public.card_has_prestige(p_player uuid,p_card uuid)
+returns boolean language sql stable set search_path='' as $$
+  select exists(
+    select 1 from public.prestige_frame_sources(p_player,p_card) f
+    where public.prestige_binder_complete(p_player,f.binder_key)
+  )
+$$;
+
+create or replace function public.set_master_card(p_binder_key text,p_card_id uuid)
+returns jsonb language plpgsql volatile security definer set search_path='' as $$
+declare player uuid:=auth.uid(); chosen text:=public.canonical_binder_key(p_binder_key);
+begin
+  if player is null then raise exception 'AUTH_REQUIRED'; end if;
+  perform public.assert_player_not_banned();
+  perform 1 from public.binder_prestige where user_id=player and binder_key=chosen
+    and stage=3 and master_card is null and public.prestige_binder_complete(player,chosen) for update;
+  if not found then raise exception 'MASTER_CARD_UNAVAILABLE'; end if;
+  perform 1 from public.user_cards u where u.user_id=player and u.card_id=p_card_id
+    and exists(select 1 from public.catalogue_binder_links l where l.binder_key=chosen and l.card_id=u.card_id)
+    limit 1 for update;
+  if not found then raise exception 'INVALID_MASTER_CARD'; end if;
+  update public.binder_prestige set master_card=p_card_id
+    where user_id=player and binder_key=chosen;
+  return public.binder_prestige_state(player,chosen);
+end $$;
+revoke all on function public.set_master_card(text,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.set_master_card(text,uuid) to authenticated;
+-- Keep the original prestige tokens for older clients. Add frame metadata only for visible cards.
+create or replace function public.get_visible_card_prestige(p_instances uuid[],p_catalogue uuid[])
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare viewer uuid:=auth.uid();
+begin
+  if viewer is null then raise exception 'AUTH_REQUIRED'; end if;
+  perform public.assert_player_not_banned();
+  if p_instances is null or p_catalogue is null or cardinality(p_instances)+cardinality(p_catalogue)>500
+    then raise exception 'INVALID_PRESTIGE_BATCH'; end if;
+
+  return (
+    with copies as materialized (
+      select u.id,u.user_id,u.card_id from public.user_cards u where u.id=any(p_instances)
+    ), owners as materialized (
+      select user_id from (select distinct user_id from copies) people
+      where user_id=viewer or public.can_view_collection(viewer,user_id)
+    ), requested as materialized (
+      select 'i:'||c.id as token,c.user_id,c.card_id from copies c join owners using(user_id)
+      union all select 'c:'||id,viewer,id from unnest(p_catalogue) id
+    ), candidates as materialized (
+      select r.token,r.user_id,f.binder_key,f.master
+      from requested r cross join lateral public.prestige_frame_sources(r.user_id,r.card_id) f
+    ), pairs as materialized (
+      select distinct user_id,binder_key from candidates
+    ), active as materialized (
+      -- Check completeness once per owner and binder, not once per copy.
+      select p.* from pairs p
+      where public.prestige_binder_complete(p.user_id,p.binder_key)
+    ), visible as (
+      select token,bool_or(master) master from candidates join active using(user_id,binder_key)
+      group by token
+    )
+    select coalesce(jsonb_agg(token),'[]'::jsonb) ||
+      coalesce(jsonb_agg(jsonb_build_object('token',token,'frame','solstice'))
+        filter (where master),'[]'::jsonb)
+    from visible
+  );
+end $$;
+commit;

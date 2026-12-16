@@ -40,13 +40,20 @@ export type AdvancePrestige = (
   cardId: string | null
 ) => Promise<BinderPrestige>;
 
+export function prestigeActive(state: BinderPrestige | null | undefined) {
+  return (
+    !!state && state.stage > 0 && state.total > 0 && state.owned === state.total
+  );
+}
+
 export function hasPrestige(
-  state: Pick<BinderPrestige, "stage" | "first" | "second"> | null | undefined,
+  state: BinderPrestige | null | undefined,
   id: string,
   rarity: string
 ) {
   return (
     !!state &&
+    prestigeActive(state) &&
     (state.stage === 3 ||
       (state.stage === 2 && rarity === "LR") ||
       state.first === id ||
@@ -68,7 +75,10 @@ export function masterCardFor(
   id: string
 ) {
   const masterCard = state?.masterCard;
-  return state?.stage === 3 && masterCard?.owned && masterCard.cardId === id
+  return prestigeActive(state) &&
+    state?.stage === 3 &&
+    masterCard?.owned &&
+    masterCard.cardId === id
     ? masterCard
     : undefined;
 }

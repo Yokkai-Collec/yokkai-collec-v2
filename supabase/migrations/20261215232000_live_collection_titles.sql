@@ -1,6 +1,20 @@
 begin;
 set local lock_timeout='3s';
 
+-- Titles and frames share one live check. An empty or retired binder
+-- never qualifies. Optional cards and extra copies are irrelevant.
+create function public.prestige_binder_complete(player uuid,k text)
+returns boolean language sql stable strict set search_path='' as $$
+  select exists(select 1 from public.catalogue_binder_links where binder_key=k and counts_for_completion)
+    and not exists(
+      select 1 from public.catalogue_binder_links l
+      where l.binder_key=k and l.counts_for_completion and not exists(
+        select 1 from public.user_cards u where u.user_id=player and u.card_id=l.card_id
+      )
+    );
+$$;
+revoke all on function public.prestige_binder_complete(uuid,text) from public,anon,authenticated,service_role;
+
 -- Keep the original unlock, seen state, equipped preference and payment
 -- receipt. Visibility and equipping follow the current catalogue and copies.
 -- This also covers a new card added after completion and avoids transient
@@ -25,13 +39,7 @@ begin
       )
     );
   end if;
-  return exists(select 1 from public.catalogue_binder_links where binder_key=k and counts_for_completion)
-    and not exists(
-      select 1 from public.catalogue_binder_links l
-      where l.binder_key=k and l.counts_for_completion and not exists(
-        select 1 from public.user_cards u where u.user_id=player and u.card_id=l.card_id
-      )
-    );
+  return public.prestige_binder_complete(player,k);
 end;
 $$;
 revoke all on function public.collection_title_available(uuid,text) from public,anon,authenticated,service_role;

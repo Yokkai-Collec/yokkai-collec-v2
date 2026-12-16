@@ -9,6 +9,7 @@ import type { PaniniAlbumCard, PaniniAlbumCardPage } from "@/lib/data/cards";
 import { PrestigeEmblem } from "@/components/prestige-emblem";
 import { PrestigeLeaderboard } from "@/components/prestige-leaderboard";
 import { MasterRecord } from "@/components/master-record";
+import { prestigeActive } from "@/lib/ui/binder-prestige";
 import type {
   AdvancePrestige,
   BoardPreview,
@@ -270,7 +271,9 @@ export function BinderPrestigePanel({
   const [failed, setFailed] = useState(false);
   const lock = useRef(false);
   const { stage, ready } = state;
-  const choosingMaster = stage === 3 && !!state.worldRank && !state.masterCard;
+  const paused = stage > 0 && !prestigeActive(state);
+  const choosingMaster =
+    !paused && stage === 3 && !!state.worldRank && !state.masterCard;
   const needsCard = stage === 0 || choosingMaster;
   const skipElite = state.lr === 0 || state.ssr === 0;
   const nextRank = stage === 1 && skipElite ? 3 : stage + 1;
@@ -347,6 +350,7 @@ export function BinderPrestigePanel({
           <PrestigeEmblem stage={stage} />
           <span aria-live="polite">
             <strong>{stage ? t("rank" + stage) : t("title")}</strong>
+            {paused && <small>{t("framesPaused")}</small>}
             {stage === 0 && !expanded && <small>{t("firstHint")}</small>}
           </span>
           <svg
@@ -427,7 +431,8 @@ export function BinderPrestigePanel({
         </div>
       </div>
       <div className="yk-prestige-details" id={detailsId} hidden={!expanded}>
-        {stage === 3 && state.masterCard && (
+        {paused && <p>{t("framesResume")}</p>}
+        {!paused && stage === 3 && state.masterCard && (
           <p>
             {t("selectedMaster", {
               name: state.masterCard.name
@@ -447,7 +452,7 @@ export function BinderPrestigePanel({
                 <div>
                   <PrestigeEmblem stage={ranks[i]} />
                   <strong>{t("rank" + (i + 1))}</strong>
-                  {stage > i && (
+                  {stage > i && !(i === 0 && paused) && (
                     <svg
                       className="yk-prestige-check"
                       aria-hidden="true"
@@ -466,12 +471,14 @@ export function BinderPrestigePanel({
                       />
                     </svg>
                   )}
-                  {stage <= i && <b>{current + " / " + total}</b>}
+                  {(stage <= i || (paused && i === 0)) && (
+                    <b>{current + " / " + total}</b>
+                  )}
                 </div>
                 <span>{labels[i]}</span>
                 <progress
                   max={total}
-                  value={stage > i ? total : current}
+                  value={stage > i && !(paused && i === 0) ? total : current}
                   aria-label={t("rank" + (i + 1))}
                 />
                 {i === 0 ? (
@@ -488,12 +495,19 @@ export function BinderPrestigePanel({
                   </small>
                 ) : (
                   <small>
-                    {stage === 3 && i === 2 ? t("master") : rewards[i]}
+                    {stage === 3 && !paused && i === 2
+                      ? t("master")
+                      : rewards[i]}
                     {i === 2 && masterTitle && (
                       <b>
-                        {t(stage === 3 ? "titleUnlocked" : "masterTitle", {
-                          title: masterTitle
-                        })}
+                        {t(
+                          stage === 3 && !paused
+                            ? "titleUnlocked"
+                            : "masterTitle",
+                          {
+                            title: masterTitle
+                          }
+                        )}
                       </b>
                     )}
                   </small>

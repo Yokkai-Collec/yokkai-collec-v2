@@ -197,6 +197,44 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   const shared = async () =>
     (await db.query("select public.get_shared_card($1) value", [share])).rows[0]
       .value;
+  // Give away a different required card, leaving both chosen cards in place.
+  const checkSuspension = async () => {
+    await db.exec("reset role");
+    const state = await page();
+    const frames = () => visible([lr, ...ssr], [ids.l, ids.l2, ids.c, ids.s]);
+    const before = await frames();
+    const transfer = owner =>
+      db.query(
+        "update public.user_cards set user_id=$1,is_first_owner=false where card_id=$2",
+        [owner, ids.t]
+      );
+    const funds = async () =>
+      (
+        await db.query(
+          "select karas_balance as k from public.user_profiles where user_id=$1",
+          [a]
+        )
+      ).rows[0].k;
+    const initial = await funds();
+    await transfer(b);
+    const incomplete = await page();
+    assert.equal(incomplete.owned, incomplete.total - 1);
+    assert.equal(incomplete.stage, state.stage);
+    assert.equal(incomplete.firstCard.owned, true);
+    assert.deepEqual(incomplete.masterCard, state.masterCard);
+    assert.deepEqual(await frames(), []);
+    assert.equal((await shared()).prestige, false);
+    if (state.stage === 3 && !state.masterCard) {
+      await assert.rejects(setMaster(ids.l), /MASTER_CARD_UNAVAILABLE/);
+    }
+    await transfer(a);
+    assert.deepEqual(await frames(), before);
+    assert.deepEqual((await page()).records, state.records);
+    assert.equal((await shared()).prestige, state.stage >= 2);
+    assert.equal(await funds(), initial);
+    await db.exec("set role authenticated");
+  };
+  await checkSuspension();
   await db.exec("reset role; set role anon");
   assert.equal((await shared()).prestige, false);
   await db.exec("reset role; set role authenticated");
@@ -245,6 +283,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     await visible([lr, ...ssr], [ids.l, ids.l2, ids.c, ids.t]),
     ["c:" + ids.l, "c:" + ids.l2, "c:" + ids.c, "i:" + lr].sort()
   );
+  await checkSuspension();
   await db.exec("set role anon");
   assert.equal((await shared()).prestige, true);
   await db.exec("reset role");
@@ -296,11 +335,13 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     ]),
     { code: "42883" }
   );
+  await checkSuspension();
   const selectedMaster = await setMaster(ids.l);
   assert.equal(selectedMaster.masterCard.frame, "solstice");
   await assert.rejects(setMaster(ids.l), /MASTER_CARD_UNAVAILABLE/);
   assert.equal(selectedMaster.masterCard.cardId, ids.l);
   assert.equal(selectedMaster.masteredAt, master.masteredAt);
+  await checkSuspension();
   const shown = await visible([lr], [ids.l]);
   for (const token of ["i:" + lr, "c:" + ids.l]) {
     assert.ok(shown.includes(token));
@@ -482,4 +523,26 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(afterBan.total, 1);
   assert.equal(afterBan.items[0].rank, 1);
   assert.deepEqual(await visible([lr], [ids.l]), []);
+
+  // L belongs to both binders. Beta still grants its regular frame while
+  // Alpha (the only source of Solstice) is missing T.
+  await db.query(
+    "insert into public.card_franchises(card_id,franchise,position) values($1,'Beta',2)",
+    [ids.l]
+  );
+  await db.exec("select public.refresh_catalogue_links_cache()");
+  await db.query("update public.user_cards set user_id=$1 where card_id=$2", [
+    b,
+    ids.t
+  ]);
+  await db.query("update public.user_cards set user_id=$1 where card_id=$2", [
+    a,
+    ids.l
+  ]);
+  assert.deepEqual(await visible([lr], [ids.l]), ["c:" + ids.l, "i:" + lr]);
+  await db.query("update public.user_cards set user_id=$1 where card_id=$2", [
+    a,
+    ids.t
+  ]);
+  assert.deepEqual(await visible([lr], [ids.l]), shown);
 });

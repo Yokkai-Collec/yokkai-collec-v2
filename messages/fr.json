@@ -1293,6 +1293,8 @@
   },
   "collectionUi": {
     "prestige": {
+      "framesPaused": "Cadres suspendus",
+      "framesResume": "Complète à nouveau ce classeur à 100 % pour retrouver tes cadres et tes titres. Tes choix et ton rang sont conservés.",
       "karaReward": "{amount, number} Karas",
       "karaPaid": "{amount, number} Karas reçus",
       "karaCategory": "Récompense du succès de catégorie",
@@ -1357,7 +1359,7 @@
       "master": "Toutes tes cartes ont le cadre Prestige. Les C, R et SR portent aussi le badge ∞.",
       "details": "Voir les conditions",
       "requirements": "Complète le classeur à 100 % et choisis une carte qui passera en Prestige. Pour atteindre le rang Prestige Elite, fais évoluer chaque LR obligatoire en Infinity. Shiny seul ne suffit pas. Pour atteindre le rang Prestige Master, garde le classeur complet avec toutes les LR et SSR obligatoires en Infinity.",
-      "trade": "Le cadre Prestige est lié à ton classeur. Tu peux toujours échanger la carte. Le destinataire garde sa rareté et son évolution, sans recevoir ton cadre.",
+      "trade": "Les cadres restent liés à ton classeur. Si tu cèdes ta dernière copie d’une carte obligatoire, ils disparaissent et reviennent automatiquement à 100 %. Le destinataire garde la rareté et l’évolution de la carte.",
       "confirmChoice": "Faire passer {name} ({rarity}) en Prestige ? Ce choix est définitif.",
       "search": "Rechercher une carte",
       "preview": "Voir {name} en Prestige",
