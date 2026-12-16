@@ -32,6 +32,7 @@ export type AuctionData = {
   ownedCount?: number;
 };
 export type AuctionDetail = AuctionData & {
+  sellerProBadgeOverride?: boolean | null;
   sellerProBadgeMonth?:number|null;
   sellerProStreak?: number | null;
   sellerProMonths?: number | null;
@@ -41,6 +42,7 @@ export type AuctionDetail = AuctionData & {
   winner?: string | null;
   balance: number;
   history: {
+    proBadgeOverride?: boolean | null;
     proBadgeMonth?:number|null;
     proStreak?: number | null;
     proMonths?: number | null;

@@ -97,3 +97,81 @@ test("the badge identifies the worn tier and the highest earned tier without dup
       );
   }
 });
+
+test("PRO admins can display all 13 tiers without changing their earned tier", () => {
+  for (const locale of ["fr", "en"]) {
+    const { LoyaltyProgress, MemberStar } = fixture(locale).page(
+      "components/loyalty.tsx"
+    );
+    const props = { age: 0, streak: 0, badgeMonth: 12 };
+    const html = renderToStaticMarkup(
+      React.createElement(LoyaltyProgress, { ...props, canChooseAny: true })
+    );
+    const choices = html.match(/<button[^>]*class="yl-choose"[^>]*>/g) ?? [];
+    assert.equal(choices.length, 13);
+    assert.ok(choices.every(button => !button.includes("disabled")));
+    assert.match(choices[12], /aria-pressed="true"/);
+    assert.doesNotMatch(html, /yl-future/);
+    assert.match(html, /<h3>Azur[e]?<\/h3>/);
+    assert.match(html, /admin/);
+    const star = badgeMonth =>
+      renderToStaticMarkup(
+        React.createElement(MemberStar, {
+          ...props,
+          name: "Lynx",
+          badgeMonth,
+          badgeOverride: true
+        })
+      );
+    assert.match(star(12), /data-badge="Monarque"/);
+    assert.match(
+      star(12),
+      /aria-label="Lynx · Yokkai PRO · (Monarque|Monarch) · (Palier|Tier) 1 \/ 13 · Azure?"/
+    );
+    for (const n of [13, -1, 1.5]) assert.match(star(n), /data-badge="Azur"/);
+  }
+});
+
+test("Gros tirages use the same Azur artwork at activation and when re-equipped", () => {
+  const { StyledPlayerName } = fixture("fr").page(
+    "components/styled-player-name.tsx"
+  );
+  const render = extra =>
+    renderToStaticMarkup(
+      React.createElement(StyledPlayerName, {
+        name: "Kazi",
+        cosmetics: { active: true, style: {}, ...extra }
+      })
+    );
+  for (const extra of [{ proMonths: 0 }, { proMonths: 8, proBadgeMonth: 0 }]) {
+    const html = render(extra);
+    assert.match(html, /data-badge="Azur"/);
+    assert.match(html, /src="\/loyalty\/azur.svg" width="24" height="24"/);
+    assert.doesNotMatch(html, /yk-profile-pro-badge-seal/);
+  }
+  assert.match(
+    render({ proMonths: 0, proBadgeMonth: 12, proBadgeOverride: true }),
+    /data-badge="Monarque"/
+  );
+  assert.match(render({}), /yk-profile-pro-badge-seal/);
+});
+
+test("the PRO gallery points members directly to their own badge picker", () => {
+  for (const [locale, text] of [
+    ["fr", "Choisir mon badge"],
+    ["en", "Choose my badge"]
+  ]) {
+    const { LoyaltyShowcase, LoyaltyProgress } = fixture(locale).page(
+      "components/loyalty.tsx"
+    );
+    const gallery = signedIn =>
+      renderToStaticMarkup(React.createElement(LoyaltyShowcase, { signedIn }));
+    assert.ok(gallery(true).includes(text));
+    assert.match(gallery(true), /href="\/settings#pro-badges"/);
+    assert.doesNotMatch(gallery(false), /settings#pro-badges/);
+    const panel = renderToStaticMarkup(
+      React.createElement(LoyaltyProgress, { age: 0, streak: 0 })
+    );
+    assert.match(panel, /id="pro-badges" class="yl-progress"/);
+  }
+});

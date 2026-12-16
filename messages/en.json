@@ -5862,6 +5862,8 @@
     "autoHint": "Your newest badge is shown automatically. Select an unlocked badge to keep it on display.",
     "manualHint": "Pick another unlocked badge or turn automatic mode back on to show your newest badge.",
     "useBadge": "Display {name}",
+    "chooseBadge": "Choose my badge",
+    "adminHint": "As an admin, you can wear any badge. Your actual tier and streak stay the same.",
     "lockedBadge": "{name} unlocks at {time}",
     "saving": "Saving badge…",
     "saved": "Now displaying {name}",

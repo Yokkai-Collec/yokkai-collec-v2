@@ -32,6 +32,11 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
     [owner, bidder]
   );
   assert.equal((await lookup(owner)).proMonths, undefined);
+  await db.query("insert into public.admin_users(user_id) values ($1)", [
+    owner
+  ]);
+  await assert.rejects(equip(owner, 12), /PRO_REQUIRED/);
+  await db.query("delete from public.admin_users where user_id=$1", [owner]);
   await assert.rejects(equip(owner, 0), /PRO_REQUIRED/);
   await assert.rejects(
     asUser(
@@ -102,6 +107,41 @@ test("PRO loyalty follows the owner, retains renewals and disappears with access
   await assert.rejects(equip(owner, 9), /PRO_BADGE_LOCKED/);
   await assert.rejects(equip(owner, -1), /PRO_BADGE_LOCKED/);
   await assert.rejects(equip(bidder, 13), /PRO_BADGE_LOCKED/);
+  await db.query("insert into public.admin_users(user_id) values ($1)", [
+    owner
+  ]);
+  await assert.rejects(equip(owner, 13), /PRO_BADGE_LOCKED/);
+  await assert.rejects(equip(owner, -1), /PRO_BADGE_LOCKED/);
+  for (let month = 0; month <= 12; month++)
+    assert.equal(await equip(owner, month), month);
+  const adminStyle = await lookup(owner);
+  assert.deepEqual(adminStyle, {
+    ...paid,
+    proBadgeMonth: 12,
+    proBadgeOverride: true
+  });
+  const asViewer = await asUser(
+    bidder,
+    "select public.get_auction($1) result",
+    [auction]
+  );
+  assert.equal(asViewer.sellerProBadgeMonth, 12);
+  assert.equal(asViewer.sellerProBadgeOverride, true);
+  assert.equal(asViewer.sellerProMonths, 8);
+  assert.equal(
+    await value(
+      "select count(*)::int result from public.pro_badge_unlocks where user_id=$1",
+      [owner]
+    ),
+    0
+  );
+  assert.equal(await equip(owner, null), null);
+  assert.deepEqual(await lookup(owner), paid);
+  await equip(owner, 12);
+  await db.query("delete from public.admin_users where user_id=$1", [owner]);
+  assert.deepEqual(await lookup(owner), paid);
+  assert.equal((await detail()).sellerProBadgeMonth, null);
+  await assert.rejects(equip(owner, 12), /PRO_BADGE_LOCKED/);
   assert.equal(await equip(owner, 3), 3);
   assert.equal((await lookup(owner)).proBadgeMonth, 3);
   assert.equal((await lookup(bidder)).proBadgeMonth, undefined);

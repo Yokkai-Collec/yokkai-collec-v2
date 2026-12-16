@@ -9,6 +9,25 @@
   color: #bfd0ff;
   cursor: pointer;
 }
+.yl-manage {
+  min-height: 32px;
+  gap: 6px;
+  color: #b7ceff;
+  font-size: 13px;
+  font-weight: 650;
+}
+.yl-manage span {
+  font-size: 16px;
+  line-height: 1;
+}
+.yl-manage:hover,
+.yl-manage:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.yl-modal .yl-manage {
+  margin: 8px 0 4px;
+}
 .yl-jump {
   margin-top: 22px;
 }
@@ -80,6 +99,7 @@
   margin-top: 30px;
 }
 .yl-progress {
+  scroll-margin-top: 96px;
   margin-top: 22px;
   padding: 17px 18px 15px;
   border-radius: 15px;
@@ -659,7 +679,7 @@ body:has(.yl-modal[open]) {
   }
 }
 
-.yl-star > .yk-profile-pro-badge {
+.yl-star[data-badge="Azur"] > .yk-profile-pro-badge {
   width: 100%;
   height: 100%;
 }
