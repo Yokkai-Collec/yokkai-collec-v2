@@ -1,0 +1,342 @@
+"use client";
+import { useRef, useState } from "react";
+import { YokaiCard } from "@/components/yokai-card";
+import { PrestigeEmblem } from "@/components/prestige-emblem";
+import s from "./frames.module.css";
+
+type Labels = {
+  title: string;
+  favorites: string;
+  glints: string;
+  frame: string;
+  light: string;
+  classic: string;
+  all: string;
+  pause: string;
+  resume: string;
+  both: string;
+  close: string;
+  zoom: string;
+  current: string;
+  originals: string;
+} & Record<Finish | GlintName | `${GlintName}Hint`, string>;
+const characters = [
+  {
+    name: "Luffy",
+    anime: "One Piece",
+    image: "/assets/landing/luffy.webp",
+    rarity: "LR"
+  },
+  {
+    name: "Levi",
+    anime: "Attack on Titan",
+    image: "/assets/landing/levi.webp",
+    rarity: "SSR"
+  },
+  {
+    name: "Satoru Gojo",
+    anime: "Jujutsu Kaisen",
+    image: "/assets/landing/gojou.webp",
+    rarity: "SR"
+  }
+] as const;
+const finishes = [
+  "diamond",
+  "gold",
+  "obsidian",
+  "aurora",
+  "ruby",
+  "jade"
+] as const;
+type Finish = (typeof finishes)[number];
+const glints = ["star", "comet", "duet", "prism", "wave", "relay"] as const;
+const favorites = ["comet", "wave", "hybrid"] as const;
+const allGlints = [...glints, "hybrid"] as const;
+type GlintName = (typeof allGlints)[number];
+type Glint = GlintName | "classic";
+
+function References({ label }: { label: string }) {
+  const [visible, setVisible] = useState(false);
+  const cards = [
+    { ...characters[0], edition: "LR" },
+    { ...characters[0], edition: "Infinity", isEvolved: true },
+    { ...characters[0], edition: "Shiny", shiny: true },
+    {
+      name: "Sukuna",
+      anime: "Jujutsu Kaisen",
+      edition: "Blackout",
+      image: "/assets/events/blackout/cards/ryomen-sukuna.webp"
+    },
+    {
+      name: "Lucia",
+      category: "Video Games",
+      anime: "GTA VI",
+      edition: "Sunset",
+      image: "/assets/events/gta-sunset/lucia.png"
+    },
+    {
+      name: "Makima",
+      anime: "Chainsaw Man",
+      edition: "Christmas",
+      image: "/assets/events/christmas/cards/makima.webp"
+    }
+  ] as const;
+  return (
+    <details
+      className={s.references}
+      onToggle={event => setVisible(event.currentTarget.open)}
+    >
+      <summary>{label}</summary>
+      {visible && (
+        <div>
+          {cards.map(({ edition, ...card }) => (
+            <figure key={edition}>
+              <YokaiCard
+                category="Anime/Manga"
+                rarity="LR"
+                {...card}
+                prestige={false}
+              />
+              <figcaption>{edition}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </details>
+  );
+}
+
+function Sample({
+  choice,
+  finish,
+  glint
+}: {
+  choice: number;
+  finish?: Finish;
+  glint: Glint;
+}) {
+  const card = characters[choice];
+  return (
+    <div
+      className={s.sample}
+      data-finish={finish}
+      data-glint={finish && glint !== "hybrid" ? glint : undefined}
+    >
+      <YokaiCard
+        {...card}
+        category="Anime/Manga"
+        prestige
+        imageLoading="eager"
+        isEvolved={!!finish && card.rarity !== "SR"}
+        masterCard={
+          finish ? { cardId: card.name, frame: "solstice" } : undefined
+        }
+      />
+    </div>
+  );
+}
+
+export function FrameGallery({ labels }: { labels: Labels }) {
+  const [choice, choose] = useState(0);
+  const [view, setView] = useState<"favorites" | "glints" | "all" | "both">(
+    "both"
+  );
+  const [paused, setPaused] = useState(false);
+  const [finish, setFinish] = useState<Finish>("diamond");
+  const [glint, setGlint] = useState<Glint>("hybrid");
+  const [zoomPrestige, setZoomPrestige] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const compareLights = view === "glints" || view === "favorites";
+  const lights = view === "favorites" ? favorites : glints;
+  const options = compareLights ? lights : finishes;
+  const selected = compareLights ? glint : finish;
+  const codes = compareLights
+    ? lights.map(light => allGlints.indexOf(light) + 1)
+    : "ABCDEF";
+
+  function select(i: number) {
+    if (compareLights) setGlint(lights[i]);
+    else setFinish(finishes[i]);
+  }
+
+  function name(i: number) {
+    return codes[i] + " · " + labels[options[i]];
+  }
+
+  function picker() {
+    return (
+      <div className={s.tabs}>
+        {options.map((option, i) => (
+          <button
+            type="button"
+            key={option}
+            title={labels[option]}
+            aria-label={name(i)}
+            aria-pressed={option === selected}
+            onClick={() => select(i)}
+          >
+            {codes[i]}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  function tile(i: number, prestige = false) {
+    const rim = prestige ? undefined : compareLights ? finish : finishes[i];
+    const light = compareLights ? lights[i] : glint;
+    const label = prestige ? "Prestige" : name(i);
+    return (
+      <button
+        key={prestige ? "prestige" : options[i]}
+        type="button"
+        className={s.open}
+        data-finish={rim}
+        aria-label={[labels.zoom, label, characters[choice].name].join(" · ")}
+        onClick={() => {
+          if (!prestige) select(i);
+          setZoomPrestige(prestige);
+          dialog.current?.showModal();
+        }}
+      >
+        <Sample choice={choice} finish={rim} glint={light} />
+        <span>
+          {prestige ? <PrestigeEmblem stage={1} /> : <b>{codes[i]}</b>}
+          {prestige ? "Prestige" : labels[options[i]]}
+        </span>
+        {compareLights ? (
+          <small>{labels[`${lights[i]}Hint`]}</small>
+        ) : (
+          i === 0 && !prestige && <small>{labels.current}</small>
+        )}
+      </button>
+    );
+  }
+
+  return (
+    <main className={s.page} data-paused={paused}>
+      <div className={s.content}>
+        <header className={s.header}>
+          <h1>{labels.title}</h1>
+          <div className={s.controls}>
+            {characters.map((c, i) => (
+              <button
+                type="button"
+                key={c.name}
+                aria-pressed={choice === i}
+                onClick={() => choose(i)}
+              >
+                {c.name}
+                <small data-rarity={c.rarity}>{c.rarity}</small>
+              </button>
+            ))}
+          </div>
+        </header>
+        <div className={s.tools}>
+          <div className={s.tabs}>
+            {(["favorites", "glints", "all", "both"] as const).map(mode => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={view === mode}
+                onClick={() => {
+                  setView(mode);
+                }}
+              >
+                {labels[mode]}
+              </button>
+            ))}
+          </div>
+          {view === "both" && picker()}
+          <label className={s.setting}>
+            {compareLights ? labels.frame : labels.light}
+            {compareLights ? (
+              <select
+                value={finish}
+                onChange={e => setFinish(e.target.value as Finish)}
+              >
+                {finishes.map((f, i) => (
+                  <option value={f} key={f}>
+                    {"ABCDEF"[i]} · {labels[f]}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <select
+                value={glint}
+                onChange={e => setGlint(e.target.value as Glint)}
+              >
+                <option value="classic">{labels.classic}</option>
+                {allGlints.map((g, i) => (
+                  <option value={g} key={g}>
+                    {i + 1} · {labels[g]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </label>
+          <button
+            className={s.pause}
+            type="button"
+            onClick={() => setPaused(!paused)}
+          >
+            <span aria-hidden="true">{paused ? "▶" : "Ⅱ"}</span>
+            {paused ? labels.resume : labels.pause}
+          </button>
+        </div>
+        <References label={labels.originals} />
+        <section
+          className={s.gallery}
+          data-pair={view === "both"}
+          data-favorites={view === "favorites"}
+          aria-label={labels[view]}
+        >
+          {view === "both"
+            ? [
+                tile(finishes.indexOf(finish), true),
+                tile(finishes.indexOf(finish))
+              ]
+            : options.map((_, i) => tile(i))}
+        </section>
+      </div>
+      <dialog
+        ref={dialog}
+        className={s.zoom}
+        aria-label={labels.zoom}
+        onKeyDown={e => {
+          if (zoomPrestige || !["ArrowLeft", "ArrowRight"].includes(e.key))
+            return;
+          e.preventDefault();
+          const i = options.findIndex(o => o === selected);
+          select(
+            (i + (e.key === "ArrowLeft" ? -1 : 1) + options.length) %
+              options.length
+          );
+        }}
+        onClick={e => {
+          if (e.target === e.currentTarget) dialog.current?.close();
+        }}
+      >
+        <button
+          type="button"
+          className={s.close}
+          aria-label={labels.close}
+          onClick={() => dialog.current?.close()}
+        >
+          ×
+        </button>
+        <Sample
+          choice={choice}
+          finish={zoomPrestige ? undefined : finish}
+          glint={glint}
+        />
+        <strong aria-live="polite">
+          {zoomPrestige
+            ? "Prestige"
+            : name(options.findIndex(o => o === selected))}
+        </strong>
+        {!zoomPrestige && picker()}
+      </dialog>
+    </main>
+  );
+}
