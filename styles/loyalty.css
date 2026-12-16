@@ -239,30 +239,6 @@
   box-sizing: border-box;
   padding: 1.65px;
 }
-/* The full crown's facets merge at 21px. Preserve the animated medal,
-   masking just the original crown underneath the compact artwork. */
-.yk-home-pull-player .yl-star[data-badge="Monarque"] img {
-  align-self: flex-end;
-  height: 90% !important;
-  clip-path: polygon(
-    0 0,
-    20% 0,
-    20% 28%,
-    80% 28%,
-    80% 0,
-    100% 0,
-    100% 100%,
-    0 100%
-  );
-}
-.yk-home-pull-player .yl-star[data-badge="Monarque"]::before {
-  content: "";
-  position: absolute;
-  inset: 1.65px;
-  z-index: 1;
-  background: url("/loyalty/monarque-pull.svg") center / contain no-repeat;
-  pointer-events: none;
-}
 .yk-auction-history .yl-star {
   margin-left: 4px;
 }
