@@ -67,7 +67,12 @@ try {
       await info.click();
       const guide = page.locator("dialog.yk-request-guide[open]");
       await guide.waitFor();
+      const ranks =
+        locale === "fr"
+          ? ["Saphir", "Améthyste", "Diamant"]
+          : ["Sapphire", "Amethyst", "Diamond"];
       assert.equal(await guide.locator("li").count(), 3);
+      assert.deepEqual(await guide.locator("li h3").allTextContents(), ranks);
       assert.deepEqual(
         await guide
           .locator("li .yk-prestige-crest")
@@ -91,6 +96,12 @@ try {
         locale === "fr" ? "Choisir une carte" : "Choose a card"
       );
       assert.equal(await panel.locator("li").count(), 3);
+      assert.deepEqual(
+        await panel
+          .locator(".yk-prestige-details li > div > strong")
+          .allTextContents(),
+        ranks
+      );
       for (const stage of [1, 2, 3]) {
         await action.click();
         await dialog.waitFor();
@@ -380,7 +391,7 @@ try {
             assert.match(await pick.innerText(), /Luffy/i);
             assert.doesNotMatch(
               await pick.innerText(),
-              /Master|Carte diamant|Diamond card/i
+              /Master|Diamant|Diamond/i
             );
             assert.equal(await pick.locator("[data-master-style]").count(), 0);
             await visit.locator(".yk-profile-showcase-card").first().waitFor();
@@ -481,7 +492,7 @@ try {
       if (step === 1)
         assert.match(
           await recap.innerText(),
-          new RegExp("Prestige Master.*" + rarity + " Infinity")
+          new RegExp("Diamant.*" + rarity + " Infinity")
         );
       await recap.locator(".yk-world-rank").click();
       const board = panel.locator(".yk-stage-board[open]");

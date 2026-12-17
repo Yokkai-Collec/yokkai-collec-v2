@@ -286,7 +286,7 @@ function MasterPalettes({
             aria-label={[
               labels.zoom,
               name,
-              "Master",
+              labels.cuts,
               mixed ? paletteCards[palette].name : characters[choice].name
             ].join(" · ")}
             onClick={() => enlarge(palette)}

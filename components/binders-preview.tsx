@@ -391,7 +391,7 @@ export function BindersPreview({
         masterCard: masterCardFor(prestige, card.id),
         masterBadgeLabel:
           prestigeActive(prestige) && prestige.stage === 3
-            ? "Prestige Master"
+            ? t("rank3")
             : undefined,
         isEvolved: previewCards
           ? (lrReady && card.rarity === "LR") ||
@@ -403,7 +403,7 @@ export function BindersPreview({
         ]
       }))
       .filter(card => !noLR || card.rarity !== "LR");
-  }, [prestige, previewCards, album, license, noLR, lrReady, ssrReady]);
+  }, [prestige, previewCards, album, license, noLR, lrReady, ssrReady, t]);
   const previewPlayerCards: BoardPreview["cards"] = async (
     id,
     { license: key, query = "", page = 1, pageSize = 24 }
