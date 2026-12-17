@@ -215,7 +215,7 @@ test("launch uses live required cards for each title holder while the catalogue 
   const receipts = await db.query(
     "select user_id,stage,amount from public.binder_prestige_rewards order by stage"
   );
-  assert.deepEqual(receipts.rows, [{ user_id: b, stage: 1, amount: 750 }]);
+  assert.deepEqual(receipts.rows, [{ user_id: b, stage: 1, amount: 300 }]);
   await db.exec("set role authenticated");
   await assert.rejects(
     db.query(
@@ -254,11 +254,11 @@ test("small mixed binders move the Master share to Elite and pay only once", asy
     initialB = await balance(b);
   await db.exec(readFileSync(new URL(rollout, directory), "utf8"));
   assert.equal(await balance(a), initialA);
-  assert.equal(await balance(b), initialB + 750);
+  assert.equal(await balance(b), initialB + 300);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [b]);
   await db.query("select public.advance_binder_prestige($1,1,$2)", [key, card]);
   await db.query("select public.advance_binder_prestige($1,2,null)", [key]);
-  assert.equal(await balance(b), initialB + 750);
+  assert.equal(await balance(b), initialB + 300);
   await db.query(
     "update public.user_cards set is_evolved=true,is_shiny=true where user_id=$1 and rarity='SSR'",
     [b]
@@ -267,7 +267,7 @@ test("small mixed binders move the Master share to Elite and pay only once", asy
     db.query("select public.advance_binder_prestige($1,3,null)", [key]),
     /PRESTIGE_NOT_READY/
   );
-  assert.equal(await balance(b), initialB + 750);
+  assert.equal(await balance(b), initialB + 300);
   await db.query("update auth.users set banned_until=null where id=$1", [c]);
   const initialC = await balance(c);
   await db.query(
@@ -456,23 +456,23 @@ test("Rollout settles one historic binder, closes the others, keeps later upgrad
   await give(b, "b");
   assert.equal(await balance(b), fresh + 850);
   await give(b, "d");
-  assert.equal(await balance(b), fresh + 1350);
+  assert.equal(await balance(b), fresh + 1000);
   await db.query(
     "delete from public.user_cards where user_id=$1 and card_id=$2",
     [b, ids.d]
   );
   await give(b, "d");
-  assert.equal(await balance(b), fresh + 1350);
+  assert.equal(await balance(b), fresh + 1000);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [b]);
   const tiny = await advance(keys.Gamma, 1, ids.d);
-  assert.deepEqual(tiny.karas, [500, 0, 0]);
-  assert.equal(await balance(b), fresh + 1350);
+  assert.deepEqual(tiny.karas, [150, 0, 0]);
+  assert.equal(await balance(b), fresh + 1000);
   await db.query(
     "update public.user_cards set is_evolved=true where user_id=$1 and card_id=$2",
     [b, ids.d]
   );
   await assert.rejects(advance(keys.Gamma, 3), /PRESTIGE_NOT_READY/);
-  assert.equal(await balance(b), fresh + 1350);
+  assert.equal(await balance(b), fresh + 1000);
   assert.ok(!(await titles(b)).includes("prestige_pioneer"));
   assert.equal((await receipts(b)).length, 2);
   const prices = (
@@ -503,28 +503,62 @@ test("Rollout settles one historic binder, closes the others, keeps later upgrad
   assert.deepEqual(
     bands.rows.map(r => r.single),
     [
-      [500, 0, 0],
-      [750, 0, 0],
-      [1000, 0, 0],
-      [1250, 0, 0],
-      [1500, 0, 0]
+      [150, 0, 0],
+      [300, 0, 0],
+      [450, 0, 0],
+      [600, 0, 0],
+      [750, 0, 0]
     ]
   );
   assert.deepEqual(
     bands.rows.map(r => r.mixed),
     [
-      [500, 0, 0],
-      [0, 750, 0],
-      [0, 1000, 0],
-      [0, 1250, 0],
-      [0, 1500, 0]
+      [150, 0, 0],
+      [0, 300, 0],
+      [0, 450, 0],
+      [0, 600, 0],
+      [0, 750, 0]
     ]
   );
   const gta = await db.query(
     "select public.prestige_karas($1,2,2,0,false) amounts",
     ["source:59d61dbef3d493da2c5fdea6030ca6265a62cf356a6ddabd5d7c621700c84dad"]
   );
-  assert.deepEqual(gta.rows[0].amounts, [2500, 0, 0]);
+  assert.deepEqual(gta.rows[0].amounts, [300, 0, 0]);
+  // Small K-pop binders keep their individual budgets. K/DA has its own rate.
+  for (const [name, key, size, lr, ssr, amounts] of [
+    [
+      "AESPA",
+      "source:8c6bf3f361e5d70ae6e2d47abdd8fbc5b2f2741f4a34584a25b2c3a3200b9a44",
+      5,
+      1,
+      4,
+      [0, 4200, 0]
+    ],
+    [
+      "BIGBANG",
+      "source:cb1d29fb9044a28db5d398c55620cd84815eac19f8237f9027ac37bd5041471f",
+      4,
+      0,
+      1,
+      [3200, 0, 0]
+    ],
+    [
+      "K/DA",
+      "source:4c3e464ec3f0399de58c28a91180a29a1598d12458e1f5f3275317e131490322",
+      4,
+      0,
+      4,
+      [1500, 0, 0]
+    ],
+    ["standard", "other", 6, 1, 0, [2800, 0, 0]]
+  ]) {
+    const result = await db.query(
+      "select public.prestige_karas($1,$2,$3,$4,false) amounts",
+      [key, size, lr, ssr]
+    );
+    assert.deepEqual(result.rows[0].amounts, amounts, name);
+  }
   // Preserve earlier receipts when a licence grows into the next tier.
   await db.exec(`insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
     select 'test','more-'||i,'Extra '||i,'SERIE','Gamma','C','' from generate_series(1,800) i;
@@ -610,7 +644,7 @@ test("category tiers follow size, preserve claims, suppress empty tiers and awar
   );
   assert.equal(
     await credit(),
-    initial + 500,
+    initial + 150,
     "only the former Master share moves to Prestige for a single rarity"
   );
   const items = await list();
@@ -648,7 +682,7 @@ test("category tiers follow size, preserve claims, suppress empty tiers and awar
   );
   assert.equal(await claim(grown[1].id), 300);
   await assert.rejects(claim(items[0].id), /ALREADY_CLAIMED/);
-  assert.equal(await credit(), initial + 500 + 400);
+  assert.equal(await credit(), initial + 150 + 400);
   assert.equal(await title(), 1);
   await db.query("delete from public.user_cards where user_id=$1", [b]);
   await db.exec("delete from public.cards where source='test'");

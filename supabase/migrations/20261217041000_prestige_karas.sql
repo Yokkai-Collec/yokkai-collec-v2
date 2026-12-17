@@ -21,28 +21,28 @@ create trigger account_deletion_write_guard before insert or update or delete on
 create trigger account_deletion_reference_guard before insert or update on public.binder_prestige_rewards
   for each row execute function public.guard_deleted_account();
 
--- Stable catalogue keys, never player-facing text. The GTA VI budget
--- includes Sunset. Optional editions neither add a slot nor pay another bonus.
+-- Apply K-pop budgets and the separate K/DA rate by stable key before
+-- pricing small binders. Only distinct required cards count, including Sunset in GTA VI.
 create function public.prestige_karas(k text,n bigint,lr bigint,ssr bigint,overlap boolean)
 returns integer[] language sql immutable strict set search_path='' as $$
   with budget as (
     select case k
       when 'source:8c6bf3f361e5d70ae6e2d47abdd8fbc5b2f2741f4a34584a25b2c3a3200b9a44' then 4200 -- AESPA
       when 'source:cb1d29fb9044a28db5d398c55620cd84815eac19f8237f9027ac37bd5041471f' then 3200 -- BIGBANG
-      when 'series:0dd0e236-2f4d-4410-9e4b-c2f814910724' then 9000 -- Blackout
       when 'source:41f413b7799b96d078d51eba37cac8af83e47c796c9231d464ec105d3e6a24d0' then 5000 -- BLACKPINK
       when 'source:fd18c0649dbfafda037d4a17a1c250274721f3bd3580f808129d96b8b1af7355' then 5000 -- BTS
-      when 'series:420dab20-530c-40cd-9829-1c3314e87469' then 9000 -- Christmas
       when 'source:d5ebd7f996e0a159148726310b29b71b9d1fc15a19e1ce93dd05141dfe8bb562' then 3400 -- EXO
-      when 'source:59d61dbef3d493da2c5fdea6030ca6265a62cf356a6ddabd5d7c621700c84dad' then 2500 -- GTA VI
       when 'source:3c2e65cb894ce6d25fd46258830af90f60d934a55759cab9a928f35654265109' then 3200 -- ITZY
-      when 'source:4c3e464ec3f0399de58c28a91180a29a1598d12458e1f5f3275317e131490322' then 3800 -- K/DA
+      when 'source:4c3e464ec3f0399de58c28a91180a29a1598d12458e1f5f3275317e131490322' then 1500 -- K/DA
       when 'source:9d707840b06a30350b0181e6d5b8b7e21bc17618c6de4e08ebb073847ac92eaa' then 16200 -- KPOP
       when 'source:cfbd0c2c235f5eb18824a196c86e1c0dbcc10affdc30bb1c0609c95039640d54' then 3400 -- LE SSERAFIM
       when 'source:e07466837b438afafbe97468ea1f252a09c892b15409e7919caad065da45ff1e' then 5000 -- NEWJEANS
       when 'source:bb0884c7a0de1a04510d7565fc96744ba66ddb81d597577be5c3ea8f7658c43c' then 4000 -- STRAY KIDS
       when 'source:a328ba6b3e02de5abca96dcfb5265dca4d2218569be8bbaf90683efc928f49c2' then 5000 -- TWICE
-      else case when n between 1 and 5 then 250*(n::int+1)
+      else case when n between 1 and 5 then 150*n::int
+        when k='series:0dd0e236-2f4d-4410-9e4b-c2f814910724' then 9000 -- Blackout
+        when k='series:420dab20-530c-40cd-9829-1c3314e87469' then 9000 -- Christmas
+        when k='source:59d61dbef3d493da2c5fdea6030ca6265a62cf356a6ddabd5d7c621700c84dad' then 2500 -- GTA VI
         else least(18000,100*round((2400+least(n,200)*40+greatest(n-200,0)*15+
           least(200*lr+100*ssr,3000))/100.0))::int end end total
   ), split as (
