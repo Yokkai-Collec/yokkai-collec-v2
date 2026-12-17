@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 40">
+  <defs>
+    <linearGradient id="silver" x2="0" y2="1">
+      <stop stop-color="#49a1ef"/>
+      <stop offset=".37" stop-color="#fcffff"/>
+      <stop offset=".58" stop-color="#9bdfff"/>
+      <stop offset="1" stop-color="#6b6bef"/>
+    </linearGradient>
+    <g id="setting">
+      <path d="M0 20 86 15 104 8 116 32 88 23Z" fill="#192d64"/>
+      <path d="M0 20 84 16 104 9 115 30 88 22Z" fill="url(#silver)"/>
+      <path d="M0 20 84 16 104 9 93 19Z" fill="#eaffff"/>
+      <path d="M84 20 93 8 103 20 93 31Z" fill="#1f508e" stroke="#d3faff"/>
+      <path d="M86 20 93 10 101 20 93 29Z" fill="#7ea4ff"/>
+      <path d="M86 20 93 10V20L93 29 101 20Z" fill="#e1ffff"/>
+      <path d="M93 10V20H101Z" fill="#71dfff"/>
+      <path d="M62 20 68 14 74 20 68 26Z" fill="url(#silver)" stroke="#fff"/>
+    </g>
+  </defs>
+  <use href="#setting"/>
+  <use href="#setting" transform="translate(240 0) scale(-1 1)"/>
+</svg>

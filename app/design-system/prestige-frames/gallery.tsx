@@ -209,12 +209,13 @@ function MasterPalettes({
       <section
         ref={gallery}
         className={s.palettes}
-        data-single={!!filter}
+        data-single={!!filter && !mixed}
         aria-label={labels.pro}
       >
         {palettes.map((palette, index) => {
-          if (filter && palette !== filter) return null;
-          const name = labels.tierNames[palette];
+          if (filter && !mixed && palette !== filter) return null;
+          const frame = filter || palette;
+          const name = labels.tierNames[frame];
           const rank = ranks[months[palette]];
           const icon =
             rank.month < 6
@@ -223,7 +224,7 @@ function MasterPalettes({
           return (
             <button
               key={palette}
-              data-palette={palette}
+              data-palette={frame}
               type="button"
               className={s.open}
               aria-label={[
@@ -240,11 +241,13 @@ function MasterPalettes({
                 glint="hybrid"
                 finish="diamond"
               />
-              <span>
-                <Image unoptimized src={icon} width={26} height={26} alt="" />
-                <small>{String(index + 1).padStart(2, "0")}</small>
-                {name}
-              </span>
+              {(!mixed || !filter) && (
+                <span>
+                  <Image unoptimized src={icon} width={26} height={26} alt="" />
+                  <small>{String(index + 1).padStart(2, "0")}</small>
+                  {name}
+                </span>
+              )}
             </button>
           );
         })}
@@ -286,7 +289,8 @@ export function FrameGallery({ labels }: { labels: Labels }) {
   const [view, setView] = useState<
     "pro" | "favorites" | "glints" | "all" | "both"
   >("pro");
-  const [palette, setPalette] = useState<Palette | "">("");
+  const [palette, setPalette] = useState<Palette | "">("diamond");
+  const [zoomArtwork, setZoomArtwork] = useState<Palette>(palettes[0]);
   const [zoomPalette, setZoomPalette] = useState<Palette>(palettes[0]);
   const [paused, setPaused] = useState(false);
   const [finish, setFinish] = useState<Finish>("diamond");
@@ -464,7 +468,8 @@ export function FrameGallery({ labels }: { labels: Labels }) {
             choice={choice}
             filter={palette}
             enlarge={selected => {
-              setZoomPalette(selected);
+              setZoomArtwork(selected);
+              setZoomPalette(palette || selected);
               dialog.current?.showModal();
             }}
           />
@@ -498,12 +503,14 @@ export function FrameGallery({ labels }: { labels: Labels }) {
           if (view === "pro") {
             e.preventDefault();
             const step = e.key === "ArrowLeft" ? -1 : 1;
-            setZoomPalette(
+            const current = mixed ? zoomArtwork : zoomPalette;
+            const next =
               palettes[
-                (palettes.indexOf(zoomPalette) + step + palettes.length) %
+                (palettes.indexOf(current) + step + palettes.length) %
                   palettes.length
-              ]
-            );
+              ];
+            if (mixed) setZoomArtwork(next);
+            if (!mixed || !palette) setZoomPalette(next);
             return;
           }
           if (zoomPrestige) return;
@@ -530,7 +537,7 @@ export function FrameGallery({ labels }: { labels: Labels }) {
           <>
             <Sample
               choice={choice}
-              palette={mixed ? zoomPalette : undefined}
+              palette={mixed ? zoomArtwork : undefined}
               glint="hybrid"
               finish="diamond"
             />
