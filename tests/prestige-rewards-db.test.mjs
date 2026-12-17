@@ -524,7 +524,7 @@ test("Rollout settles one historic binder, closes the others, keeps later upgrad
     "select public.prestige_karas($1,2,2,0,false) amounts",
     ["source:59d61dbef3d493da2c5fdea6030ca6265a62cf356a6ddabd5d7c621700c84dad"]
   );
-  assert.deepEqual(gta.rows[0].amounts, [300, 0, 0]);
+  assert.deepEqual(gta.rows[0].amounts, [1000, 0, 0]);
   // Small K-pop binders keep their individual budgets. K/DA has its own rate.
   for (const [name, key, size, lr, ssr, amounts] of [
     [

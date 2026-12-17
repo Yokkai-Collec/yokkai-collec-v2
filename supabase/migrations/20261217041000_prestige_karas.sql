@@ -21,7 +21,7 @@ create trigger account_deletion_write_guard before insert or update or delete on
 create trigger account_deletion_reference_guard before insert or update on public.binder_prestige_rewards
   for each row execute function public.guard_deleted_account();
 
--- Apply K-pop budgets and the separate K/DA rate by stable key before
+-- Apply K-pop, K/DA and GTA VI budgets by stable key before
 -- pricing small binders. Only distinct required cards count, including Sunset in GTA VI.
 create function public.prestige_karas(k text,n bigint,lr bigint,ssr bigint,overlap boolean)
 returns integer[] language sql immutable strict set search_path='' as $$
@@ -39,10 +39,10 @@ returns integer[] language sql immutable strict set search_path='' as $$
       when 'source:e07466837b438afafbe97468ea1f252a09c892b15409e7919caad065da45ff1e' then 5000 -- NEWJEANS
       when 'source:bb0884c7a0de1a04510d7565fc96744ba66ddb81d597577be5c3ea8f7658c43c' then 4000 -- STRAY KIDS
       when 'source:a328ba6b3e02de5abca96dcfb5265dca4d2218569be8bbaf90683efc928f49c2' then 5000 -- TWICE
+      when 'source:59d61dbef3d493da2c5fdea6030ca6265a62cf356a6ddabd5d7c621700c84dad' then 1000 -- GTA VI
       else case when n between 1 and 5 then 150*n::int
         when k='series:0dd0e236-2f4d-4410-9e4b-c2f814910724' then 9000 -- Blackout
         when k='series:420dab20-530c-40cd-9829-1c3314e87469' then 9000 -- Christmas
-        when k='source:59d61dbef3d493da2c5fdea6030ca6265a62cf356a6ddabd5d7c621700c84dad' then 2500 -- GTA VI
         else least(18000,100*round((2400+least(n,200)*40+greatest(n-200,0)*15+
           least(200*lr+100*ssr,3000))/100.0))::int end end total
   ), split as (
