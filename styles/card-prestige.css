@@ -220,7 +220,8 @@
   initial-value: 0deg;
   inherits: false;
 }
-.yk-card[data-prestige]:where(:not([data-master-style])) .yk-card-content {
+.yk-card[data-prestige]:where(:not([data-master-style]), [data-master-finish])
+  .yk-card-content {
   &::before,
   &::after {
     inset: calc(var(--pf-orbit-inset, 1.55cqw) - 0.5px);
@@ -253,7 +254,9 @@
   }
 }
 
-.yk-card[data-prestige]:where([data-master-style]) .yk-card-content {
+/* Keep the old light paths for the alternate frames in the design gallery. */
+.yk-card[data-prestige]:where([data-master-style]:not([data-master-finish]))
+  .yk-card-content {
   &::before,
   &::after {
     top: 0;
@@ -487,9 +490,8 @@ p.yk-master-trade-warning[role="alert"] {
     mix-blend-mode: screen;
     animation: none;
   }
-  & .yk-card-content::before,
-  & .yk-card-content::after {
-    --pf-orbit-inset: calc(var(--diamond-line) + 0.5px);
+  &:not([data-master-finish]) .yk-card-content::before,
+  &:not([data-master-finish]) .yk-card-content::after {
     width: 31cqw;
     height: 6cqw;
     offset-rotate: auto;
@@ -521,7 +523,7 @@ p.yk-master-trade-warning[role="alert"] {
       drop-shadow(0 0 2px var(--master-accent));
     animation: none;
   }
-  & .yk-card-content::after {
+  &:not([data-master-finish]) .yk-card-content::after {
     --pf-side: 50%;
   }
   &
@@ -536,6 +538,7 @@ p.yk-master-trade-warning[role="alert"] {
     display: none;
   }
   & .yk-card-content {
+    --pf-orbit-inset: calc(var(--diamond-line) + 0.5px);
     padding-inline: 4.2cqw;
   }
   & .yk-card-category {
@@ -602,8 +605,8 @@ p.yk-master-trade-warning[role="alert"] {
       );
       animation: yk-shiny-glint 3.2s ease-in-out infinite;
     }
-    & .yk-card-content::before,
-    & .yk-card-content::after {
+    &:not([data-master-finish]) .yk-card-content::before,
+    &:not([data-master-finish]) .yk-card-content::after {
       animation: pf-master-shuttle 4.8s ease-in-out infinite;
     }
     & .yk-card-art::before {

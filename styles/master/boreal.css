@@ -94,12 +94,6 @@
   & .yk-card-art {
     filter: none;
   }
-  & .yk-card-content::before,
-  & .yk-card-content::after {
-    opacity: 0.8;
-    height: 5cqw;
-    filter: drop-shadow(0 0 2px #5590ec);
-  }
   &::before,
   &::after {
     content: "";
@@ -181,6 +175,10 @@
     & .yk-card-badge,
     & .yk-evolved-symbol path {
       animation-delay: var(--phase);
+    }
+    &:not(.yk-animated) .yk-card-content::before,
+    &:not(.yk-animated) .yk-card-content::after {
+      animation: none;
     }
     &.yk-animated:not([data-offscreen]) {
       animation: none;
