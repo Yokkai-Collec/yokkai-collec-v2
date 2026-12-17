@@ -4247,10 +4247,18 @@ test("Master awards a cosmetic infinity badge only to C, R and SR", () => {
     assert.doesNotMatch(html, /class="yk-card [^"]*yk-evolved/);
     if (rarity === "SSR" || rarity === "LR") {
       assert.doesNotMatch(html, /yk-evolved-symbol|data-master-frame/);
+      assert.doesNotMatch(html, /data-master-badges/);
+      assert.doesNotMatch(
+        render(YokaiCard, { ...base, isEvolved: true }),
+        /data-master-badges/
+      );
       const evolved = render(YokaiCard, { ...master, isEvolved: true });
+      assert.match(evolved, /data-master-badges=""/);
+      assert.doesNotMatch(evolved, /data-master-frame|data-master="/);
       assert.equal(evolved.match(/yk-evolved-symbol/g)?.length, 1);
     } else {
       assert.match(html, /data-master-frame=""/);
+      assert.match(html, /data-master-badges=""/);
       assert.match(html, /data-master="" title="Prestige Master"/);
       assert.equal(html.match(/yk-evolved-symbol/g)?.length, 1);
     }

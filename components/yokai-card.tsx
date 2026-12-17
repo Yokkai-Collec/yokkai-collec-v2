@@ -569,6 +569,9 @@ export function YokaiCard({
   const evolved =
     (isEvolved || (shiny && rarity === "SSR")) &&
     (rarity === "SSR" || rarity === "LR");
+  // Evolved LR and SSR already have an infinity badge. Only its finish changes at Master.
+  const masterBadges =
+    masterCard || (prestige && (masterBadge || (evolved && masterBadgeLabel)));
   const evolvedStyle =
     (evolved || (blackout && rarity === "LR")) && !(shiny && rarity === "LR");
   const special = holo || evolvedStyle;
@@ -656,6 +659,7 @@ export function YokaiCard({
       }
       data-prestige={prestige || undefined}
       data-master-frame={prestige && masterBadge ? "" : undefined}
+      data-master-badges={masterBadges ? "" : undefined}
       data-cosmetic-filter={cosmetics?.filter}
       data-sunset={sunset || undefined}
       data-blackout={blackout || undefined}

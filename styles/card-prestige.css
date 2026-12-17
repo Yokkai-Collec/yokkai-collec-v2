@@ -77,8 +77,8 @@
   --pf-accent: #ff809c;
 }
 /* Prestige keeps the original edition and badges. Only Master restyles them. */
-.yk-card:is([data-master-style], [data-master-frame]) .yk-evolved-badge,
-.yk-card:is([data-master-style], [data-master-frame]) .yk-card-badge {
+.yk-card[data-master-badges] .yk-evolved-badge,
+.yk-card[data-master-badges] .yk-card-badge {
   --badge-edge: var(
     --pf-shade,
     color-mix(in srgb, var(--pf-accent) 36%, #080914)
@@ -98,7 +98,7 @@
     inset 0 1px 0 #fff4;
 }
 /* Contrast the badge faces even at thumbnail size or without motion. */
-.yk-card:is([data-master-style], [data-master-frame]).yk-rarity-C
+.yk-card[data-master-badges].yk-rarity-C
   :is(.yk-card-badge, .yk-evolved-badge) {
   --badge-metal: linear-gradient(160deg, #343b4b, #121620);
   --badge-ink: #cfdaeb;
@@ -109,7 +109,7 @@
     inset 0 1px 0 #ffffff17,
     0 1px 3px #0009;
 }
-.yk-card:is([data-master-style], [data-master-frame]).yk-rarity-R
+.yk-card[data-master-badges].yk-rarity-R
   :is(.yk-card-badge, .yk-evolved-badge) {
   --badge-metal: linear-gradient(
     125deg,
@@ -127,15 +127,13 @@
     0 0 5px #dceaff99,
     inset 0 -1px 0 #7588a3;
 }
-.yk-card:is([data-master-style], [data-master-frame]) .yk-evolved-symbol {
+.yk-card[data-master-badges] .yk-evolved-symbol {
   width: 1.55em;
   filter: drop-shadow(0 0 2px var(--badge-halo, var(--pf-glow)));
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (background-clip: text) {
-    .yk-card:is([data-master-style], [data-master-frame]).yk-animated:not(
-        [data-offscreen]
-      )
+    .yk-card[data-master-badges].yk-animated:not([data-offscreen])
       .yk-card-badge {
       background:
         linear-gradient(
@@ -151,17 +149,13 @@
     }
   }
   /* Keep a continuous coloured loop under the travelling highlight. */
-  .yk-card:is([data-master-style], [data-master-frame]).yk-animated:not(
-      [data-offscreen]
-    )
+  .yk-card[data-master-badges].yk-animated:not([data-offscreen])
     .yk-evolved-symbol {
     background: var(--badge-ink, var(--pf-accent));
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 4 24 16'%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8Z'/%3E%3C/svg%3E")
       center/contain no-repeat;
   }
-  .yk-card:is([data-master-style], [data-master-frame]).yk-animated:not(
-      [data-offscreen]
-    )
+  .yk-card[data-master-badges].yk-animated:not([data-offscreen])
     .yk-evolved-symbol
     path {
     stroke: var(--badge-flash, white);
@@ -190,8 +184,7 @@
   }
 }
 @container yokai (max-width: 220px) {
-  .yk-card:is([data-master-style], [data-master-frame])
-    .yk-card-top:has(.yk-evolved-badge) {
+  .yk-card[data-master-badges] .yk-card-top:has(.yk-evolved-badge) {
     & .yk-card-category {
       font-size: clamp(7px, 4.65cqw, 10px);
       letter-spacing: 0.04em;
