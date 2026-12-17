@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui";
 import { ExpandableImage } from "@/components/expandable-image";
 import { WallMentionText } from "@/components/wall-mentions";
+import { MemberStar } from "@/components/loyalty";
 import { PlayerModeration } from "@/components/player-moderation";
 import {
   useRef,
@@ -40,9 +41,22 @@ export function WallReplyContent({
     <>
       {" "}
       <header>
-        <Link href={`/profile/${encodeURIComponent(reply.author.id)}?tab=wall`}>
-          {reply.author.name}
-        </Link>
+        <span className="yk-reply-author">
+          <Link
+            href={`/profile/${encodeURIComponent(reply.author.id)}?tab=wall`}
+          >
+            {reply.author.name}
+          </Link>
+          {reply.proBadge && (
+            <MemberStar
+              name={reply.author.name}
+              age={reply.proBadge.proMonths}
+              streak={reply.proBadge.proStreak}
+              badgeMonth={reply.proBadge.proBadgeMonth}
+              badgeOverride={reply.proBadge.proBadgeOverride}
+            />
+          )}
+        </span>
         <time dateTime={reply.createdAt}>
           {fmt.dateTime(new Date(reply.createdAt), {
             month: "short",

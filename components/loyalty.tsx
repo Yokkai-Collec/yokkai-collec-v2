@@ -404,7 +404,8 @@ export function MemberStar({
   const rank = ranks[shown];
   const level = t("level", { n: earned + 1 });
   const earnedName = shown !== earned ? label(earned) : null;
-  const [visible, setVisible] = useState(false);
+  const [popoverHost, setPopoverHost] = useState<Element | null>(null);
+  const visible = popoverHost !== null;
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null),
     panel = useRef<HTMLDivElement>(null),
@@ -414,12 +415,14 @@ export function MemberStar({
   function show() {
     document.dispatchEvent(new Event("yokkai:badge-open"));
     clear();
-    setVisible(true);
+    // Native dialogs sit above portals mounted on the body.
+    setPopoverHost(anchor.current?.closest("dialog[open]") ?? document.body);
   }
   useLayoutEffect(() => {
     if (!visible || !panel.current || !anchor.current) return;
     const box = panel.current,
       rect = anchor.current.getBoundingClientRect();
+    if (box.hasAttribute("popover")) box.showPopover?.();
     const scale =
       parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
     const { offsetWidth: w, offsetHeight: h } = box;
@@ -437,16 +440,16 @@ export function MemberStar({
   function hide() {
     if (!visible) return;
     clear();
-    timer.current = window.setTimeout(() => setVisible(false), 250);
+    timer.current = window.setTimeout(() => setPopoverHost(null), 250);
   }
   function expand() {
     clear();
-    setVisible(false);
+    setPopoverHost(null);
     setOpen(true);
   }
   useEffect(() => {
     if (!visible) return;
-    const dismiss = () => setVisible(false);
+    const dismiss = () => setPopoverHost(null);
     function outside(e: Event) {
       if (
         !panel.current?.contains(e.target as Node) &&
@@ -515,7 +518,7 @@ export function MemberStar({
       >
         {children ?? <BadgeArt rank={rank} size={24} />}
       </span>
-      {visible &&
+      {popoverHost &&
         createPortal(
           <div
             ref={panel}
@@ -523,6 +526,7 @@ export function MemberStar({
             aria-label={t("title")}
             style={glow(rank.color)}
             className="yl-pop"
+            popover={popoverHost.tagName === "DIALOG" ? "manual" : undefined}
             onPointerEnter={clear}
             onPointerLeave={e => {
               if (e.pointerType === "mouse") hide();
@@ -536,7 +540,7 @@ export function MemberStar({
               type="button"
               className="yl-x"
               aria-label={t("close")}
-              onClick={() => setVisible(false)}
+              onClick={() => setPopoverHost(null)}
             >
               ×
             </button>
@@ -570,7 +574,7 @@ export function MemberStar({
               </button>
             </div>
           </div>,
-          document.body
+          popoverHost
         )}
       {open && (
         <Evolution

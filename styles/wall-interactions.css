@@ -171,6 +171,19 @@
 .yk-post-reply .yk-wall-post-menu-items .yk-button-danger {
   color: #ff809c;
 }
+.yk-reply-author {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 5px;
+}
+.yk-reply-author > a {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .yk-post-reply header a {
   font-weight: 600;
   color: #f3f7ff;

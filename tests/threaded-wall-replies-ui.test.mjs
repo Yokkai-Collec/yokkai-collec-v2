@@ -84,6 +84,27 @@ test("comment notification is localized, targets the exact post and reply, and n
     assert(n.text.includes("Kitsune"));
   }
 });
+test("post and reply mentions lead to the recipient's exact Social conversation", () => {
+  const { notificationItem } = load("lib/notification-item.ts");
+  for (const type of ["wall_post_mention", "wall_reply_mention"]) {
+    const item = notificationItem(
+      {
+        id: "notice+1",
+        type,
+        postOwnerId: "owner",
+        postId: "post",
+        createdAt: "2026-12-17T10:00:00Z"
+      },
+      key => key,
+      "fixed"
+    );
+    assert.equal(
+      item.href,
+      "/social/replies/notice%2B1?at=2026-12-17T10%3A00%3A00Z"
+    );
+    assert.equal(item.kind, "mention");
+  }
+});
 test("client sends the immutable parent only for nested replies and keeps the legacy root text endpoint", async () => {
   const calls = [];
   const exports = {};

@@ -3101,7 +3101,7 @@
   },
   "socialUi": {
     "backToSocialFeed": "Retour au fil",
-    "replyUnavailable": "Cette réponse a été supprimée ou tu n’as plus accès à la discussion.",
+    "replyUnavailable": "Cette publication ou cette réponse n’est plus disponible.",
     "leaderboardCategory": "Catégorie de classement",
     "referrals": "Parrainages",
     "everyRareFindCounts": "Chaque trouvaille rare compte",
