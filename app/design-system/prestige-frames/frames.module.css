@@ -1559,8 +1559,7 @@
       --card-glow:
         0 0 0 1px #d5faff, -5px 6px 19px #4cdfff85, 5px -5px 21px #8f78ff87,
         0 10px 24px #02061bb3;
-      /* Only the suffix is a text node. The name retains its solid white ink. */
-      & :global(.yk-card-name) {
+      & :global(.yk-card-name) > span {
         color: #b7eeff;
         @supports (background-clip: text) {
           background: linear-gradient(
@@ -1575,9 +1574,6 @@
           color: transparent;
           text-shadow: none;
           filter: drop-shadow(0 1px 2px #030921);
-        }
-        & > span {
-          color: white;
         }
       }
       @media (prefers-reduced-motion: no-preference) {

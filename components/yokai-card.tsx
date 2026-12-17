@@ -29,6 +29,7 @@ import "@/styles/card-prestige.css";
 export type YokaiCardProps = {
   prestige?: boolean;
   masterBadgeLabel?: string;
+  hideMasterSuffix?: boolean;
   masterCard?: import("@/lib/ui/binder-prestige").MasterCard;
   id?: string;
   rarity: Rarity;
@@ -510,6 +511,7 @@ function useCardPrestige(id?: string, instance?: string, supplied?: boolean) {
 export function YokaiCard({
   prestige: suppliedPrestige,
   masterBadgeLabel,
+  hideMasterSuffix = false,
   masterCard: suppliedMaster,
   id,
   rarity,
@@ -870,11 +872,14 @@ export function YokaiCard({
               <span
                 className="yk-card-name"
                 data-long={masterCard && name.length > 7 ? "" : undefined}
-                title={masterCard ? name + " (Master)" : name}
+                title={
+                  masterCard && !hideMasterSuffix ? name + " (Master)" : name
+                }
               >
                 {masterCard ? (
                   <>
-                    <span>{name}</span> (Master)
+                    <span>{name}</span>
+                    {!hideMasterSuffix && " (Master)"}
                   </>
                 ) : (
                   name

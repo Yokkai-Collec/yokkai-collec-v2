@@ -148,6 +148,7 @@ function Sample({
         {...card}
         prestige
         imageLoading="eager"
+        hideMasterSuffix={cut === "iridescent"}
         isEvolved={!!finish && card.rarity !== "SR"}
         masterCard={
           finish ? { cardId: card.name, frame: "solstice" } : undefined
