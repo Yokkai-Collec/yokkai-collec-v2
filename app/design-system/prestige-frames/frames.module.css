@@ -1497,18 +1497,11 @@
         }
       }
     }
-    /* Paint the specks behind the artwork. The stars stay above it. */
+    /* Repeat the original fine grain beneath the artwork, without the corner fade. */
     & :global(.yk-card-frame) {
       background:
-        url("./dust.svg") 0 0 / 54% auto no-repeat,
+        url("./dust.svg#full") 0 0 / 54% auto repeat,
         var(--card-frame);
-      &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        transform: rotate(180deg);
-        background: url("./dust.svg") 0 0 / 72% auto no-repeat;
-      }
     }
     & :global(.yk-card[data-master-style]) {
       --card-glow:

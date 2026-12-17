@@ -20,7 +20,10 @@
       <path d="M0 0H240L70 70 0 240Z" fill="url(#fade)"/>
     </mask>
   </defs>
-  <g mask="url(#taper)">
+  <style>
+    #full:target { mask: none; }
+  </style>
+  <g id="full" mask="url(#taper)">
     <path d="M0 0H240V240H0Z" fill="url(#dust)"/>
     <path transform="rotate(18) scale(.6)" d="M0-150H400V400H0Z" fill="url(#dust)"/>
     <path transform="rotate(-12) scale(.36)" d="M-200 0H640V640H-200Z" fill="url(#dust)"/>
