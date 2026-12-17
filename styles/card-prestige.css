@@ -299,7 +299,8 @@
   color: #ffda8b;
 }
 
-.yk-card[data-master-style] .yk-card-name {
+/* Only the older previews need room for a visible "(Master)" suffix. */
+.yk-card[data-master-style]:not([data-master-finish]) .yk-card-name {
   display: flex;
   align-items: baseline;
   justify-content: center;
@@ -508,14 +509,14 @@
     font-size: clamp(7px, 4.15cqw, 12px);
     letter-spacing: 0.03em;
   }
-  & .yk-card-name {
+  &:not([data-master-finish]) .yk-card-name {
     font-size: clamp(8px, 7.3cqw, 25px);
     text-shadow:
       0 1px 3px #000,
       0 0 9px #74c9ff80;
     letter-spacing: 0.015em;
   }
-  & .yk-card-name[data-long] {
+  &:not([data-master-finish]) .yk-card-name[data-long] {
     font-size: clamp(7px, 6.1cqw, 21px);
   }
   & .yk-card-anime {

@@ -265,6 +265,14 @@ try {
           await page.keyboard.press("Escape");
           await visit.waitFor({ state: "hidden" });
           await page.keyboard.press("Escape");
+          const typography = element => {
+            const { fontSize, letterSpacing } = getComputedStyle(element);
+            return { fontSize, letterSpacing };
+          };
+          const originalName = await cards
+            .locator(".yk-card-name")
+            .filter({ hasText: "Luffy" })
+            .evaluate(typography);
           await panel.locator(".yk-master-open").click();
           await options.filter({ hasText: "Luffy" }).click();
           assert.equal(await dialog.locator("[data-frame]").count(), 0);
@@ -305,6 +313,10 @@ try {
             "Master flares must remain above the artwork shade and rim"
           );
           const masterName = selectedMaster.locator(".yk-card-name");
+          assert.deepEqual(
+            await masterName.locator("span:first-child").evaluate(typography),
+            originalName
+          );
           assert.equal(await masterName.getAttribute("title"), "Luffy");
           assert.equal(
             await masterName.locator("span:first-child").innerText(),

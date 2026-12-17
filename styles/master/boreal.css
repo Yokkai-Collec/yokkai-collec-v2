@@ -45,6 +45,7 @@
     0 0 0 1px #d5faff, -5px 6px 19px #4cdfff85, 5px -5px 21px #8f78ff87,
     0 10px 24px #02061bb3;
   & .yk-card-name > span:first-child {
+    display: block;
     color: #b7eeff;
     @supports (background-clip: text) {
       background: linear-gradient(
