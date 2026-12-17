@@ -27,7 +27,9 @@ test("100% rewards survive transfers and use required cards only, including hist
     ('test','1','First','SERIE','Sunny','C','',false),
     ('test','2','Last','SERIE','Sunny','R','',false),
     ('test','3','Bonus','SERIE','Sunny','SR','',true),
-    ('test','4','Only bonus','SERIE','Empty','C','',true);
+    ('test','4','Only bonus','SERIE','Empty','C','',true),
+    ('test','solo','Solo','SERIE','Solo','LR','',false),
+    ('test','past','Past','SERIE','Past','SSR','',false);
     select public.refresh_catalogue_links_cache();`);
   const give = (user, card) =>
     db.query(
@@ -36,9 +38,31 @@ test("100% rewards survive transfers and use required cards only, including hist
     );
   await give(a, "1");
   await give(a, "2");
+  await give(a, "2");
   await give(b, "1");
   await give(b, "1");
+  await give(b, "4");
+  await give(b, "solo");
+  await give(b, "solo");
+  // The earlier Prestige choice still proves completion after a transfer.
+  await db.query(
+    `insert into public.binder_prestige(user_id,binder_key,stage,first_card)
+     select $1,l.binder_key,1,c.id from public.catalogue_binder_links l
+     join public.cards c on c.id=l.card_id where c.source='test' and c.source_id='past'`,
+    [a]
+  );
   await db.exec(readFileSync(new URL(migration, directory), "utf8"));
+  const historical = await db.query(
+    `select u.user_id,t.completion_name from public.player_title_unlocks u
+     join public.player_title_catalog t on t.id=u.title_id
+     where t.completion_key is not null and u.seen_at is not null
+     order by t.completion_name`
+  );
+  assert.deepEqual(historical.rows, [
+    { user_id: a, completion_name: "Past" },
+    { user_id: b, completion_name: "Solo" },
+    { user_id: a, completion_name: "Sunny" }
+  ]);
   const catalog = async () =>
     (await db.query("select public.get_binder_completion_titles() titles"))
       .rows[0].titles;

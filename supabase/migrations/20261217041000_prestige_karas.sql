@@ -61,11 +61,10 @@ revoke all on function public.prestige_karas(text,bigint,bigint,bigint,boolean) 
 
 -- Use the same distinct required cards for eligibility, UI and payment.
 -- A binder equal to its entire category leaves the 100% reward to Completionist.
-create or replace function public.binder_prestige_progress(p_player uuid,p_key text)
+create function public.binder_prestige_progress_for_cards(p_player uuid,p_key text,p_required uuid[])
 returns jsonb language sql stable set search_path='' as $$
   with required as materialized (
-    select distinct l.card_id from public.catalogue_binder_links l
-    where l.binder_key=p_key and l.counts_for_completion
+    select distinct card_id from unnest(p_required) as r(card_id)
   ), copies as (
     select u.card_id,bool_or(u.is_evolved) evolved,bool_or(u.is_shiny) shiny
     from public.user_cards u join required r using(card_id)
@@ -104,6 +103,15 @@ returns jsonb language sql stable set search_path='' as $$
       else false end)
     end
   from prices left join public.binder_prestige p on p.user_id=p_player and p.binder_key=p_key
+$$;
+revoke all on function public.binder_prestige_progress_for_cards(uuid,text,uuid[]) from public,anon,authenticated,service_role;
+
+create or replace function public.binder_prestige_progress(p_player uuid,p_key text)
+returns jsonb language sql stable set search_path='' as $$
+  select public.binder_prestige_progress_for_cards(p_player,p_key,array(
+    select l.card_id from public.catalogue_binder_links l
+    where l.binder_key=p_key and l.counts_for_completion
+  ))
 $$;
 revoke all on function public.binder_prestige_progress(uuid,text) from public,anon,authenticated,service_role;
 
@@ -167,12 +175,19 @@ do $launch$
 declare payment record;
 begin
   for payment in
-    with candidates as materialized (
+    -- When the catalogue cache is stale the view resolves live associations.
+    -- Resolve them once for the whole rollout, not once per title holder.
+    with required as materialized (
+      select l.binder_key,array_agg(l.card_id) ids
+      from public.catalogue_binder_links l where l.counts_for_completion
+      group by l.binder_key
+    ), candidates as materialized (
       select u.user_id,t.completion_key k,
         coalesce((to_jsonb(a)->>'banned_until')::timestamptz>now(),false)
         or (to_jsonb(a)->>'deleted_at') is not null banned,
-        public.binder_prestige_progress(u.user_id,t.completion_key) j
+        public.binder_prestige_progress_for_cards(u.user_id,t.completion_key,r.ids) j
       from public.player_title_unlocks u join public.player_title_catalog t on t.id=u.title_id
+      join required r on r.binder_key=t.completion_key
       join auth.users a on a.id=u.user_id
       where t.completion_key like 'source:%' or t.completion_key like 'series:%'
     ), ready as (

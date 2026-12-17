@@ -182,6 +182,53 @@ test("Manga aliases share payments only with the same player's earned Anime/Mang
   assert.equal(await balance(), before + 20);
 });
 
+test("launch uses live required cards for each title holder while the catalogue cache is stale", async t => {
+  const db = await fixture(t);
+  await db.exec(`
+    insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
+    values ('stale','1','First','SERIE','Changing','LR','');
+    select public.refresh_catalogue_links_cache();`);
+  const give = (player, card) =>
+    db.query(
+      `insert into public.user_cards(user_id,card_id,rarity,is_evolved)
+       select $1,id,rarete_base,rarete_base='LR' from public.cards
+       where source='stale' and source_id=$2`,
+      [player, card]
+    );
+  await give(a, "1");
+  await give(b, "1");
+  await db.exec(`
+    insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url,event_only)
+    values ('stale','2','Required','SERIE','Changing','C','',false),
+           ('stale','3','Bonus','SERIE','Changing','C','',true);`);
+  await give(a, "1");
+  await give(b, "2");
+  assert.equal(
+    (
+      await db.query(
+        "select version<>built_version as stale from public.catalogue_links_cache_state"
+      )
+    ).rows[0].stale,
+    true
+  );
+  await db.exec(readFileSync(new URL(rollout, directory), "utf8"));
+  const receipts = await db.query(
+    "select user_id,stage,amount from public.binder_prestige_rewards order by stage"
+  );
+  assert.deepEqual(receipts.rows, [
+    { user_id: b, stage: 1, amount: 0 },
+    { user_id: b, stage: 3, amount: 750 }
+  ]);
+  await db.exec("set role authenticated");
+  await assert.rejects(
+    db.query(
+      "select public.binder_prestige_progress_for_cards($1,'fake','{}')",
+      [a]
+    ),
+    { code: "42501" }
+  );
+});
+
 test("small binders pay no completion Karas at rollout or on transfer and settle each Infinity tier once", async t => {
   const db = await fixture(t);
   await db.exec(`insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url) values

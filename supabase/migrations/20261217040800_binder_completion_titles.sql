@@ -132,16 +132,31 @@ notify pgrst, 'reload schema';
 
 -- Existing completions appear in the profile
 -- without flooding the bell. A Prestige record also proves a past completion.
+-- Start with owners of one required card per binder (rarest tier first).
+-- Probe the (user_id, card_id) index until the first missing card instead
+-- of grouping every copy in user_cards while its write lock is held.
+with required as materialized (
+  select l.binder_key, array_agg(l.card_id order by c.rarete_base desc, l.card_id) as ids
+  from public.catalogue_binder_links l join public.cards c on c.id=l.card_id
+  where l.counts_for_completion
+  group by l.binder_key
+)
 insert into public.player_title_unlocks(user_id,title_id,seen_at)
   select completed.user_id,t.id,now()
   from (
     select user_id,binder_key from public.binder_prestige where stage>=1
     union
-    select u.user_id,l.binder_key from public.user_cards u
-    join public.catalogue_binder_links l using(card_id)
-    join public.catalogue_binder_totals b using(binder_key)
-    where l.counts_for_completion and b.total>0
-    group by u.user_id,l.binder_key,b.total having count(distinct u.card_id)=b.total
+    select owner.user_id,r.binder_key from required r
+    cross join lateral (
+      select distinct u.user_id from public.user_cards u where u.card_id=r.ids[1]
+    ) owner
+    where not exists (
+      select 1 from unnest(r.ids) needed(card_id)
+      where not exists (
+        select 1 from public.user_cards u
+        where u.user_id=owner.user_id and u.card_id=needed.card_id
+      )
+    )
   ) completed join public.player_title_catalog t on t.completion_key=completed.binder_key
   order by completed.user_id,t.id on conflict do nothing;
 
