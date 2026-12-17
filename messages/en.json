@@ -1362,7 +1362,7 @@
         },
         "elite": {
           "title": "Prestige Elite",
-          "body": "Evolve every required LR to Infinity. All your LR cards then gain <prestige>Prestige</prestige>. A Shiny LR alone does not count."
+          "body": "Evolve every required LR to Infinity. All your LR cards then gain <prestige>Prestige</prestige>."
         },
         "master": {
           "title": "Prestige Master",
