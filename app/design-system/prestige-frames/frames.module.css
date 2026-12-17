@@ -1285,12 +1285,13 @@
   }
 }
 .page [data-palette="diamond"] .sample :global(.yk-card[data-master-style]) {
+  --gem-width: calc(1.2em + 2 * clamp(3px, 2cqw, 6px) + 2px);
   & :global(.yk-card-badges):has(:global(.yk-evolved-badge))::after {
     content: "";
     flex: none;
     align-self: stretch;
     font-size: clamp(8px, 6.5cqw, 13px);
-    width: calc(1.2em + 2 * clamp(3px, 2cqw, 6px) + 2px);
+    width: var(--gem-width);
     border-radius: 4px;
     border: 1px solid var(--shine);
     background:
@@ -1470,6 +1471,32 @@
     --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
     --sizes: 14% auto, 9% auto, 13% auto, 9% auto;
     --positions: 12% 5%, 95% 22%, 91% 92%, 5% 78%;
+    /* Keep the badge shell fixed. Only the cut stone turns. */
+    @media (prefers-reduced-motion: no-preference) {
+      &
+        :global(.yk-card[data-master-style] .yk-card-badges):has(
+          :global(.yk-evolved-badge)
+        ) {
+        &::after {
+          background: var(--enamel);
+        }
+        &::before {
+          content: "";
+          position: absolute;
+          pointer-events: none;
+          z-index: 1;
+          font-size: clamp(8px, 6.5cqw, 13px);
+          right: calc(var(--gem-width) / 2);
+          top: 50%;
+          translate: 50% -50%;
+          height: calc((100% - 2px) * 0.88);
+          aspect-ratio: 6 / 5;
+          background: var(--gem-strip) center top / 100%
+            calc((var(--gem-steps) + 1) * 100%) no-repeat;
+          animation: turnGem 0.9s steps(var(--gem-steps)) infinite;
+        }
+      }
+    }
     /* Fit whole repeats to each edge, behind the artwork. */
     & :global(.yk-card-frame) {
       --dust-tile: calc(14 * var(--card-inset));
@@ -1668,6 +1695,11 @@
   }
   .open:nth-child(even) {
     --spark-delay: -2.2s;
+  }
+}
+@keyframes turnGem {
+  to {
+    background-position: center bottom;
   }
 }
 @keyframes scintillate {

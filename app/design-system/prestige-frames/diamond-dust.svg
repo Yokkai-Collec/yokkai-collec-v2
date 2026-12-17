@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 168" preserveAspectRatio="none">
   <defs>
-    <g id="crystal">
+    <g id="crystal" transform="scale(.55)">
       <path d="M0-5.5 6 0 0 5.5-6 0Z" fill="#ecffff" stroke="#1b458b" stroke-opacity=".7" stroke-width=".8"/>
       <path d="M0-5 5.5 0H0Z" fill="#8ef5ff"/>
       <path d="M0 5 5.5 0H0Z" fill="#7182e9"/>

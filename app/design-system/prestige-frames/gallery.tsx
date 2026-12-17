@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { ranks } from "@/lib/ui/pro-loyalty";
+import { diamondSpin } from "./diamond-spin";
 import { paletteCards } from "./palette-cards";
 import { useEffect, useRef, useState } from "react";
 import { YokaiCard } from "@/components/yokai-card";
@@ -419,7 +420,11 @@ export function FrameGallery({ labels }: { labels: Labels }) {
   }
 
   return (
-    <main className={s.page} data-paused={paused}>
+    <main
+      className={s.page}
+      data-paused={paused}
+      style={view === "cuts" ? diamondSpin : undefined}
+    >
       <div className={s.content}>
         <header className={s.header}>
           <h1>{labels.title}</h1>
