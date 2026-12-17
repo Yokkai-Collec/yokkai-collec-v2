@@ -311,7 +311,6 @@ export function BinderPrestigePanel({
       ? titles(state.masterTitleId)
       : undefined;
   const detailsId = useId();
-  const [showMaster, setShowMaster] = useState(false);
   const master = state.stage === 3 ? state.masterCard : null;
   const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
@@ -600,56 +599,12 @@ export function BinderPrestigePanel({
             )
           )}
         </ol>
-        {master &&
-          (master.owned ? (
-            <div className="yk-master-selection">
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                onClick={() => setShowMaster(true)}
-              >
-                <span className="yk-master-diamond" aria-hidden="true" />
-                <span>{t("masterCard")}</span>
-                <strong>{master.name}</strong>
-                <svg
-                  aria-hidden="true"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" />
-                </svg>
-              </button>
-            </div>
-          ) : (
-            <p>
-              {t("selectedMaster", { name: master.name })} {t("recover")}
-            </p>
-          ))}
+        {master && !master.owned && (
+          <p>
+            {t("selectedMaster", { name: master.name })} {t("recover")}
+          </p>
+        )}
       </div>
-      {showMaster && master?.owned && (
-        <Modal
-          open
-          onClose={() => setShowMaster(false)}
-          title={master.name}
-          className="yk-player-zoom"
-        >
-          <YokaiCard
-            {...master}
-            id={master.cardId}
-            category={master.category ?? ""}
-            anime={binderName}
-            prestige
-            masterCard={master}
-            masterBadgeLabel={t("rank3")}
-          />
-        </Modal>
-      )}
       {reveal && chosen && (
         <CardFrameReveal
           card={chosen}
