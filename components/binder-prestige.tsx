@@ -266,14 +266,18 @@ function PrestigeGuide() {
       >
         <div className="yk-request-guide-content">
           <p className="yk-request-guide-example">{t("intro")}</p>
-          <ol>
-            {(["first", "elite", "master"] as const).map((topic, i) => (
-              <li key={topic}>
-                <span aria-hidden="true">{i + 1}</span>
-                <div>
-                  <h3>{t(`${topic}.title`)}</h3>
-                  <p>{t(`${topic}.body`)}</p>
-                </div>
+          <ol className="yk-prestige-guide-steps">
+            {(
+              [
+                [1, "first"],
+                [2, "elite"],
+                [3, "master"]
+              ] as const
+            ).map(([stage, topic]) => (
+              <li key={topic} data-stage={stage}>
+                <PrestigeEmblem stage={stage} />
+                <h3>{t(`${topic}.title`)}</h3>
+                <p>{t(`${topic}.body`)}</p>
               </li>
             ))}
           </ol>

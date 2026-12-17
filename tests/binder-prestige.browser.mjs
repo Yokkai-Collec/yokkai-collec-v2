@@ -68,6 +68,14 @@ try {
       const guide = page.locator("dialog.yk-request-guide[open]");
       await guide.waitFor();
       assert.equal(await guide.locator("li").count(), 3);
+      assert.deepEqual(
+        await guide
+          .locator("li .yk-prestige-crest")
+          .evaluateAll(icons =>
+            icons.map(icon => icon.getAttribute("data-rank"))
+          ),
+        ["1", "2", "3"]
+      );
       assert.match(
         await guide.innerText(),
         locale === "fr" ? /diamant/ : /diamond/

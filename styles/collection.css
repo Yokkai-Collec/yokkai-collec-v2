@@ -641,6 +641,51 @@
 .yk-prestige-caption .yk-request-info {
   cursor: pointer;
 }
+.yk-request-guide-content .yk-prestige-guide-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 3px 12px;
+  align-items: start;
+  --step-color: #ace6ff;
+}
+.yk-prestige-guide-steps li[data-stage="2"] {
+  --step-color: #debaff;
+}
+.yk-prestige-guide-steps li[data-stage="3"] {
+  --step-color: #ffda92;
+}
+.yk-prestige-guide-steps .yk-prestige-crest {
+  grid-row: span 2;
+  width: 100%;
+}
+.yk-prestige-guide-steps li h3 {
+  color: var(--step-color);
+  font-size: 1rem;
+}
+@media (min-width: 541px) {
+  .yk-prestige-guide-steps li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset: 49px auto -9px 26px;
+    width: 1px;
+    background: linear-gradient(var(--step-color), transparent);
+    opacity: 0.45;
+  }
+}
+@media (max-width: 540px) {
+  .yk-request-guide-content .yk-prestige-guide-steps li {
+    grid-template-columns: 40px 1fr;
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .yk-prestige-guide-steps .yk-prestige-crest {
+    grid-row: auto;
+  }
+  .yk-prestige-guide-steps li p {
+    grid-column: 1 / -1;
+  }
+}
 .yk-prestige-toggle {
   min-width: 0;
   min-height: 40px;
