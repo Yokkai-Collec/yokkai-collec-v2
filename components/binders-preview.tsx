@@ -10,6 +10,7 @@ import { HomeBinders } from "@/components/home-binders";
 import { CollectionView } from "@/components/collection";
 import {
   hasPrestige,
+  prestigeLimit,
   prestigeActive,
   masterCardFor,
   type BoardPreview,
@@ -202,7 +203,13 @@ export function BindersPreview({
   const lrReady = !!previewCards && !!previewStage && lrCount > 0;
   const ssrCount =
     previewCards?.filter(card => card.rarity === "SSR").length ?? 1;
-  const skipElite = !lrCount || !ssrCount;
+  const binderSize = previewCards?.length ?? (noLR ? 2 : 10);
+  const maxStage = prestigeLimit({
+    total: binderSize,
+    lr: lrCount,
+    ssr: ssrCount
+  });
+  const skipElite = maxStage === 1;
   const ssrReady =
     !!previewCards &&
     (previewStage === "all-infinity" ||
@@ -210,11 +217,11 @@ export function BindersPreview({
       previewStage === "master") &&
     ssrCount > 0;
   function canAdvance(stage: number) {
-    if (!previewCards) return stage < 3;
-    if (skipElite) return stage === 0 || (stage === 1 && (lrReady || ssrReady));
+    if (stage >= maxStage) return false;
+    if (!previewCards) return true;
     return stage === 0 || (stage === 1 && lrReady) || (stage === 2 && ssrReady);
   }
-  const binderSize = previewCards?.length ?? (noLR ? 2 : 3);
+
   const album = previewCards ? albums[2] : albums[0];
   const license =
     mode === "blackpink"
@@ -227,25 +234,22 @@ export function BindersPreview({
   function demoState(stage: BinderPrestige["stage"]): BinderPrestige {
     return {
       key: album.binderKey!,
+      maxStage,
       ...demoRecords(stage, skipElite),
       ...(previewCards
         ? {
             karas: (mode === "blackpink"
-              ? [0, 0, 5000]
+              ? [5000, 0, 0]
               : [5400, 5950, 6650]) as BinderPrestige["karas"],
             settled: {
-              1: mode === "blackpink" ? 0 : 5400,
+              1: mode === "blackpink" ? 5000 : 5400,
               ...(stage >= 2 && !skipElite ? { 2: 5950 } : {}),
-              ...(stage === 3 ? { 3: mode === "blackpink" ? 5000 : 6650 } : {})
+              ...(stage === 3 ? { 3: 6650 } : {})
             }
           }
         : {}),
       masterTitleId:
-        mode === "blackpink"
-          ? "master_blackpink"
-          : previewCards
-            ? "master_one_piece"
-            : undefined,
+        maxStage === 3 && previewCards ? "master_one_piece" : undefined,
       stage,
       first: stage ? cards[2].id : null,
       second: null,
@@ -283,14 +287,14 @@ export function BindersPreview({
   const [prestige, setPrestige] = useState(() => {
     const chosen = previewCards?.find(card => card.id === initialFirst);
     const master =
-      previewStage === "master" && initialMasterCard
+      maxStage === 3 && previewStage === "master" && initialMasterCard
         ? previewCards?.find(card => card.id === initialMasterCard)
         : undefined;
     return chosen
       ? {
           ...demoState(
             previewStage === "master"
-              ? 3
+              ? maxStage
               : !skipElite &&
                   (previewStage === "elite" || previewStage === "ssr-infinity")
                 ? 2
@@ -307,7 +311,7 @@ export function BindersPreview({
               }
             : null
         }
-      : sampleStage(initialMaster ? 3 : 0);
+      : sampleStage(initialMaster ? maxStage : 0);
   });
   const previewBoard: LoadPrestigeBoard = async (_, stage, offset, limit) => {
     const records = demoRecords(3, skipElite);
@@ -382,7 +386,17 @@ export function BindersPreview({
           ).toISOString(),
           isFirstOwner: false
         }))
-      : cards.slice(0, 3);
+      : [
+          ...cards.slice(0, 3),
+          ...Array.from({ length: noLR ? 0 : 7 }, (_, i) => ({
+            ...cards[2],
+            id: "preview-extra-" + i,
+            instanceId: "preview-copy-extra-" + i,
+            name: "Prestige " + (i + 4),
+            rarity: "SR" as const,
+            image: images[i % 3]
+          }))
+        ];
     return source
       .map((card, i) => ({
         ...card,
@@ -410,7 +424,8 @@ export function BindersPreview({
     const index = Number(id);
     const stage = mine
       ? prestige.stage
-      : index <= demoMaster.masters - Number(prestige.stage === 3)
+      : maxStage === 3 &&
+          index <= demoMaster.masters - Number(prestige.stage === 3)
         ? 3
         : !skipElite && index <= 141 - Number(prestige.stage >= 2)
           ? 2
@@ -655,7 +670,7 @@ export function BindersPreview({
       {previewCards ? null : initialMaster && isPrestige ? (
         <nav className={demo.ranks} aria-label={t("title")}>
           {([1, 2, 3] as const).map(rank =>
-            rank === 2 && skipElite ? null : (
+            rank > maxStage ? null : (
               <button
                 type="button"
                 key={rank}
@@ -812,6 +827,11 @@ export function BindersPreview({
           previewPrestige={
             isPrestige
               ? async (key, stage, id) => {
+                  if (
+                    stage !== prestige.stage + 1 ||
+                    !canAdvance(prestige.stage)
+                  )
+                    throw new Error("PRESTIGE_NOT_READY");
                   const next: BinderPrestige = {
                     ...prestige,
                     ...demoRecords(stage, skipElite),

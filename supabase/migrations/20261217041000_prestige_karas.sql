@@ -21,7 +21,7 @@ create trigger account_deletion_write_guard before insert or update or delete on
 create trigger account_deletion_reference_guard before insert or update on public.binder_prestige_rewards
   for each row execute function public.guard_deleted_account();
 
--- V5.2. Stable catalogue keys, never player-facing text. The GTA VI budget
+-- Stable catalogue keys, never player-facing text. The GTA VI budget
 -- includes Sunset. Optional editions neither add a slot nor pay another bonus.
 create function public.prestige_karas(k text,n bigint,lr bigint,ssr bigint,overlap boolean)
 returns integer[] language sql immutable strict set search_path='' as $$
@@ -46,16 +46,18 @@ returns integer[] language sql immutable strict set search_path='' as $$
         else least(18000,100*round((2400+least(n,200)*40+greatest(n-200,0)*15+
           least(200*lr+100*ssr,3000))/100.0))::int end end total
   ), split as (
-    -- Small binders keep their cosmetics at 100%. Only Infinity tiers
-    -- pay currency, including for the fixed budgets above and at rollout.
+    -- Preserve the category deduction before moving the Master share.
     select total, case when n<=5 then 0
       else round(total*(case when lr>0 and ssr>0 then 0.30 else 0.40 end)/50)::int*50 end first,
       case when lr>0 and ssr>0 then round(total*(case when n<=5 then 0.40 else 0.33 end)/50)::int*50
         else 0 end elite
     from budget
   )
-  select case when lr+ssr=0 then array[0,0,0] else
-    array[case when overlap then 0 else first end,elite,total-first-elite] end from split
+  select case public.binder_prestige_limit(n,lr,ssr)
+    when 0 then array[0,0,0]
+    when 1 then array[total - case when overlap then first else 0 end,0,0]
+    when 2 then array[case when overlap then 0 else first end,total-first,0]
+    else array[case when overlap then 0 else first end,elite,total-first-elite] end from split
 $$;
 revoke all on function public.prestige_karas(text,bigint,bigint,bigint,boolean) from public,anon,authenticated,service_role;
 
@@ -79,7 +81,8 @@ returns jsonb language sql stable set search_path='' as $$
       count(*) filter(where c.rarete_base='LR' and o.evolved) lr_inf
     from required r join public.cards c on c.id=r.card_id left join copies o using(card_id)
   ), prices as (
-    select counts.*, public.prestige_karas(p_key,total,lr,ssr,exists(
+    select counts.*, public.binder_prestige_limit(total,lr,ssr) max_stage,
+      public.prestige_karas(p_key,total,lr,ssr,exists(
       select 1 from public.achievement_catalogue a where a.category_enabled and a.condition_value=100
         and a.condition_categorie=category and a.category_size=total
         and a.condition_type='catalog_cards_collected_category_percent')) as amounts,
@@ -87,18 +90,21 @@ returns jsonb language sql stable set search_path='' as $$
         from public.binder_prestige_rewards r where r.user_id=p_player and r.binder_key=p_key) settled
     from counts
   )
-  select case when ssr>0 or lr>0 then jsonb_build_object(
-    -- A second rarity can appear after the 40% first payment. Apply the
-    -- lifetime ceiling to Master using actual receipts for earlier tiers.
-    'karas',array[amounts[1],amounts[2],least(amounts[3],greatest(0,18000
-      -coalesce((settled->>'1')::int,amounts[1])-coalesce((settled->>'2')::int,amounts[2])))],
+  select case when max_stage>0 then jsonb_build_object(
+    -- A catalogue expansion can open a tier whose share was already paid.
+    -- Count earlier receipts against the current binder budget.
+    'karas',array[amounts[1],
+      least(amounts[2],greatest(0,amounts[1]+amounts[2]+amounts[3]-coalesce((settled->>'1')::int,amounts[1]))),
+      least(amounts[3],greatest(0,amounts[1]+amounts[2]+amounts[3]
+        -coalesce((settled->>'1')::int,amounts[1])-coalesce((settled->>'2')::int,amounts[2])))],
     'settled',settled,
-    'masterTitleId',(select title_id from public.binder_master_titles where binder_key=p_key),
+    'maxStage',max_stage,
+    'masterTitleId',(select title_id from public.binder_master_titles where binder_key=p_key and max_stage=3),
     'key',p_key,'stage',coalesce(p.stage,0),'first',p.first_card,'second',p.second_card,
     'total',total,'owned',owned,'ssr',ssr,'ssrInfinity',ssr_inf,'lr',lr,'lrInfinity',lr_inf,
-    'ready',owned=total and case coalesce(p.stage,0)
+    'ready',owned=total and coalesce(p.stage,0)<max_stage and case coalesce(p.stage,0)
       when 0 then true
-      when 1 then case when lr=0 then ssr=ssr_inf else lr=lr_inf end
+      when 1 then lr=lr_inf
       when 2 then ssr=ssr_inf and lr=lr_inf
       else false end)
     end
@@ -192,14 +198,13 @@ begin
       where t.completion_key like 'source:%' or t.completion_key like 'series:%'
     ), ready as (
       select user_id,k,banned,j,
-        case when j->>'lr'=j->>'lrInfinity' and j->>'ssr'=j->>'ssrInfinity' then 3
-          when j->>'lr'=j->>'lrInfinity' and (j->>'lr')::int>0 and (j->>'ssr')::int>0 then 2
+        case when (j->>'maxStage')::int=3 and j->>'lr'=j->>'lrInfinity' and j->>'ssr'=j->>'ssrInfinity' then 3
+          when (j->>'maxStage')::int>=2 and j->>'lr'=j->>'lrInfinity' then 2
           else 1 end last_stage
       from candidates where j->>'total'=j->>'owned'
     ), amounts as (
       select user_id,k,banned,stage,(j->'karas'->>(stage-1))::int reward
       from ready cross join lateral generate_series(1,last_stage) stage
-      where stage<>2 or ((j->>'lr')::int>0 and (j->>'ssr')::int>0)
     ), ranked as (
       select user_id,k,banned,row_number() over(partition by user_id order by sum(reward) desc,k) place
       from amounts group by user_id,k,banned

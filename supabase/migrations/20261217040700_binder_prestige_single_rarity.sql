@@ -1,8 +1,14 @@
 begin;
 set local lock_timeout='3s';
 
--- Only mixed binders have an Elite step. With one required rarity,
--- the first pick always precedes Master, even if all cards are already Infinity.
+-- Count distinct required catalogue cards only, never copies or optional editions.
+create function public.binder_prestige_limit(n bigint,lr bigint,ssr bigint)
+returns integer language sql immutable strict set search_path='' as $$
+  select case when lr+ssr=0 then 0 when lr=0 or ssr=0 then 1
+    when n<10 then 2 else 3 end
+$$;
+revoke all on function public.binder_prestige_limit(bigint,bigint,bigint) from public,anon,authenticated,service_role;
+
 -- Only rank 1 takes a selection. Retain any earlier second_card entitlements.
 -- Internal only. Ignore optional event slots and never count two copies of
 -- the same card. Legacy SSR fusions used is_shiny. LR Shiny alone is not Infinity.
@@ -24,12 +30,14 @@ returns jsonb language sql stable set search_path='' as $$
     from required r join public.cards c on c.id=r.card_id left join copies o using(card_id)
   )
   select case when ssr>0 or lr>0 then jsonb_build_object(
-    'masterTitleId',(select title_id from public.binder_master_titles where binder_key=p_key),
+    'maxStage',public.binder_prestige_limit(total,lr,ssr),
+    'masterTitleId',(select title_id from public.binder_master_titles where binder_key=p_key
+      and public.binder_prestige_limit(total,lr,ssr)=3),
     'key',p_key,'stage',coalesce(p.stage,0),'first',p.first_card,'second',p.second_card,
     'total',total,'owned',owned,'ssr',ssr,'ssrInfinity',ssr_inf,'lr',lr,'lrInfinity',lr_inf,
-    'ready',owned=total and case coalesce(p.stage,0)
+    'ready',owned=total and coalesce(p.stage,0)<public.binder_prestige_limit(total,lr,ssr) and case coalesce(p.stage,0)
       when 0 then true
-      when 1 then case when lr=0 then ssr=ssr_inf else lr=lr_inf end
+      when 1 then lr=lr_inf
       when 2 then ssr=ssr_inf and lr=lr_inf
       else false end)
     end
@@ -54,8 +62,7 @@ begin
   progress:=public.binder_prestige_state(player,chosen);
   previous_stage:=(progress->>'stage')::int;
   if progress is null or not (progress->>'ready')::boolean or
-     p_stage <> (case when previous_stage=1 and ((progress->>'lr')::int=0 or (progress->>'ssr')::int=0) then 3
-                      else previous_stage+1 end)
+     p_stage is distinct from previous_stage+1 or p_stage>(progress->>'maxStage')::int
     then raise exception 'PRESTIGE_NOT_READY'; end if;
   if (p_stage=1)<>(p_card_id is not null) or (p_stage=1 and not exists(
       select 1 from public.catalogue_binder_links l join public.user_cards u using(card_id)

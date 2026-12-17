@@ -115,7 +115,7 @@ try {
         await dialog.waitFor();
         if (stage === 1) {
           await options.first().waitFor();
-          assert.equal(await options.count(), 3);
+          assert.equal(await options.count(), 10);
           await options.first().click();
           await dialog.locator(".yk-prestige-preview").waitFor();
           await dialog.evaluate(el =>
@@ -219,7 +219,7 @@ try {
         await toggle.click();
         await completed.waitFor({ state: "hidden" });
         await cards.nth(stage - 1).waitFor();
-        assert.equal(await cards.count(), stage);
+        assert.equal(await cards.count(), stage === 3 ? 10 : stage);
         assert.equal(
           await page
             .locator(".yk-panini-slots .yk-rarity-LR[data-prestige-badges]")
@@ -242,9 +242,9 @@ try {
                 )
                 .sort()
             ),
-            ["#bd82ff", "#ff4499", "#ffc248"]
+            [...Array(8).fill("#bd82ff"), "#ff4499", "#ffc248"]
           );
-          assert.equal(await cards.locator(".yk-evolved-badge").count(), 3);
+          assert.equal(await cards.locator(".yk-evolved-badge").count(), 10);
         }
         assert.equal(
           await cards
@@ -259,7 +259,7 @@ try {
         );
         assert.equal(
           await cards.locator("[data-master]").count(),
-          Number(stage === 3)
+          stage === 3 ? 8 : 0
         );
         assert.ok(
           await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
@@ -448,7 +448,7 @@ try {
             ".yk-collection-grid .yk-card[data-prestige]"
           );
           await collection.nth(2).waitFor();
-          assert.equal(await collection.count(), 3);
+          assert.equal(await collection.count(), 10);
           await page
             .locator('.yk-collection-grid [data-master-style="solstice"]')
             .waitFor();
@@ -459,10 +459,10 @@ try {
       await page.close();
     }
   }
-  // With one required rarity, players choose a card and go directly to Master.
-  for (const [mode, license, id, rarity, count, width] of [
-    ["blackpink", "BLACKPINK", 3, "LR", 5, 1440],
-    ["prestige-no-lr", "Prestige", 1, "SSR", 2, 375]
+  // A single rarity ends at Prestige, even with every card at Infinity.
+  for (const [mode, license, id, count, width] of [
+    ["blackpink", "BLACKPINK", 3, 5, 1440],
+    ["prestige-no-lr", "Prestige", 1, 2, 375]
   ]) {
     const page = await browser.newPage({ viewport: { width, height: 880 } });
     page.setDefaultTimeout(15000);
@@ -487,62 +487,34 @@ try {
       options = dialog.locator(".yk-prestige-options button"),
       recap = panel.locator(".yk-rank-recap[open]");
     await action.waitFor();
-    assert.equal(await panel.locator("li").count(), 2);
-    if (mode === "blackpink") {
+    assert.equal(await panel.locator("li").count(), 1);
+    if (mode === "blackpink")
       assert.match(
         await panel.locator("li").first().textContent(),
-        /Karas aux paliers Infinity uniquement/
-      );
-      assert.match(
-        await panel.locator("li").last().textContent(),
         /5\s?000 Karas/
       );
-    }
+    await action.click();
+    await dialog.waitFor();
+    await options.first().waitFor();
+    assert.equal(await options.count(), count);
+    await options.first().click();
+    await dialog.locator(".yk-prestige-action").click();
+    await recap.waitFor();
+    assert.doesNotMatch(await recap.innerText(), /Master|Best BLINK/);
+    assert.ok(await recap.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await recap.locator(".yk-world-rank").click();
+    const board = panel.locator(".yk-stage-board[open]");
+    await board.locator("table").waitFor();
+    assert.equal(await board.locator(".yk-board-tabs button").count(), 1);
     assert.equal(
-      await panel.locator("li progress").last().getAttribute("max"),
-      rarity === "LR" ? "5" : "1"
+      await board.locator(".yk-board-content").getAttribute("data-stage"),
+      "1"
     );
-    assert.match(
-      await panel.locator("li").last().textContent(),
-      new RegExp("Toutes les " + rarity + " Infinity")
-    );
-    for (const step of [1, 3]) {
-      await action.click();
-      await dialog.waitFor();
-      if (step === 1) {
-        await options.first().waitFor();
-        assert.equal(await options.count(), count);
-        await options.first().click();
-      }
-      await dialog.locator(".yk-prestige-action").click();
-      await recap.waitFor();
-      if (mode === "blackpink") {
-        assert.equal(
-          (await recap.innerText()).includes("Best BLINK"),
-          step === 3
-        );
-        assert.ok(
-          await recap.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
-        );
-      }
-      if (step === 1)
-        assert.match(
-          await recap.innerText(),
-          new RegExp("Prestige Master.*" + rarity + " Infinity")
-        );
-      await recap.locator(".yk-world-rank").click();
-      const board = panel.locator(".yk-stage-board[open]");
-      await board.locator("table").waitFor();
-      assert.equal(await board.locator(".yk-board-tabs button").count(), 2);
-      assert.equal(
-        await board.locator(".yk-board-content").getAttribute("data-stage"),
-        String(step)
-      );
-      await page.keyboard.press("Escape");
-      await board.waitFor({ state: "hidden" });
-      await recap.locator(".yk-button").click();
-    }
-    await panel.locator(".yk-master-open").waitFor();
+    await page.keyboard.press("Escape");
+    await board.waitFor({ state: "hidden" });
+    await recap.locator(".yk-button").click();
+    assert.equal(await action.count(), 0);
+    assert.equal(await panel.locator(".yk-master-open").count(), 0);
     console.log(mode, "ok");
     await page.close();
   }

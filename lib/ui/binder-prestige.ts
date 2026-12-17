@@ -1,6 +1,7 @@
 export type BinderPrestige = {
   key: string;
   stage: 0 | 1 | 2 | 3;
+  maxStage?: PrestigeStage;
   first: string | null;
   firstCard?: import("@/lib/data/cards").PaniniAlbumCard | null;
   second: string | null;
@@ -39,6 +40,15 @@ export type AdvancePrestige = (
   stage: number,
   cardId: string | null
 ) => Promise<BinderPrestige>;
+
+export function prestigeLimit({
+  total,
+  lr,
+  ssr
+}: Pick<BinderPrestige, "total" | "lr" | "ssr">): PrestigeStage {
+  if (!lr || !ssr) return 1;
+  return total < 10 ? 2 : 3;
+}
 
 export function prestigeActive(state: BinderPrestige | null | undefined) {
   return (

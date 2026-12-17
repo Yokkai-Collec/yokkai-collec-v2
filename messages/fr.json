@@ -1355,7 +1355,7 @@
         "open": "Comment fonctionne le Prestige ?",
         "title": "Le Prestige des classeurs",
         "intro": "Le Prestige est accessible dès 100 % si le classeur contient au moins une LR ou une SSR obligatoire. Le cadre diamant reste lié à ton compte et au classeur. Il ne se transmet pas lors d’un échange ou d’une vente.",
-        "skipElite": "Si tu n’as que des LR ou que des SSR à faire évoluer, tu passes directement de Prestige à Master une fois ces cartes en Infinity.",
+        "limits": "Le Prestige Elite exige au moins une LR et une SSR obligatoires. Pour le Prestige Master, il faut aussi au moins 10 cartes obligatoires distinctes. Les doublons et les cartes bonus ne comptent pas.",
         "first": {
           "title": "Prestige",
           "body": "Réunis toutes les cartes du classeur pour atteindre 100 %, puis choisis une carte qui passera en <prestige>Prestige</prestige>."
@@ -1382,7 +1382,7 @@
         },
         "money": {
           "title": "Puis-je gagner plusieurs fois les Karas ?",
-          "body": "Chaque palier ne paie qu’une fois. Tu conserves les Karas déjà reçus. Les classeurs de 1 à 5 cartes n’en donnent qu’aux paliers qui demandent des évolutions Infinity."
+          "body": "Chaque palier ne paie qu’une fois. Si le classeur ne donne pas accès au Master, sa prime est incluse dans celle du dernier palier disponible."
         }
       },
       "prestigePaused": "Prestige suspendu",
@@ -1390,7 +1390,10 @@
       "karaReward": "{amount, number} Karas",
       "karaPaid": "{amount, number} Karas reçus",
       "karaCategory": "Récompense du succès de catégorie",
-      "karaInfinity": "Karas aux paliers Infinity uniquement",
+      "karaInfinity": "Karas versés au palier Elite",
+      "karaIncluded": "Prime déjà incluse dans un palier précédent",
+      "singleLimit": "Ce classeur s’arrête au Prestige. Pour atteindre Elite, il faut au moins une LR et une SSR obligatoires.",
+      "sizeLimit": "Ce classeur s’arrête à Elite. Le Master exige au moins 10 cartes obligatoires distinctes.",
       "karaPast": "Palier déjà atteint au lancement",
       "title": "Prestige du classeur",
       "rank1": "Prestige",
@@ -1442,13 +1445,13 @@
       "first": "Choisis une seule carte qui passera en <prestige>Prestige</prestige>.",
       "lrReward": "Toutes tes LR passent en <prestige>Prestige</prestige>.",
       "all": "Une carte de ton choix passe en <diamond>Diamant</diamond>. Tout le classeur passe en <prestige>Prestige</prestige>. Les C, R et SR gagnent le badge <infinity>∞</infinity>.",
-      "requirementsNoSSR": "Complète le classeur à 100 % et choisis une carte Prestige. Sans SSR obligatoire, passe directement au rang Prestige Master quand toutes les LR obligatoires sont Infinity et que ton classeur est complet. Une LR Shiny seule ne suffit pas.",
-      "requirementsNoLR": "Complète le classeur à 100 % et choisis une carte qui passera en Prestige. Sans LR obligatoire, passe directement au rang Prestige Master quand toutes les SSR obligatoires sont Infinity.",
+      "requirementsElite": "Complète le classeur et choisis ta carte Prestige. Passe toutes les LR obligatoires en Infinity pour atteindre Elite, le dernier palier de ce classeur.",
+      "requirementsSingle": "Complète le classeur à 100 % et choisis ta carte Prestige. Sans LR ou sans SSR obligatoire, le Prestige est le dernier palier.",
       "choose": "Choisir une carte",
       "activate": "Activer {rank}",
       "master": "Une carte de ton choix passe en <diamond>Diamant</diamond>. Toutes tes cartes ont le cadre <prestige>Prestige</prestige>. Les C, R et SR portent aussi le badge <infinity>∞</infinity>.",
       "details": "Voir les conditions",
-      "requirements": "Complète le classeur à 100 % et choisis une carte qui passera en Prestige. Pour atteindre le rang Prestige Elite, fais évoluer chaque LR obligatoire en Infinity. Shiny seul ne suffit pas. Pour atteindre le rang Prestige Master, garde le classeur complet avec toutes les LR et SSR obligatoires en Infinity.",
+      "requirements": "Complète le classeur et choisis ta carte Prestige. Passe toutes les LR obligatoires en Infinity pour atteindre Elite, puis toutes les SSR obligatoires pour atteindre Master. Le Master exige au moins 10 cartes obligatoires distinctes, dont au moins une LR et une SSR.",
       "trade": "Les cadres restent liés à ton classeur. Si tu cèdes ta dernière copie d’une carte obligatoire, ils disparaissent et reviennent automatiquement à 100 %. Le destinataire garde la rareté et l’évolution de la carte.",
       "confirmChoice": "Faire passer {name} ({rarity}) en Prestige ? Ce choix est définitif.",
       "search": "Rechercher une carte",

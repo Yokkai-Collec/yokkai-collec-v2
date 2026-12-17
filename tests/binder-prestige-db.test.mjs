@@ -27,6 +27,11 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     ('test','solo','Solo','SERIE','Solo','SSR',''),('test','lr','LR','SERIE','No SSR','LR',''),
     ('test','low','Low','SERIE','No Infinity','SR',''),
     ('test','x','X','SERIE','Beta','SSR',''),('test','y','Y','SERIE','Beta','SR','');
+    insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
+    select 'test',f||i,f||i,'SERIE',f,
+      (case when f='Solo' and i=1 then 'LR' else 'C' end)::public.card_rarity,''
+    from (values ('Alpha',5),('Solo',9),('No SSR',9),('Beta',8)) sizes(f,n)
+    cross join lateral generate_series(1,n) i;
     select public.refresh_catalogue_links_cache();`);
   const ids = Object.fromEntries(
     (
@@ -132,7 +137,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   await db.exec("reset role");
   await db.query(
     `insert into public.user_cards(user_id,card_id,rarity,is_evolved,is_shiny)
-    select $1,id,rarete_base,source_id in ('s','solo','x'),source_id in ('s','solo','x','l') from public.cards where source='test' and source_id<>'c'`,
+    select $1,id,rarete_base,source_id in ('s','solo','x','Solo1'),source_id in ('s','solo','x','l') from public.cards where source='test' and source_id<>'c'`,
     [a]
   );
   const grant = (id, card) =>
@@ -142,8 +147,8 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     );
   await grant(a, ids.s);
   const partial = await page();
-  assert.equal(partial.owned, 4);
-  assert.equal(partial.total, 5);
+  assert.equal(partial.owned, 9);
+  assert.equal(partial.total, 10);
   assert.equal(partial.ready, false);
   await assert.rejects(advance(1, ids.s), /PRESTIGE_NOT_READY/);
   const catalog100 = (
@@ -445,21 +450,23 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     "update public.user_cards set is_shiny=false,is_evolved=true where card_id=$1",
     [ids.lr]
   );
-  assert.equal((await page(lrOnly)).ready, true);
+  const lrEnd = await page(lrOnly);
+  assert.equal(lrEnd.total, 10);
+  assert.equal(lrEnd.maxStage, 1);
+  assert.equal(lrEnd.ready, false);
+  assert.equal(lrEnd.masterTitleId, null);
   await assert.rejects(advance(2, null, lrOnly), /PRESTIGE_NOT_READY/);
-  const masterLR = await advance(3, null, lrOnly);
-  assert.equal(masterLR.worldRank, 1);
-  assert.equal(masterLR.masterTitleId, "master_blackpink");
+  await assert.rejects(advance(3, null, lrOnly), /PRESTIGE_NOT_READY/);
   assert.equal((await profile()).titleId, master.masterTitleId);
   assert.deepEqual((await notices()).map(n => n.titleId).sort(), [
     ...completed,
-    "master_blackpink",
     "master_one_piece"
   ]);
-  assert.equal(masterLR.records[1].rank, 1);
-  assert.equal(masterLR.records[2], undefined);
+  assert.equal(lrEnd.records[1].rank, 1);
+  assert.equal(lrEnd.records[2], undefined);
   assert.equal((await board(lrOnly, 2)).total, 0);
-  assert.equal((await setMaster(ids.lr, lrOnly)).masterCard.cardId, ids.lr);
+  assert.equal((await board(lrOnly, 3)).total, 0);
+  await assert.rejects(setMaster(ids.lr, lrOnly), /MASTER_CARD_UNAVAILABLE/);
   await db.query(
     "update public.user_cards set is_evolved=false,is_shiny=false where card_id=$1",
     [ids.x]
@@ -471,9 +478,11 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     [ids.x]
   );
   await assert.rejects(advance(2, null, keys.Beta), /PRESTIGE_NOT_READY/);
-  assert.equal((await advance(3, null, keys.Beta)).stage, 3);
+  assert.equal((await page(keys.Beta)).maxStage, 1);
+  await assert.rejects(advance(3, null, keys.Beta), /PRESTIGE_NOT_READY/);
   const solo = await advance(1, ids.solo, keys.Solo);
   assert.equal(solo.records[1].rank, 1);
+  await advance(2, null, keys.Solo);
   assert.equal((await advance(3, null, keys.Solo)).stage, 3);
   await db.query("update public.user_cards set user_id=$1 where card_id=$2", [
     b,
@@ -483,15 +492,20 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal((await page(keys.Solo)).worldRank, 1);
   await grant(b, ids.solo);
   await db.query(
+    "insert into public.user_cards(user_id,card_id,rarity,is_evolved) select $1,id,rarete_base,rarete_base='LR' from public.cards where source='test' and source_id like 'Solo%'",
+    [b]
+  );
+  await db.query(
     "update public.user_cards set is_evolved=true,is_shiny=true where user_id=$1 and card_id=$2",
     [b, ids.solo]
   );
   await login(b);
   await advance(1, ids.solo, keys.Solo);
+  await advance(2, null, keys.Solo);
   const runnerUp = await advance(3, null, keys.Solo);
   assert.equal(runnerUp.records[1].rank, 2);
   assert.equal(runnerUp.records[1].reached, 2);
-  assert.equal(runnerUp.records[2], undefined);
+  assert.equal(runnerUp.records[2].rank, 2);
   assert.equal(runnerUp.worldRank, 2);
   assert.equal(runnerUp.masters, 2);
   assert.equal(
@@ -544,7 +558,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   const eliteBoard = await board(keys.Alpha, 2);
   assert.equal(eliteBoard.total, 1);
   assert.equal(eliteBoard.items[0].at, second.records[2].at);
-  assert.equal((await board(keys.Solo, 2)).total, 0);
+  assert.equal((await board(keys.Solo, 2)).total, 2);
   assert.equal((await board(keys.Solo, 1)).items[0].at, solo.records[1].at);
   await login(b);
   const top = await board(keys.Solo, 3, 0, 1);
@@ -581,7 +595,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     "update public.user_cards set user_id=$1 where card_id=$2 and user_id=$3 returning id",
     [b, ids.solo, a]
   );
-  for (const stage of [1, 3]) {
+  for (const stage of [1, 2, 3]) {
     const live = await board(keys.Solo, stage);
     assert.equal(live.total, 1);
     assert.equal(live.myRank, 1);
@@ -598,7 +612,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     a,
     moved.rows[0].id
   ]);
-  for (const stage of [1, 3]) {
+  for (const stage of [1, 2, 3]) {
     const again = await board(keys.Solo, stage);
     assert.equal(again.myRank, 2);
     assert.equal(again.myIndex, 1);
@@ -646,6 +660,9 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     a,
     ids.l
   ]);
+  // A second required rarity has arrived. Beta can now reach Elite.
+  await login(a);
+  await advance(2, null, keys.Beta);
   assert.deepEqual(await visible([lr], [ids.l]), ["c:" + ids.l, "i:" + lr]);
   await db.query("update public.user_cards set user_id=$1 where card_id=$2", [
     a,
