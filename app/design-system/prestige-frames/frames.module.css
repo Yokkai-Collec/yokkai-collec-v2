@@ -1357,6 +1357,9 @@
       );
     }
   }
+  &[data-cut="dust"] {
+    --dust-overlay: url("./dust.svg");
+  }
   &[data-cut="dust"],
   &[data-cut="fusion"] {
     --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
@@ -1380,7 +1383,7 @@
         linear-gradient(to right, #000 3%, transparent 13%),
         linear-gradient(#000 3%, transparent 7%);
       background-image:
-        url("./dust.svg"),
+        var(--dust-overlay, none),
         radial-gradient(
           ellipse at 0 0,
           #9cecffaa,
@@ -1398,7 +1401,7 @@
       border-radius: inherit;
       transform: rotate(180deg);
       background:
-        url("./dust.svg") 0 0/72% auto no-repeat,
+        var(--dust-overlay, none) 0 0/72% auto no-repeat,
         radial-gradient(
           ellipse at 0 0,
           #e4fcffb3,
@@ -1467,6 +1470,19 @@
     --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
     --sizes: 14% auto, 9% auto, 13% auto, 9% auto;
     --positions: 12% 5%, 95% 22%, 91% 92%, 5% 78%;
+    /* Paint the specks behind the artwork. The stars stay above it. */
+    & :global(.yk-card-frame) {
+      background:
+        url("./dust.svg") 0 0 / 54% auto no-repeat,
+        var(--card-frame);
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: rotate(180deg);
+        background: url("./dust.svg") 0 0 / 72% auto no-repeat;
+      }
+    }
     & :global(.yk-card[data-master-style]) {
       --card-glow:
         0 0 0 1px #c7f7ff, -4px 4px 16px #71e1ff72, 4px -4px 17px #9f8bff7d;
