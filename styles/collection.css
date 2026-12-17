@@ -1884,6 +1884,7 @@ button.yk-world-rank:hover .yk-rank-arrow {
 
 .yk-board-list tbody tr {
   position: relative;
+  isolation: isolate;
 }
 .yk-board-list tbody tr:hover,
 .yk-board-list tbody tr:focus-within {
@@ -1899,6 +1900,10 @@ button.yk-world-rank:hover .yk-rank-arrow {
   content: "";
   position: absolute;
   inset: 0;
+}
+/* Keep the badge interactive above the row link and below the sticky header. */
+.yk-board-list [data-pro-badge] {
+  z-index: 2;
 }
 .yk-board-arrow {
   font-size: 1.15rem;

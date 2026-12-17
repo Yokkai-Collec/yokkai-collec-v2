@@ -361,6 +361,9 @@ export function BindersPreview({
             : demoAvatars[n % demoAvatars.length],
           profileStyle: {
             active: mine || n % 3 === 0,
+            proMonths: 8,
+            proStreak: 8,
+            proBadgeMonth: mine ? 7 : null,
             style: {
               avatarFrame: mine ? "crystal" : n % 3 === 0 ? "orbit" : "none"
             }

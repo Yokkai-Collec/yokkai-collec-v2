@@ -25,7 +25,8 @@ try {
           width: width / zoom,
           height: (width < 400 ? 812 : 930) / zoom
         },
-        deviceScaleFactor: zoom
+        deviceScaleFactor: zoom,
+        hasTouch: width < 400
       });
       page.setDefaultTimeout(12000);
       const errors = [];
@@ -289,6 +290,37 @@ try {
             await rows.nth(2).locator("[data-pro-badge]").count(),
             0
           );
+          const badge = rows.first().locator("[data-pro-badge]");
+          assert.equal(await badge.getAttribute("data-badge"), "Rubis");
+          assert.equal(
+            await rows
+              .nth(1)
+              .locator("[data-pro-badge]")
+              .getAttribute("data-badge"),
+            "Diamant"
+          );
+          const popover = board.locator(".yl-pop");
+          if (width < 400) {
+            await badge.tap();
+            await popover.locator(".yl-link").tap();
+          } else {
+            await badge.hover();
+            await popover.waitFor();
+            await page.keyboard.press("Escape");
+            await popover.waitFor({ state: "hidden" });
+            await board.locator("table").waitFor();
+            await badge.click();
+          }
+          const details = page.locator("dialog.yl-modal[open]");
+          await details.waitFor();
+          assert.equal(
+            await panel.locator(".yk-player-binder[open]").count(),
+            0
+          );
+          if (width < 400) await details.locator(".yl-x").tap();
+          else await page.keyboard.press("Escape");
+          await details.waitFor({ state: "hidden" });
+          await board.locator("table").waitFor();
           const avatar = await rows
             .first()
             .locator(".yk-board-avatar img")
