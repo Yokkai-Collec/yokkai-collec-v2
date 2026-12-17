@@ -927,10 +927,7 @@ export function CollectionView({
     viewMode === "panini" && paniniCards.prestige?.key === selectedLicense
       ? paniniCards.prestige
       : undefined;
-  const masterBadgeLabel =
-    prestige?.stage === 3 && prestigeActive(prestige)
-      ? tc("prestige.rank3")
-      : undefined;
+  const prestigeStage = prestigeActive(prestige) ? prestige?.stage : undefined;
   const paniniPageCount = Math.max(
     1,
     Math.ceil(paniniCards.total / paniniPageSize)
@@ -2563,7 +2560,7 @@ export function CollectionView({
                                         prestige,
                                         owned.id
                                       )}
-                                      masterBadgeLabel={masterBadgeLabel}
+                                      prestigeStage={prestigeStage}
                                       prestige={
                                         hasPrestige(
                                           prestige,
@@ -3209,7 +3206,7 @@ export function CollectionView({
                       masterCardFor(prestige, selected.id) ??
                       selected.masterCard
                     }
-                    masterBadgeLabel={masterBadgeLabel}
+                    prestigeStage={prestigeStage}
                     prestige={
                       hasPrestige(prestige, selected.id, selected.rarity) ||
                       selected.prestige
@@ -3234,7 +3231,7 @@ export function CollectionView({
                       masterCardFor(prestige, selected.id) ??
                       selected.masterCard
                     }
-                    masterBadgeLabel={masterBadgeLabel}
+                    prestigeStage={prestigeStage}
                     prestige={
                       hasPrestige(prestige, selected.id, selected.rarity) ||
                       selected.prestige

@@ -709,7 +709,7 @@
 }
 
 .yk-prestige-crest[data-rank="1"] {
-  filter: drop-shadow(0 0 6px #cad7eb40);
+  filter: drop-shadow(0 0 6px #c56aff70);
 }
 .yk-prestige-crest[data-rank="2"] {
   filter: drop-shadow(0 0 6px #ffad3159);
@@ -1011,7 +1011,7 @@
   .yk-player-showcase
 ) {
   &[data-stage="1"] {
-    --rank-light: #d7dfee;
+    --rank-light: #d7abff;
   }
   &[data-stage="2"] {
     --rank-light: #ffda84;

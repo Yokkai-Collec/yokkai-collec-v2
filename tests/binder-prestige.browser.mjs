@@ -163,6 +163,12 @@ try {
         assert.equal(await completed.isVisible(), false);
         await toggle.click();
         await completed.waitFor();
+        assert.match(
+          await panel.innerText(),
+          locale === "fr"
+            ? /Une carte de ton choix passe en Diamant/
+            : /One card of your choice becomes a Diamond card/
+        );
         if (stage === 3) {
           await panel.locator(".yk-stage-history button").first().click();
           await board.locator("table").waitFor();
@@ -179,6 +185,12 @@ try {
         await completed.waitFor({ state: "hidden" });
         await cards.nth(stage - 1).waitFor();
         assert.equal(await cards.count(), stage);
+        assert.equal(
+          await page
+            .locator(".yk-panini-slots .yk-rarity-LR[data-prestige-badges]")
+            .count(),
+          Number(stage >= 2)
+        );
         assert.equal(
           await cards
             .locator(".yk-card-badge")

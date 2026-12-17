@@ -96,10 +96,9 @@ export function BinderContents({
   const selectedMaster = prestigeActive(data?.prestige)
     ? data?.prestige?.masterCard
     : undefined;
-  const masterBadgeLabel =
-    data?.prestige?.stage === 3 && prestigeActive(data.prestige)
-      ? tc("prestige.rank3")
-      : undefined;
+  const prestigeStage = prestigeActive(data?.prestige)
+    ? data?.prestige?.stage
+    : undefined;
   const featured = selectedMaster?.owned
     ? {
         id: selectedMaster.cardId,
@@ -113,7 +112,7 @@ export function BinderContents({
         ),
         prestige: true,
         masterCard: selectedMaster,
-        masterBadgeLabel
+        prestigeStage
       }
     : undefined;
   return (
@@ -230,9 +229,7 @@ export function BinderContents({
                         masterCard: card.owned
                           ? masterCardFor(data.prestige, card.id)
                           : undefined,
-                        masterBadgeLabel: card.owned
-                          ? masterBadgeLabel
-                          : undefined
+                        prestigeStage: card.owned ? prestigeStage : undefined
                       };
                       onCardSelect?.(selected);
                     }}
@@ -244,9 +241,7 @@ export function BinderContents({
                           ? masterCardFor(data.prestige, card.id)
                           : undefined
                       }
-                      masterBadgeLabel={
-                        card.owned ? masterBadgeLabel : undefined
-                      }
+                      prestigeStage={card.owned ? prestigeStage : undefined}
                       prestige={
                         card.owned &&
                         (card.prestige ||

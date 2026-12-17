@@ -123,8 +123,8 @@ function PrestigeShowcase({
       anime={binderName}
       prestige={framed}
       masterCard={master ? masterCardFor(state, master.cardId) : undefined}
-      masterBadgeLabel={
-        framed && stage === 3 && state?.stage === 3 ? t("rank3") : undefined
+      prestigeStage={
+        framed && state && state.stage >= stage ? stage : undefined
       }
       animated={animated}
     />

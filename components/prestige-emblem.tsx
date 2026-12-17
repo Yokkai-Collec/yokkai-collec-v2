@@ -3,7 +3,7 @@ import type { BinderPrestige } from "@/lib/ui/binder-prestige";
 
 const metals = [
   ["#cdd7e6", "#7d8ba2", "#49586f", "#1a273e", "#8d9cb3"],
-  ["#ffffff", "#dce6f6", "#78879e", "#283247", "#a9bada"],
+  ["#fffaff", "#e7bbff", "#9960ef", "#391675", "#bf66ff"],
   ["#ffffde", "#ffe394", "#dc8a20", "#813608", "#ffae25"],
   ["#ffffff", "#a4f6ff", "#6687ed", "#172b78", "#75dcff"]
 ];
@@ -69,24 +69,30 @@ export function PrestigeEmblem({ stage }: { stage: BinderPrestige["stage"] }) {
           ) : (
             <g>
               <path
-                d="M64 6 102 20 97 61 86 80 64 98 42 80 31 61 26 20Z"
+                d="M64 2 82 32 112 51 82 71 64 102 46 71 16 51 46 32Z"
                 fill={metal}
               />
-              <path d="M64 6 26 20 35 26 64 15 93 26 102 20Z" fill={light} />
               <path
-                d="M64 15 93 26 89 59 80 74 64 87 48 74 39 59 35 26Z"
+                d="M64 2 46 32 16 51 49 37ZM112 51 82 71 64 102 79 66Z"
+                fill={light}
+              />
+              <path
+                d="M64 14 79 37 100 51 79 66 64 90 49 66 28 51 49 37Z"
                 fill={dark}
               />
               <path
-                d="M64 20 88 29 85 57 77 70 64 81 51 70 43 57 40 29Z"
+                d="M64 18 76 40 95 51 76 63 64 86 52 63 33 51 52 40Z"
                 fill={gem}
               />
               <path
-                d="M64 20 40 29 43 57 64 81ZM64 98 86 80 97 61 80 74Z"
-                fill={shade}
-                opacity=".68"
+                d="M64 18 52 40 33 51 56 46ZM95 51 76 63 64 86 70 56Z"
+                fill={rim}
+                opacity=".7"
               />
-              <path d="M32 65 48 79 64 98 42 80Z" fill={light} />
+              <path
+                d="M26 17 42 25 34 35ZM102 17 86 25 94 35ZM26 85 34 67 42 77ZM102 85 94 67 86 77Z"
+                fill={metal}
+              />
             </g>
           )}
           <path d="m64 25 6 19 18 7-18 6-6 23-6-23-18-6 18-7Z" fill={light} />

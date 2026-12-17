@@ -204,7 +204,7 @@ function Choices({
                   <YokaiCard
                     {...card}
                     {...(state.stage === 3
-                      ? { prestige: true, masterBadgeLabel: t("rank3") }
+                      ? { prestige: true, prestigeStage: state.stage }
                       : {})}
                     animated={false}
                   />
@@ -708,7 +708,7 @@ export function BinderPrestigePanel({
                       {...chosen}
                       prestige
                       animated={choosingMaster}
-                      masterBadgeLabel={choosingMaster ? t("rank3") : undefined}
+                      prestigeStage={choosingMaster ? 3 : undefined}
                       masterCard={
                         choosingMaster
                           ? {
@@ -775,7 +775,6 @@ function CardFrameReveal({
 }) {
   const t = useTranslations("collectionUi.prestige");
   const title = t(master ? "masterCard" : "firstCard");
-  const badge = master ? t("rank3") : undefined;
   return (
     <Modal
       open
@@ -794,7 +793,7 @@ function CardFrameReveal({
               {...card}
               prestige={master}
               masterCard={undefined}
-              masterBadgeLabel={badge}
+              prestigeStage={master ? 3 : undefined}
               animated={false}
             />
           </div>
@@ -802,7 +801,7 @@ function CardFrameReveal({
             <YokaiCard
               {...card}
               prestige
-              masterBadgeLabel={badge}
+              prestigeStage={master ? 3 : undefined}
               masterCard={
                 master ? { cardId: card.id, frame: "solstice" } : undefined
               }

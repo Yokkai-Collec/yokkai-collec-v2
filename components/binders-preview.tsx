@@ -389,10 +389,7 @@ export function BindersPreview({
         anime: license,
         prestige: hasPrestige(prestige, card.id, card.rarity),
         masterCard: masterCardFor(prestige, card.id),
-        masterBadgeLabel:
-          prestigeActive(prestige) && prestige.stage === 3
-            ? "Prestige Master"
-            : undefined,
+        prestigeStage: prestigeActive(prestige) ? prestige.stage : undefined,
         isEvolved: previewCards
           ? (lrReady && card.rarity === "LR") ||
             (ssrReady && card.rarity === "SSR")
@@ -447,8 +444,7 @@ export function BindersPreview({
       owned: true,
       prestige: hasPrestige(state, card.id, card.rarity),
       masterCard: masterCardFor(state, card.id),
-      masterBadgeLabel:
-        prestigeActive(state) && stage === 3 ? t("rank3") : undefined,
+      prestigeStage: prestigeActive(state) ? stage : undefined,
       isEvolved: mine
         ? card.isEvolved
         : (stage >= 2 && card.rarity === "LR") ||
@@ -490,7 +486,7 @@ export function BindersPreview({
       instanceId: id + "-" + i,
       prestige: false,
       masterCard: undefined,
-      masterBadgeLabel: undefined
+      prestigeStage: undefined
     }));
     // Mix rarities in the demo instead of copying one row of the sorted binder.
     const pool = otherCards.slice(0, 40);

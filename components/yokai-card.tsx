@@ -29,7 +29,7 @@ import "@/styles/master/boreal.css";
 
 export type YokaiCardProps = {
   prestige?: boolean;
-  masterBadgeLabel?: string;
+  prestigeStage?: import("@/lib/ui/binder-prestige").BinderPrestige["stage"];
   previewMasterFrame?: boolean;
   masterCard?: import("@/lib/ui/binder-prestige").MasterCard;
   id?: string;
@@ -518,7 +518,7 @@ function masterPhase(key: string) {
 
 export function YokaiCard({
   prestige: suppliedPrestige,
-  masterBadgeLabel,
+  prestigeStage,
   previewMasterFrame = false,
   masterCard: suppliedMaster,
   id,
@@ -562,16 +562,21 @@ export function YokaiCard({
   const christmas = isChristmasEditionCard({ catalogueImage, image });
   // Master is cosmetic. It must not enable evolution effects or change rarity.
   const masterBadge =
-    rarity === "C" || rarity === "R" || rarity === "SR"
-      ? (masterBadgeLabel ?? (masterCard ? "Prestige Master" : undefined))
+    (prestigeStage === 3 || masterCard) &&
+    (rarity === "C" || rarity === "R" || rarity === "SR")
+      ? t("collectionUi.prestige.rank3")
       : undefined;
   const holo = shiny && (rarity === "SSR" || rarity === "LR");
   const evolved =
     (isEvolved || (shiny && rarity === "SSR")) &&
     (rarity === "SSR" || rarity === "LR");
-  // Evolved LR and SSR already have an infinity badge. Only its finish changes at Master.
-  const masterBadges =
-    masterCard || (prestige && (masterBadge || (evolved && masterBadgeLabel)));
+  // Elite and Master polish existing Infinity badges without granting an evolution.
+  const prestigeBadges =
+    masterCard ||
+    (prestige &&
+      (masterBadge ||
+        (evolved &&
+          (prestigeStage === 3 || (prestigeStage === 2 && rarity === "LR")))));
   const evolvedStyle =
     (evolved || (blackout && rarity === "LR")) && !(shiny && rarity === "LR");
   const special = holo || evolvedStyle;
@@ -659,7 +664,7 @@ export function YokaiCard({
       }
       data-prestige={prestige || undefined}
       data-master-frame={prestige && masterBadge ? "" : undefined}
-      data-master-badges={masterBadges ? "" : undefined}
+      data-prestige-badges={prestigeBadges ? "" : undefined}
       data-cosmetic-filter={cosmetics?.filter}
       data-sunset={sunset || undefined}
       data-blackout={blackout || undefined}

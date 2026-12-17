@@ -1361,7 +1361,7 @@
         },
         "elite": {
           "title": "Prestige Elite",
-          "body": "Si le classeur contient des LR et des SSR, passe toutes les LR obligatoires en Infinity. Elles gagnent le ruban. Une LR Shiny seule ne suffit pas."
+          "body": "Si le classeur contient des LR et des SSR, passe toutes les LR obligatoires en Infinity. Elles gagnent le ruban et leurs badges LR et ∞ s’animent. Une LR Shiny seule ne suffit pas."
         },
         "master": {
           "title": "Prestige Master",
@@ -1419,7 +1419,7 @@
       "masterTitle": "Titre exclusif · {title}",
       "titleUnlocked": "Titre débloqué · {title}",
       "firstUnlocked": "{name} a gagné le cadre Prestige.",
-      "eliteUnlocked": "Toutes tes LR ont désormais le cadre Prestige.",
+      "eliteUnlocked": "Tes LR gagnent le ruban Prestige et les badges LR et ∞ animés.",
       "nextGoal": "Prochain objectif",
       "collectMaster": "Tu peux maintenant choisir ta carte diamant.",
       "continue": "Continuer",
@@ -1440,13 +1440,13 @@
       "ssr": "Toutes les SSR Infinity",
       "lr": "Toutes les LR Infinity",
       "first": "Choisis une seule carte qui passera en Prestige.",
-      "lrReward": "Toutes tes LR passent en Prestige. Ta première carte conserve son cadre.",
-      "all": "Tout le classeur passe en Prestige. Les C, R et SR gagnent aussi le badge ∞.",
+      "lrReward": "Tes LR passent en Prestige avec les badges LR et ∞ animés. Ta première carte garde son cadre.",
+      "all": "Une carte de ton choix passe en Diamant. Tout le classeur passe en Prestige. Les C, R et SR gagnent le badge ∞.",
       "requirementsNoSSR": "Complète le classeur à 100 % et choisis une carte Prestige. Sans SSR obligatoire, passe directement au rang Prestige Master quand toutes les LR obligatoires sont Infinity et que ton classeur est complet. Une LR Shiny seule ne suffit pas.",
       "requirementsNoLR": "Complète le classeur à 100 % et choisis une carte qui passera en Prestige. Sans LR obligatoire, passe directement au rang Prestige Master quand toutes les SSR obligatoires sont Infinity.",
       "choose": "Choisir une carte",
       "activate": "Activer {rank}",
-      "master": "Toutes tes cartes ont le cadre Prestige. Les C, R et SR portent aussi le badge ∞.",
+      "master": "Une carte de ton choix passe en Diamant. Toutes tes cartes ont le cadre Prestige. Les C, R et SR portent aussi le badge ∞.",
       "details": "Voir les conditions",
       "requirements": "Complète le classeur à 100 % et choisis une carte qui passera en Prestige. Pour atteindre le rang Prestige Elite, fais évoluer chaque LR obligatoire en Infinity. Shiny seul ne suffit pas. Pour atteindre le rang Prestige Master, garde le classeur complet avec toutes les LR et SSR obligatoires en Infinity.",
       "trade": "Les cadres restent liés à ton classeur. Si tu cèdes ta dernière copie d’une carte obligatoire, ils disparaissent et reviennent automatiquement à 100 %. Le destinataire garde la rareté et l’évolution de la carte.",
