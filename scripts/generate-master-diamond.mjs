@@ -1,9 +1,11 @@
 import { writeFileSync } from "node:fs";
 
 // A 45° turn of an octagonal gem loops seamlessly. Project the four visible
-// faces into a sprite once so the card needs no per-frame JavaScript.
+// faces once so the card needs no per-frame JavaScript.
 const steps = 20;
 const turn = Math.PI / 4;
+const height = 40;
+const frames = Array.from({ length: steps }, (_, i) => i);
 
 function frame(index) {
   const x = side =>
@@ -24,10 +26,12 @@ function frame(index) {
       `<path fill="#fff" opacity="${glint}" d="M${a} 14H${mid}L0 38Z"/>`
     );
   }
-  return `<g transform="translate(24 ${40 * index})">${faces.join("")}</g>`;
+  return `<g transform="translate(24 ${height * index})">${faces.join("")}</g>`;
 }
 
-const sprite = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 ${40 * (steps + 1)}">
+// Step in SVG units. WebKit rounds CSS sprite positions at fractional badge
+// sizes, exposing part of the neighbouring frame on high-density screens.
+const sprite = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 ${height}">
   <defs>
     <linearGradient id="crown" x2=".8" y2=".5">
       <stop stop-color="#347de8"/><stop offset=".45" stop-color="#eaffff"/><stop offset="1" stop-color="#6845df"/>
@@ -37,7 +41,8 @@ const sprite = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 ${40 * (
     </linearGradient>
   </defs>
   <g stroke="#efffff" stroke-width=".8" stroke-linejoin="round">
-    ${Array.from({ length: steps + 1 }, (_, i) => frame(i)).join("")}
+    <animateTransform attributeName="transform" type="translate" calcMode="discrete" dur="0.9s" repeatCount="indefinite" values="${frames.map(i => `0 ${-height * i}`).join(";")}"/>
+    ${frames.map(frame).join("\n    ")}
   </g>
 </svg>`;
 

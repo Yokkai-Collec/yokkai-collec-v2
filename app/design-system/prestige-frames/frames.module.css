@@ -100,6 +100,9 @@
   font-size: 12px;
   color: #add4ff;
 }
+.page[data-paused="true"] {
+  --gem-image: url("../../../styles/master/diamond.svg");
+}
 .page[data-paused="true"] :is(.sample, .boreal) :global(.yk-card),
 .page[data-paused="true"] :is(.sample, .boreal) :global(.yk-card) *,
 .page[data-paused="true"] :is(.sample, .boreal) :global(.yk-card) *::before,
@@ -1469,7 +1472,6 @@
     }
   }
   &[data-cut="fusion"] {
-    --gem-steps: 20;
     --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
     --sizes: 14% auto, 9% auto, 13% auto, 9% auto;
     --positions: 12% 5%, 95% 22%, 91% 92%, 5% 78%;
@@ -1493,9 +1495,8 @@
           translate: 50% -50%;
           height: calc((100% - 2px) * 0.88);
           aspect-ratio: 6 / 5;
-          background: url("../../../styles/master/spin.svg") center top / 100%
-            calc((var(--gem-steps) + 1) * 100%) no-repeat;
-          animation: turnGem 0.9s steps(var(--gem-steps)) infinite;
+          background: var(--gem-image, url("../../../styles/master/spin.svg"))
+            center / contain no-repeat;
         }
       }
     }
@@ -1696,11 +1697,6 @@
   }
   .open:nth-child(even) {
     --spark-delay: -2.2s;
-  }
-}
-@keyframes turnGem {
-  to {
-    background-position: center bottom;
   }
 }
 @keyframes scintillate {

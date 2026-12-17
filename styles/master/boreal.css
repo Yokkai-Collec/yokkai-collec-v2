@@ -6,7 +6,6 @@
   --master-light: var(--pf-light);
   --pf-glow: #8cddff75;
   --card-inset: clamp(4px, 2.5cqw, 9px);
-  --gem-steps: 20;
   --card-frame: linear-gradient(
     135deg,
     #afffff,
@@ -229,21 +228,13 @@
           translate: 50% -50%;
           height: calc((100% - 2px) * 0.88);
           aspect-ratio: 6 / 5;
-          background: url("./spin.svg") center top / 100%
-            calc((var(--gem-steps) + 1) * 100%) no-repeat;
-
-          animation:
-            pf-turn-gem 0.9s steps(var(--gem-steps)) infinite,
-            pf-gem-glint 7.2s ease-in-out infinite;
+          background: var(--gem-image, url("./spin.svg")) center / contain
+            no-repeat;
+          animation: pf-gem-glint 7.2s ease-in-out infinite;
           animation-delay: var(--phase);
         }
       }
     }
-  }
-}
-@keyframes pf-turn-gem {
-  to {
-    background-position: center bottom;
   }
 }
 
