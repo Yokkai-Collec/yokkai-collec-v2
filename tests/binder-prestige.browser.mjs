@@ -296,7 +296,14 @@ try {
             .locator(".yk-card-name")
             .filter({ hasText: "Luffy" })
             .evaluate(typography);
-          await panel.locator(".yk-master-open").click();
+          const chooseDiamond = panel.locator(".yk-master-open");
+          assert.equal(
+            await chooseDiamond.innerText(),
+            locale === "fr"
+              ? "Choisir ma carte diamant"
+              : "Choose my Diamond card"
+          );
+          await chooseDiamond.click();
           await options.filter({ hasText: "Luffy" }).click();
           assert.equal(await dialog.locator("[data-frame]").count(), 0);
           await dialog.locator('[data-master-style="solstice"]').waitFor();
@@ -348,7 +355,9 @@ try {
           assert.equal(await masterName.locator(".sr-only").count(), 1);
           assert.match(
             await selectedMaster.locator(".yk-card-name").textContent(),
-            /Luffy.*\(Master\)/
+            locale === "fr"
+              ? /Luffy.*\(Carte diamant\)/
+              : /Luffy.*\(Diamond card\)/
           );
           assert.equal(await panel.locator(".yk-master-open").count(), 0);
           if ((await toggle.getAttribute("aria-expanded")) === "false")
@@ -369,7 +378,10 @@ try {
             const pick = visit.locator(".yk-player-feature");
             await pick.waitFor();
             assert.match(await pick.innerText(), /Luffy/i);
-            assert.doesNotMatch(await pick.innerText(), /Master/i);
+            assert.doesNotMatch(
+              await pick.innerText(),
+              /Master|Carte diamant|Diamond card/i
+            );
             assert.equal(await pick.locator("[data-master-style]").count(), 0);
             await visit.locator(".yk-profile-showcase-card").first().waitFor();
             await visit.locator(".yk-profile-favorite-grid").waitFor();

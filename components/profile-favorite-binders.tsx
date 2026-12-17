@@ -54,6 +54,7 @@ export function BinderContents({
 }) {
   const t = useTranslations("profileUi");
   const tc = useTranslations("collectionUi");
+  const diamondSuffix = " (" + tc("prestige.masterCard") + ")";
 
   const [page, setPage] = useState(1),
     [ownedOnly, setOwnedOnly] = useState(false),
@@ -215,7 +216,7 @@ export function BinderContents({
                     aria-label={tc("viewCard", {
                       name:
                         card.owned && masterCardFor(data.prestige, card.id)
-                          ? card.name + " (Master)"
+                          ? card.name + diamondSuffix
                           : card.name
                     })}
                     aria-haspopup="dialog"
@@ -257,7 +258,7 @@ export function BinderContents({
                   <p className="yk-profile-binder-card-name">
                     {card.name}
                     {card.owned && masterCardFor(data.prestige, card.id)
-                      ? " (Master)"
+                      ? diamondSuffix
                       : ""}
                   </p>
                   <small>

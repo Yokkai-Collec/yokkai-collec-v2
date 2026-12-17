@@ -552,7 +552,10 @@ export function YokaiCard({
   const cosmetics = normalizeCardCosmetics(loadout);
   const blackoutPreview = id?.startsWith("blackout-") ?? false;
   const blackout = isBlackoutCard({ id, image, catalogueImage });
-  const t = useTranslations("collectionShared");
+  const t = useTranslations();
+  const diamondSuffix = masterCard
+    ? " (" + t("collectionUi.prestige.masterCard") + ")"
+    : "";
   const sunset = /^\/assets\/events\/gta-sunset\/(?:jason|lucia)\.png$/.test(
     catalogueImage ?? image ?? ""
   );
@@ -662,7 +665,7 @@ export function YokaiCard({
       <div
         className="yk-card-clip"
         role="img"
-        aria-label={`${name}${masterCard ? " (Master)" : ""}, ${cardRarityLabel(rarity, shiny, isEvolved)}${masterBadge ? " · " + masterBadge : prestige ? " · Prestige" : ""}, ${franchise || category}`}
+        aria-label={`${name}${diamondSuffix}, ${cardRarityLabel(rarity, shiny, isEvolved)}${masterBadge ? " · " + masterBadge : prestige ? " · Prestige" : ""}, ${franchise || category}`}
       >
         <div
           className="yk-card-frame"
@@ -882,21 +885,23 @@ export function YokaiCard({
               <div className="yk-card-rarity-accessory">{rarityAccessory}</div>
             )}
             {!image && (
-              <span className="yk-card-missing">{t("artworkUnavailable")}</span>
+              <span className="yk-card-missing">
+                {t("collectionShared.artworkUnavailable")}
+              </span>
             )}
             <div className="yk-card-bottom">
               <span
                 className="yk-card-name"
                 data-long={masterCard && name.length > 7 ? "" : undefined}
-                title={masterCard && !boreal ? name + " (Master)" : name}
+                title={masterCard && !boreal ? name + diamondSuffix : name}
               >
                 {masterCard ? (
                   <>
                     <span>{name}</span>
                     {boreal ? (
-                      <span className="sr-only">{" (Master)"}</span>
+                      <span className="sr-only">{diamondSuffix}</span>
                     ) : (
-                      " (Master)"
+                      diamondSuffix
                     )}
                   </>
                 ) : (
