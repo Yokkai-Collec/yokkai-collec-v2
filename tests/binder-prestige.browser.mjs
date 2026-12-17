@@ -351,6 +351,15 @@ try {
             /Luffy.*\(Master\)/
           );
           assert.equal(await panel.locator(".yk-master-open").count(), 0);
+          if ((await toggle.getAttribute("aria-expanded")) === "false")
+            await toggle.click();
+          const masterPick = panel.locator(".yk-master-selection button");
+          assert.match(await masterPick.innerText(), /Luffy/);
+          await masterPick.click();
+          const preview = panel.locator(".yk-player-zoom[open]");
+          await preview.locator('[data-master-finish="boreal"]').waitFor();
+          await page.keyboard.press("Escape");
+          await preview.waitFor({ state: "hidden" });
           // Revisit both earlier ranks after giving the original pick a Master frame.
           await panel.locator(".yk-prestige-summary .yk-world-rank").click();
           await board.locator("table").waitFor();

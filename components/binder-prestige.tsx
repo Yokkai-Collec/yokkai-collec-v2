@@ -311,6 +311,8 @@ export function BinderPrestigePanel({
       ? titles(state.masterTitleId)
       : undefined;
   const detailsId = useId();
+  const [showMaster, setShowMaster] = useState(false);
+  const master = state.stage === 3 ? state.masterCard : null;
   const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState(initialSelection);
@@ -512,19 +514,12 @@ export function BinderPrestigePanel({
         </div>
       </div>
       <div className="yk-prestige-details" id={detailsId} hidden={!expanded}>
-        {stage === 3 && state.masterCard && (
-          <p>
-            {t("selectedMaster", {
-              name: state.masterCard.name
-            })}{" "}
-            {t(state.masterCard.owned ? "feature" : "recover")}
-          </p>
-        )}
         <ol>
           {steps.map(([current, total], i) =>
             i === 1 && skipElite ? null : (
               <li
                 key={i}
+                data-stage={ranks[i]}
                 data-step={
                   stage > i ? "done" : nextRank === i + 1 ? "next" : "locked"
                 }
@@ -583,22 +578,78 @@ export function BinderPrestigePanel({
                     )}
                   </small>
                 )}
-                {state.karas && (
-                  <small className="text-accent-gold">{karasLabel(i)}</small>
-                )}
-                {stage > i && (
-                  <MasterRecord
-                    compact
-                    stage={ranks[i]}
-                    state={state}
-                    onRanking={setBoard}
-                  />
-                )}
+                <footer className="yk-stage-stats">
+                  {state.karas?.[i] != null && (
+                    <small className="yk-stage-reward">
+                      {(state.settled?.[ranks[i]] ?? state.karas[i]) > 0 && (
+                        <span className="yk-karas-gem" aria-hidden="true" />
+                      )}
+                      {karasLabel(i)}
+                    </small>
+                  )}
+                  {stage > i && (
+                    <MasterRecord
+                      compact
+                      stage={ranks[i]}
+                      state={state}
+                      onRanking={setBoard}
+                    />
+                  )}
+                </footer>
               </li>
             )
           )}
         </ol>
+        {master &&
+          (master.owned ? (
+            <div className="yk-master-selection">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setShowMaster(true)}
+              >
+                <span className="yk-master-diamond" aria-hidden="true" />
+                <span>{t("masterCard")}</span>
+                <strong>{master.name}</strong>
+                <svg
+                  aria-hidden="true"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" />
+                </svg>
+              </button>
+            </div>
+          ) : (
+            <p>
+              {t("selectedMaster", { name: master.name })} {t("recover")}
+            </p>
+          ))}
       </div>
+      {showMaster && master?.owned && (
+        <Modal
+          open
+          onClose={() => setShowMaster(false)}
+          title={master.name}
+          className="yk-player-zoom"
+        >
+          <YokaiCard
+            {...master}
+            id={master.cardId}
+            category={master.category ?? ""}
+            anime={binderName}
+            prestige
+            masterCard={master}
+            masterBadgeLabel={t("rank3")}
+          />
+        </Modal>
+      )}
       {reveal && chosen && (
         <CardFrameReveal
           card={chosen}

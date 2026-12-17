@@ -1434,7 +1434,6 @@
       "masterTrade": "Une seule carte Master par classeur. En cas d’échange, le cadre diamant ne se transmet pas. Si ton classeur passe sous 100 %, tu retrouveras le cadre dès qu’il sera à nouveau complet.",
       "seal": "Confirmer la carte Master",
       "selectedMaster": "Ta carte Master est {name}.",
-      "feature": "Ajoute ce classeur à tes favoris pour afficher ta carte Master sur ton profil.",
       "recover": "Récupère un exemplaire pour afficher à nouveau ta carte Master.",
       "rank3": "Prestige Master",
       "classic": "Classeur à 100 %",

@@ -62,44 +62,82 @@ export function MasterRecord({
       <path d="m6 3 5 5-5 5" />
     </svg>
   );
+  const trophy = (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 32 32"
+      width="32"
+      height="32"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <path d="M8 6H2.5C3 13 5 15 10 16m14-10h5.5C29 13 27 15 22 16M16 20v5m-6 3h12l-2-3h-8z" />
+      <path
+        d="M7.5 3.5h17C24 13 22 19 16 20 10 19 8 13 7.5 3.5Z"
+        fill="currentColor"
+        fillOpacity=".14"
+      />
+      <path
+        d="m16 6 1.4 3.4 3.1 1-3.1 1.3L16 15l-1.4-3.3-3.1-1.3 3.1-1Z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </svg>
+  );
   if (compact)
     return (
-      <footer className="yk-stage-history">
+      <div className="yk-stage-history">
         <button {...boardButton}>
-          {t("world", { rank: number })}
+          {trophy}#{number}
           {arrow}
         </button>
-        {date && <time dateTime={record.at}>{date}</time>}
-        {percent && <span title={share ?? undefined}>{percent}</span>}
-      </footer>
+        {date && (
+          <time dateTime={record.at} title={t("obtainedOn")}>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M7 3v4m10-4v4M3 10h18" />
+            </svg>
+            {date}
+          </time>
+        )}
+        {percent && (
+          <span title={share ?? undefined}>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            >
+              <circle cx="9" cy="8" r="3.5" />
+              <path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 15q4 1 4 5" />
+            </svg>
+            <span aria-hidden="true">{percent}</span>
+            <span className="sr-only">{share}</span>
+          </span>
+        )}
+      </div>
     );
   if (banner)
     return (
       <>
         <button {...boardButton}>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 32 32"
-            width="32"
-            height="32"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          >
-            <path d="M8 6H2.5C3 13 5 15 10 16m14-10h5.5C29 13 27 15 22 16M16 20v5m-6 3h12l-2-3h-8z" />
-            <path
-              d="M7.5 3.5h17C24 13 22 19 16 20 10 19 8 13 7.5 3.5Z"
-              fill="currentColor"
-              fillOpacity=".14"
-            />
-            <path
-              d="m16 6 1.4 3.4 3.1 1-3.1 1.3L16 15l-1.4-3.3-3.1-1.3 3.1-1Z"
-              fill="currentColor"
-              stroke="none"
-            />
-          </svg>
+          {trophy}
           <span>
             <small>{t("worldRank")}</small>
             <strong>#{number}</strong>
