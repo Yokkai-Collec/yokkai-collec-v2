@@ -2,13 +2,25 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { FrameGallery } from "./gallery";
 
-export default async function PrestigeFrames() {
+export default async function PrestigeFrames({
+  searchParams
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
   if (process.env.NODE_ENV === "production") notFound();
   const badge = await getTranslations("loyalty.names");
   const t = await getTranslations("prestigeFrames");
   return (
     <FrameGallery
+      initialView={
+        (await searchParams).view === "prestige" ? "prestige" : "cuts"
+      }
       labels={{
+        prestige: t("prestige"),
+        previous: t("previous"),
+        thread: t("thread"),
+        spark: t("spark"),
+        ribbon: t("ribbon"),
         title: t("title"),
         cuts: t("cuts"),
         artwork: t("artwork"),

@@ -1,5 +1,10 @@
 {
   "prestigeFrames": {
+    "prestige": "Prestige",
+    "previous": "Ancienne onde",
+    "thread": "Fil de lumière",
+    "spark": "Étoile fine",
+    "ribbon": "Ruban",
     "cuts": "Master · Diamant",
     "artwork": "Carte",
     "original": "Actuel",

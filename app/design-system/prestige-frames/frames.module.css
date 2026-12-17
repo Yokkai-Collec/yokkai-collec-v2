@@ -1734,3 +1734,113 @@
   gap: clamp(16px, 3vw, 40px);
   font-size: clamp(12px, 3vw, 16px);
 }
+
+/* Compare only the Prestige highlight, on the same underlying rarity frame. */
+.page .sample[data-prestige-light="previous"] :global(.yk-card-content) {
+  &::before,
+  &::after {
+    offset-anchor: center;
+    width: 25cqw;
+    height: 11cqw;
+    background:
+      linear-gradient(
+          90deg,
+          transparent,
+          var(--pf-accent) 28%,
+          #fff 50%,
+          var(--pf-light) 62%,
+          transparent
+        )
+        center/100% 1.5px no-repeat,
+      linear-gradient(transparent, #fff, transparent) center/1px 84% no-repeat,
+      radial-gradient(
+        ellipse closest-side,
+        #fff 4%,
+        var(--pf-glow) 22%,
+        transparent 75%
+      );
+    filter: drop-shadow(0 0 2px var(--pf-accent));
+  }
+}
+
+.page .sample[data-prestige-light="spark"] :global(.yk-card-content) {
+  &::before,
+  &::after {
+    offset-anchor: center;
+    offset-rotate: 0deg;
+    width: clamp(9px, 7cqw, 24px);
+    height: clamp(9px, 7cqw, 24px);
+    background:
+      radial-gradient(
+        ellipse 50% 7%,
+        white 15%,
+        var(--pf-light) 42%,
+        transparent
+      ),
+      radial-gradient(
+        ellipse 7% 50%,
+        white 15%,
+        var(--pf-light) 42%,
+        transparent
+      ),
+      radial-gradient(
+        circle closest-side,
+        white 13%,
+        var(--pf-accent) 22%,
+        transparent 62%
+      );
+    filter: drop-shadow(0 0 1px var(--pf-accent));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::before,
+    &::after {
+      animation-duration: 11s;
+    }
+    &::after {
+      animation-delay: -5.5s;
+    }
+  }
+}
+
+@property --yk-ribbon-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.page .sample[data-prestige-light="ribbon"] :global(.yk-card-content) {
+  &::before,
+  &::after {
+    inset: calc(var(--pf-orbit-inset, 1.55cqw) - 0.5px);
+    width: auto;
+    height: auto;
+    offset-path: none;
+    animation: none;
+    border-radius: 7px;
+    background: repeating-conic-gradient(
+      from calc(var(--yk-ribbon-angle) - 51deg),
+      transparent 0deg,
+      var(--pf-accent) 12deg,
+      white 17deg 20deg,
+      var(--pf-light) 21deg,
+      transparent 25deg 180deg
+    );
+    mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    mask-composite: exclude;
+    padding: clamp(1.2px, 0.7cqw, 2px);
+    filter: none;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ribbonOrbit 8s linear infinite;
+    }
+  }
+  &::after {
+    padding: clamp(3px, 1.8cqw, 6px);
+    opacity: 0.24;
+  }
+}
+@keyframes ribbonOrbit {
+  to {
+    --yk-ribbon-angle: 360deg;
+  }
+}

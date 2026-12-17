@@ -1,5 +1,10 @@
 {
   "prestigeFrames": {
+    "prestige": "Prestige",
+    "previous": "Original wave",
+    "thread": "Light trail",
+    "spark": "Fine star",
+    "ribbon": "Ribbon",
     "cuts": "Master · Diamond",
     "artwork": "Card",
     "original": "Current",

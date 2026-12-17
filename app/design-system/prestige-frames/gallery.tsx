@@ -7,7 +7,11 @@ import { YokaiCard } from "@/components/yokai-card";
 import { PrestigeEmblem } from "@/components/prestige-emblem";
 import s from "./frames.module.css";
 
+const prestigeLights = ["previous", "thread", "spark", "ribbon"] as const;
+type PrestigeLight = (typeof prestigeLights)[number];
+
 type Labels = {
+  prestige: string;
   cuts: string;
   artwork: string;
   pro: string;
@@ -30,7 +34,10 @@ type Labels = {
   zoom: string;
   current: string;
   originals: string;
-} & Record<Cut | Finish | GlintName | `${GlintName}Hint`, string>;
+} & Record<
+  PrestigeLight | Cut | Finish | GlintName | `${GlintName}Hint`,
+  string
+>;
 const characters = [
   {
     name: "Luffy",
@@ -121,8 +128,10 @@ function Sample({
   card,
   finish,
   glint,
+  prestigeLight,
   cut
 }: {
+  prestigeLight?: PrestigeLight;
   cut?: Cut;
   card: (typeof characters)[number] | (typeof paletteCards)[Palette];
   finish?: Finish;
@@ -132,6 +141,7 @@ function Sample({
     <div
       className={cut === "iridescent" ? s.boreal : s.sample}
       data-cut={cut}
+      data-prestige-light={prestigeLight}
       data-finish={finish}
       data-glint={finish && glint !== "hybrid" ? glint : undefined}
     >
@@ -327,12 +337,19 @@ function PaletteSelect({
   );
 }
 
-export function FrameGallery({ labels }: { labels: Labels }) {
+export function FrameGallery({
+  labels,
+  initialView
+}: {
+  labels: Labels;
+  initialView: "prestige" | "cuts";
+}) {
+  const [prestigeLight, setPrestigeLight] = useState<PrestigeLight>("thread");
   const [mixed, setMixed] = useState(true);
   const [choice, choose] = useState(0);
   const [view, setView] = useState<
-    "cuts" | "pro" | "favorites" | "glints" | "all" | "both"
-  >("cuts");
+    "prestige" | "cuts" | "pro" | "favorites" | "glints" | "all" | "both"
+  >(initialView);
   const [cutIndex, setCutIndex] = useState(0);
   const [artIndex, setArtIndex] = useState<number | "mixed" | "pair">("pair");
   const paired = artIndex === "pair";
@@ -362,14 +379,20 @@ export function FrameGallery({ labels }: { labels: Labels }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const compareLights = view === "glints" || view === "favorites";
   const lights = view === "favorites" ? favorites : glints;
-  const options = compareLights ? lights : finishes;
-  const selected = compareLights ? glint : finish;
-  const codes = compareLights
-    ? lights.map(light => allGlints.indexOf(light) + 1)
-    : "ABCDEF";
+  const options =
+    view === "prestige" ? prestigeLights : compareLights ? lights : finishes;
+  const selected =
+    view === "prestige" ? prestigeLight : compareLights ? glint : finish;
+  const codes =
+    view === "prestige"
+      ? "0123"
+      : compareLights
+        ? lights.map(light => allGlints.indexOf(light) + 1)
+        : "ABCDEF";
 
   function select(i: number) {
-    if (compareLights) setGlint(lights[i]);
+    if (view === "prestige") setPrestigeLight(prestigeLights[i]);
+    else if (compareLights) setGlint(lights[i]);
     else setFinish(finishes[i]);
   }
 
@@ -488,7 +511,15 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         <div className={s.tools}>
           <div className={s.tabs}>
             {(
-              ["cuts", "pro", "both", "all", "favorites", "glints"] as const
+              [
+                "prestige",
+                "cuts",
+                "pro",
+                "both",
+                "all",
+                "favorites",
+                "glints"
+              ] as const
             ).map(mode => (
               <button
                 key={mode}
@@ -503,7 +534,7 @@ export function FrameGallery({ labels }: { labels: Labels }) {
             ))}
           </div>
           {view === "both" && picker()}
-          {view === "cuts" ? null : view === "pro" ? (
+          {view === "cuts" || view === "prestige" ? null : view === "pro" ? (
             <div className={s.setting}>
               <PaletteSelect
                 labels={labels}
@@ -551,7 +582,36 @@ export function FrameGallery({ labels }: { labels: Labels }) {
           </button>
         </div>
         <References label={labels.originals} />
-        {view === "cuts" ? (
+        {view === "prestige" ? (
+          <BinderGrid label={labels.prestige} paired>
+            {prestigeLights.map((light, i) => (
+              <button
+                type="button"
+                className={s.open}
+                key={light}
+                aria-label={[
+                  labels.zoom,
+                  labels[light],
+                  characters[choice].name
+                ].join(" · ")}
+                onClick={() => {
+                  setPrestigeLight(light);
+                  dialog.current?.showModal();
+                }}
+              >
+                <Sample
+                  card={characters[choice]}
+                  glint="classic"
+                  prestigeLight={light}
+                />
+                <span>
+                  <small>{i}</small>
+                  {labels[light]}
+                </span>
+              </button>
+            ))}
+          </BinderGrid>
+        ) : view === "cuts" ? (
           <BinderGrid
             label={paired ? labels.comparePair : labels.cuts}
             paired={paired}
@@ -647,7 +707,7 @@ export function FrameGallery({ labels }: { labels: Labels }) {
             if (!mixed || !palette) setZoomPalette(next);
             return;
           }
-          if (zoomPrestige) return;
+          if (view !== "prestige" && zoomPrestige) return;
           e.preventDefault();
           const i = options.findIndex(o => o === selected);
           select(
@@ -667,7 +727,17 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         >
           ×
         </button>
-        {view === "cuts" ? (
+        {view === "prestige" ? (
+          <>
+            <Sample
+              card={characters[choice]}
+              glint="classic"
+              prestigeLight={prestigeLight}
+            />
+            <strong aria-live="polite">{labels[prestigeLight]}</strong>
+            {picker()}
+          </>
+        ) : view === "cuts" ? (
           <>
             <div className={paired ? s.zoomPair : undefined} aria-live="polite">
               {zoomPreview.variants.map(cut => (
