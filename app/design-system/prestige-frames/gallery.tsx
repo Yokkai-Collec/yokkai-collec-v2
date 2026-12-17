@@ -1,13 +1,15 @@
 "use client";
 import Image from "next/image";
 import { ranks } from "@/lib/ui/pro-loyalty";
-import { useRef, useState } from "react";
+import { paletteCards } from "./palette-cards";
+import { useEffect, useRef, useState } from "react";
 import { YokaiCard } from "@/components/yokai-card";
 import { PrestigeEmblem } from "@/components/prestige-emblem";
 import s from "./frames.module.css";
 
 type Labels = {
   pro: string;
+  mixed: string;
   palette: string;
   allPro: string;
   tierNames: Record<Palette, string>;
@@ -115,13 +117,15 @@ function References({ label }: { label: string }) {
 function Sample({
   choice,
   finish,
-  glint
+  glint,
+  palette
 }: {
+  palette?: Palette;
   choice: number;
   finish?: Finish;
   glint: Glint;
 }) {
-  const card = characters[choice];
+  const card = palette ? paletteCards[palette] : characters[choice];
   return (
     <div
       className={s.sample}
@@ -129,8 +133,8 @@ function Sample({
       data-glint={finish && glint !== "hybrid" ? glint : undefined}
     >
       <YokaiCard
-        {...card}
         category="Anime/Manga"
+        {...card}
         prestige
         imageLoading="eager"
         isEvolved={!!finish && card.rarity !== "SR"}
@@ -161,6 +165,7 @@ type Palette = keyof typeof months;
 const palettes = Object.keys(months) as Palette[];
 
 function MasterPalettes({
+  mixed,
   labels,
   choice,
   filter,
@@ -168,47 +173,83 @@ function MasterPalettes({
 }: {
   labels: Labels;
   choice: number;
+  mixed: boolean;
   filter: Palette | "";
   enlarge: (palette: Palette) => void;
 }) {
+  const slot = useRef<HTMLDivElement>(null);
+  const gallery = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // Let the same auto-fill grid as the binder determine the real slot width.
+    const element = slot.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      gallery.current?.style.setProperty(
+        "--slot-width",
+        entry.contentRect.width + "px"
+      );
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <section
-      className={s.palettes}
-      data-single={!!filter}
-      aria-label={labels.pro}
-    >
-      {palettes.map((palette, index) => {
-        if (filter && palette !== filter) return null;
-        const name = labels.tierNames[palette];
-        const rank = ranks[months[palette]];
-        const icon =
-          rank.month < 6
-            ? rank.src
-            : rank.src.replace("/loyalty/", "/loyalty/still/");
-        return (
-          <button
-            key={palette}
-            data-palette={palette}
-            type="button"
-            className={s.open}
-            aria-label={[
-              labels.zoom,
-              name,
-              "Master",
-              characters[choice].name
-            ].join(" · ")}
-            onClick={() => enlarge(palette)}
-          >
-            <Sample choice={choice} glint="hybrid" finish="diamond" />
-            <span>
-              <Image unoptimized src={icon} width={26} height={26} alt="" />
-              <small>{String(index + 1).padStart(2, "0")}</small>
-              {name}
-            </span>
-          </button>
-        );
-      })}
-    </section>
+    <>
+      <div aria-hidden="true" className={s.measure}>
+        <div className="yk-collection-layout">
+          <div />
+          <div className="yk-collection-main">
+            <div className="yk-panini">
+              <div className="yk-panini-slots">
+                <div ref={slot} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <section
+        ref={gallery}
+        className={s.palettes}
+        data-single={!!filter}
+        aria-label={labels.pro}
+      >
+        {palettes.map((palette, index) => {
+          if (filter && palette !== filter) return null;
+          const name = labels.tierNames[palette];
+          const rank = ranks[months[palette]];
+          const icon =
+            rank.month < 6
+              ? rank.src
+              : rank.src.replace("/loyalty/", "/loyalty/still/");
+          return (
+            <button
+              key={palette}
+              data-palette={palette}
+              type="button"
+              className={s.open}
+              aria-label={[
+                labels.zoom,
+                name,
+                "Master",
+                mixed ? paletteCards[palette].name : characters[choice].name
+              ].join(" · ")}
+              onClick={() => enlarge(palette)}
+            >
+              <Sample
+                choice={choice}
+                palette={mixed ? palette : undefined}
+                glint="hybrid"
+                finish="diamond"
+              />
+              <span>
+                <Image unoptimized src={icon} width={26} height={26} alt="" />
+                <small>{String(index + 1).padStart(2, "0")}</small>
+                {name}
+              </span>
+            </button>
+          );
+        })}
+      </section>
+    </>
   );
 }
 
@@ -240,6 +281,7 @@ function PaletteSelect({
 }
 
 export function FrameGallery({ labels }: { labels: Labels }) {
+  const [mixed, setMixed] = useState(true);
   const [choice, choose] = useState(0);
   const [view, setView] = useState<
     "pro" | "favorites" | "glints" | "all" | "both"
@@ -324,12 +366,24 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         <header className={s.header}>
           <h1>{labels.title}</h1>
           <div className={s.controls}>
+            {view === "pro" && (
+              <button
+                type="button"
+                aria-pressed={mixed}
+                onClick={() => setMixed(true)}
+              >
+                {labels.mixed}
+              </button>
+            )}
             {characters.map((c, i) => (
               <button
                 type="button"
                 key={c.name}
-                aria-pressed={choice === i}
-                onClick={() => choose(i)}
+                aria-pressed={(view !== "pro" || !mixed) && choice === i}
+                onClick={() => {
+                  choose(i);
+                  if (view === "pro") setMixed(false);
+                }}
               >
                 {c.name}
                 <small data-rarity={c.rarity}>{c.rarity}</small>
@@ -405,6 +459,7 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         <References label={labels.originals} />
         {view === "pro" ? (
           <MasterPalettes
+            mixed={mixed}
             labels={labels}
             choice={choice}
             filter={palette}
@@ -473,7 +528,12 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         </button>
         {view === "pro" ? (
           <>
-            <Sample choice={choice} glint="hybrid" finish="diamond" />
+            <Sample
+              choice={choice}
+              palette={mixed ? zoomPalette : undefined}
+              glint="hybrid"
+              finish="diamond"
+            />
             <div className={s.zoomPicker}>
               <PaletteSelect
                 labels={labels}

@@ -11,6 +11,7 @@ export default async function PrestigeFrames() {
       labels={{
         title: t("title"),
         pro: t("pro"),
+        mixed: t("mixed"),
         palette: t("palette"),
         allPro: t("allPro"),
         tierNames: {
