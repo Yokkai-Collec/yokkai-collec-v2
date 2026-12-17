@@ -1354,19 +1354,19 @@
       "guide": {
         "open": "How does Prestige work?",
         "title": "Binder Prestige",
-        "intro": "Prestige unlocks at 100% in binders with at least one required LR or SSR card. The diamond frame is tied to your account and binder. It does not transfer in a trade.",
+        "intro": "Prestige unlocks at 100% in binders with at least one required LR or SSR card. The diamond frame is tied to your account and binder. It does not transfer in a trade or sale.",
         "skipElite": "Only LR or only SSR cards to evolve? You go straight from Prestige to Master once they all reach Infinity.",
         "first": {
           "title": "Prestige",
-          "body": "Collect every required card in the binder, then pick one card to highlight. A ribbon of light follows its original frame."
+          "body": "Collect all the cards in the binder to reach 100%, then choose one card to upgrade to <prestige>Prestige</prestige>."
         },
         "elite": {
           "title": "Prestige Elite",
-          "body": "If the binder has both LR and SSR cards, evolve every required LR to Infinity. They get the ribbon and animated LR and ∞ badges. A Shiny LR alone does not count."
+          "body": "Evolve every required LR to Infinity. All your LR cards then gain <prestige>Prestige</prestige>. A Shiny LR alone does not count."
         },
         "master": {
           "title": "Prestige Master",
-          "body": "Evolve all required SSR cards to Infinity too. Every card gets the ribbon. Then choose one <diamond>Diamond</diamond> card per binder. Your choice is permanent."
+          "body": "Evolve every required SSR to Infinity too. All your cards gain <prestige>Prestige</prestige>. Choose one card in the binder to upgrade to <diamond>Diamond</diamond>. This choice is permanent."
         },
         "trade": {
           "title": "What if I trade my diamond card?",
