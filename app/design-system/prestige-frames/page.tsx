@@ -21,6 +21,8 @@ export default async function PrestigeFrames() {
         nocturne: t("nocturne"),
         radiance: t("radiance"),
         fusion: t("fusion"),
+        iridescent: t("iridescent"),
+        comparePair: t("comparePair"),
         pro: t("pro"),
         mixed: t("mixed"),
         palette: t("palette"),

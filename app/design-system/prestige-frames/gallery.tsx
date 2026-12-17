@@ -13,6 +13,7 @@ type Labels = {
   artwork: string;
   pro: string;
   mixed: string;
+  comparePair: string;
   palette: string;
   allPro: string;
   tierNames: Record<Palette, string>;
@@ -132,6 +133,13 @@ function Sample({
     <div
       className={s.sample}
       data-cut={cut}
+      style={
+        cut === "iridescent"
+          ? ({
+              "--phase": `${-0.85 - 1.73 * artOptions.indexOf(card)}s`
+            } as React.CSSProperties)
+          : undefined
+      }
       data-finish={finish}
       data-glint={finish && glint !== "hybrid" ? glint : undefined}
     >
@@ -145,6 +153,14 @@ function Sample({
           finish ? { cardId: card.name, frame: "solstice" } : undefined
         }
       />
+      {cut === "iridescent" && (
+        <div className={s.stars} aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
     </div>
   );
 }
@@ -166,6 +182,7 @@ const months = {
 } as const;
 type Palette = keyof typeof months;
 const palettes = Object.keys(months) as Palette[];
+const artOptions = [...palettes.map(key => paletteCards[key]), ...characters];
 const numberedCuts = [
   "original",
   "crystal",
@@ -175,11 +192,13 @@ const numberedCuts = [
   "cascade",
   "nocturne",
   "radiance",
-  "fusion"
+  "fusion",
+  "iridescent"
 ] as const;
 type Cut = (typeof numberedCuts)[number];
 // Keep the original numbers when comparing the new frame with its two sources.
-const featuredCuts: Cut[] = ["fusion", "dust", "spectrum"];
+const pair: Cut[] = ["fusion", "iridescent"];
+const featuredCuts: Cut[] = [...pair, "dust", "spectrum"];
 const cuts = [
   ...featuredCuts,
   ...numberedCuts.filter(cut => !featuredCuts.includes(cut))
@@ -189,10 +208,12 @@ const cutNumber = (cut: Cut) => numberedCuts.indexOf(cut) + 1;
 function BinderGrid({
   label,
   single = false,
+  paired = false,
   children
 }: {
   label: string;
   single?: boolean;
+  paired?: boolean;
   children: React.ReactNode;
 }) {
   const slot = useRef<HTMLDivElement>(null);
@@ -228,6 +249,7 @@ function BinderGrid({
         ref={gallery}
         className={s.palettes}
         data-single={single}
+        data-paired={paired}
         aria-label={label}
       >
         {children}
@@ -327,19 +349,24 @@ export function FrameGallery({ labels }: { labels: Labels }) {
     "cuts" | "pro" | "favorites" | "glints" | "all" | "both"
   >("cuts");
   const [cutIndex, setCutIndex] = useState(0);
-  const [artIndex, setArtIndex] = useState<number | "mixed">("mixed");
-  const artOptions = [...palettes.map(key => paletteCards[key]), ...characters];
+  const [artIndex, setArtIndex] = useState<number | "mixed" | "pair">("pair");
+  const paired = artIndex === "pair";
   const previews =
-    artIndex === "mixed"
-      ? palettes.map(key => ({
-          cut: "fusion" as const,
+    typeof artIndex === "number"
+      ? cuts.map(cut => ({
+          variants: [cut],
+          card: artOptions[artIndex],
+          key: cut
+        }))
+      : palettes.map(key => ({
+          variants: paired ? pair : ["fusion" as const],
           card: paletteCards[key],
           key
-        }))
-      : cuts.map(cut => ({ cut, card: artOptions[artIndex], key: cut }));
-  function cutSample({ cut, card }: (typeof previews)[number]) {
+        }));
+  function cutSample(cut: Cut, card: (typeof previews)[number]["card"]) {
     return <Sample cut={cut} card={card} glint="hybrid" finish="diamond" />;
   }
+  const zoomPreview = previews[cutIndex];
   const [palette, setPalette] = useState<Palette | "">("diamond");
   const [zoomArtwork, setZoomArtwork] = useState<Palette>(palettes[0]);
   const [zoomPalette, setZoomPalette] = useState<Palette>(palettes[0]);
@@ -432,12 +459,13 @@ export function FrameGallery({ labels }: { labels: Labels }) {
                 onChange={e => {
                   setCutIndex(0);
                   setArtIndex(
-                    e.target.value === "mixed"
-                      ? "mixed"
+                    e.target.value === "mixed" || e.target.value === "pair"
+                      ? e.target.value
                       : Number(e.target.value)
                   );
                 }}
               >
+                <option value="pair">{labels.comparePair}</option>
                 <option value="mixed">
                   {labels.mixed} · 09 {labels.fusion}
                 </option>
@@ -543,34 +571,37 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         </div>
         <References label={labels.originals} />
         {view === "cuts" ? (
-          <BinderGrid label={labels.cuts}>
-            {previews.map((preview, i) => (
-              <button
-                key={preview.key}
-                type="button"
-                className={s.open}
-                data-palette="diamond"
-                aria-label={[
-                  labels.zoom,
-                  labels[preview.cut],
-                  preview.card.name
-                ].join(" · ")}
-                onClick={() => {
-                  setCutIndex(i);
-                  dialog.current?.showModal();
-                }}
-              >
-                {cutSample(preview)}
-                {artIndex !== "mixed" && (
-                  <span>
-                    <small>
-                      {String(cutNumber(preview.cut)).padStart(2, "0")}
-                    </small>
-                    {labels[preview.cut]}
-                  </span>
-                )}
-              </button>
-            ))}
+          <BinderGrid
+            label={paired ? labels.comparePair : labels.cuts}
+            paired={paired}
+          >
+            {previews.map((preview, i) =>
+              preview.variants.map(cut => (
+                <button
+                  key={preview.key + "-" + cut}
+                  type="button"
+                  className={s.open}
+                  data-palette="diamond"
+                  aria-label={[
+                    labels.zoom,
+                    labels[cut],
+                    preview.card.name
+                  ].join(" · ")}
+                  onClick={() => {
+                    setCutIndex(i);
+                    dialog.current?.showModal();
+                  }}
+                >
+                  {cutSample(cut, preview.card)}
+                  {artIndex !== "mixed" && (
+                    <span>
+                      <small>{String(cutNumber(cut)).padStart(2, "0")}</small>
+                      {labels[cut]}
+                    </span>
+                  )}
+                </button>
+              ))
+            )}
           </BinderGrid>
         ) : view === "pro" ? (
           <MasterPalettes
@@ -603,6 +634,7 @@ export function FrameGallery({ labels }: { labels: Labels }) {
       <dialog
         ref={dialog}
         className={s.zoom}
+        data-paired={view === "cuts" && paired}
         data-palette={
           view === "cuts" ? "diamond" : view === "pro" ? zoomPalette : undefined
         }
@@ -656,9 +688,18 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         </button>
         {view === "cuts" ? (
           <>
-            {cutSample(previews[cutIndex])}
-            <strong aria-live="polite">{labels[previews[cutIndex].cut]}</strong>
-            {artIndex === "mixed" ? (
+            <div className={paired ? s.zoomPair : undefined} aria-live="polite">
+              {zoomPreview.variants.map(cut => (
+                <div key={cut}>
+                  {cutSample(cut, zoomPreview.card)}
+                  <strong>
+                    {paired && String(cutNumber(cut)).padStart(2, "0") + " · "}
+                    {labels[cut]}
+                  </strong>
+                </div>
+              ))}
+            </div>
+            {typeof artIndex !== "number" ? (
               <div className={s.zoomPicker}>
                 <select
                   aria-label={labels.artwork}
