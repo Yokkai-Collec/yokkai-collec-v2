@@ -563,8 +563,7 @@ export function YokaiCard({
   // Master is cosmetic. It must not enable evolution effects or change rarity.
   const masterBadge =
     rarity === "C" || rarity === "R" || rarity === "SR"
-      ? (masterBadgeLabel ??
-        (masterCard ? t("collectionUi.prestige.rank3") : undefined))
+      ? (masterBadgeLabel ?? (masterCard ? "Prestige Master" : undefined))
       : undefined;
   const holo = shiny && (rarity === "SSR" || rarity === "LR");
   const evolved =
