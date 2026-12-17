@@ -344,7 +344,7 @@ export function FrameGallery({
   labels: Labels;
   initialView: "prestige" | "cuts";
 }) {
-  const [prestigeLight, setPrestigeLight] = useState<PrestigeLight>("thread");
+  const [prestigeLight, setPrestigeLight] = useState<PrestigeLight>("ribbon");
   const [mixed, setMixed] = useState(true);
   const [choice, choose] = useState(0);
   const [view, setView] = useState<

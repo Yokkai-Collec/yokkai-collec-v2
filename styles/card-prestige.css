@@ -219,47 +219,66 @@
 .yk-card[data-prestige] .yk-card-content::after {
   content: "";
   position: absolute;
-  top: 0;
-  left: 0;
   pointer-events: none;
-  offset-path: inset(var(--pf-orbit-inset, 1.55cqw) round 7px);
-  offset-distance: 10%;
 }
-/* A short, tapered glint follows the original inner line. */
-.yk-card[data-prestige]:not([data-master-style]) .yk-card-content::before,
-.yk-card[data-prestige]:not([data-master-style]) .yk-card-content::after {
-  width: clamp(16px, 16cqw, 56px);
-  height: clamp(6px, 4.5cqw, 16px);
-  offset-anchor: 68% 50%;
-  background:
-    radial-gradient(
-      circle at 68% 50%,
-      #fff 0.48cqw,
-      var(--pf-light) 0.76cqw,
-      transparent 1.25cqw
-    ),
-    linear-gradient(
-        90deg,
-        transparent,
-        var(--pf-accent) 40%,
-        white 68%,
-        var(--pf-light) 76%,
-        transparent
-      )
-      center / 100% clamp(1px, 0.46cqw, 1.5px) no-repeat,
-    radial-gradient(ellipse 32% 50% at 68% 50%, var(--pf-glow), transparent);
-  filter: drop-shadow(0 0 1px var(--pf-accent));
+
+@property --yk-ribbon-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
 }
-.yk-card[data-prestige] .yk-card-content::after {
-  offset-distance: 60%;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .yk-card[data-prestige] .yk-card-content::before,
-  .yk-card[data-prestige] .yk-card-content::after {
-    animation: pf-orbit 9s linear infinite;
+.yk-card[data-prestige]:where(:not([data-master-style])) .yk-card-content {
+  &::before,
+  &::after {
+    inset: calc(var(--pf-orbit-inset, 1.55cqw) - 0.5px);
+    border-radius: 7px;
+    background: repeating-conic-gradient(
+      from calc(var(--yk-ribbon-angle) - 51deg),
+      transparent 0deg,
+      var(--pf-accent) 12deg,
+      white 17deg 20deg,
+      var(--pf-light) 21deg,
+      transparent 25deg 180deg
+    );
+    mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    mask-composite: exclude;
+    padding: clamp(1.2px, 0.7cqw, 2px);
+    @media (prefers-reduced-motion: no-preference) {
+      animation: pf-ribbon 8s linear infinite;
+    }
   }
-  .yk-card[data-prestige] .yk-card-content::after {
-    animation-delay: -4.5s;
+  &::after {
+    padding: clamp(3px, 1.8cqw, 6px);
+    opacity: 0.24;
+  }
+}
+@keyframes pf-ribbon {
+  to {
+    --yk-ribbon-angle: 360deg;
+  }
+}
+
+.yk-card[data-prestige]:where([data-master-style]) .yk-card-content {
+  &::before,
+  &::after {
+    top: 0;
+    left: 0;
+    offset-path: inset(var(--pf-orbit-inset, 1.55cqw) round 7px);
+    offset-distance: 10%;
+  }
+  &::after {
+    offset-distance: 60%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::before,
+    &::after {
+      animation: pf-orbit 9s linear infinite;
+    }
+    &::after {
+      animation-delay: -4.5s;
+    }
   }
 }
 @keyframes pf-orbit {
