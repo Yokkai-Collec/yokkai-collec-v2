@@ -241,6 +241,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     assert.deepEqual(incomplete.masterCard, state.masterCard);
     assert.deepEqual(await frames(), []);
     assert.equal((await shared()).prestige, false);
+    assert.equal((await shared()).master, false);
     if (state.stage === 3 && !state.masterCard) {
       await assert.rejects(setMaster(ids.l), /MASTER_CARD_UNAVAILABLE/);
     }
@@ -364,10 +365,12 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   await checkSuspension();
   const selectedMaster = await setMaster(ids.l);
   assert.equal(selectedMaster.masterCard.frame, "solstice");
+  assert.equal((await shared()).master, true);
   await assert.rejects(setMaster(ids.l), /MASTER_CARD_UNAVAILABLE/);
   assert.equal(selectedMaster.masterCard.cardId, ids.l);
   assert.equal(selectedMaster.masteredAt, master.masteredAt);
   await checkSuspension();
+  assert.equal((await shared()).master, true);
   const shown = await visible([lr], [ids.l]);
   for (const token of ["i:" + lr, "c:" + ids.l]) {
     assert.ok(shown.includes(token));
@@ -379,6 +382,42 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     await visible(ssr, [ids.x]),
     ssr.map(id => "i:" + id).sort()
   );
+  // A listing alone keeps the seller's rights. Only a settled sale moves the copy.
+  await db.exec("begin");
+  try {
+    await db.query(
+      "update public.user_profiles set karas_balance=100 where user_id=$1",
+      [b]
+    );
+    for (const sold of [false, true]) {
+      await login(a);
+      const auction = (
+        await db.query("select public.create_auction($1,10,15) id", [lr])
+      ).rows[0].id;
+      assert.equal((await shared()).master, true);
+      if (sold) {
+        await login(b);
+        await db.query("select public.place_bid($1,20)", [auction]);
+      }
+      await db.query("update public.auctions set ends_at=now() where id=$1", [
+        auction
+      ]);
+      await db.exec("select public.settle_expired_auctions()");
+      assert.equal(
+        (
+          await db.query("select user_id from public.user_cards where id=$1", [
+            lr
+          ])
+        ).rows[0].user_id,
+        sold ? b : a
+      );
+      if (sold) assert.deepEqual(await visible([lr], []), []);
+      await login(a);
+      assert.equal((await shared()).master, !sold);
+    }
+  } finally {
+    await db.exec("rollback");
+  }
   await assert.rejects(advance(3), /PRESTIGE_NOT_READY/);
   assert.equal(
     (await albumList()).find(item => item.license === "Alpha").prestigeStage,
@@ -462,6 +501,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal((await page()).masterCard, undefined);
   assert.deepEqual(await visible([lr], [ids.l]), []);
   assert.equal((await shared()).prestige, false);
+  assert.equal((await shared()).master, false);
   const buyer = await page();
   assert.equal(buyer.stage, 0);
   assert.equal(buyer.first, null);
@@ -529,6 +569,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
       )
     ).rows[0].value;
   const visited = await visit();
+  assert.ok(!("settled" in visited.prestige));
   assert.equal(visited.prestige.firstCard.id, ids.c);
   assert.equal(visited.prestige.firstCard.name, "C");
   assert.equal(visited.prestige.masterCard.cardId, ids.l);

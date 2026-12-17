@@ -21,13 +21,23 @@ const proofCard: CollectedCard = {
 };
 
 export function AuctionSuggestionProof({
+  diamond = false,
   disabled = false
 }: {
   disabled?: boolean;
+  diamond?: boolean;
 }) {
   return (
     <CollectionView
-      cards={[proofCard]}
+      cards={[
+        diamond
+          ? {
+              ...proofCard,
+              prestige: true,
+              masterCard: { cardId: proofCard.id, frame: "solstice" }
+            }
+          : proofCard
+      ]}
       categories={["Anime/Manga"]}
       onCreateAuction={async () => {}}
       loadCardDiscovery={async () => ({ marketValue: disabled ? null : 240 })}

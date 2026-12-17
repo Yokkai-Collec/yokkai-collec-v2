@@ -1,4 +1,5 @@
 "use client";
+import { MasterWarning } from "@/components/trade-card-effects";
 import { CardRequests, CreateRequest } from "@/components/market-requests";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { gameErrorKey } from "@/i18n/game-messages";
@@ -4229,6 +4230,19 @@ export function CollectionView({
                   <li>{tc("thisCardsCustomImageWillBeReset")}</li>
                 )}
               </ul>
+              {auctionOpen && (
+                <MasterWarning
+                  action="auction"
+                  cards={[
+                    {
+                      instanceId: selected.instanceId,
+                      masterCard:
+                        masterCardFor(prestige, selected.id) ??
+                        selected.masterCard
+                    }
+                  ]}
+                />
+              )}
               {auctionError && (
                 <p role="alert" className="mt-4 text-sm text-danger">
                   {tError(gameErrorKey(auctionError))}

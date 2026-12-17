@@ -207,19 +207,57 @@ export async function fetchCatalogueImage(
   }
 }
 
+// Satori renders a still frame. Use the same gradient and assets as the animated card.
+async function masterArtwork() {
+  const [css, diamond, flash] = await Promise.all([
+    readFile(join(process.cwd(), "styles/master/boreal.css"), "utf8"),
+    readFile(join(process.cwd(), "styles/master/diamond.svg")),
+    readFile(join(process.cwd(), "styles/master/flash.svg"))
+  ]);
+  return {
+    frame: variable(css, "--card-frame").replace(/\s+/g, " "),
+    enamel: variable(css, "--enamel"),
+    diamond: "data:image/svg+xml;base64," + diamond.toString("base64"),
+    flash: "data:image/svg+xml;base64," + flash.toString("base64")
+  };
+}
+
 /* Static rendering of components/yokai-card.tsx; sizes follow styles/cards.css. */
 export function ShareCard({
   card,
   colors,
+  master,
   image,
   width
 }: {
   card: SharedCard;
   colors: CardColors;
+  master?: Awaited<ReturnType<typeof masterArtwork>>;
   image: string | null;
   width: number;
 }) {
   const px = (value: number) => (value * width) / 300;
+  if (master) {
+    const infinity = ["C", "R", "SR"].includes(card.rarity);
+    colors = {
+      ...colors,
+      frame: master.frame,
+      inset: 7.5,
+      glow: "#74beff88",
+      line: "#8cddffbf",
+      badge: master.enamel,
+      badgeInk: "#d5faff",
+      badgeBorder: "#d5faff",
+      special:
+        infinity || colors.special
+          ? {
+              kind: infinity ? "evolved" : colors.special!.kind,
+              color: "#d5faff",
+              background: master.enamel
+            }
+          : null
+    };
+  }
   const inset = px(colors.inset);
   const shadow = `0 ${px(1)}px ${px(2)}px #000, 0 0 ${px(12)}px #000`;
   const badge = {
@@ -238,6 +276,7 @@ export function ShareCard({
       style={{
         display: "flex",
         flexShrink: 0,
+        position: "relative",
         width,
         height: width * 1.4,
         padding: inset,
@@ -331,7 +370,7 @@ export function ShareCard({
             >
               {card.category ?? ""}
             </span>
-            <div style={{ display: "flex", gap: px(6) }}>
+            <div style={{ display: "flex", flexShrink: 0, gap: px(6) }}>
               <span
                 style={{
                   ...badge,
@@ -378,6 +417,23 @@ export function ShareCard({
                   </svg>
                 </span>
               )}
+              {master && (
+                <span
+                  style={{
+                    ...badge,
+                    padding: `0 ${px(3)}px`,
+                    background: master.enamel,
+                    borderColor: colors.badgeBorder
+                  }}
+                >
+                  <img
+                    alt=""
+                    src={master.diamond}
+                    width={px(20)}
+                    height={px(17)}
+                  />
+                </span>
+              )}
             </div>
           </div>
           <div
@@ -394,7 +450,7 @@ export function ShareCard({
                 fontFamily: "Cinzel",
                 fontSize: px(20),
                 letterSpacing: px(0.8),
-                color: "#fff",
+                color: master ? "#cef4ff" : "#fff",
                 textShadow: shadow,
                 textAlign: "center"
               }}
@@ -417,6 +473,22 @@ export function ShareCard({
           </div>
         </div>
       </div>
+      {master &&
+        [true, false].map(top => (
+          <img
+            alt=""
+            key={String(top)}
+            src={master.flash}
+            width={px(35)}
+            height={px(35)}
+            style={{
+              position: "absolute",
+              ...(top
+                ? { top: px(-12), left: px(20) }
+                : { bottom: px(-12), right: px(12) })
+            }}
+          />
+        ))}
     </div>
   );
 }
@@ -454,14 +526,15 @@ export async function renderSharedCardImage(
   card: SharedCard,
   format: ShareImageFormat
 ) {
-  const [{ width, height }, fonts, cinzel, brand, colors, image] =
+  const [{ width, height }, fonts, cinzel, brand, colors, image, master] =
     await Promise.all([
       Promise.resolve(sizes[format]),
       font,
       nameFont,
       logo,
       rarityTokens(card.rarity, card.shiny, card.isEvolved),
-      fetchCatalogueImage(card.catalogueImageUrl)
+      fetchCatalogueImage(card.catalogueImageUrl),
+      card.master ? masterArtwork() : undefined
     ]);
   const label = cardRarityLabel(
     card.rarity,
@@ -478,7 +551,13 @@ export async function renderSharedCardImage(
     />
   );
   const cardArt = (cardWidth: number) => (
-    <ShareCard card={card} colors={colors} image={image} width={cardWidth} />
+    <ShareCard
+      card={card}
+      master={master}
+      colors={colors}
+      image={image}
+      width={cardWidth}
+    />
   );
   const domain = (size: number) => (
     <span style={{ display: "flex", fontSize: size, color: ink[2] }}>

@@ -11,6 +11,7 @@ export type SharedCard = {
   shiny: boolean;
   isEvolved?: boolean;
   prestige?: boolean;
+  master?: boolean;
   catalogueImageUrl: string;
   pseudo?: string;
 };
@@ -83,6 +84,9 @@ export async function getSharedCard(id: string): Promise<SharedCard | null> {
     ...(typeof value.category === "string" ? { category: value.category } : {}),
     rarity: value.rarity as Rarity,
     ...(value.prestige === true ? { prestige: true } : {}),
+    ...(value.prestige === true && value.master === true
+      ? { master: true }
+      : {}),
     shiny: value.shiny,
     ...(typeof value.isEvolved === "boolean"
       ? { isEvolved: value.isEvolved }

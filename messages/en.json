@@ -1351,6 +1351,39 @@
   },
   "collectionUi": {
     "prestige": {
+      "guide": {
+        "open": "How does Prestige work?",
+        "title": "Binder Prestige",
+        "intro": "Prestige unlocks at 100% in binders with at least one required LR or SSR card. The diamond frame is tied to your account and binder. It does not transfer in a trade.",
+        "first": {
+          "title": "Prestige",
+          "body": "Collect every required card in the binder, then pick one card to highlight. A ribbon of light follows its original frame."
+        },
+        "elite": {
+          "title": "Prestige Elite",
+          "body": "If the binder has both LR and SSR cards, evolve every required LR to Infinity. They all get the ribbon. A Shiny LR alone does not count."
+        },
+        "master": {
+          "title": "Prestige Master",
+          "body": "Evolve the required SSR cards to Infinity too. If only LR or only SSR cards need evolving, go straight from Prestige to Master once they all reach Infinity. Every card in the binder gets the ribbon. Then pick one card for the diamond frame. Your choice is permanent."
+        },
+        "trade": {
+          "title": "What if I trade my diamond card?",
+          "body": "The other player gets the card with its actual attributes, without your frame or visual bonuses. If you keep another copy and your binder stays at 100%, you keep the frame."
+        },
+        "auction": {
+          "title": "What if I list my card for auction?",
+          "body": "Listing locks your card, but it stays yours until sold. If there are no bids, you keep the frame. The buyer gets the card with its rarity and upgrades, without your diamond frame. If you keep a duplicate and stay at 100%, you keep the frame."
+        },
+        "lost": {
+          "title": "What if my binder drops below 100%?",
+          "body": "Your binder titles, frames and ranks are suspended. Complete the binder again to restore them with your original choices and ranking seniority."
+        },
+        "money": {
+          "title": "Can I earn Karas again?",
+          "body": "Each tier pays only once. You keep the Karas you already earned. Binders with 1 to 5 cards only pay Karas at tiers that require Infinity evolutions."
+        }
+      },
       "prestigePaused": "Prestige paused",
       "prestigeResume": "Complete this binder again to restore your frames and titles and rejoin the rankings based on your original unlock dates.",
       "karaReward": "{amount, number} Karas",
@@ -1396,11 +1429,11 @@
       "completed": "Master earned on {date}",
       "share": "{percent} of players have reached Master for this series.",
       "chooseMaster": "Choose my Master card",
-      "masterIntro": "Choose one card in this binder to receive the Diamond frame.",
+      "masterIntro": "Choose one card in this binder to receive the diamond frame.",
       "confirmMaster": "Make {name} your Master card? This choice is permanent.",
-      "masterTrade": "One Master card per binder. If you trade your last copy, the frame and label return when you get another copy.",
+      "masterTrade": "One Master card per binder. The diamond frame does not transfer in a trade. If your binder drops below 100%, the frame returns as soon as you complete it again.",
       "seal": "Confirm Master card",
-      "selectedMaster": "{name} (Master)",
+      "selectedMaster": "Your Master card is {name}.",
       "feature": "Add this binder to your favorites to showcase your Master card on your profile.",
       "recover": "Get another copy to display your Master card again.",
       "rank3": "Prestige Master",
@@ -3757,6 +3790,9 @@
     "countTotal": "/ {total, number} {total, plural, one {card} other {cards}}"
   },
   "socialUi": {
+    "diamondAuctionNotice": "The buyer does not receive your diamond frame. If there are no bids, you keep it. If the sale drops your binder below 100%, your Prestige is suspended until you complete it again.",
+    "diamondSaleNotice": "The buyer does not receive your diamond frame. If the sale drops your binder below 100%, your Prestige is suspended until you complete it again.",
+    "diamondTradeNotice": "The diamond frame does not transfer. The card keeps its rarity and upgrades. Below 100%, your Prestige is suspended.",
     "backToSocialFeed": "Back to feed",
     "replyUnavailable": "This post or reply was deleted, or you no longer have access to the conversation.",
     "leaderboardCategory": "Leaderboard category",

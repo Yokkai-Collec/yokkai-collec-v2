@@ -82,4 +82,22 @@ begin
     from visible
   );
 end $$;
+
+-- Re-evaluate the owner's cosmetic at read time. Never expose the owner ID
+-- or attach this entitlement to the copy received by a different account.
+do $shares$
+declare fn regprocedure; src text;
+  marker text:='''prestige'',public.card_has_prestige(share.owner_id,share.card_id)';
+begin
+  foreach fn in array array['public.get_shared_card(text)'::regprocedure,
+                            'public.list_card_shares(integer)'::regprocedure] loop
+    src:=pg_get_functiondef(fn);
+    if array_length(string_to_array(src,marker),1)<>2 then raise exception 'MASTER_SHARE_DRIFT %',fn; end if;
+    execute replace(src,marker,marker||$extra$,
+      'master',exists(
+        select 1 from public.prestige_frame_sources(share.owner_id,share.card_id) f
+        where f.master and public.prestige_binder_complete(share.owner_id,f.binder_key)
+      )$extra$);
+  end loop;
+end $shares$;
 commit;

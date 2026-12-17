@@ -1,4 +1,5 @@
 "use client";
+import { MasterWarning } from "@/components/trade-card-effects";
 import Image from "next/image";
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import { useState, useRef, useCallback, useEffect } from "react";
@@ -320,6 +321,12 @@ export function RequestReview({
               {error}
             </p>
           )}
+          <MasterWarning
+            action="sale"
+            cards={items.flatMap(item =>
+              item.copyId ? [{ instanceId: item.copyId }] : []
+            )}
+          />
           <div className="yk-sale-footer">
             <div className="yk-sale-total">
               <p>{t("saleBreakdown", { gross: total, fee: total - net })}</p>

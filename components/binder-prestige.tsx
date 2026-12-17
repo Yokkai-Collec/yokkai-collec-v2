@@ -231,6 +231,64 @@ function Choices({
   );
 }
 
+function PrestigeGuide() {
+  const t = useTranslations("collectionUi.prestige.guide");
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        className="yk-request-info"
+        type="button"
+        aria-label={t("open")}
+        title={t("open")}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <svg
+          aria-hidden="true"
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 11v6M12 7v.5" strokeWidth="2.5" />
+        </svg>
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t("title")}
+        className="yk-request-guide"
+      >
+        <div className="yk-request-guide-content">
+          <p className="yk-request-guide-example">{t("intro")}</p>
+          <ol>
+            {(["first", "elite", "master"] as const).map((topic, i) => (
+              <li key={topic}>
+                <span aria-hidden="true">{i + 1}</span>
+                <div>
+                  <h3>{t(`${topic}.title`)}</h3>
+                  <p>{t(`${topic}.body`)}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {(["trade", "auction", "lost", "money"] as const).map(topic => (
+            <details key={topic}>
+              <summary>{t(`${topic}.title`)}</summary>
+              <p>{t(`${topic}.body`)}</p>
+            </details>
+          ))}
+        </div>
+      </Modal>
+    </>
+  );
+}
+
 export function BinderPrestigePanel({
   state,
   binderName,
@@ -274,7 +332,10 @@ export function BinderPrestigePanel({
   if (stage > 0 && !prestigeActive(state)) {
     return (
       <section className="yk-prestige yk-prestige-paused" role="status">
-        <strong>{t("prestigePaused")}</strong>
+        <div className="yk-prestige-caption">
+          <strong>{t("prestigePaused")}</strong>
+          <PrestigeGuide />
+        </div>
         <span>
           {state.owned} / {state.total}
         </span>
@@ -354,31 +415,34 @@ export function BinderPrestigePanel({
       aria-label={t("title")}
     >
       <div className="yk-prestige-summary">
-        <button
-          type="button"
-          className="yk-prestige-toggle"
-          aria-expanded={expanded}
-          aria-controls={detailsId}
-          onClick={() => setExpanded(value => !value)}
-        >
-          <PrestigeEmblem stage={stage} />
-          <span aria-live="polite">
-            <strong>{stage ? t("rank" + stage) : t("title")}</strong>
-            {stage === 0 && !expanded && <small>{t("firstHint")}</small>}
-          </span>
-          <svg
-            aria-hidden="true"
-            className="yk-prestige-chevron"
-            width="14"
-            height="14"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
+        <div className="yk-prestige-caption">
+          <button
+            type="button"
+            className="yk-prestige-toggle"
+            aria-expanded={expanded}
+            aria-controls={detailsId}
+            onClick={() => setExpanded(value => !value)}
           >
-            <path d="m3 6 5 5 5-5" />
-          </svg>
-        </button>
+            <PrestigeEmblem stage={stage} />
+            <span aria-live="polite">
+              <strong>{stage ? t("rank" + stage) : t("title")}</strong>
+              {stage === 0 && !expanded && <small>{t("firstHint")}</small>}
+            </span>
+            <svg
+              aria-hidden="true"
+              className="yk-prestige-chevron"
+              width="14"
+              height="14"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+            >
+              <path d="m3 6 5 5 5-5" />
+            </svg>
+          </button>
+          <PrestigeGuide />
+        </div>
         {stage !== 0 && (
           <MasterRecord
             banner

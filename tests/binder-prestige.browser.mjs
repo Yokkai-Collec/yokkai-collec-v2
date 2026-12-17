@@ -63,6 +63,21 @@ try {
         });
       };
       await action.waitFor();
+      const info = panel.locator("button.yk-request-info");
+      await info.click();
+      const guide = page.locator("dialog.yk-request-guide[open]");
+      await guide.waitFor();
+      assert.equal(await guide.locator("li").count(), 3);
+      assert.match(
+        await guide.innerText(),
+        locale === "fr" ? /diamant/ : /diamond/
+      );
+      await guide.locator("details summary").first().click();
+      assert.match(await guide.locator("details[open] p").innerText(), /100/);
+      assert.ok(await guide.evaluate(g => g.scrollWidth <= g.clientWidth + 1));
+      await snap("guide");
+      await page.keyboard.press("Escape");
+      await guide.waitFor({ state: "hidden" });
       assert.equal(
         await action.innerText(),
         locale === "fr" ? "Choisir une carte" : "Choose a card"

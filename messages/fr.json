@@ -1351,6 +1351,39 @@
   },
   "collectionUi": {
     "prestige": {
+      "guide": {
+        "open": "Comment fonctionne le Prestige ?",
+        "title": "Le Prestige des classeurs",
+        "intro": "Le Prestige est accessible dès 100 % si le classeur contient au moins une LR ou une SSR obligatoire. Le cadre diamant reste lié à ton compte et au classeur. Il ne se transmet pas lors d’un échange.",
+        "first": {
+          "title": "Prestige",
+          "body": "Réunis toutes les cartes obligatoires du classeur, puis choisis une carte à mettre en valeur. Un ruban lumineux suit son cadre d’origine."
+        },
+        "elite": {
+          "title": "Prestige Elite",
+          "body": "Si le classeur contient des LR et des SSR, passe toutes les LR obligatoires en Infinity. Elles gagnent le ruban. Une LR Shiny seule ne suffit pas."
+        },
+        "master": {
+          "title": "Prestige Master",
+          "body": "Passe aussi les SSR obligatoires en Infinity. Si le classeur contient uniquement des LR ou uniquement des SSR à évoluer, passe directement de Prestige à Master une fois ces évolutions terminées. Toutes les cartes du classeur gagnent le ruban. Choisis ensuite une seule carte pour le cadre diamant. Ce choix est définitif."
+        },
+        "trade": {
+          "title": "Que se passe-t-il si j’échange ma carte diamant ?",
+          "body": "L’autre joueur reçoit la carte avec ses vraies caractéristiques, sans ton cadre ni tes bonus visuels. Si tu conserves un autre exemplaire et que ton classeur reste à 100 %, tu gardes ton cadre."
+        },
+        "auction": {
+          "title": "Et si je mets ma carte aux enchères ?",
+          "body": "La mise aux enchères bloque la carte, mais tu la possèdes jusqu’à la vente. Sans acheteur, tu gardes ton cadre. En cas de vente, l’acheteur reçoit la carte avec sa rareté et ses évolutions, sans ton cadre diamant. Si tu conserves un double et les 100 %, tu gardes ton cadre."
+        },
+        "lost": {
+          "title": "Et si je repasse sous les 100 % ?",
+          "body": "Tes titres liés au classeur, tes cadres et tes rangs sont suspendus. Complète à nouveau le classeur pour les retrouver avec ton ancienneté et tes choix d’origine."
+        },
+        "money": {
+          "title": "Puis-je gagner plusieurs fois les Karas ?",
+          "body": "Chaque palier ne paie qu’une fois. Tu conserves les Karas déjà reçus. Les classeurs de 1 à 5 cartes n’en donnent qu’aux paliers qui demandent des évolutions Infinity."
+        }
+      },
       "prestigePaused": "Prestige suspendu",
       "prestigeResume": "À 100 %, tu retrouves tes cadres et tes titres. Tu réintègres chaque classement avec ta date de déblocage initiale.",
       "karaReward": "{amount, number} Karas",
@@ -1396,11 +1429,11 @@
       "completed": "Master obtenu le {date}",
       "share": "{percent} des joueurs ont atteint le Master sur cette licence.",
       "chooseMaster": "Choisir ma carte Master",
-      "masterIntro": "Choisis une carte de ce classeur pour lui donner le cadre Diamond.",
+      "masterIntro": "Choisis la carte de ce classeur qui recevra le cadre diamant.",
       "confirmMaster": "Passer {name} en Master ? Ce choix est définitif.",
-      "masterTrade": "Une seule carte Master par classeur. Si tu échanges ton dernier exemplaire, le cadre et la mention réapparaîtront dès que tu récupéreras cette carte.",
+      "masterTrade": "Une seule carte Master par classeur. En cas d’échange, le cadre diamant ne se transmet pas. Si ton classeur passe sous 100 %, tu retrouveras le cadre dès qu’il sera à nouveau complet.",
       "seal": "Confirmer la carte Master",
-      "selectedMaster": "{name} (Master)",
+      "selectedMaster": "Ta carte Master est {name}.",
       "feature": "Ajoute ce classeur à tes favoris pour afficher ta carte Master sur ton profil.",
       "recover": "Récupère un exemplaire pour afficher à nouveau ta carte Master.",
       "rank3": "Prestige Master",
@@ -3757,6 +3790,9 @@
     "countTotal": "/ {total, number} {total, plural, one {carte} other {cartes}}"
   },
   "socialUi": {
+    "diamondAuctionNotice": "L’acheteur ne reçoit pas ton cadre diamant. Sans acheteur, tu le gardes. Si la vente fait passer ton classeur sous 100 %, ton Prestige est suspendu jusqu’au retour à 100 %.",
+    "diamondSaleNotice": "Le cadre diamant ne se transmet pas à l’acheteur. Si la vente fait passer ton classeur sous 100 %, ton Prestige est suspendu jusqu’à ce que tu le complètes à nouveau.",
+    "diamondTradeNotice": "Le cadre diamant ne se transmet pas. La carte garde sa rareté et ses évolutions. Sous 100 %, ton Prestige est suspendu.",
     "backToSocialFeed": "Retour au fil",
     "replyUnavailable": "Cette publication ou cette réponse n’est plus disponible.",
     "leaderboardCategory": "Catégorie de classement",

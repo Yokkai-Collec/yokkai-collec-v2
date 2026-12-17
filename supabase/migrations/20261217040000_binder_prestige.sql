@@ -105,7 +105,8 @@ begin
   source:=pg_get_functiondef('public.get_binder_cards_page(uuid,text,text,text,text,boolean,integer,integer,text)'::regprocedure);
   marker:=$m$'binderTotal',$m$;
   if array_length(string_to_array(source,marker),1)<>2 then raise exception 'PRESTIGE_CARDS_PATCH'; end if;
-  execute replace(source,marker,$body$'prestige',public.binder_prestige_state(owner_id,chosen),'binderTotal',$body$);
+  execute replace(source,marker,$body$'prestige',case when owner_id=auth.uid() then public.binder_prestige_state(owner_id,chosen)
+    else public.binder_prestige_state(owner_id,chosen)-'settled' end,'binderTotal',$body$);
   source:=pg_get_functiondef('public.build_data_export(uuid,uuid)'::regprocedure);
   marker:='return result;';
   if array_length(string_to_array(source,marker),1)<>2 then raise exception 'PRESTIGE_EXPORT_PATCH'; end if;

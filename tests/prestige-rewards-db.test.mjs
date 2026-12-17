@@ -4,8 +4,8 @@ import test from "node:test";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
 const directory = new URL("../supabase/migrations/", import.meta.url);
-const categoriesRollout = "20261216220900_category_completion_rewards.sql";
-const rollout = "20261216221000_prestige_karas.sql";
+const categoriesRollout = "20261217040900_category_completion_rewards.sql";
+const rollout = "20261217041000_prestige_karas.sql";
 const a = "ac100000-0000-4000-8000-000000000001";
 const b = "ac100000-0000-4000-8000-000000000002";
 const c = "ac100000-0000-4000-8000-000000000003";
@@ -655,7 +655,7 @@ test("traded copies pay immediately once, while completion and Master titles fol
   await db.exec(readFileSync(new URL(rollout, directory), "utf8"));
   await db.exec(
     readFileSync(
-      new URL("20261216221100_live_collection_titles.sql", directory),
+      new URL("20261217041100_live_collection_titles.sql", directory),
       "utf8"
     )
   );

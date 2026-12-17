@@ -290,6 +290,22 @@
   }
 }
 
+.yk-trade-confirm-actions > .yk-master-trade-warning[role="alert"] {
+  flex: 1 1 100%;
+  margin: 0;
+}
+p.yk-master-trade-warning[role="alert"] {
+  margin-block: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-input);
+  border: 1px solid #fa657f66;
+  background: #fa40561a;
+  color: #ff91a2;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
 .yk-world-rank {
   font-size: 0.8rem;
   color: var(--color-karas-readable-gold);
