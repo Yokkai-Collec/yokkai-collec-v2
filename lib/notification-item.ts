@@ -188,10 +188,6 @@ export function notificationItem(
     notification.type === "wall_reply_mention"
   ) {
     const isReply = notification.type === "wall_reply_mention";
-    const query = new URLSearchParams({
-      tab: "wall",
-      post: notification.postId ?? ""
-    });
 
     return {
       ...common,
@@ -205,11 +201,7 @@ export function notificationItem(
             notification.actorPseudo ?? t("notificationFriendFallback")
         }
       ),
-      href: isReply
-        ? socialReplyHref(notification)
-        : notification.postOwnerId
-          ? `/profile/${encodeURIComponent(notification.postOwnerId)}?${query}`
-          : "/social",
+      href: socialReplyHref(notification),
       kind: "mention"
     };
   }

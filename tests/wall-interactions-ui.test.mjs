@@ -52,6 +52,12 @@ function render({
   let stateIndex = 0;
   const testModule = { exports: {} };
   const mocks = {
+    "@/components/loyalty": {
+      MemberStar: ({ name, age, streak, badgeMonth, badgeOverride }) =>
+        React.createElement("span", {
+          "data-badge": [name, age, streak, badgeMonth, badgeOverride].join("/")
+        })
+    },
     "@/components/use-wall-reactions": wallReactions,
     "@/components/wall-mentions": wallMentions,
     "@/components/player-moderation": {
@@ -144,6 +150,27 @@ test("activity renders accessible like state, escaped replies and only the curre
   assert.match(html, /href="\/profile\/friend\?tab=wall"/);
 });
 
+test("only replies with PRO access show the equipped loyalty badge beside the author", () => {
+  const html = render({
+    activity: {
+      ...initial,
+      items: [
+        {
+          ...own,
+          proBadge: {
+            proMonths: 3,
+            proStreak: 2,
+            proBadgeMonth: 12,
+            proBadgeOverride: true
+          }
+        },
+        initial.items[1]
+      ]
+    }
+  });
+  assert.equal((html.match(/data-badge=/g) ?? []).length, 1);
+  assert.ok(html.includes('Kitsune</a><span data-badge="Kitsune/3/2/12/true"'));
+});
 test("failed interactions clear private replies while retaining the draft and offering retry", () => {
   const html = render({
     activity: null,

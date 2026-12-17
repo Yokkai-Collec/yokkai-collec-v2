@@ -207,6 +207,12 @@
   "public.anticheat_sanction_appeals": {
     "excluded": "Private player-submitted appeal records visible through the appeal history. Additional records require separate manual privacy review."
   },
+  "public.anticheat_transfer_policy": {
+    "excluded": "Global configuration for recurring transfer monitoring and enforcement. Contains no player records."
+  },
+  "public.anticheat_transfer_watch": {
+    "excluded": "Private multi-account moderation evidence, trade references and alert state. Requests require separate manual privacy and security review to protect other players."
+  },
   "public.anticheat_trade_card_holds": {
     "excluded": "Private card reservations linked to an active trade and both accounts. Requests require separate manual privacy review."
   },

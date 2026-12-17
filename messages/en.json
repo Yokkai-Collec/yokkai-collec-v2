@@ -3758,7 +3758,7 @@
   },
   "socialUi": {
     "backToSocialFeed": "Back to feed",
-    "replyUnavailable": "This reply was deleted or you no longer have access to the conversation.",
+    "replyUnavailable": "This post or reply was deleted, or you no longer have access to the conversation.",
     "leaderboardCategory": "Leaderboard category",
     "referrals": "Referrals",
     "everyRareFindCounts": "Every rare find counts",
