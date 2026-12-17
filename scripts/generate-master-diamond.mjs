@@ -5,6 +5,9 @@ import { writeFileSync } from "node:fs";
 const steps = 20;
 const turn = Math.PI / 4;
 const height = 40;
+// Leave transparent space between frames. WebKit can paint beyond the
+// viewBox when a small badge lands between device pixels.
+const stride = height * 2;
 const frames = Array.from({ length: steps }, (_, i) => i);
 
 function frame(index) {
@@ -26,7 +29,7 @@ function frame(index) {
       `<path fill="#fff" opacity="${glint}" d="M${a} 14H${mid}L0 38Z"/>`
     );
   }
-  return `<g transform="translate(24 ${height * index})">${faces.join("")}</g>`;
+  return `<g transform="translate(24 ${stride * index})">${faces.join("")}</g>`;
 }
 
 // Step in SVG units. WebKit rounds CSS sprite positions at fractional badge
@@ -41,7 +44,7 @@ const sprite = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 ${height
     </linearGradient>
   </defs>
   <g stroke="#efffff" stroke-width=".8" stroke-linejoin="round">
-    <animateTransform attributeName="transform" type="translate" calcMode="discrete" dur="0.9s" repeatCount="indefinite" values="${frames.map(i => `0 ${-height * i}`).join(";")}"/>
+    <animateTransform attributeName="transform" type="translate" calcMode="discrete" dur="0.9s" repeatCount="indefinite" values="${frames.map(i => `0 ${-stride * i}`).join(";")}"/>
     ${frames.map(frame).join("\n    ")}
   </g>
 </svg>`;
