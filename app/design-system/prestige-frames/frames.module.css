@@ -1470,18 +1470,12 @@
     --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
     --sizes: 14% auto, 9% auto, 13% auto, 9% auto;
     --positions: 12% 5%, 95% 22%, 91% 92%, 5% 78%;
-    /* Paint the specks behind the artwork. The stars stay above it. */
+    /* Fit whole repeats to each edge, behind the artwork. */
     & :global(.yk-card-frame) {
+      --dust-tile: calc(14 * var(--card-inset));
       background:
-        url("./dust.svg") 0 0 / 54% auto no-repeat,
+        url("./diamond-dust.svg") 0 0 / var(--dust-tile) var(--dust-tile) round,
         var(--card-frame);
-      &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        transform: rotate(180deg);
-        background: url("./dust.svg") 0 0 / 72% auto no-repeat;
-      }
     }
     & :global(.yk-card[data-master-style]) {
       --card-glow:
