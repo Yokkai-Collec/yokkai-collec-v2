@@ -1497,12 +1497,18 @@
         }
       }
     }
-    /* Fit whole repeats to each edge, behind the artwork. */
+    /* Paint the specks behind the artwork. The stars stay above it. */
     & :global(.yk-card-frame) {
-      --dust-tile: calc(14 * var(--card-inset));
       background:
-        url("./diamond-dust.svg") 0 0 / var(--dust-tile) var(--dust-tile) round,
+        url("./dust.svg") 0 0 / 54% auto no-repeat,
         var(--card-frame);
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: rotate(180deg);
+        background: url("./dust.svg") 0 0 / 72% auto no-repeat;
+      }
     }
     & :global(.yk-card[data-master-style]) {
       --card-glow:
