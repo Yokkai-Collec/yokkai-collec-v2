@@ -289,6 +289,21 @@ try {
             "boreal"
           );
           assert.equal(await cards.locator(".yk-master-stars").count(), 1);
+          assert.ok(
+            await selectedMaster.evaluate(card => {
+              const stars = card.querySelector(".yk-master-stars");
+              const shade = card.querySelector(".yk-card-interior");
+              const rim = card.querySelector(".yk-card-clip");
+              return (
+                Number(getComputedStyle(stars).zIndex) >
+                Math.max(
+                  Number(getComputedStyle(shade, "::after").zIndex),
+                  Number(getComputedStyle(rim, "::after").zIndex)
+                )
+              );
+            }),
+            "Master flares must remain above the artwork shade and rim"
+          );
           const masterName = selectedMaster.locator(".yk-card-name");
           assert.equal(await masterName.getAttribute("title"), "Luffy");
           assert.equal(

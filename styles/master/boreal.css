@@ -130,14 +130,12 @@
       linear-gradient(#000, transparent 9% 92%, #000);
   }
   &::after {
-    background:
-      radial-gradient(ellipse at 0 0, #9cecffaa, transparent 18%),
-      radial-gradient(
-        ellipse at 100% 100%,
-        #e4fcffb3,
-        #0080ff55 16%,
-        transparent 36%
-      );
+    background: radial-gradient(
+      ellipse at 100% 100%,
+      #e4fcffb3,
+      #0080ff55 16%,
+      transparent 36%
+    );
   }
   & .yk-card-badge,
   & .yk-evolved-badge {
@@ -252,13 +250,29 @@
 
 .yk-master-stars {
   position: absolute;
-  inset: -10%;
-  z-index: 1;
+  inset: 0;
+  /* The rim flares sit above the artwork shade and the clip's edge highlight. */
+  z-index: 5;
   pointer-events: none;
+}
+.yk-master-stars::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  mask-image:
+    linear-gradient(to right, #000 3%, transparent 13%),
+    linear-gradient(#000 3%, transparent 7%);
+  background: radial-gradient(
+    ellipse at 0 0,
+    #9cecffaa,
+    #0973de38 11%,
+    transparent 25%
+  );
 }
 .yk-master-stars i {
   position: absolute;
-  inset: 0;
+  inset: -10%;
   background: url("./flash.svg") 12% 5% / 14% auto no-repeat;
   --cycle: 4.7s;
   --lead: 0s;
