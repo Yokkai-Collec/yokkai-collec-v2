@@ -1159,11 +1159,6 @@
   padding: 7px;
   font-size: 14px;
 }
-@media (max-width: 680px) {
-  .tools > .tabs:first-child button:first-child {
-    grid-column: 1/-1;
-  }
-}
 
 /* Only the chosen Master card takes the palette, including in the zoom dialog. */
 .page
@@ -1262,7 +1257,10 @@
 }
 
 /* Set the stones across the rim, outside the clipped artwork. */
-.page [data-palette="diamond"] .sample :global(.yk-card[data-master-style]) {
+.page
+  [data-palette="diamond"]
+  .sample:is([data-cut="original"], :not([data-cut]))
+  :global(.yk-card[data-master-style]) {
   &::before,
   &::after {
     content: "";
@@ -1285,6 +1283,8 @@
     bottom: 0;
     transform: translateY(36%) scale(0.86);
   }
+}
+.page [data-palette="diamond"] .sample :global(.yk-card[data-master-style]) {
   & :global(.yk-card-badges):has(:global(.yk-evolved-badge))::after {
     content: "";
     flex: none;
@@ -1299,5 +1299,323 @@
     box-shadow:
       inset 0 1px 0 #fff4,
       0 0 5px var(--pf-glow);
+  }
+}
+
+/* The comparison keeps the artwork, inner comets and badges identical. */
+.zoom[data-palette] .tabs {
+  justify-content: center;
+  gap: 2px;
+}
+.zoom[data-palette] .tabs button {
+  min-width: 0;
+  flex: 0 1 36px;
+}
+.page [data-palette="diamond"] .sample[data-cut]:not([data-cut="original"]) {
+  --flash: url("./flash.svg");
+  --stone: url("./brilliant.svg");
+  & :global(.yk-card[data-master-style]) {
+    --card-inset: clamp(4px, 2.5cqw, 9px);
+  }
+  & :global(.yk-card[data-master-style] .yk-card-interior) {
+    border-radius: max(6px, calc(12px - var(--card-inset)));
+    box-shadow:
+      0 0 0 1px #0f2448ac,
+      inset 0 0 1px white;
+  }
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 12px;
+    pointer-events: none;
+    background-repeat: no-repeat;
+  }
+  &::after {
+    inset: -10%;
+    background-image: var(--flashes);
+    background-size: var(--sizes);
+    background-position: var(--positions);
+  }
+  &[data-cut="crystal"] {
+    --flashes: var(--flash), var(--flash), var(--flash);
+    --sizes: 12% auto, 16% auto, 10% auto;
+    --positions: 77% 6%, 1% 70%, 95% 35%;
+    & :global(.yk-card[data-master-style]) {
+      --card-inset: clamp(5px, 3.3cqw, 12px);
+      --card-frame: url("./facets.svg") 0 0 / 29% auto, #79beff;
+      --card-glow: 0 0 0 1px #bdefff, 0 0 16px #2c82e998;
+    }
+    &::before {
+      background-image: linear-gradient(
+        125deg,
+        #bcfaff70,
+        transparent 16% 84%,
+        #529bff67
+      );
+    }
+  }
+  &[data-cut="dust"] {
+    --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
+    --sizes: 16% auto, 9% auto, 13% auto, 8% auto;
+    --positions: 12% 5%, 5% 21%, 91% 91%, 77% 94%;
+    & :global(.yk-card[data-master-style]) {
+      --card-frame: linear-gradient(
+        140deg,
+        #fff,
+        #9fefff 12%,
+        #4786ce 27%,
+        #102445 52%,
+        #59b8ec 75%,
+        #fff 94%
+      );
+      --card-glow:
+        0 0 0 1px #a0ebff, -4px -4px 16px #3d91ff8f, 4px 4px 16px #66d7ff70;
+    }
+    &::before {
+      mask-image:
+        linear-gradient(to right, #000 3%, transparent 13%),
+        linear-gradient(#000 3%, transparent 7%);
+      background-image:
+        url("./dust.svg"),
+        radial-gradient(
+          ellipse at 0 0,
+          #9cecffaa,
+          #0973de38 11%,
+          transparent 25%
+        );
+      background-size:
+        54% auto,
+        100% 100%;
+    }
+    & :global(.yk-card[data-master-style])::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      transform: rotate(180deg);
+      background:
+        url("./dust.svg") 0 0/72% auto no-repeat,
+        radial-gradient(
+          ellipse at 0 0,
+          #e4fcffb3,
+          #0080ff55 16%,
+          transparent 36%
+        );
+    }
+  }
+  &[data-cut="spectrum"] {
+    --flashes: var(--flash), var(--flash);
+    --sizes: 15% auto, 12% auto;
+    --positions: 93% 21%, 4% 78%;
+    & :global(.yk-card[data-master-style]) {
+      --card-frame: linear-gradient(
+        135deg,
+        #afffff,
+        #9bb0ff 14%,
+        #fff 22%,
+        #55f9ff 31%,
+        #809cff 34%,
+        #ffbafa 36%,
+        #ffe8ba 39%,
+        white 42%,
+        #4665ad 52%,
+        #fff 60%,
+        #ffccaf 62%,
+        #feadff 65%,
+        #8c93ff 68%,
+        #5affff 71%,
+        white 84%,
+        #b0a7ff
+      );
+      --card-glow:
+        0 0 0 1px #e0eaff, -4px 4px 18px #65ddff68, 4px -4px 17px #b442ff69;
+    }
+    &::before {
+      background: linear-gradient(
+        126deg,
+        transparent 21%,
+        #75faff77 29%,
+        #6a96ff88 32%,
+        #ff9bfc87 34%,
+        #ffd3838c 36%,
+        #fff9 37%,
+        transparent 38% 62%,
+        #fff8 64%,
+        #ffb57068 66%,
+        #ff9dff96 67%,
+        #6f99ff77 69%,
+        #4fefff91 71%,
+        transparent 77%
+      );
+      mask-image:
+        linear-gradient(to right, #000, transparent 22% 78%, #000),
+        linear-gradient(#000, transparent 9% 92%, #000);
+    }
+  }
+  &[data-cut="pave"] {
+    --flashes: var(--flash), var(--flash), var(--flash);
+    --sizes: 14% auto, 10% auto, 15% auto;
+    --positions: 35% 5%, 94% 67%, 2% 36%;
+    & :global(.yk-card[data-master-style]) {
+      --card-inset: clamp(5px, 3.5cqw, 12px);
+      --card-frame:
+        var(--stone) top / var(--card-inset) var(--card-inset) round no-repeat,
+        var(--stone) bottom / var(--card-inset) var(--card-inset) round
+          no-repeat,
+        var(--stone) left / var(--card-inset) var(--card-inset) no-repeat round,
+        var(--stone) right / var(--card-inset) var(--card-inset) no-repeat round,
+        #19294c;
+      --card-glow: 0 0 0 1px #dae4ff, 0 3px 15px #8aaaff63;
+    }
+    & :global(.yk-card[data-master-style] .yk-card-interior) {
+      box-shadow: 0 0 0 0.6px #fff;
+    }
+  }
+  &[data-cut="cascade"] {
+    --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
+    --sizes: 15% auto, 12% auto, 10% auto, 8% auto;
+    --positions: 5% 32%, 94% 66%, 89% 19%, 8% 82%;
+    & :global(.yk-card[data-master-style]) {
+      --card-frame: linear-gradient(
+        145deg,
+        #fff,
+        #a4e1ff 14%,
+        #2668af 34%,
+        #e0ffff 60%,
+        #697cce 85%,
+        #fff
+      );
+    }
+    &::before {
+      background-image:
+        var(--stone), var(--stone), var(--stone), var(--stone), var(--stone),
+        var(--stone), var(--stone), var(--stone), var(--stone), var(--stone),
+        var(--stone), var(--stone);
+      background-size:
+        7% auto,
+        4% auto,
+        2.6% auto,
+        5% auto,
+        3% auto,
+        4% auto,
+        4% auto,
+        2% auto,
+        5% auto,
+        7% auto,
+        3% auto,
+        4% auto;
+      background-position:
+        0 28%,
+        6% 32%,
+        2% 37%,
+        0 58%,
+        7% 76%,
+        1% 81%,
+        98% 14%,
+        93% 20%,
+        100% 44%,
+        100% 68%,
+        94% 64%,
+        98% 85%;
+      filter: drop-shadow(0 1px 1px #00132e) drop-shadow(0 0 3px #8cd8ff);
+    }
+  }
+  &[data-cut="nocturne"] {
+    --flashes: var(--flash), var(--flash);
+    --sizes: 12% auto, 12% auto;
+    --positions: 6% 7%, 94% 93%;
+    & :global(.yk-card[data-master-style]) {
+      --card-frame: linear-gradient(
+        153deg,
+        #0b1026,
+        #11347e 14%,
+        #96eaff 19%,
+        #4069d4 20%,
+        #10173d 32%,
+        #6571cf 51%,
+        #0a1c39 65%,
+        #b2f3ff 76%,
+        #272567 78%,
+        #587dca
+      );
+      --card-glow: 0 0 0 1px #7cb4ec, 0 0 16px #344cda80;
+    }
+    &::before {
+      background: url("./shards.svg") left top / 44% auto no-repeat;
+    }
+    & :global(.yk-card[data-master-style])::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      transform: rotate(180deg);
+      background: url("./shards.svg") left top / 44% auto no-repeat;
+    }
+  }
+  &[data-cut="radiance"] {
+    --flashes: var(--flash), var(--flash), var(--flash);
+    --sizes: 21% auto, 18% auto, 9% auto;
+    --positions: 20% 0%, 99% 65%, 3% 77%;
+    & :global(.yk-card[data-master-style]) {
+      --card-inset: clamp(3px, 1.8cqw, 6px);
+      --card-frame: linear-gradient(
+        140deg,
+        #d9ffff,
+        #fff 18%,
+        #52d3ff 36%,
+        #fff 55%,
+        #86abfe 78%,
+        #fff
+      );
+      --card-glow: 0 0 0 1px #5ad2ff, 0 0 7px #9aeaff, 0 0 20px #3884fc94;
+    }
+    &::before {
+      background:
+        radial-gradient(
+          ellipse 52% 7% at 27% 0,
+          #fff,
+          #94eeffd1 12%,
+          #2497ff36 58%,
+          transparent
+        ),
+        radial-gradient(
+          ellipse 9% 36% at 100% 64%,
+          white,
+          #5fcaff9e 20%,
+          transparent
+        ),
+        radial-gradient(ellipse 8% 25% at 0% 75%, #69caff80, transparent);
+      box-shadow: inset 0 0 12px #80ddff91;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page .sample[data-cut]:not([data-cut="original"])::after {
+    animation: scintillate 4.7s ease-in-out infinite;
+    animation-delay: var(--spark-delay, 0s);
+  }
+  .page[data-paused="true"] .sample[data-cut]::after {
+    animation-play-state: paused;
+  }
+  .open:nth-child(even) {
+    --spark-delay: -2.2s;
+  }
+}
+@keyframes scintillate {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 0.48;
+  }
+  53% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 0.64;
   }
 }

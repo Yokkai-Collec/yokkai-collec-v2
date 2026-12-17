@@ -1,5 +1,15 @@
 {
   "prestigeFrames": {
+    "cuts": "Master · Diamond",
+    "artwork": "Card",
+    "original": "Current",
+    "crystal": "Facets",
+    "dust": "Diamond dust",
+    "spectrum": "Dispersion",
+    "pave": "Pavé",
+    "cascade": "Cascade",
+    "nocturne": "Polar night",
+    "radiance": "Halo",
     "mixed": "Mixed LRs",
     "pro": "Master · PRO palettes",
     "palette": "Palette",

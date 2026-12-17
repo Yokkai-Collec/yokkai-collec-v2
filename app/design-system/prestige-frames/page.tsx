@@ -10,6 +10,16 @@ export default async function PrestigeFrames() {
     <FrameGallery
       labels={{
         title: t("title"),
+        cuts: t("cuts"),
+        artwork: t("artwork"),
+        original: t("original"),
+        crystal: t("crystal"),
+        dust: t("dust"),
+        spectrum: t("spectrum"),
+        pave: t("pave"),
+        cascade: t("cascade"),
+        nocturne: t("nocturne"),
+        radiance: t("radiance"),
         pro: t("pro"),
         mixed: t("mixed"),
         palette: t("palette"),

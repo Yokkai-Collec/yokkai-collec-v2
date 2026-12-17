@@ -1,5 +1,15 @@
 {
   "prestigeFrames": {
+    "cuts": "Master · Diamant",
+    "artwork": "Carte",
+    "original": "Actuel",
+    "crystal": "Facettes",
+    "dust": "Poussière",
+    "spectrum": "Dispersion",
+    "pave": "Pavé",
+    "cascade": "Cascade",
+    "nocturne": "Nuit polaire",
+    "radiance": "Halo",
     "mixed": "LR variées",
     "pro": "Master · Palettes PRO",
     "palette": "Palette",

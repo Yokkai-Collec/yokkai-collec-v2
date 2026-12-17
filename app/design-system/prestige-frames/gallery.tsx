@@ -8,6 +8,8 @@ import { PrestigeEmblem } from "@/components/prestige-emblem";
 import s from "./frames.module.css";
 
 type Labels = {
+  cuts: string;
+  artwork: string;
   pro: string;
   mixed: string;
   palette: string;
@@ -27,7 +29,7 @@ type Labels = {
   zoom: string;
   current: string;
   originals: string;
-} & Record<Finish | GlintName | `${GlintName}Hint`, string>;
+} & Record<Cut | Finish | GlintName | `${GlintName}Hint`, string>;
 const characters = [
   {
     name: "Luffy",
@@ -118,8 +120,10 @@ function Sample({
   choice,
   finish,
   glint,
+  cut,
   palette
 }: {
+  cut?: Cut;
   palette?: Palette;
   choice: number;
   finish?: Finish;
@@ -129,6 +133,7 @@ function Sample({
   return (
     <div
       className={s.sample}
+      data-cut={cut}
       data-finish={finish}
       data-glint={finish && glint !== "hybrid" ? glint : undefined}
     >
@@ -163,19 +168,26 @@ const months = {
 } as const;
 type Palette = keyof typeof months;
 const palettes = Object.keys(months) as Palette[];
+const cuts = [
+  "original",
+  "crystal",
+  "dust",
+  "spectrum",
+  "pave",
+  "cascade",
+  "nocturne",
+  "radiance"
+] as const;
+type Cut = (typeof cuts)[number];
 
-function MasterPalettes({
-  mixed,
-  labels,
-  choice,
-  filter,
-  enlarge
+function BinderGrid({
+  label,
+  single = false,
+  children
 }: {
-  labels: Labels;
-  choice: number;
-  mixed: boolean;
-  filter: Palette | "";
-  enlarge: (palette: Palette) => void;
+  label: string;
+  single?: boolean;
+  children: React.ReactNode;
 }) {
   const slot = useRef<HTMLDivElement>(null);
   const gallery = useRef<HTMLElement>(null);
@@ -209,50 +221,70 @@ function MasterPalettes({
       <section
         ref={gallery}
         className={s.palettes}
-        data-single={!!filter && !mixed}
-        aria-label={labels.pro}
+        data-single={single}
+        aria-label={label}
       >
-        {palettes.map((palette, index) => {
-          if (filter && !mixed && palette !== filter) return null;
-          const frame = filter || palette;
-          const name = labels.tierNames[frame];
-          const rank = ranks[months[palette]];
-          const icon =
-            rank.month < 6
-              ? rank.src
-              : rank.src.replace("/loyalty/", "/loyalty/still/");
-          return (
-            <button
-              key={palette}
-              data-palette={frame}
-              type="button"
-              className={s.open}
-              aria-label={[
-                labels.zoom,
-                name,
-                "Master",
-                mixed ? paletteCards[palette].name : characters[choice].name
-              ].join(" · ")}
-              onClick={() => enlarge(palette)}
-            >
-              <Sample
-                choice={choice}
-                palette={mixed ? palette : undefined}
-                glint="hybrid"
-                finish="diamond"
-              />
-              {(!mixed || !filter) && (
-                <span>
-                  <Image unoptimized src={icon} width={26} height={26} alt="" />
-                  <small>{String(index + 1).padStart(2, "0")}</small>
-                  {name}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {children}
       </section>
     </>
+  );
+}
+
+function MasterPalettes({
+  mixed,
+  labels,
+  choice,
+  filter,
+  enlarge
+}: {
+  labels: Labels;
+  choice: number;
+  mixed: boolean;
+  filter: Palette | "";
+  enlarge: (palette: Palette) => void;
+}) {
+  return (
+    <BinderGrid label={labels.pro} single={!!filter && !mixed}>
+      {palettes.map((palette, index) => {
+        if (filter && !mixed && palette !== filter) return null;
+        const frame = filter || palette;
+        const name = labels.tierNames[frame];
+        const rank = ranks[months[palette]];
+        const icon =
+          rank.month < 6
+            ? rank.src
+            : rank.src.replace("/loyalty/", "/loyalty/still/");
+        return (
+          <button
+            key={palette}
+            data-palette={frame}
+            type="button"
+            className={s.open}
+            aria-label={[
+              labels.zoom,
+              name,
+              "Master",
+              mixed ? paletteCards[palette].name : characters[choice].name
+            ].join(" · ")}
+            onClick={() => enlarge(palette)}
+          >
+            <Sample
+              choice={choice}
+              palette={mixed ? palette : undefined}
+              glint="hybrid"
+              finish="diamond"
+            />
+            {(!mixed || !filter) && (
+              <span>
+                <Image unoptimized src={icon} width={26} height={26} alt="" />
+                <small>{String(index + 1).padStart(2, "0")}</small>
+                {name}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </BinderGrid>
   );
 }
 
@@ -287,8 +319,22 @@ export function FrameGallery({ labels }: { labels: Labels }) {
   const [mixed, setMixed] = useState(true);
   const [choice, choose] = useState(0);
   const [view, setView] = useState<
-    "pro" | "favorites" | "glints" | "all" | "both"
-  >("pro");
+    "cuts" | "pro" | "favorites" | "glints" | "all" | "both"
+  >("cuts");
+  const [cutIndex, setCutIndex] = useState(0);
+  const [artIndex, setArtIndex] = useState(0);
+  const cutArt = palettes[artIndex];
+  const cutChoice = cutArt ? 0 : artIndex - palettes.length;
+  const artOptions = [...palettes.map(key => paletteCards[key]), ...characters];
+  const cutSample = (cut: Cut) => (
+    <Sample
+      cut={cut}
+      choice={cutChoice}
+      palette={cutArt}
+      glint="hybrid"
+      finish="diamond"
+    />
+  );
   const [palette, setPalette] = useState<Palette | "">("diamond");
   const [zoomArtwork, setZoomArtwork] = useState<Palette>(palettes[0]);
   const [zoomPalette, setZoomPalette] = useState<Palette>(palettes[0]);
@@ -369,51 +415,67 @@ export function FrameGallery({ labels }: { labels: Labels }) {
       <div className={s.content}>
         <header className={s.header}>
           <h1>{labels.title}</h1>
-          <div className={s.controls}>
-            {view === "pro" && (
-              <button
-                type="button"
-                aria-pressed={mixed}
-                onClick={() => setMixed(true)}
+          {view === "cuts" ? (
+            <label className={s.setting}>
+              {labels.artwork}
+              <select
+                value={artIndex}
+                onChange={e => setArtIndex(Number(e.target.value))}
               >
-                {labels.mixed}
-              </button>
-            )}
-            {characters.map((c, i) => (
-              <button
-                type="button"
-                key={c.name}
-                aria-pressed={(view !== "pro" || !mixed) && choice === i}
-                onClick={() => {
-                  choose(i);
-                  if (view === "pro") setMixed(false);
-                }}
-              >
-                {c.name}
-                <small data-rarity={c.rarity}>{c.rarity}</small>
-              </button>
-            ))}
-          </div>
+                {artOptions.map((card, i) => (
+                  <option key={card.name} value={i}>
+                    {card.name} · {card.rarity}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className={s.controls}>
+              {view === "pro" && (
+                <button
+                  type="button"
+                  aria-pressed={mixed}
+                  onClick={() => setMixed(true)}
+                >
+                  {labels.mixed}
+                </button>
+              )}
+              {characters.map((c, i) => (
+                <button
+                  type="button"
+                  key={c.name}
+                  aria-pressed={(view !== "pro" || !mixed) && choice === i}
+                  onClick={() => {
+                    choose(i);
+                    if (view === "pro") setMixed(false);
+                  }}
+                >
+                  {c.name}
+                  <small data-rarity={c.rarity}>{c.rarity}</small>
+                </button>
+              ))}
+            </div>
+          )}
         </header>
         <div className={s.tools}>
           <div className={s.tabs}>
-            {(["pro", "both", "all", "favorites", "glints"] as const).map(
-              mode => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={view === mode}
-                  onClick={() => {
-                    setView(mode);
-                  }}
-                >
-                  {labels[mode]}
-                </button>
-              )
-            )}
+            {(
+              ["cuts", "pro", "both", "all", "favorites", "glints"] as const
+            ).map(mode => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={view === mode}
+                onClick={() => {
+                  setView(mode);
+                }}
+              >
+                {labels[mode]}
+              </button>
+            ))}
           </div>
           {view === "both" && picker()}
-          {view === "pro" ? (
+          {view === "cuts" ? null : view === "pro" ? (
             <div className={s.setting}>
               <PaletteSelect
                 labels={labels}
@@ -461,7 +523,33 @@ export function FrameGallery({ labels }: { labels: Labels }) {
           </button>
         </div>
         <References label={labels.originals} />
-        {view === "pro" ? (
+        {view === "cuts" ? (
+          <BinderGrid label={labels.cuts}>
+            {cuts.map((cut, i) => (
+              <button
+                key={cut}
+                type="button"
+                className={s.open}
+                data-palette="diamond"
+                aria-label={[
+                  labels.zoom,
+                  labels[cut],
+                  artOptions[artIndex].name
+                ].join(" · ")}
+                onClick={() => {
+                  setCutIndex(i);
+                  dialog.current?.showModal();
+                }}
+              >
+                {cutSample(cut)}
+                <span>
+                  <small>{String(i + 1).padStart(2, "0")}</small>
+                  {labels[cut]}
+                </span>
+              </button>
+            ))}
+          </BinderGrid>
+        ) : view === "pro" ? (
           <MasterPalettes
             mixed={mixed}
             labels={labels}
@@ -492,7 +580,9 @@ export function FrameGallery({ labels }: { labels: Labels }) {
       <dialog
         ref={dialog}
         className={s.zoom}
-        data-palette={view === "pro" ? zoomPalette : undefined}
+        data-palette={
+          view === "cuts" ? "diamond" : view === "pro" ? zoomPalette : undefined
+        }
         aria-label={labels.zoom}
         onKeyDown={e => {
           if (
@@ -500,6 +590,14 @@ export function FrameGallery({ labels }: { labels: Labels }) {
             e.target instanceof HTMLSelectElement
           )
             return;
+          if (view === "cuts") {
+            e.preventDefault();
+            setCutIndex(
+              (cutIndex + (e.key === "ArrowLeft" ? -1 : 1) + cuts.length) %
+                cuts.length
+            );
+            return;
+          }
           if (view === "pro") {
             e.preventDefault();
             const step = e.key === "ArrowLeft" ? -1 : 1;
@@ -533,7 +631,26 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         >
           ×
         </button>
-        {view === "pro" ? (
+        {view === "cuts" ? (
+          <>
+            {cutSample(cuts[cutIndex])}
+            <strong aria-live="polite">{labels[cuts[cutIndex]]}</strong>
+            <div className={s.tabs}>
+              {cuts.map((cut, i) => (
+                <button
+                  key={cut}
+                  type="button"
+                  title={labels[cut]}
+                  aria-label={labels[cut]}
+                  aria-pressed={i === cutIndex}
+                  onClick={() => setCutIndex(i)}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : view === "pro" ? (
           <>
             <Sample
               choice={choice}
