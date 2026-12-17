@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
-import { ProBadge } from "@/components/styled-player-name";
+import { PlayerProBadge } from "@/components/styled-player-name";
 import { Button, Modal, Pagination } from "@/components/ui";
 import { PrestigePlayerBinder } from "@/components/prestige-player-binder";
 import { PrestigeEmblem } from "@/components/prestige-emblem";
@@ -211,7 +211,10 @@ export function PrestigeLeaderboard({
                           >
                             {entry.name}
                           </button>
-                          {entry.profileStyle?.active && <ProBadge />}
+                          <PlayerProBadge
+                            name={entry.name}
+                            cosmetics={entry.profileStyle}
+                          />
                           {entry.mine && <em>{t("me")}</em>}
                         </div>
                       </td>

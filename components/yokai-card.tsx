@@ -25,11 +25,12 @@ import {
 } from "@/lib/ui/card-cosmetics";
 import "@/styles/cards.css";
 import "@/styles/card-prestige.css";
+import "@/styles/master/boreal.css";
 
 export type YokaiCardProps = {
   prestige?: boolean;
   masterBadgeLabel?: string;
-  hideMasterSuffix?: boolean;
+  previewMasterFrame?: boolean;
   masterCard?: import("@/lib/ui/binder-prestige").MasterCard;
   id?: string;
   rarity: Rarity;
@@ -508,10 +509,17 @@ function useCardPrestige(id?: string, instance?: string, supplied?: boolean) {
   };
 }
 
+// Stable across server rendering and hydration, including a card shown twice.
+function masterPhase(key: string) {
+  let phase = 0;
+  for (const char of key) phase = (phase * 31 + char.charCodeAt(0)) % 7200;
+  return { "--phase": -phase + "ms" } as CSSProperties;
+}
+
 export function YokaiCard({
   prestige: suppliedPrestige,
   masterBadgeLabel,
-  hideMasterSuffix = false,
+  previewMasterFrame = false,
   masterCard: suppliedMaster,
   id,
   rarity,
@@ -539,6 +547,8 @@ export function YokaiCard({
 }: YokaiCardProps) {
   const { prestige, frame } = useCardPrestige(id, instanceId, suppliedPrestige);
   const masterCard = suppliedMaster ?? (frame ? { frame } : undefined);
+  const boreal =
+    prestige && masterCard?.frame === "solstice" && !previewMasterFrame;
   const cosmetics = normalizeCardCosmetics(loadout);
   const blackoutPreview = id?.startsWith("blackout-") ?? false;
   const blackout = isBlackoutCard({ id, image, catalogueImage });
@@ -635,6 +645,12 @@ export function YokaiCard({
     <div
       ref={observeGridCard}
       data-master-style={masterCard?.frame}
+      data-master-finish={boreal ? "boreal" : undefined}
+      style={
+        boreal
+          ? masterPhase(instanceId ?? suppliedMaster?.cardId ?? id ?? name)
+          : undefined
+      }
       data-prestige={prestige || undefined}
       data-master-frame={prestige && masterBadge ? "" : undefined}
       data-cosmetic-filter={cosmetics?.filter}
@@ -872,14 +888,16 @@ export function YokaiCard({
               <span
                 className="yk-card-name"
                 data-long={masterCard && name.length > 7 ? "" : undefined}
-                title={
-                  masterCard && !hideMasterSuffix ? name + " (Master)" : name
-                }
+                title={masterCard && !boreal ? name + " (Master)" : name}
               >
                 {masterCard ? (
                   <>
                     <span>{name}</span>
-                    {!hideMasterSuffix && " (Master)"}
+                    {boreal ? (
+                      <span className="sr-only">{" (Master)"}</span>
+                    ) : (
+                      " (Master)"
+                    )}
                   </>
                 ) : (
                   name
@@ -894,6 +912,14 @@ export function YokaiCard({
           </div>
         </div>
       </div>
+      {boreal && (
+        <span className="yk-master-stars" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
       {hasChristmasEffect && (
         <span className="yk-card-christmas-corner" aria-hidden="true" />
       )}

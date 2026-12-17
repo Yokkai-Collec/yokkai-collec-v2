@@ -1,10 +1,12 @@
+import { writeFileSync } from "node:fs";
+
 // A 45° turn of an octagonal gem loops seamlessly. Project the four visible
-// faces into a sprite once so the preview needs no per-frame JavaScript.
+// faces into a sprite once so the card needs no per-frame JavaScript.
 const steps = 20;
 const turn = Math.PI / 4;
 
-function frame(index: number) {
-  const x = (side: number) =>
+function frame(index) {
+  const x = side =>
     Math.round(23 * Math.sin((side + index / steps - 2.5) * turn));
   const faces = [];
   for (let side = 0; side < 5; side++) {
@@ -39,7 +41,7 @@ const sprite = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 ${40 * (
   </g>
 </svg>`;
 
-export const diamondSpin = {
-  "--gem-strip": `url("data:image/svg+xml,${encodeURIComponent(sprite)}")`,
-  "--gem-steps": steps
-} as React.CSSProperties;
+writeFileSync(
+  new URL("../styles/master/spin.svg", import.meta.url),
+  sprite + "\n"
+);

@@ -284,6 +284,18 @@ try {
           );
           await selectedMaster.waitFor();
           assert.equal(await selectedMaster.count(), 1);
+          assert.equal(
+            await selectedMaster.getAttribute("data-master-finish"),
+            "boreal"
+          );
+          assert.equal(await cards.locator(".yk-master-stars").count(), 1);
+          const masterName = selectedMaster.locator(".yk-card-name");
+          assert.equal(await masterName.getAttribute("title"), "Luffy");
+          assert.equal(
+            await masterName.locator("span:first-child").innerText(),
+            "Luffy"
+          );
+          assert.equal(await masterName.locator(".sr-only").count(), 1);
           assert.match(
             await selectedMaster.locator(".yk-card-name").textContent(),
             /Luffy.*\(Master\)/

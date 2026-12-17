@@ -172,6 +172,7 @@ export function BindersPreview({
   mode,
   previewCards,
   initialFirst,
+  initialMasterCard,
   previewStage,
   missingCopy = false,
   initialMaster = false
@@ -180,6 +181,7 @@ export function BindersPreview({
   initialMaster?: boolean;
   missingCopy?: boolean;
   initialFirst?: string;
+  initialMasterCard?: string;
   previewStage?:
     "all-infinity" | "lr-infinity" | "elite" | "ssr-infinity" | "master";
   previewCards?: Pick<
@@ -280,6 +282,10 @@ export function BindersPreview({
   }
   const [prestige, setPrestige] = useState(() => {
     const chosen = previewCards?.find(card => card.id === initialFirst);
+    const master =
+      previewStage === "master" && initialMasterCard
+        ? previewCards?.find(card => card.id === initialMasterCard)
+        : undefined;
     return chosen
       ? {
           ...demoState(
@@ -290,7 +296,16 @@ export function BindersPreview({
                 ? 2
                 : 1
           ),
-          first: chosen.id
+          first: chosen.id,
+          masterCard: master
+            ? {
+                ...master,
+                cardId: master.id,
+                frame: "solstice" as const,
+                owned: true,
+                isEvolved: master.rarity === "LR" || master.rarity === "SSR"
+              }
+            : null
         }
       : sampleStage(initialMaster ? 3 : 0);
   });

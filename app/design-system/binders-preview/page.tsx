@@ -39,6 +39,7 @@ export default async function Page({
     mode?: string;
     stage?: string;
     first?: string;
+    master?: string;
     missing?: string;
   }>;
 }) {
@@ -48,6 +49,7 @@ export default async function Page({
     <BindersPreview
       mode={p.mode ?? "home"}
       initialFirst={p.first}
+      initialMasterCard={p.master}
       missingCopy={
         p.mode === "prestige" && p.stage === "master" && p.missing === "1"
       }

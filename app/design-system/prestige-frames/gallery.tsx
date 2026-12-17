@@ -1,7 +1,6 @@
 "use client";
 import Image from "next/image";
 import { ranks } from "@/lib/ui/pro-loyalty";
-import { diamondSpin } from "./diamond-spin";
 import { paletteCards } from "./palette-cards";
 import { useEffect, useRef, useState } from "react";
 import { YokaiCard } from "@/components/yokai-card";
@@ -131,15 +130,8 @@ function Sample({
 }) {
   return (
     <div
-      className={s.sample}
+      className={cut === "iridescent" ? s.boreal : s.sample}
       data-cut={cut}
-      style={
-        cut === "iridescent"
-          ? ({
-              "--phase": `${-0.85 - 1.73 * artOptions.indexOf(card)}s`
-            } as React.CSSProperties)
-          : undefined
-      }
       data-finish={finish}
       data-glint={finish && glint !== "hybrid" ? glint : undefined}
     >
@@ -148,20 +140,12 @@ function Sample({
         {...card}
         prestige
         imageLoading="eager"
-        hideMasterSuffix={cut === "iridescent"}
+        previewMasterFrame={cut !== "iridescent"}
         isEvolved={!!finish && card.rarity !== "SR"}
         masterCard={
           finish ? { cardId: card.name, frame: "solstice" } : undefined
         }
       />
-      {cut === "iridescent" && (
-        <div className={s.stars} aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-      )}
     </div>
   );
 }
@@ -444,11 +428,7 @@ export function FrameGallery({ labels }: { labels: Labels }) {
   }
 
   return (
-    <main
-      className={s.page}
-      data-paused={paused}
-      style={view === "cuts" ? diamondSpin : undefined}
-    >
+    <main className={s.page} data-paused={paused}>
       <div className={s.content}>
         <header className={s.header}>
           <h1>{labels.title}</h1>
