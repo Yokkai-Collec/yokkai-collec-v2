@@ -20,6 +20,7 @@ export default async function PrestigeFrames() {
         cascade: t("cascade"),
         nocturne: t("nocturne"),
         radiance: t("radiance"),
+        fusion: t("fusion"),
         pro: t("pro"),
         mixed: t("mixed"),
         palette: t("palette"),

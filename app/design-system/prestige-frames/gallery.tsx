@@ -168,7 +168,7 @@ const months = {
 } as const;
 type Palette = keyof typeof months;
 const palettes = Object.keys(months) as Palette[];
-const cuts = [
+const numberedCuts = [
   "original",
   "crystal",
   "dust",
@@ -176,9 +176,17 @@ const cuts = [
   "pave",
   "cascade",
   "nocturne",
-  "radiance"
+  "radiance",
+  "fusion"
 ] as const;
-type Cut = (typeof cuts)[number];
+type Cut = (typeof numberedCuts)[number];
+// Keep the original numbers when comparing the new frame with its two sources.
+const featuredCuts: Cut[] = ["fusion", "dust", "spectrum"];
+const cuts = [
+  ...featuredCuts,
+  ...numberedCuts.filter(cut => !featuredCuts.includes(cut))
+];
+const cutNumber = (cut: Cut) => numberedCuts.indexOf(cut) + 1;
 
 function BinderGrid({
   label,
@@ -543,7 +551,7 @@ export function FrameGallery({ labels }: { labels: Labels }) {
               >
                 {cutSample(cut)}
                 <span>
-                  <small>{String(i + 1).padStart(2, "0")}</small>
+                  <small>{String(cutNumber(cut)).padStart(2, "0")}</small>
                   {labels[cut]}
                 </span>
               </button>
@@ -645,7 +653,7 @@ export function FrameGallery({ labels }: { labels: Labels }) {
                   aria-pressed={i === cutIndex}
                   onClick={() => setCutIndex(i)}
                 >
-                  {i + 1}
+                  {cutNumber(cut)}
                 </button>
               ))}
             </div>

@@ -1302,7 +1302,7 @@
   }
 }
 
-/* The comparison keeps the artwork, inner comets and badges identical. */
+/* Keep the artwork and inner comets identical across the comparison. */
 .zoom[data-palette] .tabs {
   justify-content: center;
   gap: 2px;
@@ -1357,7 +1357,8 @@
       );
     }
   }
-  &[data-cut="dust"] {
+  &[data-cut="dust"],
+  &[data-cut="fusion"] {
     --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
     --sizes: 16% auto, 9% auto, 13% auto, 8% auto;
     --positions: 12% 5%, 5% 21%, 91% 91%, 77% 94%;
@@ -1406,7 +1407,8 @@
         );
     }
   }
-  &[data-cut="spectrum"] {
+  &[data-cut="spectrum"],
+  &[data-cut="fusion"] {
     --flashes: var(--flash), var(--flash);
     --sizes: 15% auto, 12% auto;
     --positions: 93% 21%, 4% 78%;
@@ -1433,7 +1435,13 @@
       --card-glow:
         0 0 0 1px #e0eaff, -4px 4px 18px #65ddff68, 4px -4px 17px #b442ff69;
     }
-    &::before {
+    & :global(.yk-card[data-master-style])::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      border-radius: inherit;
       background: linear-gradient(
         126deg,
         transparent 21%,
@@ -1453,6 +1461,54 @@
       mask-image:
         linear-gradient(to right, #000, transparent 22% 78%, #000),
         linear-gradient(#000, transparent 9% 92%, #000);
+    }
+  }
+  &[data-cut="fusion"] {
+    --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
+    --sizes: 14% auto, 9% auto, 13% auto, 9% auto;
+    --positions: 12% 5%, 95% 22%, 91% 92%, 5% 78%;
+    & :global(.yk-card[data-master-style]) {
+      --card-glow:
+        0 0 0 1px #c7f7ff, -4px 4px 16px #71e1ff72, 4px -4px 17px #9f8bff7d;
+      --ice: linear-gradient(
+        118deg,
+        #7dceff 8%,
+        #fff 31%,
+        #8deaff 32%,
+        #639bf9 46%,
+        #f8ffff 48%,
+        #bbf8ff 63%,
+        #928aff 65%,
+        #fae7ff 79%,
+        #91dfff
+      );
+      --enamel: linear-gradient(145deg, #255288, #0c193c 58%, #433979);
+      & :global(.yk-card-badge),
+      & :global(.yk-evolved-badge) {
+        --badge-metal: var(--enamel);
+        --badge-ink: #aff4ff;
+        --badge-flash: white;
+        box-shadow:
+          inset 0 1px 0 #fff4,
+          0 0 5px var(--pf-glow);
+      }
+      @supports (background-clip: text) {
+        & :global(.yk-card-badge) {
+          font-weight: 900;
+          color: transparent;
+          background:
+            linear-gradient(110deg, transparent 39%, white 50%, transparent 61%)
+              100% 0 / 300% 100% no-repeat text,
+            var(--ice) text,
+            var(--enamel);
+        }
+      }
+      /* Reuse the Infinity mask and its moving stroke when motion is enabled. */
+      @media (prefers-reduced-motion: no-preference) {
+        &:global(.yk-animated:not([data-offscreen]) .yk-evolved-symbol) {
+          background: var(--ice);
+        }
+      }
     }
   }
   &[data-cut="pave"] {
