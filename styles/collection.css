@@ -651,42 +651,62 @@
 .yk-prestige-caption .yk-request-info {
   cursor: pointer;
 }
-.yk-request-guide-content .yk-prestige-guide-steps li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 52px 1fr;
-  gap: 3px 12px;
-  align-items: start;
+.yk-modal.yk-request-guide.yk-prestige-guide[open] {
+  width: min(940px, calc(100% - 24px));
 }
-.yk-prestige-guide-steps .yk-prestige-crest {
-  grid-row: span 2;
-  width: 100%;
+.yk-request-guide-content .yk-prestige-guide-steps {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.yk-request-guide-content .yk-prestige-guide-steps li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 18px;
 }
 .yk-prestige-guide-steps li h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--rank-light);
   font-size: 1rem;
 }
-@media (min-width: 541px) {
-  .yk-prestige-guide-steps li:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    inset: 49px auto -9px 26px;
-    width: 1px;
-    background: linear-gradient(var(--rank-light), transparent);
-    opacity: 0.45;
+.yk-prestige-guide-steps .yk-prestige-crest {
+  width: 42px;
+}
+.yk-prestige-guide-steps .yk-card {
+  width: min(170px, 100%);
+}
+.yk-prestige-guide-steps li p {
+  text-wrap: pretty;
+}
+.yk-prestige-guide-skip {
+  margin-bottom: 16px;
+  color: var(--color-ink);
+}
+@media (max-width: 760px) {
+  .yk-request-guide-content .yk-prestige-guide-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .yk-prestige-guide-steps li + li {
+    padding-top: 20px;
+    border-top: 1px solid var(--color-veil);
   }
 }
-@media (max-width: 540px) {
+@media (min-width: 540px) and (max-width: 760px) {
   .yk-request-guide-content .yk-prestige-guide-steps li {
-    grid-template-columns: 40px 1fr;
-    align-items: center;
-    gap: 4px 8px;
+    grid-template-columns: min(36%, 165px) minmax(0, 1fr);
+    gap: 8px 20px;
+    justify-items: start;
+    padding-inline: 8px;
   }
-  .yk-prestige-guide-steps .yk-prestige-crest {
-    grid-row: auto;
+  .yk-prestige-guide-steps li h3 {
+    align-self: end;
   }
-  .yk-prestige-guide-steps li p {
-    grid-column: 1 / -1;
+  .yk-prestige-guide-steps .yk-card {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: center;
   }
 }
 .yk-prestige-toggle {
@@ -1003,8 +1023,13 @@
     width: 32px;
   }
 }
+.yk-prestige-term {
+  color: var(--rank-light);
+  font-weight: 700;
+}
 :is(
   .yk-prestige,
+  .yk-prestige-term,
   .yk-prestige-details li,
   .yk-prestige-guide-steps li,
   .yk-board-content,

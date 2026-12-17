@@ -68,6 +68,25 @@ try {
       const guide = page.locator("dialog.yk-request-guide[open]");
       await guide.waitFor();
       assert.equal(await guide.locator("li").count(), 3);
+      const examples = guide.locator("li .yk-card[data-prestige]");
+      assert.equal(await examples.count(), 3);
+      assert.equal(
+        await examples.first().locator(".yk-evolved-badge").count(),
+        0
+      );
+      assert.equal(
+        await examples.nth(1).locator(".yk-evolved-badge").count(),
+        1
+      );
+      assert.equal(
+        await examples.last().getAttribute("data-master-finish"),
+        "boreal"
+      );
+      assert.ok(
+        await guide
+          .locator(".yk-request-guide-content")
+          .evaluate(el => el.scrollWidth <= el.clientWidth + 1)
+      );
       assert.deepEqual(
         await guide
           .locator("li .yk-prestige-crest")
@@ -163,6 +182,22 @@ try {
         assert.equal(await completed.isVisible(), false);
         await toggle.click();
         await completed.waitFor();
+        assert.equal(
+          await panel.locator('li[data-stage="2"] > small').innerText(),
+          locale === "fr"
+            ? "Toutes tes LR passent en Prestige."
+            : "All your LR cards gain Prestige."
+        );
+        assert.deepEqual(
+          await panel.locator("li > small .yk-prestige-term").allTextContents(),
+          [
+            "Prestige",
+            "Prestige",
+            locale === "fr" ? "Diamant" : "Diamond",
+            "Prestige",
+            "∞"
+          ]
+        );
         assert.match(
           await panel.innerText(),
           locale === "fr"

@@ -1355,6 +1355,7 @@
         "open": "Comment fonctionne le Prestige ?",
         "title": "Le Prestige des classeurs",
         "intro": "Le Prestige est accessible dès 100 % si le classeur contient au moins une LR ou une SSR obligatoire. Le cadre diamant reste lié à ton compte et au classeur. Il ne se transmet pas lors d’un échange.",
+        "skipElite": "Si tu n’as que des LR ou que des SSR à faire évoluer, tu passes directement de Prestige à Master une fois ces cartes en Infinity.",
         "first": {
           "title": "Prestige",
           "body": "Réunis toutes les cartes obligatoires du classeur, puis choisis une carte à mettre en valeur. Un ruban lumineux suit son cadre d’origine."
@@ -1365,7 +1366,7 @@
         },
         "master": {
           "title": "Prestige Master",
-          "body": "Passe aussi les SSR obligatoires en Infinity. Si le classeur contient uniquement des LR ou uniquement des SSR à évoluer, passe directement de Prestige à Master une fois ces évolutions terminées. Toutes les cartes du classeur gagnent le ruban. Choisis ensuite ta carte diamant. Tu ne peux en choisir qu’une par classeur. Ce choix est définitif."
+          "body": "Passe aussi les SSR obligatoires en Infinity. Toutes tes cartes gagnent le ruban. Choisis ensuite une carte <diamond>Diamant</diamond> par classeur. Ce choix est définitif."
         },
         "trade": {
           "title": "Que se passe-t-il si j’échange ma carte diamant ?",
@@ -1418,8 +1419,7 @@
       "newRank": "Palier débloqué",
       "masterTitle": "Titre exclusif · {title}",
       "titleUnlocked": "Titre débloqué · {title}",
-      "firstUnlocked": "{name} a gagné le cadre Prestige.",
-      "eliteUnlocked": "Tes LR gagnent le ruban Prestige et les badges LR et ∞ animés.",
+      "firstUnlocked": "{name} a gagné le cadre <prestige>Prestige</prestige>.",
       "nextGoal": "Prochain objectif",
       "collectMaster": "Tu peux maintenant choisir ta carte diamant.",
       "continue": "Continuer",
@@ -1439,14 +1439,14 @@
       "classic": "Classeur à 100 %",
       "ssr": "Toutes les SSR Infinity",
       "lr": "Toutes les LR Infinity",
-      "first": "Choisis une seule carte qui passera en Prestige.",
-      "lrReward": "Tes LR passent en Prestige avec les badges LR et ∞ animés. Ta première carte garde son cadre.",
-      "all": "Une carte de ton choix passe en Diamant. Tout le classeur passe en Prestige. Les C, R et SR gagnent le badge ∞.",
+      "first": "Choisis une seule carte qui passera en <prestige>Prestige</prestige>.",
+      "lrReward": "Toutes tes LR passent en <prestige>Prestige</prestige>.",
+      "all": "Une carte de ton choix passe en <diamond>Diamant</diamond>. Tout le classeur passe en <prestige>Prestige</prestige>. Les C, R et SR gagnent le badge <infinity>∞</infinity>.",
       "requirementsNoSSR": "Complète le classeur à 100 % et choisis une carte Prestige. Sans SSR obligatoire, passe directement au rang Prestige Master quand toutes les LR obligatoires sont Infinity et que ton classeur est complet. Une LR Shiny seule ne suffit pas.",
       "requirementsNoLR": "Complète le classeur à 100 % et choisis une carte qui passera en Prestige. Sans LR obligatoire, passe directement au rang Prestige Master quand toutes les SSR obligatoires sont Infinity.",
       "choose": "Choisir une carte",
       "activate": "Activer {rank}",
-      "master": "Une carte de ton choix passe en Diamant. Toutes tes cartes ont le cadre Prestige. Les C, R et SR portent aussi le badge ∞.",
+      "master": "Une carte de ton choix passe en <diamond>Diamant</diamond>. Toutes tes cartes ont le cadre <prestige>Prestige</prestige>. Les C, R et SR portent aussi le badge <infinity>∞</infinity>.",
       "details": "Voir les conditions",
       "requirements": "Complète le classeur à 100 % et choisis une carte qui passera en Prestige. Pour atteindre le rang Prestige Elite, fais évoluer chaque LR obligatoire en Infinity. Shiny seul ne suffit pas. Pour atteindre le rang Prestige Master, garde le classeur complet avec toutes les LR et SSR obligatoires en Infinity.",
       "trade": "Les cadres restent liés à ton classeur. Si tu cèdes ta dernière copie d’une carte obligatoire, ils disparaissent et reviennent automatiquement à 100 %. Le destinataire garde la rareté et l’évolution de la carte.",
@@ -1456,7 +1456,7 @@
       "filterRarity": "Filtrer par rareté",
       "anyRarity": "Toutes",
       "firstHint": "À 100 %, choisis une carte qui passera en Prestige.",
-      "firstReward": "Une carte de ton choix passe en Prestige.",
+      "firstReward": "Une carte de ton choix passe en <prestige>Prestige</prestige>.",
       "firstPick": "Carte choisie : {name}",
       "loading": "Chargement des cartes…",
       "empty": "Aucune autre carte éligible sur cette page.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useEffect, useRef, useState } from "react";
+import { type ReactNode, useId, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Modal, Pagination } from "@/components/ui";
 import { CardShell } from "@/components/card-shell";
@@ -19,6 +19,22 @@ import type {
 } from "@/lib/ui/binder-prestige";
 import { createClient } from "@/utils/supabase/client";
 import { publishPlayerSnapshotInvalidation } from "@/lib/data/player-state";
+
+function rewardTerm(stage: PrestigeStage) {
+  return function renderTerm(text: ReactNode) {
+    return (
+      <span className="yk-prestige-term" data-stage={stage}>
+        {text}
+      </span>
+    );
+  };
+}
+
+const rewardTerms = {
+  prestige: rewardTerm(1),
+  diamond: rewardTerm(3),
+  infinity: rewardTerm(3)
+};
 
 const advance: AdvancePrestige = async (key, stage, id) => {
   const { data, error } = await createClient().rpc("advance_binder_prestige", {
@@ -262,7 +278,7 @@ function PrestigeGuide() {
         open={open}
         onClose={() => setOpen(false)}
         title={t("title")}
-        className="yk-request-guide"
+        className="yk-request-guide yk-prestige-guide"
       >
         <div className="yk-request-guide-content">
           <p className="yk-request-guide-example">{t("intro")}</p>
@@ -275,12 +291,30 @@ function PrestigeGuide() {
               ] as const
             ).map(([stage, topic]) => (
               <li key={topic} data-stage={stage}>
-                <PrestigeEmblem stage={stage} />
-                <h3>{t(`${topic}.title`)}</h3>
-                <p>{t(`${topic}.body`)}</p>
+                <h3>
+                  <PrestigeEmblem stage={stage} />
+                  {t(`${topic}.title`)}
+                </h3>
+                <YokaiCard
+                  name="Sasuke Uchiha"
+                  anime="Naruto"
+                  category="ANIME/MANGA"
+                  image="https://api.yokkai-collec.com/storage/v1/object/public/card-images/d176b66e5ff7f769ba1d62314f74a6497e0f0f33e1ad8c3b5492fb6dff7bcff0-c6f1e7f3-c0f0-46f4-b9da-9410dd1f699b"
+                  rarity="LR"
+                  prestige
+                  prestigeStage={stage}
+                  isEvolved={stage >= 2}
+                  masterCard={
+                    stage === 3
+                      ? { cardId: "prestige-guide", frame: "solstice" }
+                      : undefined
+                  }
+                />
+                <p>{t.rich(`${topic}.body`, rewardTerms)}</p>
               </li>
             ))}
           </ol>
+          <p className="yk-prestige-guide-skip">{t("skipElite")}</p>
           {(["trade", "auction", "lost", "money"] as const).map(topic => (
             <details key={topic}>
               <summary>{t(`${topic}.title`)}</summary>
@@ -364,7 +398,12 @@ export function BinderPrestigePanel({
     state.ssr ? [state.ssrInfinity, state.ssr] : [state.lrInfinity, state.lr]
   ];
   const labels = [t("classic"), t("lr"), state.ssr ? t("ssr") : t("lr")];
-  const rewards = [t("first"), t("lrReward"), t("all")];
+  const rewards = [
+    t.rich("first", rewardTerms),
+    t.rich("lrReward", rewardTerms),
+    t.rich("all", rewardTerms)
+  ];
+  const masterReward = t.rich("master", rewardTerms);
   function karasLabel(index: number) {
     const amount = state.karas?.[index];
     if (amount === undefined) return null;
@@ -555,7 +594,9 @@ export function BinderPrestigePanel({
                 />
                 {i === 0 ? (
                   <small>
-                    {stage === 0 ? t("first") : t("firstReward")}
+                    {stage === 0
+                      ? rewards[0]
+                      : t.rich("firstReward", rewardTerms)}
                     {state.first &&
                       (firstCardName || state.firstCard?.name) && (
                         <b>
@@ -567,7 +608,7 @@ export function BinderPrestigePanel({
                   </small>
                 ) : (
                   <small>
-                    {stage === 3 && i === 2 ? t("master") : rewards[i]}
+                    {stage === 3 && i === 2 ? masterReward : rewards[i]}
                     {i === 2 && masterTitle && (
                       <b>
                         {t(stage === 3 ? "titleUnlocked" : "masterTitle", {
@@ -621,10 +662,10 @@ export function BinderPrestigePanel({
           masterTitle={stage === 3 ? masterTitle : undefined}
           reward={
             stage === 1 && chosen
-              ? t("firstUnlocked", { name: chosen.name })
+              ? t.rich("firstUnlocked", { ...rewardTerms, name: chosen.name })
               : stage === 2
-                ? t("eliteUnlocked")
-                : t("master")
+                ? rewards[1]
+                : masterReward
           }
           goal={
             stage === 3
@@ -831,7 +872,7 @@ function PrestigeRecap({
   state: BinderPrestige;
   stage: 1 | 2 | 3;
   binderName: string;
-  reward: string;
+  reward: ReactNode;
   masterTitle?: string;
   goal: string;
   onRanking: (stage: PrestigeStage) => void;
