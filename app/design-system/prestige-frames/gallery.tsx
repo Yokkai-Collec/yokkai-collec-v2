@@ -10,7 +10,6 @@ type Labels = {
   pro: string;
   palette: string;
   allPro: string;
-  tier: string;
   tierNames: Record<Palette, string>;
   title: string;
   favorites: string;
@@ -161,7 +160,7 @@ const months = {
 type Palette = keyof typeof months;
 const palettes = Object.keys(months) as Palette[];
 
-function PalettePairs({
+function MasterPalettes({
   labels,
   choice,
   filter,
@@ -170,10 +169,14 @@ function PalettePairs({
   labels: Labels;
   choice: number;
   filter: Palette | "";
-  enlarge: (palette: Palette, prestige: boolean) => void;
+  enlarge: (palette: Palette) => void;
 }) {
   return (
-    <section className={s.pairs} data-single={!!filter} aria-label={labels.pro}>
+    <section
+      className={s.palettes}
+      data-single={!!filter}
+      aria-label={labels.pro}
+    >
       {palettes.map((palette, index) => {
         if (filter && palette !== filter) return null;
         const name = labels.tierNames[palette];
@@ -183,42 +186,26 @@ function PalettePairs({
             ? rank.src
             : rank.src.replace("/loyalty/", "/loyalty/still/");
         return (
-          <section
+          <button
             key={palette}
             data-palette={palette}
-            className={s.pair}
-            aria-label={name}
+            type="button"
+            className={s.open}
+            aria-label={[
+              labels.zoom,
+              name,
+              "Master",
+              characters[choice].name
+            ].join(" · ")}
+            onClick={() => enlarge(palette)}
           >
-            <h2>
-              <Image unoptimized src={icon} width={32} height={32} alt="" />
-              <span>{String(index + 1).padStart(2, "0")}</span>
+            <Sample choice={choice} glint="hybrid" finish="diamond" />
+            <span>
+              <Image unoptimized src={icon} width={26} height={26} alt="" />
+              <small>{String(index + 1).padStart(2, "0")}</small>
               {name}
-            </h2>
-            {(["Prestige", "Master"] as const).map(tier => {
-              const prestige = tier === "Prestige";
-              return (
-                <button
-                  key={tier}
-                  type="button"
-                  className={s.open}
-                  aria-label={[
-                    labels.zoom,
-                    name,
-                    tier,
-                    characters[choice].name
-                  ].join(" · ")}
-                  onClick={() => enlarge(palette, prestige)}
-                >
-                  <Sample
-                    choice={choice}
-                    glint="hybrid"
-                    finish={prestige ? undefined : "diamond"}
-                  />
-                  <span>{tier}</span>
-                </button>
-              );
-            })}
-          </section>
+            </span>
+          </button>
         );
       })}
     </section>
@@ -417,13 +404,12 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         </div>
         <References label={labels.originals} />
         {view === "pro" ? (
-          <PalettePairs
+          <MasterPalettes
             labels={labels}
             choice={choice}
             filter={palette}
-            enlarge={(selected, prestige) => {
+            enlarge={selected => {
               setZoomPalette(selected);
-              setZoomPrestige(prestige);
               dialog.current?.showModal();
             }}
           />
@@ -487,11 +473,7 @@ export function FrameGallery({ labels }: { labels: Labels }) {
         </button>
         {view === "pro" ? (
           <>
-            <Sample
-              choice={choice}
-              glint="hybrid"
-              finish={zoomPrestige ? undefined : "diamond"}
-            />
+            <Sample choice={choice} glint="hybrid" finish="diamond" />
             <div className={s.zoomPicker}>
               <PaletteSelect
                 labels={labels}
@@ -500,22 +482,6 @@ export function FrameGallery({ labels }: { labels: Labels }) {
                   if (p) setZoomPalette(p);
                 }}
               />
-              <div className={s.tabs} role="group" aria-label={labels.tier}>
-                <button
-                  type="button"
-                  aria-pressed={zoomPrestige}
-                  onClick={() => setZoomPrestige(true)}
-                >
-                  Prestige
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!zoomPrestige}
-                  onClick={() => setZoomPrestige(false)}
-                >
-                  Master
-                </button>
-              </div>
             </div>
           </>
         ) : (

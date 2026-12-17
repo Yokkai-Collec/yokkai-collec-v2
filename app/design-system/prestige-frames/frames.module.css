@@ -1094,59 +1094,36 @@
   --trim: #648df8;
 }
 
-.pairs {
+.palettes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px clamp(36px, 4vw, 86px);
-  margin: 30px auto 0;
-}
-.pairs[data-single="true"] {
-  grid-template-columns: minmax(0, 710px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   justify-content: center;
+  gap: 42px clamp(20px, 2.5vw, 52px);
+  margin: clamp(28px, 5vh, 68px) auto 0;
 }
-.pair {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px clamp(14px, 1.65vw, 32px);
+@media (max-width: 760px) {
+  .palettes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 16px;
+  }
 }
-.pair h2 {
-  grid-column: 1/-1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.palettes[data-single="true"] {
+  grid-template-columns: minmax(0, 440px);
+}
+.palettes .open > span {
   color: var(--shine);
-  font-size: 18px;
-  font-weight: 690;
-  letter-spacing: -0.02em;
+  margin-top: 16px;
+  gap: 8px;
+  font-size: clamp(13px, 1.2vw, 18px);
 }
-.pair h2 span {
+.palettes .open small {
+  margin: 0;
   color: var(--face);
-  font-size: 12px;
+  font-size: 0.78em;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
 }
-.pair h2::after {
-  content: "";
-  height: 2px;
-  flex: 1;
-  margin-left: 6px;
-  background: linear-gradient(
-    90deg,
-    var(--tone),
-    var(--face) 18%,
-    var(--trim) 38%,
-    transparent
-  );
-  opacity: 0.75;
-}
-.pair .open > span {
-  color: var(--face);
-  font-size: 14px;
-  margin-top: 14px;
-}
-.pair .open:first-of-type > span {
-  color: #bfc9df;
+.palettes .open > span img {
+  flex-shrink: 0;
 }
 .zoom[data-palette] {
   width: min(78vw, 42dvh, 480px);
@@ -1159,13 +1136,6 @@
   gap: 8px;
   margin-top: 14px;
 }
-.zoomPicker .tabs {
-  margin: 0;
-}
-.zoomPicker .tabs button {
-  width: auto;
-  padding: 8px 10px;
-}
 .zoomPicker select {
   border-radius: 8px;
   border: 1px solid #49566f;
@@ -1173,24 +1143,6 @@
   color: var(--face);
   padding: 7px;
   font-size: 14px;
-}
-@media (max-width: 1180px) {
-  .pairs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 790px) {
-  .pairs {
-    grid-template-columns: minmax(0, 540px);
-    justify-content: center;
-    gap: 32px;
-  }
-  .pair {
-    row-gap: 16px;
-  }
-  .pair h2 {
-    font-size: 16px;
-  }
 }
 @media (max-width: 680px) {
   .tools > .tabs:first-child button:first-child {

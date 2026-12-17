@@ -13,7 +13,6 @@ export default async function PrestigeFrames() {
         pro: t("pro"),
         palette: t("palette"),
         allPro: t("allPro"),
-        tier: t("tier"),
         tierNames: {
           monarch: badge("tier12"),
           seraph: badge("tier11"),
