@@ -56,6 +56,8 @@ function load(input = source) {
         if (name === "next-intl") return intl;
         if (name === "@/lib/ui/card-rarity-label") return cardRarityLabels;
         if (name.endsWith(".css")) return {};
+        if (name === "@/components/infinity-symbol")
+          return { InfinitySymbol: () => null };
         if (name === "@/components/invocation-card-back")
           return { useInvocationCardBack: () => null };
         if (name === "@/components/card-showcase-effect")
