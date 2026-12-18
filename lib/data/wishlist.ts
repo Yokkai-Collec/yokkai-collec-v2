@@ -9,6 +9,7 @@ export type CardOwner = { firstLrCopy?: boolean } & (
       pseudo: string;
       copies: number;
       isFriend: boolean;
+      hasInfinity?: boolean;
     }
 );
 export type CardDiscovery = {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InfinitySymbol } from "@/components/infinity-symbol";
 import { useTranslations, useFormatter } from "next-intl";
 import type { CardOwner } from "@/lib/data/wishlist";
 
@@ -29,12 +30,24 @@ export function CardOwnerList({
             ) : (
               <li key={owner.id}>
                 <Link href={`/profile/${owner.id}`} title={owner.pseudo}>
-                  <span className="yk-catalogue-owner-name">
-                    {owner.pseudo}
+                  <span className="yk-catalogue-owner-identity">
+                    <span className="yk-catalogue-owner-name">
+                      {owner.pseudo}
+                    </span>
+                    {owner.firstLrCopy && (
+                      <strong className="yk-first-owner">LR #1</strong>
+                    )}
+                    {owner.hasInfinity && (
+                      <span
+                        className="yk-owner-infinity"
+                        role="img"
+                        aria-label={tv("infinityOwner")}
+                        title={tv("infinityOwner")}
+                      >
+                        <InfinitySymbol />
+                      </span>
+                    )}
                   </span>
-                  {owner.firstLrCopy && (
-                    <strong className="yk-first-owner">LR #1</strong>
-                  )}
                   <span className="yk-catalogue-owner-copies">
                     {format.number(owner.copies)}{" "}
                     {tv("countPluralOneCopyOtherCopies", {
