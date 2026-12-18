@@ -4228,6 +4228,58 @@ test("the Christmas effect tile in customization requires an owned copy", () => 
   }
 });
 
+test("Master awards a cosmetic infinity badge only to C, R and SR", () => {
+  const { YokaiCard } = load("components/yokai-card.tsx");
+  for (const rarity of ["C", "R", "SR", "SSR", "LR"]) {
+    const base = {
+      ...card,
+      rarity,
+      prestige: true,
+      isEvolved: false,
+      shiny: false
+    };
+    const master = { ...base, prestigeStage: 3 };
+    const elite = { ...base, prestigeStage: 2 };
+    assert.doesNotMatch(
+      render(YokaiCard, elite),
+      /data-prestige-badges|yk-evolved-symbol|data-master-frame/
+    );
+    assert.doesNotMatch(
+      render(YokaiCard, base),
+      /yk-evolved-symbol|data-master-frame/
+    );
+    const html = render(YokaiCard, master);
+    assert.doesNotMatch(html, /class="yk-card [^"]*yk-evolved/);
+    if (rarity === "SSR" || rarity === "LR") {
+      assert.doesNotMatch(html, /yk-evolved-symbol|data-master-frame/);
+      assert.doesNotMatch(html, /data-prestige-badges/);
+      assert.doesNotMatch(
+        render(YokaiCard, { ...base, isEvolved: true }),
+        /data-prestige-badges/
+      );
+      const eliteEvolved = render(YokaiCard, { ...elite, isEvolved: true });
+      assert.equal(
+        eliteEvolved.includes("data-prestige-badges"),
+        rarity === "LR"
+      );
+      assert.equal(eliteEvolved.match(/yk-evolved-symbol/g)?.length, 1);
+      assert.doesNotMatch(
+        render(YokaiCard, { ...elite, prestige: false, isEvolved: true }),
+        /data-prestige-badges/
+      );
+      const evolved = render(YokaiCard, { ...master, isEvolved: true });
+      assert.match(evolved, /data-prestige-badges=""/);
+      assert.doesNotMatch(evolved, /data-master-frame|data-master="/);
+      assert.equal(evolved.match(/yk-evolved-symbol/g)?.length, 1);
+    } else {
+      assert.match(html, /data-master-frame=""/);
+      assert.match(html, /data-prestige-badges=""/);
+      assert.match(html, /data-master="" title="Prestige Master"/);
+      assert.equal(html.match(/yk-evolved-symbol/g)?.length, 1);
+    }
+  }
+});
+
 test("LR and SSR Evolved use infinity and preserve their rarity and Evolved treatment", () => {
   const { YokaiCard } = load("components/yokai-card.tsx");
   for (const rarity of ["LR", "SSR"]) {

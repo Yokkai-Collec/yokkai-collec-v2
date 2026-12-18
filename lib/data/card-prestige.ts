@@ -1,0 +1,93 @@
+"use client";
+
+import { createClient } from "@/utils/supabase/client";
+import { subscribePlayerSnapshotInvalidation } from "@/lib/data/player-state";
+
+type MasterFrame = import("@/lib/ui/binder-prestige").MasterFrame;
+type Listener = (active: boolean, frame?: MasterFrame) => void;
+type Entry = { listeners: Set<Listener>; active: boolean; frame?: MasterFrame };
+const mounted = new Map<string, Entry>();
+const pending = new Set<string>();
+let scheduled = false;
+let generation = 0;
+
+function schedule() {
+  if (scheduled || !pending.size) return;
+  scheduled = true;
+  setTimeout(flush, 0);
+}
+
+async function flush() {
+  scheduled = false;
+  const version = generation;
+  const entries = [...pending].map(key => [key, mounted.get(key)] as const);
+  pending.clear();
+  for (let start = 0; start < entries.length; start += 500) {
+    const batch = entries.slice(start,start+500);
+    const ids = (prefix: string) => batch.filter(([key]) => key.startsWith(prefix)).map(([key])=>key.slice(2));
+    try {
+      const {data,error} = await createClient().rpc("get_visible_card_prestige", {
+        p_instances: ids("i:"), p_catalogue: ids("c:")
+      });
+      if (version !== generation) return;
+      if (error || !Array.isArray(data)) continue;
+      const active = new Set(data);
+      const frames = new Map<string, MasterFrame>();
+      for (const item of data) {
+        if (typeof item?.token === "string" && item.frame === "solstice")
+          frames.set(item.token, item.frame);
+      }
+      for (const [key, entry] of batch) {
+        if (!entry || mounted.get(key) !== entry || !active.has(key)) continue;
+        entry.active = true;
+        entry.frame = frames.get(key);
+        entry.listeners.forEach(listener => listener(true, entry.frame));
+      }
+    } catch {
+      // A missing cosmetic must never prevent the card from rendering.
+    }
+  }
+}
+
+function refresh() {
+  generation++;
+  for (const [key,entry] of mounted) {
+    if (entry.active) entry.listeners.forEach(listener => listener(false));
+    entry.active = false;
+    entry.frame = undefined;
+    pending.add(key);
+  }
+  schedule();
+}
+
+subscribePlayerSnapshotInvalidation((scopes,reason) => {
+  if (reason !== "lock" && scopes.includes("collection")) refresh();
+});
+
+let player: string | undefined;
+createClient().auth.onAuthStateChange((event,session) => {
+  if (event === "SIGNED_OUT" || player !== session?.user.id) {
+    if (event !== "INITIAL_SESSION") refresh();
+    player = session?.user.id;
+  }
+});
+
+// Keep a card only while displayed. Reopening it after a trade must recheck its owner.
+export function subscribeCardPrestige(key: string, listener: Listener) {
+  let entry = mounted.get(key);
+  if (!entry) {
+    entry = {active:false,listeners:new Set()};
+    mounted.set(key,entry);
+    pending.add(key);
+    schedule();
+  }
+  entry.listeners.add(listener);
+  listener(entry.active, entry.frame);
+  return () => {
+    entry.listeners.delete(listener);
+    if (!entry.listeners.size) {
+      mounted.delete(key);
+      pending.delete(key);
+    }
+  };
+}

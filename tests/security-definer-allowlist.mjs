@@ -1,5 +1,12 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
+  "public.on_category_catalogue_change()", // Trigger recalculates trusted category counts.
+  "public.unlock_category_title()", // Trigger on actual catalogue completions only.
+  "public.settle_prestige_reward()", // Trigger credits a verified stage once per player and binder.
+  "public.refresh_completion_titles()", // Builds metadata from canonical links, never callable by players.
+  "public.on_completion_catalogue_refresh()", // Cache refresh trigger only.
+  "public.on_cards_check_completion_titles()", // Ownership trigger only, no client grants.
+  "public.reconcile_completion_titles()", // Score refresh trigger only, no client grants.
   "public.cancel_acquired_requests()", // Deferred inventory trigger for opted-in exact editions only.
   "public.refund_unavailable_market_requests()", // Inventory trigger only; refund the buyer once when the last eligible copy disappears.
   "public.lock_market_request_accounts(uuid[])", // Shared account-deletion fences precede request/profile/card locks.
@@ -336,6 +343,12 @@ const allowlist = {
   "public.admin_delete_reported_wall_content(uuid)": ["authenticated"], // Admin predicate, existing wall report only, atomic audit; private cleanup paths for trusted server Storage removal and retry.
   "public.admin_moderate_reported_content(uuid)": ["authenticated"], // Admin predicate, reported DM or wall item by its reported author only; hides content, atomic audit; private cleanup paths for trusted server Storage removal.
   "public.admin_get_reported_wall_media(uuid)": ["authenticated"], // Admin predicate, read-only current media path of a reported wall item for the private admin preview route.
+  "public.get_visible_card_prestige(uuid[], uuid[])": ["authenticated"], // Caller catalogue or viewable instances only.
+  "public.set_master_card(text, uuid)": ["authenticated"], // One owned card per caller and Master binder.
+  "public.get_binder_stage_leaderboard(text, integer, integer, integer)": [
+    "authenticated"
+  ], // Public profiles and the caller, one binder and stage per page.
+  "public.advance_binder_prestige(text, integer, uuid)": ["authenticated"], // Caller-only sequential cosmetic unlocks.
   "public.get_binder_albums_page(uuid, text, text, boolean, integer, integer)":
     ["authenticated"], // Exact caller/friend can_view_collection ACL; no anonymous ownership or preference access.
   "public.get_binder_albums_page(uuid, text, text, boolean, integer, integer, boolean)":
@@ -348,6 +361,7 @@ const allowlist = {
   "public.add_binder_to_wishlist(text)": ["authenticated"], // auth.uid()'s own wishlist only; unowned cards of one binder key or license, idempotent insert.
   "public.resolve_binder_favorite(text, text[])": ["authenticated"], // Own existing legacy favorite and only its actual candidate keys; raw preference retained.
   "public.get_card_binder_metadata(uuid[])": ["anon", "authenticated"], // Public catalogue labels only, maximum 500 card IDs; never proofs or player data.
+  "public.get_binder_completion_titles()": ["authenticated"], // Public licence names and categories only, no player or inventory data.
   "public.get_binder_catalogue_totals()": ["anon", "authenticated"], // Public catalogue counts, no player/ownership data.
   "public.get_binder_catalogue_page(text, text, text, integer, integer, text)":
     ["anon", "authenticated"], // Existing public catalogue scope, bounded search and source-preserving rows.

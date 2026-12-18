@@ -24,8 +24,14 @@ import {
   type CardCosmeticLoadout
 } from "@/lib/ui/card-cosmetics";
 import "@/styles/cards.css";
+import "@/styles/card-prestige.css";
+import "@/styles/master/boreal.css";
 
 export type YokaiCardProps = {
+  prestige?: boolean;
+  prestigeStage?: import("@/lib/ui/binder-prestige").BinderPrestige["stage"];
+  previewMasterFrame?: boolean;
+  masterCard?: import("@/lib/ui/binder-prestige").MasterCard;
   id?: string;
   rarity: Rarity;
   instanceId?: string;
@@ -465,7 +471,56 @@ export function isChristmasEditionCard({
   );
 }
 
+const cardUuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+function useCardPrestige(id?: string, instance?: string, supplied?: boolean) {
+  const key =
+    supplied !== undefined
+      ? null
+      : instance && cardUuid.test(instance)
+        ? "i:" + instance.toLowerCase()
+        : id && cardUuid.test(id)
+          ? "c:" + id.toLowerCase()
+          : null;
+  const [active, setActive] = useState<{
+    key: string;
+    frame?: import("@/lib/ui/binder-prestige").MasterFrame;
+  } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    let disposed = false;
+    let unsubscribe: (() => void) | undefined;
+    void import("@/lib/data/card-prestige")
+      .then(({ subscribeCardPrestige }) => {
+        if (!disposed)
+          unsubscribe = subscribeCardPrestige(key, (on, frame) =>
+            setActive(on ? { key, frame } : null)
+          );
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+      unsubscribe?.();
+    };
+  }, [key]);
+  return {
+    prestige: supplied ?? active?.key === key,
+    frame: active?.key === key ? active?.frame : undefined
+  };
+}
+
+// Stable across server rendering and hydration, including a card shown twice.
+function masterPhase(key: string) {
+  let phase = 0;
+  for (const char of key) phase = (phase * 31 + char.charCodeAt(0)) % 7200;
+  return { "--phase": -phase + "ms" } as CSSProperties;
+}
+
 export function YokaiCard({
+  prestige: suppliedPrestige,
+  prestigeStage,
+  previewMasterFrame = false,
+  masterCard: suppliedMaster,
   id,
   rarity,
   instanceId,
@@ -490,18 +545,38 @@ export function YokaiCard({
   rarityAccessory,
   cosmetics: loadout
 }: YokaiCardProps) {
+  const { prestige, frame } = useCardPrestige(id, instanceId, suppliedPrestige);
+  const masterCard = suppliedMaster ?? (frame ? { frame } : undefined);
+  const boreal =
+    prestige && masterCard?.frame === "solstice" && !previewMasterFrame;
   const cosmetics = normalizeCardCosmetics(loadout);
   const blackoutPreview = id?.startsWith("blackout-") ?? false;
   const blackout = isBlackoutCard({ id, image, catalogueImage });
-  const t = useTranslations("collectionShared");
+  const t = useTranslations();
+  const diamondSuffix = masterCard
+    ? " (" + t("collectionUi.prestige.masterCard") + ")"
+    : "";
   const sunset = /^\/assets\/events\/gta-sunset\/(?:jason|lucia)\.png$/.test(
     catalogueImage ?? image ?? ""
   );
   const christmas = isChristmasEditionCard({ catalogueImage, image });
+  // Master is cosmetic. It must not enable evolution effects or change rarity.
+  const masterBadge =
+    (prestigeStage === 3 || masterCard) &&
+    (rarity === "C" || rarity === "R" || rarity === "SR")
+      ? t("collectionUi.prestige.rank3")
+      : undefined;
   const holo = shiny && (rarity === "SSR" || rarity === "LR");
   const evolved =
     (isEvolved || (shiny && rarity === "SSR")) &&
     (rarity === "SSR" || rarity === "LR");
+  // Elite and Master polish existing Infinity badges without granting an evolution.
+  const prestigeBadges =
+    masterCard ||
+    (prestige &&
+      (masterBadge ||
+        (evolved &&
+          (prestigeStage === 3 || (prestigeStage === 2 && rarity === "LR")))));
   const evolvedStyle =
     (evolved || (blackout && rarity === "LR")) && !(shiny && rarity === "LR");
   const special = holo || evolvedStyle;
@@ -580,6 +655,16 @@ export function YokaiCard({
   return (
     <div
       ref={observeGridCard}
+      data-master-style={masterCard?.frame}
+      data-master-finish={boreal ? "boreal" : undefined}
+      style={
+        boreal
+          ? masterPhase(instanceId ?? suppliedMaster?.cardId ?? id ?? name)
+          : undefined
+      }
+      data-prestige={prestige || undefined}
+      data-master-frame={prestige && masterBadge ? "" : undefined}
+      data-prestige-badges={prestigeBadges ? "" : undefined}
       data-cosmetic-filter={cosmetics?.filter}
       data-sunset={sunset || undefined}
       data-blackout={blackout || undefined}
@@ -589,11 +674,11 @@ export function YokaiCard({
       <div
         className="yk-card-clip"
         role="img"
-        aria-label={`${name}, ${cardRarityLabel(rarity, shiny, isEvolved)}, ${franchise || category}`}
+        aria-label={`${name}${diamondSuffix}, ${cardRarityLabel(rarity, shiny, isEvolved)}${masterBadge ? " · " + masterBadge : prestige ? " · Prestige" : ""}, ${franchise || category}`}
       >
         <div
           className="yk-card-frame"
-          data-halo-color={special ? undefined : haloColor}
+          data-halo-color={special || masterCard ? undefined : haloColor}
         />
         {special && (
           <div className="yk-shiny-frame" data-halo-color={haloColor} />
@@ -764,12 +849,15 @@ export function YokaiCard({
                     ✧
                   </span>
                 )}
-                {(holo || evolved) && (
+                {(holo || evolved || masterBadge) && (
                   <span
-                    className={`yk-shiny-badge${evolved ? " yk-evolved-badge" : ""}`}
-                    title={cardRarityLabel(rarity, shiny, isEvolved)}
+                    className={`yk-shiny-badge${evolved || masterBadge ? " yk-evolved-badge" : ""}`}
+                    data-master={masterBadge ? "" : undefined}
+                    title={
+                      masterBadge ?? cardRarityLabel(rarity, shiny, isEvolved)
+                    }
                   >
-                    {evolved ? (
+                    {evolved || masterBadge ? (
                       <svg
                         className="yk-evolved-symbol"
                         viewBox="0 4 24 16"
@@ -806,11 +894,28 @@ export function YokaiCard({
               <div className="yk-card-rarity-accessory">{rarityAccessory}</div>
             )}
             {!image && (
-              <span className="yk-card-missing">{t("artworkUnavailable")}</span>
+              <span className="yk-card-missing">
+                {t("collectionShared.artworkUnavailable")}
+              </span>
             )}
             <div className="yk-card-bottom">
-              <span className="yk-card-name" title={name}>
-                {name}
+              <span
+                className="yk-card-name"
+                data-long={masterCard && name.length > 7 ? "" : undefined}
+                title={masterCard && !boreal ? name + diamondSuffix : name}
+              >
+                {masterCard ? (
+                  <>
+                    <span>{name}</span>
+                    {boreal ? (
+                      <span className="sr-only">{diamondSuffix}</span>
+                    ) : (
+                      diamondSuffix
+                    )}
+                  </>
+                ) : (
+                  name
+                )}
               </span>
               {franchise && (
                 <span className="yk-card-anime" title={franchise}>
@@ -821,6 +926,14 @@ export function YokaiCard({
           </div>
         </div>
       </div>
+      {boreal && (
+        <span className="yk-master-stars" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
       {hasChristmasEffect && (
         <span className="yk-card-christmas-corner" aria-hidden="true" />
       )}

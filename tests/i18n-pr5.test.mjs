@@ -17,7 +17,8 @@ const hash = s => createHash("sha256").update(s).digest("hex");
 const golden = {
   parts: {
     "app/share/[id]/page.tsx":
-      "1b834f77ba1890e2c4d14634fbfda356a418f7626ec64a6b2aa09a39af5cfe20",
+      // The shared card receives its owner’s Prestige frame.
+      "527f36016cb8309d8ebfd3be53f30af59684181305fab41bae5f8e33fe90c86a",
     "components/premium-card-artwork-preview.tsx":
       "2749be2c5fa89936fb05eec6d9dfc38c9194f2efc0a9c0f6dccdd3f56b0ebe39",
     "components/premium-profile-embed.tsx":
@@ -29,13 +30,14 @@ const golden = {
   },
   files: {
     "lib/server/card-share-image.tsx":
-      "99d96dc6cc712eef5b1afa8aa9f7c26404b79dfa65213875ffdd626d8e0707b1",
+      "61438780be6bce0d2bc1b0013a94c930a353d38c215939b259426f39bfaa8b4a",
     "app/(auth)/signup/opengraph-image.tsx":
       "9799f4153c1026d93cb3a81996ad08e1f1a49b8b71c2eda7e35c99eb0db4fe72",
     "app/(auth)/signup/twitter-image.tsx":
       "9799f4153c1026d93cb3a81996ad08e1f1a49b8b71c2eda7e35c99eb0db4fe72",
     "lib/server/card-share-image-route.ts":
-      "8ab24245ef8ee751bbca1d7084c6b2b7bdeeea0df4a3b2dafe931a01a48699a4",
+      // Prestige and standard cards must not reuse the same cached image.
+      "9cbe29d850557fff9d5acfbf09c1e5306b6a9547c1001bb48bd641cf2a5117ad",
     "lib/server/image-cache.ts":
       "52e6da6d4324c4f8dfd09d53591e9031f76450be5d4455d029a91d3fde125fde",
     "app/opengraph-image.tsx":

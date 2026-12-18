@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <pattern id="dust" width="57" height="49" patternUnits="userSpaceOnUse">
+      <g fill="#eaffff">
+        <circle cx="7" cy="21" r="1.75"/><circle cx="22" cy="37" r="1.4"/>
+        <circle cx="48" cy="26" r="1.9"/><circle cx="36" cy="30" r=".7"/>
+        <circle cx="16" cy="8" r="1.1"/><circle cx="17" cy="19" r="1.1"/>
+        <circle cx="24" cy="12" r="2.1"/><circle cx="39" cy="5" r="1"/>
+        <circle cx="34" cy="44" r="1.5"/><circle cx="8" cy="40" r=".9"/>
+        <circle cx="53" cy="44" r="1"/><circle cx="42" cy="41" r="1.2"/>
+        <path d="M37 10 38 16 44 17 38 18 37 24 36 18 30 17 36 16Z"/>
+      </g>
+    </pattern>
+    <radialGradient id="fade" cx="0" cy="0" r="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".26" stop-color="#fff" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="taper">
+      <path d="M0 0H240L70 70 0 240Z" fill="url(#fade)"/>
+    </mask>
+  </defs>
+  <style>
+    #full:target { mask: none; }
+  </style>
+  <g id="full" mask="url(#taper)">
+    <path d="M0 0H240V240H0Z" fill="url(#dust)"/>
+    <path transform="rotate(18) scale(.6)" d="M0-150H400V400H0Z" fill="url(#dust)"/>
+    <path transform="rotate(-12) scale(.36)" d="M-200 0H640V640H-200Z" fill="url(#dust)"/>
+  </g>
+</svg>

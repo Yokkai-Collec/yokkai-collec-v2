@@ -297,6 +297,9 @@
 .yk-title-name svg {
   flex: none;
 }
+.yk-title-name .yk-prestige-crest {
+  width: 27px;
+}
 .yk-title-name em {
   flex: none;
   color: #76ebcd;

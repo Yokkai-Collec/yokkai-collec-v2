@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="white"/>
+      <stop offset=".16" stop-color="#befaff" stop-opacity=".94"/>
+      <stop offset=".43" stop-color="#79bcff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#228cff" stop-opacity="0"/>
+    </radialGradient>
+    <path id="ray" d="M-50 0C-4-1 -1-2 0-46C1-2 4-1 50 0C4 1 1 2 0 46C-1 2-4 1-50 0Z" fill="white"/>
+  </defs>
+  <circle r="50" fill="url(#halo)"/>
+  <use href="#ray" transform="rotate(45) scale(.56)" opacity=".88"/>
+  <use href="#ray"/>
+  <circle r="3.5" fill="white"/>
+</svg>

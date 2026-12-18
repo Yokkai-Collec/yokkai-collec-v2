@@ -218,3 +218,35 @@ test("LR Evolved renders in every share format with its non-Shiny flag", async (
     );
   }
 });
+
+test("Diamond Master renders a distinct still at every share size without changing the card", async () => {
+  const card = {
+    cardName: "Master test",
+    category: "ANIME/MANGA",
+    franchise: "Test",
+    rarity: "LR",
+    shiny: false,
+    isEvolved: true,
+    prestige: true,
+    catalogueImageUrl:
+      "https://catalogue.example/storage/v1/object/public/card-images/test"
+  };
+  for (const [format, dimensions] of Object.entries(expected)) {
+    const classic = await renderSharedCardImage(card, format);
+    const diamond = await renderSharedCardImage(
+      { ...card, master: true },
+      format
+    );
+    assert.deepEqual(
+      [...diamond.slice(0, 8)],
+      [137, 80, 78, 71, 13, 10, 26, 10]
+    );
+    const view = new DataView(
+      diamond.buffer,
+      diamond.byteOffset,
+      diamond.byteLength
+    );
+    assert.deepEqual([view.getUint32(16), view.getUint32(20)], dimensions);
+    assert.ok(!Buffer.from(classic).equals(Buffer.from(diamond)));
+  }
+});

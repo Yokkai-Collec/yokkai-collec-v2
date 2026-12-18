@@ -33,13 +33,13 @@ export async function cardShareImageResponse(
   if (!card) return missing();
   try {
     const image = await cache.getOrRender(
-      `${id}:${format}:${card.catalogueImageUrl}${card.isEvolved ? ":evolved" : ""}`,
+      `${id}:${format}:${card.catalogueImageUrl}${card.isEvolved ? ":evolved" : ""}${card.master ? ":master-boreal" : card.prestige ? ":prestige" : ""}`,
       () => render(card, format as Format)
     );
     return new Response(Uint8Array.from(image).buffer, {
       headers: {
         "Content-Type": "image/png",
-        "Cache-Control": "public, max-age=300, must-revalidate",
+        "Cache-Control": "public, max-age=0, must-revalidate",
         "Content-Length": String(image.byteLength)
       }
     });

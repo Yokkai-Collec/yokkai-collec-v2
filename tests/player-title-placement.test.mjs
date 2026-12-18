@@ -65,3 +65,35 @@ test("the title picker is restricted to the edit-profile dialog", () => {
   );
   assert.doesNotMatch(picker, /equipPlayerTitle|onSaved|await save/);
 });
+
+test("each Prestige Master title has a searchable binder and localized categories", () => {
+  const binders = JSON.parse(
+    readFileSync(
+      new URL("../lib/ui/master-title-binders.json", import.meta.url),
+      "utf8"
+    )
+  );
+  for (const locale of ["en", "fr"]) {
+    const { playerTitles } = JSON.parse(
+      readFileSync(
+        new URL("../messages/" + locale + ".json", import.meta.url),
+        "utf8"
+      )
+    );
+    assert.deepEqual(
+      Object.keys(binders).sort(),
+      Object.keys(playerTitles.names)
+        .filter(id => id.startsWith("master_"))
+        .sort()
+    );
+    for (const [id, [name, ...categories]] of Object.entries(binders)) {
+      assert.ok(name.trim() && categories.length, id);
+      for (const category of categories)
+        assert.ok(playerTitles.catalog.categories[category], id);
+    }
+  }
+  assert.deepEqual(binders.master_akira_film, ["Akira", "film"]);
+  assert.deepEqual(binders.master_akira_anime, ["Akira", "animeManga"]);
+  assert.ok(binders.master_rick_and_morty.includes("series"));
+  assert.ok(binders.master_rick_and_morty.includes("animeManga"));
+});

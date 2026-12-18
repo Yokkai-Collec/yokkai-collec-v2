@@ -204,7 +204,11 @@ function Evolution({
       ref={ref}
       style={glow(rank.color)}
       aria-labelledby="yl-dialog-title"
-      onCancel={close}
+      onCancel={event => {
+        // The badge dialog can be opened from another modal via a portal.
+        event.stopPropagation();
+        close();
+      }}
       onClick={e => {
         e.preventDefault();
         e.stopPropagation();
@@ -458,7 +462,9 @@ export function MemberStar({
         dismiss();
     }
     function key(e: KeyboardEvent) {
-      if (e.key === "Escape") dismiss();
+      if (e.key !== "Escape") return;
+      if (popoverHost instanceof HTMLDialogElement) e.preventDefault();
+      dismiss();
     }
     document.addEventListener("yokkai:badge-open", dismiss);
     document.addEventListener("pointerdown", outside);
@@ -473,7 +479,7 @@ export function MemberStar({
       window.removeEventListener("scroll", dismiss, true);
       window.removeEventListener("resize", dismiss);
     };
-  }, [visible]);
+  }, [visible, popoverHost]);
   function activate(e: MouseEvent) {
     e.preventDefault();
     e.stopPropagation();

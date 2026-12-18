@@ -44,6 +44,7 @@ export type AppNotification = {
   actorPseudo: string | null;
   achievementName: string | null;
   titleId?: string;
+  titleLicense?: string | null;
   proBadgeMonth?: number;
   achievementFamily?: string;
   achievementTarget?: number;

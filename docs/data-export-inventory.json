@@ -113,6 +113,17 @@
   "public.active_binder_aliases_source": {
     "excluded": "Private catalogue-only alias definition (editorial aliases, merges and groups) used to rebuild the alias cache; contains no player records or preferences."
   },
+  "public.binder_completion_catalogue": {
+    "excluded": "Public catalogue of required binder slots, without player data."
+  },
+  "public.binder_master_titles": {
+    "excluded": "Static mapping of binder keys to title identifiers."
+  },
+  "public.binder_prestige": { "sections": ["binder_prestige"] },
+  "public.binder_prestige_rewards": { "sections": ["binder_prestige_rewards"] },
+  "public.master_reward_counters": {
+    "excluded": "Aggregate sequence counters for each binder without player identifiers."
+  },
   "public.binder_alias_cache": {
     "excluded": "Private catalogue-only cache of editorial binder aliases, rebuilt from the alias source on editorial changes; contains no player records or preferences."
   },

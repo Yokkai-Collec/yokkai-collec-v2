@@ -1,4 +1,5 @@
 "use client";
+import { MasterWarning } from "@/components/trade-card-effects";
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 
 import {
@@ -234,6 +235,12 @@ export function RequestSale({
               </p>
             )}
             <p className="text-sm text-ink-3">{t("immediate")}</p>
+            {open && selectedCopy && (
+              <MasterWarning
+                action="sale"
+                cards={[{ instanceId: selectedCopy.id }]}
+              />
+            )}
             {last && (
               <label className="yk-request-warning">
                 <input

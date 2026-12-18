@@ -1,0 +1,1853 @@
+.page.page {
+  min-height: calc(100dvh / var(--desktop-layout-scale, 1));
+  width: 100%;
+  color: #f1f4ff;
+  background:
+    radial-gradient(ellipse at 50% 0%, #161e34 0%, transparent 66%), #070a12;
+  padding: clamp(16px, 3vw, 44px);
+}
+.content {
+  max-width: 1780px;
+  margin: auto;
+}
+.header,
+.tools,
+.controls,
+.controls button,
+.tabs,
+.open > span {
+  display: flex;
+  align-items: center;
+}
+.header,
+.tools {
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.header h1 {
+  font-size: clamp(25px, 2.4vw, 36px);
+  font-weight: 780;
+  letter-spacing: -0.046em;
+}
+.controls,
+.tabs {
+  gap: 4px;
+}
+.controls {
+  border-radius: 12px;
+  border: 1px solid #29344c;
+  padding: 4px;
+  background: #070c17;
+}
+.page button {
+  cursor: pointer;
+  transition:
+    color 0.18s,
+    background-color 0.18s;
+}
+.controls button,
+.tabs button {
+  font-size: 14px;
+  color: #a8b6d2;
+  font-weight: 650;
+}
+.controls button,
+.tabs button {
+  padding: 9px 16px;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+}
+.controls small {
+  font-weight: 800;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.controls button[aria-pressed="true"],
+.tabs button[aria-pressed="true"] {
+  color: white;
+  background: #273652;
+  box-shadow: inset 0 0 0 1px #52658a;
+}
+.tools {
+  border-bottom: 1px solid #ffffff20;
+  margin: 16px 0 22px;
+  padding-bottom: 14px;
+}
+.tools .tabs button[aria-pressed="true"] {
+  background: #e5ecff;
+  color: #0b1528;
+  box-shadow: none;
+}
+.page button:hover {
+  color: white;
+}
+.pause {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #bed0e9;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 14px;
+  border: 1px solid #33425e;
+  border-radius: 8px;
+  background: #0b1220;
+}
+.pause span {
+  font-size: 12px;
+  color: #add4ff;
+}
+.page[data-paused="true"] {
+  --gem-image: url("../../../styles/master/diamond.svg");
+}
+.page[data-paused="true"] :is(.sample, .boreal) :global(.yk-card),
+.page[data-paused="true"] :is(.sample, .boreal) :global(.yk-card) *,
+.page[data-paused="true"] :is(.sample, .boreal) :global(.yk-card) *::before,
+.page[data-paused="true"] :is(.sample, .boreal) :global(.yk-card) *::after {
+  animation-play-state: paused !important;
+}
+.gallery {
+  margin: clamp(32px, 6vh, 84px) auto 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(20px, 1.9vw, 38px);
+  align-items: start;
+  justify-content: center;
+}
+.gallery[data-pair="true"] {
+  grid-template-columns: repeat(2, minmax(0, 330px));
+  gap: clamp(20px, 5vw, 100px);
+}
+.gallery[data-favorites="true"] {
+  grid-template-columns: repeat(3, minmax(0, 330px));
+  gap: clamp(24px, 4vw, 80px);
+}
+@media (max-width: 680px) {
+  .gallery[data-favorites="true"] {
+    grid-template-columns: repeat(2, minmax(0, 220px));
+    gap: 20px 16px;
+  }
+  .gallery[data-favorites="true"] .open:last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - 8px);
+  }
+  .tools > .tabs:first-child {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.page .open {
+  min-width: 0;
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+  color: #e4ebff;
+}
+.open:focus-visible {
+  outline: 2px solid #b2d8ff;
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+.open > span {
+  font-size: clamp(14px, 1.1vw, 19px);
+  font-weight: 680;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 23px;
+}
+.open > span svg {
+  width: 30px;
+  height: 24px;
+}
+.open b {
+  font-size: 12px;
+  line-height: 24px;
+  width: 24px;
+  border-radius: 6px;
+  color: var(--swatch);
+  background: color-mix(in srgb, var(--swatch) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--swatch) 24%, transparent);
+}
+.open small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #99a9c5;
+}
+.zoom strong {
+  display: block;
+  text-align: center;
+  margin-top: 15px;
+}
+.zoom .tabs button {
+  padding: 8px 0;
+  width: 38px;
+}
+.zoom {
+  margin: auto;
+  background: none;
+  overflow: visible;
+  color: white;
+  width: min(78vw, 43dvh, 480px);
+  padding: 0;
+  border: 0;
+}
+.zoom::backdrop {
+  background: #03060be8;
+  backdrop-filter: blur(10px);
+}
+.zoom .tabs {
+  justify-content: center;
+  margin-top: 12px;
+}
+.close {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #10192b;
+  border: 1px solid #33425e;
+  font-size: 28px;
+  line-height: 1;
+  color: #dae6ff;
+}
+.boreal,
+.sample {
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+}
+.page [data-rarity="LR"] {
+  --ink: #ffcb54;
+}
+.page [data-rarity="SSR"] {
+  --ink: #ff439a;
+}
+.page [data-rarity="SR"] {
+  --ink: #c286ff;
+}
+
+.references {
+  margin: -8px auto 20px;
+  color: #aebfd9;
+  font-size: 13px;
+  font-weight: 600;
+}
+.references summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.references summary:hover {
+  color: #fff;
+}
+.references > div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 22px;
+  padding: 22px 0 16px;
+  border-bottom: 1px solid #ffffff20;
+}
+.references figure {
+  min-width: 0;
+}
+.references figcaption {
+  margin-top: 12px;
+  text-align: center;
+}
+@media (max-width: 780px) {
+  .references > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .references summary {
+    margin: auto;
+  }
+}
+/* Share the Master art effects and theme the rim, LR and Infinity badges, and moving glint. */
+.page [data-finish="diamond"] {
+  --swatch: #b5f2ff;
+}
+.page [data-finish="gold"] {
+  --swatch: #ffda84;
+}
+.page [data-finish="obsidian"] {
+  --swatch: #c5c6e5;
+}
+.page [data-finish="aurora"] {
+  --swatch: #d3a6ff;
+}
+.page [data-finish="ruby"] {
+  --swatch: #ff88a5;
+}
+.page [data-finish="jade"] {
+  --swatch: #75efd0;
+}
+.sample[data-finish="gold"] :global(.yk-card[data-master-style]) {
+  --master-ink: #442102;
+  --evolution-edge: #fff2b0;
+  --evolution-rgb: 249, 173, 49;
+  --evolution-dark-rgb: 151, 70, 6;
+  --card-inset: clamp(3px, 1.85cqw, 6px);
+  --card-frame: linear-gradient(
+    130deg,
+    #fffad4 1%,
+    #f7bd4c 14%,
+    #8a430b 27%,
+    #f4af38 37%,
+    #fff5b4 44%,
+    #fff 46%,
+    #ffd772 51%,
+    #bf6813 67%,
+    #703309 77%,
+    #ffd561 89%,
+    #fff9cf
+  );
+}
+.sample[data-finish="gold"] :global(.yk-card .yk-card-interior) {
+  box-shadow:
+    0 0 0 1px #784005,
+    0 0 0 2px #fff3a978;
+}
+.sample[data-finish="obsidian"] :global(.yk-card[data-master-style]) {
+  --master-ink: #fff;
+  --master-flash: #c1ccff;
+  --master-light: #e4e6ff;
+  --master-metal: linear-gradient(
+    140deg,
+    #555875,
+    #181a30 33%,
+    #383951 54%,
+    #090b18 78%,
+    #474965
+  );
+  --evolution-edge: #b2b6d2;
+  --evolution-rgb: 125, 126, 176;
+  --evolution-dark-rgb: 42, 32, 89;
+  --card-inset: clamp(4px, 2.1cqw, 7px);
+  --card-frame: linear-gradient(
+    148deg,
+    #969bb6,
+    #303247 11%,
+    #080b16 26%,
+    #191a2d 40%,
+    #555879 49%,
+    #171629 55%,
+    #050611 76%,
+    #62617e
+  );
+}
+.sample[data-finish="obsidian"] :global(.yk-card .yk-card-interior) {
+  box-shadow:
+    0 0 0 1px #cdd1ee,
+    0 0 0 2px #080918;
+}
+.sample[data-finish="aurora"] :global(.yk-card[data-master-style]) {
+  --master-ink: #281340;
+  --master-light: #a4fff2;
+  --master-metal: linear-gradient(
+    125deg,
+    #92f6ff,
+    #f8ffff 29%,
+    #c3a9ff 49%,
+    #ffc5e9 74%,
+    #b7fff6
+  );
+  --evolution-edge: #f3eaff;
+  --evolution-rgb: 167, 131, 255;
+  --evolution-dark-rgb: 67, 108, 205;
+  --card-inset: clamp(3px, 1.55cqw, 5px);
+  --card-frame: conic-gradient(
+    from -32deg,
+    #93fff2,
+    #b4eaff 11%,
+    #b393ff 23%,
+    #ffc3ea 36%,
+    #fff1c8 42%,
+    #9effef 55%,
+    #699dfb 70%,
+    #d1a2ff 80%,
+    #ffc8ed 88%,
+    #93fff2
+  );
+}
+.sample[data-finish="ruby"] :global(.yk-card[data-master-style]) {
+  --master-ink: #46051a;
+  --evolution-edge: #ffc7d0;
+  --evolution-rgb: 244, 53, 97;
+  --evolution-dark-rgb: 130, 12, 39;
+  --card-inset: clamp(3px, 1.8cqw, 6px);
+  --card-frame: conic-gradient(
+    from 25deg,
+    #740c2a,
+    #eb1747 9%,
+    #ffb8b2 16%,
+    #fa4e62 22%,
+    #80051c 35%,
+    #d41435 47%,
+    #ffe8ca 55%,
+    #ff6676 62%,
+    #8e062b 74%,
+    #ea143c 84%,
+    #ffb2b4 91%,
+    #740c2a
+  );
+}
+.sample[data-finish="jade"] :global(.yk-card[data-master-style]) {
+  --master-ink: #00362e;
+  --evolution-edge: #a8ffe2;
+  --evolution-rgb: 48, 219, 179;
+  --evolution-dark-rgb: 5, 105, 117;
+  --card-inset: clamp(3px, 1.7cqw, 6px);
+  --card-frame: linear-gradient(
+    165deg,
+    #e1fff3,
+    #38dbab 13%,
+    #00635d 32%,
+    #0da586 47%,
+    #afffce 57%,
+    #40ffc8 65%,
+    #036960 88%,
+    #98fff2
+  );
+}
+.sample[data-finish="jade"] :global(.yk-card .yk-card-interior) {
+  box-shadow:
+    0 0 0 1px #023e39,
+    0 0 3px 1px #89ffcd;
+}
+
+@media (max-width: 1330px) {
+  .gallery {
+    grid-template-columns: repeat(3, minmax(0, 290px));
+    gap: 32px 48px;
+    margin-top: 36px;
+  }
+}
+@media (max-width: 780px) {
+  .gallery,
+  .gallery[data-pair="true"] {
+    grid-template-columns: repeat(2, minmax(0, 245px));
+    gap: 26px 18px;
+    margin-top: 26px;
+  }
+  .open > span {
+    font-size: 13px;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .open b {
+    width: 20px;
+    line-height: 20px;
+    font-size: 11px;
+  }
+  .open small {
+    font-size: 11px;
+  }
+  .pause {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  .controls button,
+  .tabs button {
+    padding: 8px 9px;
+    gap: 5px;
+  }
+  .header,
+  .tools {
+    justify-content: center;
+  }
+  .header {
+    flex-direction: column;
+  }
+  .controls {
+    max-width: 100%;
+    gap: 0;
+  }
+  .page {
+    padding-inline: 12px;
+  }
+  .tools {
+    gap: 10px;
+    margin: 12px 0 18px;
+  }
+  .open > span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 390px) {
+  .controls button {
+    padding-inline: 6px;
+  }
+  .controls small {
+    font-size: 9px;
+  }
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #aabed6;
+  font-size: 14px;
+  font-weight: 600;
+  margin-left: auto;
+}
+.setting select {
+  color: #edf4ff;
+  background: #0b1220;
+  border: 1px solid #33425e;
+  border-radius: 8px;
+  padding: 9px 10px;
+  cursor: pointer;
+  font: inherit;
+}
+@media (max-width: 1000px) {
+  .tools {
+    justify-content: center;
+  }
+  .setting {
+    margin-left: 0;
+  }
+}
+@media (max-width: 780px) {
+  .tools > .tabs:first-child {
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .tools > .tabs:first-child button {
+    font-size: clamp(10px, 2.85vw, 12px);
+    padding: 9px 6px;
+  }
+  .setting {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .setting select {
+    padding: 7px 5px;
+  }
+  .open small {
+    line-height: 1.35;
+  }
+}
+@media (max-width: 375px) {
+  .tools {
+    gap: 7px;
+  }
+  .tools > .tabs:first-child {
+    gap: 1px;
+  }
+  .tools > .tabs:first-child button {
+    padding-inline: 4px;
+  }
+  .pause {
+    padding-inline: 7px;
+  }
+}
+
+/* Keep both lights on the same rounded path as the Master inner rule. */
+.page
+  .sample[data-glint]
+  :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+  --shine: var(--master-accent);
+  --ice: var(--master-light);
+  --flare: radial-gradient(
+    ellipse closest-side,
+    #fff 3%,
+    var(--ice) 12%,
+    var(--shine) 32%,
+    transparent 93%
+  );
+  --pin: radial-gradient(
+    circle closest-side,
+    white 22%,
+    var(--ice) 36%,
+    var(--shine) 45%,
+    transparent 94%
+  );
+  --rays:
+    radial-gradient(ellipse 50% 5%, white 12%, var(--ice) 34%, transparent),
+    radial-gradient(ellipse 5% 50%, white 14%, var(--ice) 34%, transparent);
+  &::before,
+  &::after {
+    --pf-orbit-inset: calc(var(--diamond-line) + 0.5px);
+    width: 9cqw;
+    height: 9cqw;
+    offset-distance: 12%;
+    offset-rotate: 0deg;
+    background: var(--pin);
+    filter: drop-shadow(0 1px 1px rgba(var(--evolution-dark-rgb), 0.85))
+      drop-shadow(0 0 2px var(--shine));
+    animation: none;
+    pointer-events: none;
+  }
+  &::after {
+    display: block;
+    offset-distance: 62%;
+  }
+}
+
+/* Each variant sets only the highlight layers. No change to the art or foil. */
+.page
+  .sample[data-glint="star"]
+  :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+  &::before {
+    width: 12cqw;
+    height: 12cqw;
+    background:
+      var(--rays),
+      var(--flare) center / 70% 70% no-repeat;
+  }
+  &::after {
+    width: 7.5cqw;
+    height: 7.5cqw;
+    offset-distance: 12%;
+    offset-rotate: 45deg;
+    background: var(--rays);
+  }
+}
+.page
+  .sample[data-glint="comet"]
+  :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+  &::before {
+    width: 6cqw;
+    height: 6cqw;
+    background: var(--pin);
+  }
+  &::after {
+    width: 19cqw;
+    height: 4cqw;
+    offset-distance: 12%;
+    offset-rotate: auto;
+    offset-anchor: 100% 50%;
+    transform-origin: right center;
+    background:
+      linear-gradient(90deg, transparent, var(--shine) 60%, white) center / 100%
+        1.5px no-repeat,
+      radial-gradient(
+        ellipse 92% 52% at right,
+        var(--ice),
+        var(--shine) 16%,
+        transparent 100%
+      );
+  }
+}
+.page
+  .sample[data-glint="duet"]
+  :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+  &::before,
+  &::after {
+    width: 5.8cqw;
+    height: 5.8cqw;
+    background:
+      radial-gradient(
+        circle,
+        #fff 0 17%,
+        var(--shine) 23% 32%,
+        var(--ice) 35% 41%,
+        transparent 49%
+      ),
+      var(--flare);
+  }
+  &::after {
+    width: 4.7cqw;
+    height: 4.7cqw;
+  }
+}
+.page
+  .sample[data-glint="prism"]
+  :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+  &::before,
+  &::after {
+    offset-distance: 20.3%;
+  }
+  &::before {
+    background: var(--flare);
+    width: 10cqw;
+    height: 10cqw;
+  }
+  &::after {
+    width: 4cqw;
+    height: 5.5cqw;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    background: conic-gradient(
+      white 0 25%,
+      var(--shine) 25% 50%,
+      var(--ice) 50% 75%,
+      #fff 75%
+    );
+  }
+}
+.page
+  .sample[data-glint="wave"]
+  :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+  &::before,
+  &::after {
+    width: 20cqw;
+    height: 5cqw;
+    offset-rotate: auto;
+    background:
+      radial-gradient(ellipse 50% 5%, white 18%, var(--ice) 63%, transparent),
+      radial-gradient(
+        ellipse 47% 42%,
+        white 1%,
+        var(--shine) 21%,
+        transparent 95%
+      );
+    offset-distance: 33%;
+  }
+  &::after {
+    offset-distance: 83%;
+  }
+}
+.page
+  .sample[data-glint="relay"]
+  :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+  &::before,
+  &::after {
+    width: 10cqw;
+    height: 10cqw;
+    background:
+      var(--rays),
+      var(--pin) center / 62% 62% no-repeat;
+  }
+  &::after {
+    width: 8cqw;
+    height: 8cqw;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page
+    .sample[data-glint="star"]
+    :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+    &::before,
+    &::after {
+      animation:
+        orbit 7s linear -1s infinite,
+        twinkle 1.65s ease-in-out infinite;
+    }
+    &::after {
+      animation-delay:
+        -1s,
+        -0.45s;
+    }
+  }
+  .page
+    .sample[data-glint="comet"]
+    :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+    &::before,
+    &::after {
+      animation: comet 4.4s cubic-bezier(0.36, 0.1, 0.61, 0.96) -0.6s infinite;
+    }
+    &::after {
+      animation-name: comet, trailLength;
+    }
+  }
+  .page
+    .sample[data-glint="duet"]
+    :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+    &::before {
+      animation: orbit 6.2s linear -1.24s infinite;
+    }
+    &::after {
+      animation: orbit 6.2s linear reverse infinite;
+    }
+  }
+  .page
+    .sample[data-glint="prism"]
+    :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+    &::before,
+    &::after {
+      animation: corners 7.6s ease-in-out -1s infinite;
+    }
+  }
+  .page
+    .sample[data-glint="wave"]
+    :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+    &::before {
+      animation: rightSide 2.4s ease-in-out alternate infinite;
+    }
+    &::after {
+      animation: leftSide 2.4s ease-in-out alternate infinite;
+    }
+  }
+  .page
+    .sample[data-glint="relay"]
+    :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+    &::before,
+    &::after {
+      animation: handoff 5.6s ease-in-out infinite;
+    }
+    &::after {
+      animation-delay: -2.8s;
+      --start: 50%;
+    }
+  }
+}
+.page
+  .sample[data-glint="classic"]
+  :global(.yk-card[data-master-style][data-prestige] .yk-card-content) {
+  &::before {
+    offset-rotate: auto;
+    width: 14cqw;
+    height: 9cqw;
+    background:
+      radial-gradient(
+        circle at 50% 50%,
+        #fff 0.52cqw,
+        var(--master-light) 0.72cqw,
+        transparent 1.15cqw
+      ),
+      radial-gradient(
+        ellipse 50% 4% at center,
+        #fff 20%,
+        var(--master-accent) 55%,
+        transparent
+      ),
+      radial-gradient(
+        ellipse 3% 50% at center,
+        white 15%,
+        var(--master-light) 44%,
+        transparent
+      ),
+      radial-gradient(
+        circle at 18% 50%,
+        var(--master-light) 0.25cqw,
+        transparent 0.5cqw
+      ),
+      radial-gradient(
+        ellipse closest-side,
+        var(--master-light) 3%,
+        var(--master-accent) 31%,
+        transparent 82%
+      );
+    filter: drop-shadow(0 1px 1px rgb(var(--evolution-dark-rgb)))
+      drop-shadow(0 0 2px var(--master-accent));
+    @media (prefers-reduced-motion: no-preference) {
+      animation: orbit 5s linear infinite;
+    }
+  }
+  &::after {
+    display: none;
+  }
+}
+@keyframes orbit {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0.55);
+    opacity: 0.72;
+  }
+  42% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  63% {
+    transform: scale(0.74);
+  }
+  76% {
+    transform: scale(0.9);
+  }
+}
+/* Retract the tail as its tip rounds each corner. */
+@keyframes comet {
+  0% {
+    offset-distance: 0%;
+  }
+  21% {
+    offset-distance: 21%;
+  }
+  50% {
+    offset-distance: 50%;
+  }
+  71% {
+    offset-distance: 71%;
+  }
+  100% {
+    offset-distance: 100%;
+  }
+}
+@keyframes trailLength {
+  0%,
+  21%,
+  50%,
+  71%,
+  100% {
+    transform: scaleX(0.1);
+    opacity: 0.5;
+  }
+  10%,
+  35%,
+  60%,
+  85% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes corners {
+  0%,
+  6% {
+    offset-distance: -0.5%;
+    transform: scale(1);
+  }
+  12% {
+    offset-distance: 10%;
+    transform: scale(0.58);
+  }
+  19%,
+  27% {
+    offset-distance: 20.3%;
+    transform: scale(1);
+  }
+  38% {
+    offset-distance: 35%;
+    transform: scale(0.58);
+  }
+  48%,
+  55% {
+    offset-distance: 49.5%;
+    transform: scale(1);
+  }
+  62% {
+    offset-distance: 60%;
+    transform: scale(0.58);
+  }
+  69%,
+  77% {
+    offset-distance: 70.3%;
+    transform: scale(1);
+  }
+  88% {
+    offset-distance: 85%;
+    transform: scale(0.58);
+  }
+  98%,
+  100% {
+    offset-distance: 99.5%;
+    transform: scale(1);
+  }
+}
+@keyframes rightSide {
+  from {
+    offset-distance: 23%;
+    transform: scale(0.5);
+  }
+  50% {
+    transform: scale(1);
+  }
+  to {
+    offset-distance: 47%;
+    transform: scale(0.5);
+  }
+}
+@keyframes leftSide {
+  from {
+    offset-distance: 73%;
+    transform: scale(0.5);
+  }
+  50% {
+    transform: scale(1);
+  }
+  to {
+    offset-distance: 97%;
+    transform: scale(0.5);
+  }
+}
+@keyframes handoff {
+  0% {
+    offset-distance: calc(var(--start, 0%) + 0%);
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  8% {
+    offset-distance: calc(var(--start, 0%) + 4%);
+    opacity: 1;
+    transform: scale(1);
+  }
+  20% {
+    offset-distance: calc(var(--start, 0%) + 20%);
+    opacity: 0.8;
+    transform: scale(0.6);
+  }
+  27% {
+    offset-distance: calc(var(--start, 0%) + 23%);
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  46% {
+    offset-distance: calc(var(--start, 0%) + 47%);
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  52% {
+    offset-distance: calc(var(--start, 0%) + 50%);
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  100% {
+    offset-distance: calc(var(--start, 0%) + 50%);
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+/* Preview only. Highlight, face, shadow, ink and secondary metal from each PRO badge. */
+.page [data-palette="monarch"] {
+  --shine: #fff0e3;
+  --face: #79e5f5;
+  --tone: #1194ac;
+  --ink: #081635;
+  --trim: #ffd8bb;
+}
+.page [data-palette="seraph"] {
+  --shine: #fff0cd;
+  --face: #ff83bc;
+  --tone: #ed479e;
+  --ink: #460d51;
+  --trim: #ffb041;
+}
+.page [data-palette="shinobi"] {
+  --shine: #fdfdfc;
+  --face: #dedddd;
+  --tone: #67646c;
+  --ink: #101017;
+  --trim: #f4f3f0;
+}
+.page [data-palette="emerald"] {
+  --shine: #edffed;
+  --face: #8dffb8;
+  --tone: #00b579;
+  --ink: #002838;
+  --trim: #a3ffef;
+}
+.page [data-palette="amethyst"] {
+  --shine: #fff0ff;
+  --face: #f1a4ff;
+  --tone: #8728f4;
+  --ink: #210452;
+  --trim: #c555ff;
+}
+.page [data-palette="ruby"] {
+  --shine: #fff0f8;
+  --face: #ff739b;
+  --tone: #cd004e;
+  --ink: #370622;
+  --trim: #ff9db2;
+}
+.page [data-palette="gold"] {
+  --shine: #fff9cf;
+  --face: #ffca23;
+  --tone: #eb8005;
+  --ink: #572400;
+  --trim: #ffea70;
+}
+.page [data-palette="diamond"] {
+  --shine: #faffff;
+  --face: #8cddff;
+  --tone: #5590ec;
+  --ink: #162252;
+  --trim: #c3b5ff;
+}
+.page [data-palette="lotus"] {
+  --shine: #fff9f9;
+  --face: #ff9ac9;
+  --tone: #dc518f;
+  --ink: #471347;
+  --trim: #a2ffe4;
+}
+.page [data-palette="bronze"] {
+  --shine: #ffefd0;
+  --face: #ffb974;
+  --tone: #c0481b;
+  --ink: #380d12;
+  --trim: #f77d39;
+}
+.page [data-palette="silver"] {
+  --shine: #ffffff;
+  --face: #e2faff;
+  --tone: #6588b3;
+  --ink: #0c1b33;
+  --trim: #afcce3;
+}
+.page [data-palette="platinum"] {
+  --shine: #efffff;
+  --face: #36dcff;
+  --tone: #008ade;
+  --ink: #091353;
+  --trim: #79fffc;
+}
+.page [data-palette="azure"] {
+  --shine: #def3ff;
+  --face: #93caff;
+  --tone: #3858cf;
+  --ink: #0a123d;
+  --trim: #648df8;
+}
+
+.measure {
+  /* Same outer dimensions as the local binder preview. */
+  position: absolute;
+  inset: 0 0 auto;
+  max-width: 1440px;
+  height: 0;
+  padding-inline: 16px;
+  margin-inline: auto;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.palettes {
+  --slot-width: 169px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, var(--slot-width));
+  justify-content: center;
+  max-width: calc(4 * var(--slot-width) + 72px);
+  gap: 32px 24px;
+  margin: clamp(24px, 4vh, 52px) auto 0;
+}
+@media (max-width: 760px) {
+  .palettes {
+    column-gap: 16px;
+    max-width: calc(2 * var(--slot-width) + 16px);
+  }
+  .controls {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+.palettes .open > span {
+  color: var(--shine);
+  margin-top: 12px;
+  gap: 6px;
+  font-size: 14px;
+}
+.palettes .open small {
+  margin: 0;
+  color: var(--face);
+  font-size: 0.78em;
+  font-variant-numeric: tabular-nums;
+}
+.palettes .open > span img {
+  flex-shrink: 0;
+}
+.zoom[data-palette] {
+  width: min(78vw, 42dvh, 480px);
+}
+.zoomPicker {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.zoomPicker select {
+  border-radius: 8px;
+  border: 1px solid #49566f;
+  background: #0b1220;
+  color: var(--face);
+  padding: 7px;
+  font-size: 14px;
+}
+
+/* Only the chosen Master card takes the palette, including in the zoom dialog. */
+.page
+  [data-palette]
+  .sample
+  :global(.yk-card[data-prestige][data-master-style]) {
+  --pf-accent: var(--face);
+  --pf-light: var(--shine);
+  --master-accent: var(--face);
+  --master-light: var(--shine);
+  --master-ink: var(--ink);
+  --pf-glow: color-mix(in srgb, var(--face) 46%, transparent);
+  --card-inset: clamp(3.5px, 2.15cqw, 6px);
+  --card-frame: linear-gradient(
+    135deg,
+    var(--shine),
+    var(--trim) 12%,
+    var(--tone) 17%,
+    var(--face) 24%,
+    var(--shine) 29%,
+    var(--face) 34%,
+    var(--tone) 45%,
+    var(--ink) 52%,
+    var(--trim) 59%,
+    var(--shine) 69%,
+    var(--face) 76%,
+    var(--tone) 85%,
+    var(--trim) 95%,
+    var(--shine)
+  );
+  --card-glow:
+    0 0 0 1px var(--face),
+    0 0 16px color-mix(in srgb, var(--tone) 50%, transparent), 0 9px 18px #0008;
+  animation: none;
+  & :global(.yk-card-interior)::after {
+    box-shadow: inset 0 0 5cqw #0009;
+    background: linear-gradient(#050610e6, transparent 28% 60%, #04050be8 98%);
+  }
+  & :global(.yk-card-foil),
+  & :global(.yk-card-art)::before {
+    display: none;
+  }
+  & :global(.yk-card-art) {
+    filter: none;
+  }
+  & :global(.yk-card-name) {
+    text-shadow: 0 1px 3px #000;
+  }
+  & :global(.yk-card-content)::before,
+  & :global(.yk-card-content)::after {
+    opacity: 0.8;
+    width: 31cqw;
+    height: 5cqw;
+    filter: drop-shadow(0 0 2px var(--tone));
+  }
+  & :global(.yk-card-clip)::after {
+    background: none;
+    box-shadow:
+      inset 0 1px 1px var(--shine),
+      inset 0 -1px 1px var(--ink);
+  }
+  & :global(.yk-card-interior) {
+    box-shadow:
+      0 0 0 1px var(--ink),
+      0 0 0 2px color-mix(in srgb, var(--shine) 70%, transparent);
+  }
+  & :global(.yk-card-interior)::before {
+    border-color: color-mix(in srgb, var(--face) 75%, transparent);
+  }
+  & :global(.yk-card-badge),
+  & :global(.yk-evolved-badge) {
+    --badge-metal: linear-gradient(
+      130deg,
+      var(--face),
+      var(--shine) 38%,
+      var(--trim) 90%
+    );
+    --badge-halo: transparent;
+    --badge-ink: var(--ink);
+    --badge-flash: var(--ink);
+    border-color: var(--shine);
+  }
+  & :global(.yk-card-art)::after {
+    background: linear-gradient(
+      112deg,
+      transparent 42%,
+      #fff2 51%,
+      transparent 60%
+    );
+    animation-duration: 6s;
+  }
+  & :global(.yk-card-frame)::before {
+    opacity: 0.55;
+    animation-duration: 6s;
+  }
+}
+
+/* Set the stones across the rim, outside the clipped artwork. */
+.page
+  [data-palette="diamond"]
+  .sample:is([data-cut="original"], :not([data-cut]))
+  :global(.yk-card[data-master-style]) {
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: 5;
+    left: 20%;
+    width: 60%;
+    height: 7.15%;
+    pointer-events: none;
+    background:
+      url("../../../styles/master/diamond.svg") center / auto 96% no-repeat,
+      url("./setting.svg") center / contain no-repeat;
+    filter: drop-shadow(0 1px 1px #0a214c) drop-shadow(0 0 4px #75caff9c);
+  }
+  &::before {
+    top: 0;
+    transform: translateY(-38%);
+  }
+  &::after {
+    bottom: 0;
+    transform: translateY(36%) scale(0.86);
+  }
+}
+.page [data-palette="diamond"] .sample :global(.yk-card[data-master-style]) {
+  --gem-width: calc(1.2em + 2 * clamp(3px, 2cqw, 6px) + 2px);
+  & :global(.yk-card-badges):has(:global(.yk-evolved-badge))::after {
+    content: "";
+    flex: none;
+    align-self: stretch;
+    font-size: clamp(8px, 6.5cqw, 13px);
+    width: var(--gem-width);
+    border-radius: 4px;
+    border: 1px solid var(--shine);
+    background:
+      url("../../../styles/master/diamond.svg") center / auto 88% no-repeat,
+      linear-gradient(145deg, #255288, #0c193c 58%, #433979);
+    box-shadow:
+      inset 0 1px 0 #fff4,
+      0 0 5px var(--pf-glow);
+  }
+}
+
+/* Keep the artwork and inner comets identical across the comparison. */
+.zoom[data-palette] .tabs {
+  justify-content: center;
+  gap: 2px;
+}
+.zoom[data-palette] .tabs button {
+  min-width: 0;
+  flex: 0 1 36px;
+}
+.page [data-palette="diamond"] .sample[data-cut]:not([data-cut="original"]) {
+  --flash: url("../../../styles/master/flash.svg");
+  --stone: url("./brilliant.svg");
+  & :global(.yk-card[data-master-style]) {
+    --card-inset: clamp(4px, 2.5cqw, 9px);
+  }
+  & :global(.yk-card[data-master-style] .yk-card-interior) {
+    border-radius: max(6px, calc(12px - var(--card-inset)));
+    box-shadow:
+      0 0 0 1px #0f2448ac,
+      inset 0 0 1px white;
+  }
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 12px;
+    pointer-events: none;
+    background-repeat: no-repeat;
+  }
+  &::after {
+    inset: -10%;
+    background-image: var(--flashes);
+    background-size: var(--sizes);
+    background-position: var(--positions);
+  }
+  &[data-cut="crystal"] {
+    --flashes: var(--flash), var(--flash), var(--flash);
+    --sizes: 12% auto, 16% auto, 10% auto;
+    --positions: 77% 6%, 1% 70%, 95% 35%;
+    & :global(.yk-card[data-master-style]) {
+      --card-inset: clamp(5px, 3.3cqw, 12px);
+      --card-frame: url("./facets.svg") 0 0 / 29% auto, #79beff;
+      --card-glow: 0 0 0 1px #bdefff, 0 0 16px #2c82e998;
+    }
+    &::before {
+      background-image: linear-gradient(
+        125deg,
+        #bcfaff70,
+        transparent 16% 84%,
+        #529bff67
+      );
+    }
+  }
+  &[data-cut="dust"] {
+    --dust-overlay: url("../../../styles/master/dust.svg");
+  }
+  &[data-cut="dust"],
+  &[data-cut="fusion"] {
+    --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
+    --sizes: 16% auto, 9% auto, 13% auto, 8% auto;
+    --positions: 12% 5%, 5% 21%, 91% 91%, 77% 94%;
+    & :global(.yk-card[data-master-style]) {
+      --card-frame: linear-gradient(
+        140deg,
+        #fff,
+        #9fefff 12%,
+        #4786ce 27%,
+        #102445 52%,
+        #59b8ec 75%,
+        #fff 94%
+      );
+      --card-glow:
+        0 0 0 1px #a0ebff, -4px -4px 16px #3d91ff8f, 4px 4px 16px #66d7ff70;
+    }
+    &::before {
+      mask-image:
+        linear-gradient(to right, #000 3%, transparent 13%),
+        linear-gradient(#000 3%, transparent 7%);
+      background-image:
+        var(--dust-overlay, none),
+        radial-gradient(
+          ellipse at 0 0,
+          #9cecffaa,
+          #0973de38 11%,
+          transparent 25%
+        );
+      background-size:
+        54% auto,
+        100% 100%;
+    }
+    & :global(.yk-card[data-master-style])::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      transform: rotate(180deg);
+      background:
+        var(--dust-overlay, none) 0 0/72% auto no-repeat,
+        radial-gradient(
+          ellipse at 0 0,
+          #e4fcffb3,
+          #0080ff55 16%,
+          transparent 36%
+        );
+    }
+  }
+  &[data-cut="spectrum"],
+  &[data-cut="fusion"] {
+    --flashes: var(--flash), var(--flash);
+    --sizes: 15% auto, 12% auto;
+    --positions: 93% 21%, 4% 78%;
+    & :global(.yk-card[data-master-style]) {
+      --card-frame: linear-gradient(
+        135deg,
+        #afffff,
+        #9bb0ff 14%,
+        #fff 22%,
+        #55f9ff 31%,
+        #809cff 34%,
+        #ffbafa 36%,
+        #ffe8ba 39%,
+        white 42%,
+        #4665ad 52%,
+        #fff 60%,
+        #ffccaf 62%,
+        #feadff 65%,
+        #8c93ff 68%,
+        #5affff 71%,
+        white 84%,
+        #b0a7ff
+      );
+      --card-glow:
+        0 0 0 1px #e0eaff, -4px 4px 18px #65ddff68, 4px -4px 17px #b442ff69;
+    }
+    & :global(.yk-card[data-master-style])::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(
+        126deg,
+        transparent 21%,
+        #75faff77 29%,
+        #6a96ff88 32%,
+        #ff9bfc87 34%,
+        #ffd3838c 36%,
+        #fff9 37%,
+        transparent 38% 62%,
+        #fff8 64%,
+        #ffb57068 66%,
+        #ff9dff96 67%,
+        #6f99ff77 69%,
+        #4fefff91 71%,
+        transparent 77%
+      );
+      mask-image:
+        linear-gradient(to right, #000, transparent 22% 78%, #000),
+        linear-gradient(#000, transparent 9% 92%, #000);
+    }
+  }
+  &[data-cut="fusion"] {
+    --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
+    --sizes: 14% auto, 9% auto, 13% auto, 9% auto;
+    --positions: 12% 5%, 95% 22%, 91% 92%, 5% 78%;
+    /* Keep the badge shell fixed. Only the cut stone turns. */
+    @media (prefers-reduced-motion: no-preference) {
+      &
+        :global(.yk-card[data-master-style] .yk-card-badges):has(
+          :global(.yk-evolved-badge)
+        ) {
+        &::after {
+          background: var(--enamel);
+        }
+        &::before {
+          content: "";
+          position: absolute;
+          pointer-events: none;
+          z-index: 1;
+          font-size: clamp(8px, 6.5cqw, 13px);
+          right: calc(var(--gem-width) / 2);
+          top: 50%;
+          translate: 50% -50%;
+          height: calc((100% - 2px) * 0.88);
+          aspect-ratio: 6 / 5;
+          background: var(--gem-image, url("../../../styles/master/spin.svg"))
+            center / contain no-repeat;
+        }
+      }
+    }
+    /* Repeat the original fine grain beneath the artwork, without the corner fade. */
+    & :global(.yk-card-frame) {
+      background:
+        url("../../../styles/master/dust.svg#full") 0 0 / 54% auto repeat,
+        var(--card-frame);
+    }
+    & :global(.yk-card[data-master-style]) {
+      --card-glow:
+        0 0 0 1px #c7f7ff, -4px 4px 16px #71e1ff72, 4px -4px 17px #9f8bff7d;
+      --ice: linear-gradient(
+        118deg,
+        #7dceff 8%,
+        #fff 31%,
+        #8deaff 32%,
+        #639bf9 46%,
+        #f8ffff 48%,
+        #bbf8ff 63%,
+        #928aff 65%,
+        #fae7ff 79%,
+        #91dfff
+      );
+      --enamel: linear-gradient(145deg, #255288, #0c193c 58%, #433979);
+      & :global(.yk-card-badge),
+      & :global(.yk-evolved-badge) {
+        --badge-metal: var(--enamel);
+        --badge-ink: #aff4ff;
+        --badge-flash: white;
+        box-shadow:
+          inset 0 1px 0 #fff4,
+          0 0 5px var(--pf-glow);
+      }
+      @supports (background-clip: text) {
+        & :global(.yk-card-badge) {
+          font-weight: 900;
+          color: transparent;
+          background:
+            linear-gradient(110deg, transparent 39%, white 50%, transparent 61%)
+              100% 0 / 300% 100% no-repeat text,
+            var(--ice) text,
+            var(--enamel);
+        }
+      }
+      /* Reuse the Infinity mask and its moving stroke when motion is enabled. */
+      @media (prefers-reduced-motion: no-preference) {
+        &:global(.yk-animated:not([data-offscreen]) .yk-evolved-symbol) {
+          background: var(--ice);
+        }
+      }
+    }
+  }
+  &[data-cut="pave"] {
+    --flashes: var(--flash), var(--flash), var(--flash);
+    --sizes: 14% auto, 10% auto, 15% auto;
+    --positions: 35% 5%, 94% 67%, 2% 36%;
+    & :global(.yk-card[data-master-style]) {
+      --card-inset: clamp(5px, 3.5cqw, 12px);
+      --card-frame:
+        var(--stone) top / var(--card-inset) var(--card-inset) round no-repeat,
+        var(--stone) bottom / var(--card-inset) var(--card-inset) round
+          no-repeat,
+        var(--stone) left / var(--card-inset) var(--card-inset) no-repeat round,
+        var(--stone) right / var(--card-inset) var(--card-inset) no-repeat round,
+        #19294c;
+      --card-glow: 0 0 0 1px #dae4ff, 0 3px 15px #8aaaff63;
+    }
+    & :global(.yk-card[data-master-style] .yk-card-interior) {
+      box-shadow: 0 0 0 0.6px #fff;
+    }
+  }
+  &[data-cut="cascade"] {
+    --flashes: var(--flash), var(--flash), var(--flash), var(--flash);
+    --sizes: 15% auto, 12% auto, 10% auto, 8% auto;
+    --positions: 5% 32%, 94% 66%, 89% 19%, 8% 82%;
+    & :global(.yk-card[data-master-style]) {
+      --card-frame: linear-gradient(
+        145deg,
+        #fff,
+        #a4e1ff 14%,
+        #2668af 34%,
+        #e0ffff 60%,
+        #697cce 85%,
+        #fff
+      );
+    }
+    &::before {
+      background-image:
+        var(--stone), var(--stone), var(--stone), var(--stone), var(--stone),
+        var(--stone), var(--stone), var(--stone), var(--stone), var(--stone),
+        var(--stone), var(--stone);
+      background-size:
+        7% auto,
+        4% auto,
+        2.6% auto,
+        5% auto,
+        3% auto,
+        4% auto,
+        4% auto,
+        2% auto,
+        5% auto,
+        7% auto,
+        3% auto,
+        4% auto;
+      background-position:
+        0 28%,
+        6% 32%,
+        2% 37%,
+        0 58%,
+        7% 76%,
+        1% 81%,
+        98% 14%,
+        93% 20%,
+        100% 44%,
+        100% 68%,
+        94% 64%,
+        98% 85%;
+      filter: drop-shadow(0 1px 1px #00132e) drop-shadow(0 0 3px #8cd8ff);
+    }
+  }
+  &[data-cut="nocturne"] {
+    --flashes: var(--flash), var(--flash);
+    --sizes: 12% auto, 12% auto;
+    --positions: 6% 7%, 94% 93%;
+    & :global(.yk-card[data-master-style]) {
+      --card-frame: linear-gradient(
+        153deg,
+        #0b1026,
+        #11347e 14%,
+        #96eaff 19%,
+        #4069d4 20%,
+        #10173d 32%,
+        #6571cf 51%,
+        #0a1c39 65%,
+        #b2f3ff 76%,
+        #272567 78%,
+        #587dca
+      );
+      --card-glow: 0 0 0 1px #7cb4ec, 0 0 16px #344cda80;
+    }
+    &::before {
+      background: url("./shards.svg") left top / 44% auto no-repeat;
+    }
+    & :global(.yk-card[data-master-style])::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      transform: rotate(180deg);
+      background: url("./shards.svg") left top / 44% auto no-repeat;
+    }
+  }
+  &[data-cut="radiance"] {
+    --flashes: var(--flash), var(--flash), var(--flash);
+    --sizes: 21% auto, 18% auto, 9% auto;
+    --positions: 20% 0%, 99% 65%, 3% 77%;
+    & :global(.yk-card[data-master-style]) {
+      --card-inset: clamp(3px, 1.8cqw, 6px);
+      --card-frame: linear-gradient(
+        140deg,
+        #d9ffff,
+        #fff 18%,
+        #52d3ff 36%,
+        #fff 55%,
+        #86abfe 78%,
+        #fff
+      );
+      --card-glow: 0 0 0 1px #5ad2ff, 0 0 7px #9aeaff, 0 0 20px #3884fc94;
+    }
+    &::before {
+      background:
+        radial-gradient(
+          ellipse 52% 7% at 27% 0,
+          #fff,
+          #94eeffd1 12%,
+          #2497ff36 58%,
+          transparent
+        ),
+        radial-gradient(
+          ellipse 9% 36% at 100% 64%,
+          white,
+          #5fcaff9e 20%,
+          transparent
+        ),
+        radial-gradient(ellipse 8% 25% at 0% 75%, #69caff80, transparent);
+      box-shadow: inset 0 0 12px #80ddff91;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page .sample[data-cut]:not([data-cut="original"])::after {
+    animation: scintillate 4.7s ease-in-out infinite;
+    animation-delay: var(--spark-delay, 0s);
+  }
+  .page[data-paused="true"] .sample[data-cut]::after {
+    animation-play-state: paused;
+  }
+  .open:nth-child(even) {
+    --spark-delay: -2.2s;
+  }
+}
+@keyframes scintillate {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 0.48;
+  }
+  53% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 0.64;
+  }
+}
+
+.palettes[data-paired="true"] {
+  grid-template-columns: repeat(4, minmax(0, var(--slot-width)));
+  @media (max-width: 930px) {
+    grid-template-columns: repeat(2, minmax(0, var(--slot-width)));
+  }
+}
+.zoom[data-paired="true"] {
+  width: min(92vw, 86dvh, 1000px);
+}
+.zoomPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 40px);
+  font-size: clamp(12px, 3vw, 16px);
+}
+
+/* Compare only the Prestige highlight, on the same underlying rarity frame. */
+.page
+  .sample[data-prestige-light]:not([data-prestige-light="ribbon"])
+  :global(.yk-card-content) {
+  &::before,
+  &::after {
+    inset: 0 auto auto 0;
+    padding: 0;
+    mask: none;
+    opacity: 1;
+    border-radius: 0;
+    offset-path: inset(var(--pf-orbit-inset, 1.55cqw) round 7px);
+    offset-distance: 10%;
+  }
+  &::after {
+    offset-distance: 60%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::before,
+    &::after {
+      animation: previewOrbit var(--preview-orbit-period, 9s) linear infinite;
+    }
+    &::after {
+      animation-delay: calc(var(--preview-orbit-period, 9s) / -2);
+    }
+  }
+}
+@keyframes previewOrbit {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+.page .sample[data-prestige-light="thread"] :global(.yk-card-content) {
+  &::before,
+  &::after {
+    width: clamp(16px, 16cqw, 56px);
+    height: clamp(6px, 4.5cqw, 16px);
+    offset-anchor: 68% 50%;
+    background:
+      radial-gradient(
+        circle at 68% 50%,
+        #fff 0.48cqw,
+        var(--pf-light) 0.76cqw,
+        transparent 1.25cqw
+      ),
+      linear-gradient(
+          90deg,
+          transparent,
+          var(--pf-accent) 40%,
+          white 68%,
+          var(--pf-light) 76%,
+          transparent
+        )
+        center / 100% clamp(1px, 0.46cqw, 1.5px) no-repeat,
+      radial-gradient(ellipse 32% 50% at 68% 50%, var(--pf-glow), transparent);
+    filter: drop-shadow(0 0 1px var(--pf-accent));
+  }
+}
+
+.page .sample[data-prestige-light="previous"] :global(.yk-card-content) {
+  &::before,
+  &::after {
+    offset-anchor: center;
+    width: 25cqw;
+    height: 11cqw;
+    background:
+      linear-gradient(
+          90deg,
+          transparent,
+          var(--pf-accent) 28%,
+          #fff 50%,
+          var(--pf-light) 62%,
+          transparent
+        )
+        center/100% 1.5px no-repeat,
+      linear-gradient(transparent, #fff, transparent) center/1px 84% no-repeat,
+      radial-gradient(
+        ellipse closest-side,
+        #fff 4%,
+        var(--pf-glow) 22%,
+        transparent 75%
+      );
+    filter: drop-shadow(0 0 2px var(--pf-accent));
+  }
+}
+
+.page .sample[data-prestige-light="spark"] :global(.yk-card-content) {
+  &::before,
+  &::after {
+    offset-anchor: center;
+    offset-rotate: 0deg;
+    width: clamp(9px, 7cqw, 24px);
+    height: clamp(9px, 7cqw, 24px);
+    background:
+      radial-gradient(
+        ellipse 50% 7%,
+        white 15%,
+        var(--pf-light) 42%,
+        transparent
+      ),
+      radial-gradient(
+        ellipse 7% 50%,
+        white 15%,
+        var(--pf-light) 42%,
+        transparent
+      ),
+      radial-gradient(
+        circle closest-side,
+        white 13%,
+        var(--pf-accent) 22%,
+        transparent 62%
+      );
+    filter: drop-shadow(0 0 1px var(--pf-accent));
+  }
+  --preview-orbit-period: 11s;
+}

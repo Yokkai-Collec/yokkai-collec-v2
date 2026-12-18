@@ -58,6 +58,29 @@ function OfficialAccountBadge() {
   );
 }
 
+export function PlayerProBadge({
+  name,
+  cosmetics
+}: {
+  name: string;
+  cosmetics?: PlayerCosmetics;
+}) {
+  if (!cosmetics?.active) return null;
+  return (
+    <MemberStar
+      badgeMonth={cosmetics.proBadgeMonth}
+      badgeOverride={cosmetics.proBadgeOverride}
+      streak={cosmetics.proStreak ?? 0}
+      name={name}
+      age={cosmetics.proMonths ?? 0}
+    >
+      {cosmetics.proMonths == null && cosmetics.proBadgeMonth == null ? (
+        <ProBadge />
+      ) : null}
+    </MemberStar>
+  );
+}
+
 export function StyledPlayerName({
   name,
   playerId,
@@ -94,17 +117,7 @@ export function StyledPlayerName({
         {label}
       </span>
       {official && <OfficialAccountBadge />}
-      <MemberStar
-        badgeMonth={cosmetics.proBadgeMonth}
-        badgeOverride={cosmetics.proBadgeOverride}
-        streak={cosmetics.proStreak ?? 0}
-        name={name}
-        age={cosmetics.proMonths ?? 0}
-      >
-        {cosmetics.proMonths == null && cosmetics.proBadgeMonth == null ? (
-          <ProBadge />
-        ) : null}
-      </MemberStar>
+      <PlayerProBadge name={name} cosmetics={cosmetics} />
       {style.badges.map(badge => (
         <DecorativeBadge key={badge} badge={badge} />
       ))}
