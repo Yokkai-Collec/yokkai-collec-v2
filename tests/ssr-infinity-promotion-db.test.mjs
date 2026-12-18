@@ -58,6 +58,8 @@ test("SSR Infinity belongs to normal discovery and never mints a Shiny LR on pro
     assert.equal(d.ownerCount, 2);
     assert.equal(d.card.shiny, false);
     assert.equal(d.owners.find(o => o.id === a).copies, 2);
+    assert.equal(d.owners.find(o => o.id === a).hasInfinity, true);
+    assert.equal(d.owners.find(o => o.id === b).hasInfinity, false);
   }
   await db.query("update public.cards set rarete_base='LR' where id=$1", [
     card
@@ -106,4 +108,27 @@ test("SSR Infinity belongs to normal discovery and never mints a Shiny LR on pro
   assert.equal(shiny.owners[0].firstLrCopy, true);
   assert.equal(shiny.owners[0].copies, 1);
   assert.equal((await discover()).ownerCount, 2);
+  assert.equal(shiny.owners[0].hasInfinity, false);
+  assert.equal(
+    (await discover()).owners.find(o => o.id === a).hasInfinity,
+    true
+  );
+
+  // The card has a Shiny LR #1 and an evolved copy in the same variant.
+  await db.query(
+    "insert into public.user_cards(user_id,card_id,rarity,is_shiny,is_evolved) values ($1,$2,'LR',true,true)",
+    [a, card]
+  );
+  const mixed = (await discover(true)).owners[0];
+  assert.equal(mixed.copies, 2);
+  assert.equal(mixed.firstLrCopy, true);
+  assert.equal(mixed.hasInfinity, true);
+  await db.query(
+    "update public.user_profiles set is_public=false where user_id=$1",
+    [a]
+  );
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [b]);
+  assert.deepEqual((await discover(true)).owners, [
+    { private: true, firstLrCopy: true }
+  ]);
 });
