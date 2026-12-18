@@ -36,6 +36,8 @@ try {
         name: locale === "fr" ? /Modifier le profil/ : /Edit profile/i
       })
       .first();
+    const badge = p.locator("[data-view=titles] [data-unread-badge]");
+    await open.locator("[data-unread-badge]").first().waitFor();
     await open.click();
     const modal = p.locator(".yk-profile-edit-modal[open]");
     const list = modal.locator(".yk-title-list");
@@ -44,6 +46,10 @@ try {
     const filters = modal.locator(".yk-title-filters [aria-pressed]");
     const rows = list.locator("button[data-title-id]");
     await search.waitFor();
+    await open.locator("[data-unread-badge]").waitFor({ state: "detached" });
+    await badge.waitFor({ state: "detached" });
+    assert.equal(await rows.locator("em").count(), 0);
+    assert.equal(await modal.locator(".yk-title-seen").count(), 0);
     assert.equal(await rows.count(), 11);
     assert.equal(await rows.locator(".yk-title-hint").count(), 11);
     assert.equal(await list.locator("button:disabled").count(), 8);
@@ -83,8 +89,7 @@ try {
       await modal.locator(".yk-edit-preview-name span").textContent(),
       chosen
     );
-    await modal.locator(".yk-title-seen").click();
-    await modal.locator(".yk-title-seen").waitFor({ state: "hidden" });
+    assert.equal(await badge.count(), 0);
     await modal.locator("[data-view=banner]").click();
     await modal.locator(".yk-profile-banner-editor").waitFor();
     if (width <= 760) await modal.locator(".yk-edit-small").click();
@@ -103,6 +108,17 @@ try {
     );
     assert.equal(await bio.inputValue(), "Yokkai");
     assert.equal(await modal.locator(".yk-title-seen").count(), 0);
+    if (width === 375) {
+      await p.goto(
+        origin + "/design-system/profile-preview?newTitle=1&titleReadError=1"
+      );
+      await open.click();
+      await modal.locator(".yk-player-title-picker [role=alert]").waitFor();
+      assert.equal(await badge.count(), 1);
+      await modal.locator(".yk-title-seen").click();
+      await badge.waitFor({ state: "detached" });
+      await modal.locator(".yk-title-seen").waitFor({ state: "detached" });
+    }
     assert.deepEqual(errors, []);
     console.log(locale, width, "ok");
     await p.close();

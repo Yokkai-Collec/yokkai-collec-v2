@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { markPlayerTitlesSeen } from "@/lib/data/profile";
 const starters = ["collector", "reseller", "explorer"];
@@ -37,6 +37,7 @@ const normalize = (text: string) =>
     .trim();
 
 export function PlayerTitlePicker({
+  active,
   titleId = "collector",
   unlockedTitleIds,
   unseenTitleIds = [],
@@ -45,6 +46,7 @@ export function PlayerTitlePicker({
   disabled = false,
   onChange
 }: {
+  active: boolean;
   titleId?: string;
   unlockedTitleIds: string[];
   unseenTitleIds?: string[];
@@ -110,6 +112,19 @@ export function PlayerTitlePicker({
       setSeeing(false);
     }
   }
+  const batch = fresh.join(",");
+  const attempted = useRef("");
+  const acknowledgeOnOpen = useEffectEvent(acknowledge);
+  useEffect(() => {
+    if (!active || !batch) {
+      attempted.current = "";
+      return;
+    }
+    if (disabled || seeing || attempted.current === batch) return;
+    attempted.current = batch;
+    void acknowledgeOnOpen();
+  }, [active, batch, disabled, seeing]);
+
   return (
     <section className="yk-player-title-picker" aria-label={t("label")}>
       <div className="yk-title-tools">
@@ -181,7 +196,7 @@ export function PlayerTitlePicker({
             {c(key)}
           </button>
         ))}
-        {fresh.length > 0 && (
+        {error && fresh.length > 0 && (
           <button
             className="yk-title-seen"
             title={c("markSeen")}

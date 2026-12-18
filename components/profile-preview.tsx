@@ -117,6 +117,7 @@ const licenses: Record<string, string[]> = {
 export function ProfilePreview() {
   const params = useSearchParams();
   const [titleNoticeSeen, setTitleNoticeSeen] = useState(false);
+  const failTitleRead = useRef(params.get("titleReadError") === "1");
   const [equippedTitleId, setEquippedTitleId] = useState("collector");
   const savedAppearance = useRef<Pick<
     Profile,
@@ -216,6 +217,10 @@ export function ProfilePreview() {
     };
     return {
       markTitlesSeen: async () => {
+        if (failTitleRead.current) {
+          failTitleRead.current = false;
+          throw new Error("TITLE_SEEN_FAILED");
+        }
         setTitleNoticeSeen(true);
       },
       previewWidgets,
