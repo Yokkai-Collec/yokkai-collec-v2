@@ -240,3 +240,13 @@ test("valid refresh generates a new minimal migration and does not rewrite appli
   assert.match(migration, /new-disposable.test/);
   assert.doesNotMatch(migration, /auth\.users|alter table|create trigger/i);
 });
+
+test("the production Docker context includes both signup blocklists", () => {
+  const rules = readFileSync(".dockerignore", "utf8").split(/\r?\n/);
+  for (const list of ["domains", "local"]) {
+    assert.ok(
+      rules.indexOf("!data/disposable-email-" + list + ".json") >
+        rules.lastIndexOf("data/*")
+    );
+  }
+});
