@@ -18,6 +18,7 @@ Yokkai Collec' UI design
 # opening document, event rosters); the import CSVs stay out of the image.
 data/*
 !data/disposable-email-domains.json
+!data/disposable-email-local.json
 !data/booster-opening
 !data/blackout-cards.json
 !data/christmas-cards.json
