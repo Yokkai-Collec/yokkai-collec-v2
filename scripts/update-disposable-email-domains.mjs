@@ -63,9 +63,13 @@ export function validateDomainList(text, previousCount = 0) {
   return [...domains].sort();
 }
 
-export function domainRules(snapshot) {
+const localDomains = readJSON(
+  resolve(root, "data/disposable-email-local.json")
+);
+
+export function domainRules(snapshot, extraDomains = []) {
   const rules = new Map();
-  for (const domain of snapshot.domains) {
+  for (const domain of [...snapshot.domains, ...extraDomains]) {
     rules.set(domain, false);
     rules.set(domainToUnicode(domain).normalize("NFKC").toLowerCase(), false);
   }
@@ -87,8 +91,8 @@ export function renderRules(rules) {
   );
 }
 export function renderRefresh(previous, next) {
-  const before = new Map(domainRules(previous)),
-    after = new Map(domainRules(next));
+  const before = new Map(domainRules(previous, localDomains)),
+    after = new Map(domainRules(next, localDomains));
   const removed = [...before.keys()].filter(domain => !after.has(domain));
   const changed = [...after].filter(
     ([domain, allowed]) => !before.has(domain) || before.get(domain) !== allowed

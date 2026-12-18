@@ -94,3 +94,7 @@ Les véritables connexions chez Google/Discord ne sont pas automatisées par cet
 - Recette : `scripts/prove-disposable-email-local.mjs`, `tests/disposable-email.test.mjs`, `tests/disposable-email-db.test.mjs`, `tests/disposable-email-signup.test.mjs`, `tests/helpers/disposable-email.mjs`.
 - Harnais et politique existants, assertions conservées : `tests/auth.test.mjs`, `tests/signup-policy.test.mjs`, `tests/security-definer-allowlist.mjs`.
 - Documentation : `docs/disposable-email-signup.md`.
+
+## Domaines bloqués localement
+
+Le fichier `data/disposable-email-local.json` conserve les domaines vérifiés localement même si la source publique les retire. Pour modifier cette liste, ajouter une migration synchronisant les mêmes règles dans public.signup_email_domain_rules. Les exceptions explicites restent prioritaires. Les tests comparent la politique SQL au résultat combiné des deux listes.

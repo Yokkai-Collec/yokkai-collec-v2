@@ -23,6 +23,11 @@ export function loadDisposableEmail(
     require: name => {
       if (name === "server-only") return {};
       if (name === "node:url") return require(name);
+      if (name === "@/data/disposable-email-local.json")
+        return {
+          default: require("../../data/disposable-email-local.json"),
+          __esModule: true
+        };
       if (name === "@/data/disposable-email-domains.json")
         return { default: snapshot, __esModule: true };
       throw new Error("Unexpected domain-policy dependency: " + name);
