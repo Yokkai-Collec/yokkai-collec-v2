@@ -67,13 +67,13 @@ test("admin deletion removes residual copies without writing progress for delete
   );
   assert.equal(single.rows[0].result.ownedCopiesRemoved, 3);
   // The catalogue exception must end even inside the same transaction.
-  assert.notEqual(
+  assert.equal(
     (
       await db.query(
-        "select current_setting('game.catalogue_removal', true) as flag"
+        "select nullif(current_setting('game.catalogue_removal', true), '') as flag"
       )
     ).rows[0].flag,
-    "on"
+    null
   );
   await db.exec("savepoint direct_removal");
   await assert.rejects(
