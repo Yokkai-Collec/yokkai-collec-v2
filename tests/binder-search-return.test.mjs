@@ -88,6 +88,8 @@ function collection(readOnly = false, binderKey) {
     if (name === "@/lib/data/wishlist")
       return { getCardDiscovery: () => assert.fail("No live data") };
     if (name === "next/link") return { default: "a" };
+    if (name === "@/components/browse-footer")
+      return load("components/browse-footer.tsx");
     if (name === "@/components/binder-album-tile")
       return load("components/binder-album-tile.tsx");
     if (name.startsWith("@/components/"))

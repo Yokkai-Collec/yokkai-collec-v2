@@ -2,6 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
+import type { useCatalogueGrid } from "@/components/use-catalogue-grid";
 import { Pagination } from "@/components/ui/pagination";
 import { CARD_PAGE_SIZES, DEFAULT_CARD_PAGE_SIZE } from "@/lib/ui/pagination";
 
@@ -91,6 +92,49 @@ export function CardPagination({
       />
       {children}
     </BrowseFooter>
+  );
+}
+
+export function CataloguePageSize({
+  grid,
+  resetPage
+}: {
+  grid: ReturnType<typeof useCatalogueGrid>;
+  resetPage: () => void;
+}) {
+  const tv = useTranslations("catalogueUi");
+  const {
+    gridRef,
+    gridSize,
+    pageSizes,
+    pageSize,
+    preferredSize,
+    setPreferredSize
+  } = grid;
+  return (
+    <label>
+      {tv("cardsPerPage")}
+      <select
+        value={preferredSize}
+        onChange={event => {
+          const size = Number(event.target.value);
+          setPreferredSize(size);
+          if ((size ? pageSizes[size - 1] : gridSize.automatic) === pageSize)
+            return;
+          resetPage();
+          gridRef.current?.scrollIntoView({ block: "start" });
+        }}
+      >
+        <option value={0}>
+          {tv("automaticPageSize", { count: gridSize.automatic })}
+        </option>
+        {pageSizes.map((size, index) => (
+          <option key={size} value={index + 1}>
+            {size}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

@@ -2,6 +2,7 @@
 import {
   BrowseFooter,
   CardPagination,
+  CataloguePageSize,
   useWishlistPagination
 } from "@/components/browse-footer";
 import { CommerceGate } from "@/components/commerce-access";
@@ -2277,15 +2278,8 @@ function SearchViewContent({
 } = {}) {
   const tError = useTranslations();
   const tv = useTranslations("catalogueUi");
-  const {
-    filtersRef,
-    gridRef,
-    gridSize,
-    pageSizes,
-    pageSize,
-    preferredSize,
-    setPreferredSize
-  } = useCatalogueGrid();
+  const grid = useCatalogueGrid();
+  const { filtersRef, gridRef, pageSize } = grid;
   const [categories, setCategories] = useState<string[]>(
     previewCategories ?? []
   );
@@ -2556,32 +2550,7 @@ function SearchViewContent({
               setSearching(true);
             }}
           >
-            <label>
-              {tv("cardsPerPage")}
-              <select
-                value={preferredSize}
-                onChange={event => {
-                  const size = Number(event.target.value);
-                  setPreferredSize(size);
-                  if (
-                    (size ? pageSizes[size - 1] : gridSize.automatic) ===
-                    pageSize
-                  )
-                    return;
-                  resetPage();
-                  gridRef.current?.scrollIntoView({ block: "start" });
-                }}
-              >
-                <option value={0}>
-                  {tv("automaticPageSize", { count: gridSize.automatic })}
-                </option>
-                {pageSizes.map((size, index) => (
-                  <option key={size} value={index + 1}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <CataloguePageSize grid={grid} resetPage={resetPage} />
           </CardPagination>
         )}
       </div>

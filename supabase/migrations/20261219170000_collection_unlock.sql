@@ -210,8 +210,8 @@ declare
   player uuid := auth.uid();
   changed bigint;
 begin
-  if player is null then raise exception 'AUTH_REQUIRED'; end if;
   perform public.assert_player_not_banned();
+  if player is null then raise exception 'AUTH_REQUIRED'; end if;
   if coalesce(p_expected_count,0) <= 0 or
      coalesce(cardinality(p_card_instance_ids),0) <> p_expected_count or
      array_position(p_card_instance_ids,null) is not null
