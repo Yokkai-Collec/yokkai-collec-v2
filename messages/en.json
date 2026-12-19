@@ -532,7 +532,7 @@
     "action": "Link my Discord",
     "success": "Account verified",
     "ready": "You can now buy, sell and trade cards.",
-    "tooYoung": "This Discord account is too new. Choose another account older than six months.",
+    "tooYoung": "This Discord account is too new. It must be at least three months old to verify your Yokkai account.",
     "used": "This Discord account is already linked to another Yokkai account.",
     "denied": "Verification cancelled. You can try again at any time.",
     "error": "Verification failed. Please try again shortly."
