@@ -96,6 +96,31 @@ export async function getFriendshipsPage(cursor:PageCursor=null):Promise<RpcPage
   return {...page,items:Array.isArray(page.items)?page.items:Object.entries(page.items).flatMap(([bucket,friends])=>friends.map(friend=>({bucket:bucket as keyof Friendships,friend})))};
 }
 
+// get_friendships_page orders accepted friends, then incoming and outgoing
+// requests. Seek to the start of the requests instead of reading every friend.
+const beforeRequests = {
+  kind: 1, presence: 0, seen: "0", name: "", sortAt: "-infinity",
+  id: "00000000-0000-0000-0000-000000000000"
+};
+
+export async function getFriendsPanelPage(cursor: PageCursor = null): Promise<RpcPage<FriendshipItem>> {
+  const page = await getFriendshipsPage(cursor);
+  const nextCursor = page.nextCursor?.kind === 0 ? page.nextCursor : null;
+  // The initial read already included requests. Subsequent clicks only extend
+  // the accepted list, even if its last page overlaps the request buckets.
+  if (cursor) return { items: page.items.filter(item => item.bucket === "friends"), nextCursor };
+  if (!page.nextCursor) return page;
+
+  const items = [...page.items];
+  let pending: PageCursor = nextCursor ? beforeRequests : page.nextCursor;
+  while (pending) {
+    const requests = await getFriendshipsPage(pending);
+    items.push(...requests.items.filter(item => item.bucket !== "friends"));
+    pending = requests.nextCursor;
+  }
+  return { items, nextCursor };
+}
+
 export function friendshipItems(lists:Friendships):FriendshipItem[] {
   return (Object.keys(lists) as (keyof Friendships)[]).flatMap(bucket=>lists[bucket].map(friend=>({bucket,friend})));
 }

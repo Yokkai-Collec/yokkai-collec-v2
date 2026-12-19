@@ -20,7 +20,7 @@ import type { TradesPanelAdapter } from "@/components/trades";
 import { Button, Modal, Skeleton, StatusPill, Tabs } from "@/components/ui";
 import {
   getFriendships,
-  getFriendshipsPage,
+  getFriendsPanelPage,
   groupFriendships,
   friendshipItems,
   removeFriend,
@@ -445,7 +445,7 @@ export function FriendsPanel({
       import("@/lib/data/demand-pages").then(({ createDemandPager }) =>
         createDemandPager(
           adapter === liveFriendsPanel
-            ? getFriendshipsPage
+            ? getFriendsPanelPage
             : async () => ({
                 items: friendshipItems(await adapter.friendships()),
                 nextCursor: null
@@ -580,7 +580,7 @@ export function FriendsPanel({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [adapter, pager]);
+  }, [adapter, pager, social?.requestCount]);
   useEffect(() => {
     if (query.trim().length < 2) return;
     let active = true;
@@ -818,16 +818,12 @@ export function FriendsPanel({
             <strong>
               {tab === "friends" && query.trim()
                 ? f(hasMore ? "searchRemainingFriends" : "noMatchingFriends")
-                : hasMore && tab !== "blocked"
-                  ? f("notLoaded")
-                  : f(`empty.${tab}.title`)}
+                : f(`empty.${tab}.title`)}
             </strong>
             <p>
               {tab === "friends" && query.trim()
                 ? f("tryFriendName")
-                : hasMore && tab !== "blocked"
-                  ? f("loadHint")
-                  : f(`empty.${tab}.text`)}
+                : f(`empty.${tab}.text`)}
             </p>
           </div>
         )}
@@ -886,7 +882,7 @@ export function FriendsPanel({
             )}
           </>
         )}
-        {tab !== "blocked" && hasMore && (
+        {tab === "friends" && hasMore && (
           <Button
             variant="secondary"
             disabled={loadingMore}

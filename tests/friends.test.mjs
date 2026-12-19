@@ -1,48 +1,6 @@
-import { readFileSync } from "node:fs";
-import vm from "node:vm";
 import assert from "node:assert/strict";
 import test from "node:test";
-import ts from "typescript";
-import { readRpcPages } from "../lib/data/rpc-pages.mjs";
-
-function setup(handler, { nodeEnv = "development", paged = false } = {}) {
-  const logs = [];
-  const calls = [];
-  const client = {
-    auth: {
-      async getSession() {
-        return { data: { session: { user: { id: "viewer" } } } };
-      }
-    },
-    async rpc(name, args) {
-      calls.push({ name, args });
-      if (name === "get_friendships_page" && !paged)
-        return { data: null, error: { code: "PGRST202", message: "missing" } };
-      return handler(name, args);
-    }
-  };
-  const context = {
-    exports: {},
-    process: { env: { NODE_ENV: nodeEnv } },
-    console: { error: (...args) => logs.push(args) },
-    require: name => {
-      if (name === "@/lib/data/rpc-pages.mjs") return { readRpcPages };
-      assert.equal(name, "@/utils/supabase/client");
-      return { createClient: () => client };
-    }
-  };
-  const source = ts.transpileModule(
-    readFileSync(new URL("../lib/data/friends.ts", import.meta.url), "utf8"),
-    {
-      compilerOptions: {
-        module: ts.ModuleKind.CommonJS,
-        target: ts.ScriptTarget.ES2020
-      }
-    }
-  ).outputText;
-  vm.runInNewContext(source, context);
-  return { api: context.exports, logs, calls };
-}
+import { setupFriends as setup } from "./helpers/friends.mjs";
 
 test("friendships load every page without changing the three ordered lists", async () => {
   const items = Array.from({ length: 251 }, (_, i) => ({
@@ -78,6 +36,80 @@ test("friendships load every page without changing the three ordered lists", asy
   }
   assert.equal(calls.length, 3);
   assert.ok(calls.every(call => call.name === "get_friendships_page"));
+});
+
+test("the friends panel shows both request tabs before loading friend 101", async () => {
+  const friends = Array.from({ length: 105 }, (_, index) => ({
+    bucket: "friends",
+    friend: { id: String(index) }
+  }));
+  const incoming = { bucket: "incoming", friend: { id: "in", requestId: "a" } };
+  const outgoing = {
+    bucket: "outgoing",
+    friend: { id: "out", requestId: "b" }
+  };
+  let requests = [incoming, outgoing];
+  const next = { kind: 0, id: "last-friend" };
+  const { api, calls } = setup(
+    async (name, { p_cursor: cursor }) => {
+      assert.equal(name, "get_friendships_page");
+      const data = !cursor
+        ? { items: friends.slice(0, 100), nextCursor: next }
+        : {
+            items:
+              cursor.kind === 1
+                ? requests
+                : [...friends.slice(100), ...requests],
+            nextCursor: null
+          };
+      return { data, error: null };
+    },
+    { paged: true }
+  );
+  const first = await api.getFriendsPanelPage();
+  assert.equal(first.nextCursor, next);
+  assert.deepEqual(Array.from(first.items), [
+    ...friends.slice(0, 100),
+    ...requests
+  ]);
+  assert.equal(calls.length, 2);
+  const rest = await api.getFriendsPanelPage(first.nextCursor);
+  assert.deepEqual(Array.from(rest.items), friends.slice(100));
+  assert.equal(rest.nextCursor, null);
+  requests = [outgoing];
+  const refreshed = api.groupFriendships(
+    (await api.getFriendsPanelPage()).items
+  );
+  assert.equal(refreshed.incoming.length, 0);
+  assert.equal(refreshed.outgoing[0].requestId, "b");
+});
+
+test("a mixed page continues from its last request and a short page needs one read", async () => {
+  const incoming = { bucket: "incoming", friend: { id: "in" } };
+  const outgoing = { bucket: "outgoing", friend: { id: "out" } };
+  const next = { kind: 1, id: "in" };
+  const { api, calls } = setup(
+    async (_, { p_cursor }) => ({
+      data: p_cursor
+        ? { items: [outgoing], nextCursor: null }
+        : { items: [incoming], nextCursor: next },
+      error: null
+    }),
+    { paged: true }
+  );
+  const page = await api.getFriendsPanelPage();
+  assert.deepEqual(Array.from(page.items), [incoming, outgoing]);
+  assert.equal(page.nextCursor, null);
+  assert.equal(calls[1].args.p_cursor, next);
+  const short = setup(
+    async () => ({
+      data: { items: [incoming], nextCursor: null },
+      error: null
+    }),
+    { paged: true }
+  );
+  assert.equal((await short.api.getFriendsPanelPage()).items.length, 1);
+  assert.equal(short.calls.length, 1);
 });
 
 test("friends pagination never falls back on authorization failure", async () => {
