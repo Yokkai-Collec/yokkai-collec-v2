@@ -17,12 +17,24 @@ const record = (entry: string) => {
 
 export function CollectionPreviewClient({
   cards: initialCards,
+  simulateLockedCollection = false,
+  categories = ["Anime", "Manga"],
   pageHeading
 }: {
   cards: CollectedCard[];
+  simulateLockedCollection?: boolean;
+  categories?: string[];
   pageHeading?: ReactNode;
 }) {
-  const [cards, setCards] = useState(initialCards);
+  const [cards, setCards] = useState(() =>
+    simulateLockedCollection
+      ? Array.from({ length: 25_001 }, (_, i) => ({
+          ...initialCards[i % initialCards.length],
+          instanceId: "locked-preview-" + i,
+          locked: true
+        }))
+      : initialCards
+  );
   const [folders, setFolders] = useState<Folder[]>([
     { id: "favorites", name: "Favoris" }
   ]);
@@ -85,7 +97,7 @@ export function CollectionPreviewClient({
         "preview-evolve-3": { destructionValue: 4 },
         "preview-evolve-4": { destructionValue: 4 }
       }}
-      categories={["Anime", "Manga"]}
+      categories={categories}
       folders={folders}
       onCreateFolder={async name => {
         record(`folder:${name}`);
@@ -93,6 +105,34 @@ export function CollectionPreviewClient({
           ...current,
           { id: `folder-${current.length}`, name }
         ]);
+      }}
+      onLockCards={async ids => {
+        const selected = new Set(ids);
+        record("lock-selection:" + selected.size);
+        setCards(current =>
+          current.map(card =>
+            selected.has(card.instanceId) ? { ...card, locked: true } : card
+          )
+        );
+      }}
+      onUnlockCards={async ids => {
+        const count = ids.length;
+        if (!count) throw new Error("INVALID_CARD_SELECTION");
+        const selected = new Set(ids);
+        const next = cards.filter(
+          card =>
+            card.locked &&
+            card.instanceId !== "preview-evolve-2" &&
+            selected.has(card.instanceId)
+        );
+        if (next.length !== count) throw new Error("LOCK_SELECTION_CHANGED");
+        const unlock = new Set(next.map(card => card.instanceId));
+        record("unlock:" + count);
+        setCards(current =>
+          current.map(card =>
+            unlock.has(card.instanceId) ? { ...card, locked: false } : card
+          )
+        );
       }}
       onSetLocked={async (instanceId, locked) => {
         record(`lock:${instanceId}:${locked}`);

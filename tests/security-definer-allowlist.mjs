@@ -529,6 +529,7 @@ const allowlist = {
   "public.mark_notification_read(uuid)": ["authenticated"], // Player marks only their own notification.
   "public.mark_offline()": ["authenticated"], // Updates the current player's presence.
   "public.move_card_to_folder(uuid, uuid)": ["authenticated"], // Moves an owned card to an owned folder.
+  "public.unlock_collection_cards(bigint, uuid[])": ["authenticated"], // Unlocks only the caller’s own non-auction copies after a count check.
   "public.lock_collection_cards(uuid[])": ["authenticated"], // Atomically locks the current player's selected cards that are not at auction.
   "public.move_cards_to_folder(uuid[], uuid)": ["authenticated"], // Atomically moves the current player's selected cards to an owned folder.
   "public.open_decision_pack()": ["authenticated"], // Opens the current player's available decision pack.
@@ -539,7 +540,7 @@ const allowlist = {
   "public.report_user(uuid, text, text, uuid, text, boolean)": [
     "authenticated"
   ], // Creates a validated report under the current player's identity.
-  "public.get_collection_groups_page(text, text[], text[], boolean, text, boolean, boolean, text, text, integer, integer, boolean, text, boolean)":
+  "public.get_collection_groups_page(text, text[], text[], boolean, text, boolean, boolean, text, text, integer, integer, boolean, text, boolean, boolean)":
     ["authenticated"], // Read-only page of the caller's own collection groups (auth.uid()), bounded page size and validated sort.
   "public.get_collection_counts()": ["authenticated"], // Read-only distinct-group counters of the caller's own collection (auth.uid()).
   "public.get_collection_group_copies(text)": ["authenticated"], // Read-only copies of one group of the caller's own collection (auth.uid()), validated key.

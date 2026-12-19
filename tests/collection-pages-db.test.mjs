@@ -62,6 +62,7 @@ test("duplicates use the whole collection and keep variants separate", () => {
   assert.deepEqual(ids({}), ["1", "2"]);
   assert.deepEqual(ids({ folder: "folder" }), ["1"]);
   assert.deepEqual(ids({ lockedOnly: true }), ["2"]);
+  assert.deepEqual(ids({ unlockedOnly: true }), ["1"]);
   assert.deepEqual(ids({ shinyOnly: true }), []);
   assert.equal(ids({ duplicatesOnly: false }).length, 5);
 });
@@ -177,6 +178,11 @@ test("collection pages match the client's filters, order, grouping and counters"
     uuid("38830000", 40),
     uuid("38830000", 41)
   ];
+  // Verify bulk unlock also leaves a protected listing and another player untouched.
+  await db.query(
+    "update public.user_cards set is_locked=true where id in ($1,$2)",
+    [frozen[0], uuid("38830000", 999)]
+  );
   for (const id of frozen)
     await db.query(
       "insert into public.auctions(card_instance_id,seller_id,starting_price,current_price,duration_minutes,ends_at) values($1,$2,10,10,15,now()+interval '1 hour')",
@@ -218,7 +224,7 @@ test("collection pages match the client's filters, order, grouping and counters"
   const page = async args =>
     (
       await db.query(
-        "select public.get_collection_groups_page(p_query=>$1,p_categories=>$2,p_rarities=>$3,p_shiny_only=>$4,p_folder=>$5,p_auction_only=>$6,p_locked_only=>$7,p_sort=>$8,p_after=>$9,p_offset=>$10,p_limit=>$11,p_duplicates_only=>$12) page",
+        "select public.get_collection_groups_page(p_query=>$1,p_categories=>$2,p_rarities=>$3,p_shiny_only=>$4,p_folder=>$5,p_auction_only=>$6,p_locked_only=>$7,p_sort=>$8,p_after=>$9,p_offset=>$10,p_limit=>$11,p_duplicates_only=>$12,p_unlocked_only=>$13) page",
         [
           args.query,
           args.category.length ? args.category : null,
@@ -231,7 +237,8 @@ test("collection pages match the client's filters, order, grouping and counters"
           args.after ?? null,
           args.offset ?? 0,
           args.limit ?? 24,
-          args.duplicatesOnly ?? false
+          args.duplicatesOnly ?? false,
+          args.unlockedOnly ?? false
         ]
       )
     ).rows[0].page;
@@ -256,6 +263,8 @@ test("collection pages match the client's filters, order, grouping and counters"
     { folder: "unfiled" },
     { auctionOnly: true },
     { lockedOnly: true },
+    { unlockedOnly: true },
+    { unlockedOnly: true, duplicatesOnly: true },
     { duplicatesOnly: true },
     { duplicatesOnly: true, folder: folders[0] },
     { duplicatesOnly: true, lockedOnly: true },
@@ -384,6 +393,11 @@ test("collection pages match the client's filters, order, grouping and counters"
     counts.frozen,
     groups(client.filter(c => isFrozen(c.instanceId)))
   );
+  assert.equal(counts.unlocked, groups(client.filter(c => !c.locked)));
+  assert.equal(
+    counts.unlockable,
+    client.filter(c => c.locked && !isFrozen(c.instanceId)).length
+  );
   assert.equal(counts.locked, groups(client.filter(c => c.locked)));
   assert.equal(counts.unfiled, groups(client.filter(c => !c.folderId)));
   for (const folder of folders)
@@ -463,7 +477,56 @@ test("collection pages match the client's filters, order, grouping and counters"
     db.query("select public.get_collection_group_copies('x')"),
     /COLLECTION_PAGE_INVALID/
   );
-  await db.exec("reset role; set role anon");
+  const unlock = (count, ids = null) =>
+    db.query("select public.unlock_collection_cards($1,$2::uuid[])::int n", [
+      count,
+      ids
+    ]);
+  const locked = client.filter(c => c.locked && !isFrozen(c.instanceId));
+  const first = locked[0].instanceId;
+  await assert.rejects(
+    unlock(2, [first, uuid("38830000", 999)]),
+    /LOCK_SELECTION_CHANGED/
+  );
+  await assert.rejects(unlock(1, [frozen[0]]), /LOCK_SELECTION_CHANGED/);
+  await assert.rejects(unlock(locked.length, null), /INVALID_CARD_SELECTION/);
+  await assert.rejects(unlock(0, []), /INVALID_CARD_SELECTION/);
+  await assert.rejects(unlock(2, [first]), /INVALID_CARD_SELECTION/);
+  await assert.rejects(unlock(2, [first, first]), /LOCK_SELECTION_CHANGED/);
+  assert.equal((await unlock(1, [first])).rows[0].n, 1);
+  const remaining = locked.slice(1).map(copy => copy.instanceId);
+  const afterOne = (
+    await db.query("select public.get_collection_selection($1::jsonb) result", [
+      JSON.stringify({ ...empty, lockedOnly: true })
+    ])
+  ).rows[0].result;
+  assert.deepEqual(
+    afterOne.groups
+      .flatMap(group => group.copies.map(copy => copy[0]))
+      .filter(id => !isFrozen(id))
+      .sort(),
+    [...remaining].sort()
+  );
+  assert.equal(
+    (await unlock(remaining.length, remaining)).rows[0].n,
+    remaining.length
+  );
+  assert.equal(
+    (await page({ ...empty, sort: "rarity", lockedOnly: true })).total,
+    groups(client.filter(c => c.locked && isFrozen(c.instanceId)))
+  );
+  await db.exec("reset role");
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int n from public.user_cards where id in ($1,$2) and is_locked",
+        [frozen[0], uuid("38830000", 999)]
+      )
+    ).rows[0].n,
+    2
+  );
+  await db.exec("set role anon");
+  await assert.rejects(unlock(1), /permission denied/);
   await assert.rejects(page({ ...empty, sort: "rarity" }), /permission denied/);
 });
 

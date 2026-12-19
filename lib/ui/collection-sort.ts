@@ -16,8 +16,11 @@ const rarityRank: Record<Rarity, number> = { LR: 0, SSR: 1, SR: 2, R: 3, C: 4 };
 const byRarity: Compare = (a, b) =>
   rarityRank[a.rarity] - rarityRank[b.rarity] ||
   Number(b.shiny) - Number(a.shiny);
-const byName: Compare = (a, b) =>
-  a.name.localeCompare(b.name, "en-US", { sensitivity: "base", numeric: true });
+const names = new Intl.Collator("en-US", {
+  sensitivity: "base",
+  numeric: true
+});
+const byName: Compare = (a, b) => names.compare(a.name, b.name);
 const obtainedTime = (card: CollectedCard) => Date.parse(card.obtainedAt) || 0;
 const compares: Record<CollectionSort, Compare[]> = {
   rarity: [byRarity, byName],

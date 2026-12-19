@@ -211,6 +211,10 @@ function renderProfile(profile) {
     "@/components/banner-image": load("components/banner-image.tsx", {
       "@/lib/ui/banner-frame": load("lib/ui/banner-frame.ts", {})
     }),
+    "@/components/browse-footer": load("components/browse-footer.tsx", {
+      "@/components/ui/pagination": ui,
+      "@/lib/ui/pagination": load("lib/ui/pagination.ts", {})
+    }),
     "@/components/community-views": { CatalogueCardModal: () => null },
     "@/components/profile-license-picker": load(
       "components/profile-license-picker.tsx",

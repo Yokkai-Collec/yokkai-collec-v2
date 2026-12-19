@@ -4333,6 +4333,32 @@ test("le récapitulatif de destruction affiche chaque exemplaire, même les doub
   assert.doesNotMatch(empty, /yk-discard-review-remove/);
 });
 
+test("le déverrouillage permet de garder chaque exemplaire verrouillé séparément", () => {
+  const { CollectionDiscardReview } = load(
+    "components/collection-discard-review.tsx"
+  );
+  const cards = ["first", "second"].map(instanceId => ({
+    ...card,
+    instanceId,
+    name: "Aokiji",
+    locked: true,
+    obtainedAt: "2026-12-10"
+  }));
+  const html = render(CollectionDiscardReview, {
+    mode: "unlock",
+    cards,
+    disabled: false,
+    onRemove() {}
+  });
+  assert.match(html, /data-copy-id="first"/);
+  assert.match(html, /data-copy-id="second"/);
+  assert.equal(
+    (html.match(/aria-label="Keep this copy of Aokiji locked"/g) ?? []).length,
+    2
+  );
+  assert.doesNotMatch(html, /destruction|destroy/i);
+});
+
 test("le récapitulatif de 100 000 exemplaires ne monte que 60 cartes à la fois", () => {
   const { CollectionDiscardReview } = load(
     "components/collection-discard-review.tsx"

@@ -97,6 +97,19 @@ test("sans stockage, Rarity est ouverte et les autres sections fermées", () => 
   assert.equal(open.category ?? false, false);
 });
 
+test("les catégories de Collection sont dépliées par défaut et peuvent rester repliées", () => {
+  const store = storage();
+  const [open, setOpen] = loadHook(store)();
+  const props = {
+    sectionId: "category",
+    title: "Categories",
+    defaultOpen: true
+  };
+  assert.match(renderSection(open, props), /open=""/);
+  setOpen("category", false);
+  assert.doesNotMatch(renderSection(loadHook(store)()[0], props), /open=""/);
+});
+
 test("l'état stocké est restauré et chaque bascule est mémorisée", () => {
   const store = storage(JSON.stringify({ rarity: false, folder: true }));
   const useFilterSectionsOpen = loadHook(store);
@@ -168,7 +181,10 @@ test("le compteur affiche le nombre actif, disparaît à 0 et Reset garde l'ouve
     ["rarity", "rarity.length"],
     ["category", "category.length"],
     // Locked cards sit in Status: they count there, not in Folder.
-    ["status", "Number\\(auctionOnly\\) \\+ Number\\(lockedOnly\\)"],
+    [
+      "status",
+      "Number\\(auctionOnly\\) \\+ Number\\(lockedOnly \\|\\| unlockedOnly\\)"
+    ],
     ["folder", "folder \\? 1 : 0"]
   ])
     assert.match(
@@ -282,6 +298,10 @@ test("Locked cards est dans Status, Sort by est un groupe fixe, rareté multiple
   assert.match(status, /tc\("inAuctions"\)/);
   // Same behaviour as In auctions: its own toggle, cleared by Reset filters.
   assert.match(status, /aria-pressed=\{lockedOnly\}/);
+  assert.match(status, /aria-pressed=\{unlockedOnly\}/);
+  assert.match(status, /tc\("unlockedCards"\)/);
+  assert.match(status, /setUnlockedOnly\(false\)/);
+  assert.match(status, /setLockedOnly\(false\)/);
   // #388: the collection filter moved to lib/ui/collection-filter.ts.
   assert.match(
     readFileSync("lib/ui/collection-filter.ts", "utf8"),

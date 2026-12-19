@@ -17,6 +17,14 @@ export function selectableCopies<
   );
 }
 
+export function unlockableCopies<
+  T extends CollectedCard & { frozen?: boolean }
+>(copies: T[], isFrozen: (id: string) => boolean): T[] {
+  return copies.filter(
+    copy => copy.locked && !copy.frozen && !isFrozen(copy.instanceId)
+  );
+}
+
 // Fetch bounded pages only on All; a failed read never selects a silent subset.
 export async function loadCollectionSelection(
   adapter: CollectionPagesAdapter,

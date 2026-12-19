@@ -84,6 +84,7 @@ export function MarketPreview({
   empty = false,
   long = false,
   full = false,
+  progressive = false,
   history = false,
   pageHeading
 }: {
@@ -92,14 +93,16 @@ export function MarketPreview({
   long?: boolean;
   /** Local design preview: render enough auctions to inspect a filled grid. */
   full?: boolean;
+  progressive?: boolean;
   // No live auction left: My auctions must open on the history.
   history?: boolean;
 }) {
+  const [limit, setLimit] = useState(12);
   const previewActive = long
     ? [{ ...active[0], amount: 2_147_483_647 }, ...active.slice(1)]
     : full
       ? active
-      : active.slice(0, 12);
+      : active.slice(0, limit);
   const [watched, setWatched] = useState(
     () => new Set(active.filter(a => a.wishlist).map(a => a.id))
   );
@@ -136,9 +139,12 @@ export function MarketPreview({
       pageHeading={pageHeading}
       lists={lists}
       initialSection={history ? "mine" : "browse"}
+      onLoadMore={
+        progressive ? () => setLimit(current => current + 12) : undefined
+      }
       marketPage={{
         items: [],
-        hasMore: false,
+        hasMore: progressive && previewActive.length < active.length,
         counts: {
           active: lists.active.length,
           mine: lists.mine.length,

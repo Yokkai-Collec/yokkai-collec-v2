@@ -1716,9 +1716,11 @@
     grid-column: 2;
     grid-row: 2;
   }
-  .yk-catalogue-layout > .yk-catalogue-pagination {
+  .yk-catalogue-layout > .yk-browse-footer {
     grid-column: 2;
     grid-row: 3;
+  }
+  .yk-catalogue-layout > .yk-browse-footer .yk-collection-bottom {
     margin-top: 0;
   }
 }
