@@ -48,6 +48,17 @@ test("Discord ownership and commerce at activation", async t => {
       "select bonus_regular_packs v from public.user_profiles where user_id=$1",
       receipt
     );
+  const priorLogin = await addUser("PriorLogin");
+  const priorClaim = await addUser("PriorClaim");
+  const reservedDiscord = "733456789012345678";
+  await login(priorLogin, reservedDiscord);
+  assert.equal(await claim(priorClaim, reservedDiscord), "claimed");
+  const priorPacks = () =>
+    query(
+      "select bonus_regular_packs v from public.user_profiles where user_id=$1",
+      priorClaim
+    );
+  const granted = await priorPacks();
   const mismatch = await addUser("MixedAccount");
   await login(mismatch, "334567890123456789");
   assert.equal(await claim(mismatch, "344567890123456789"), "claimed");
@@ -205,6 +216,21 @@ test("Discord ownership and commerce at activation", async t => {
     query("select public.discord_old_enough($1,$2) v", boundary, date);
   assert.equal(await age("2025-02-28T12:00:00Z"), false);
   assert.equal(await age("2025-02-28T12:00:00.001Z"), true);
+
+  // Keep the original activation checks above and apply the new rule separately.
+  await db.exec(
+    readFileSync(
+      new URL("20261219210000_discord_three_months.sql", dir),
+      "utf8"
+    )
+  );
+  assert.equal(await age("2024-11-30T11:59:59.999Z"), false);
+  assert.equal(await age("2024-11-30T12:00:00Z"), true);
+  assert.equal(await age("2024-11-30T13:00:00+01:00"), true);
+  assert.equal(
+    await query("select public.discord_old_enough('bad-id',now()) v"),
+    false
+  );
 
   const trade = (a, b) =>
     query(
@@ -384,4 +410,96 @@ test("Discord ownership and commerce at activation", async t => {
   assert.equal((await status(buyer)).method, "login");
   assert.equal((await status(seller)).method, "verification");
   assert.ok((await status(seller)).validatedAt);
+
+  // The new threshold applies to both login and explicit verification.
+  const fourMonths = snowflake(Date.now() - 120 * 86400000);
+  const verifiedByLogin = await addUser("ThreeMonthLogin");
+  const candidate = await addUser("ThreeMonthCandidate");
+  await login(verifiedByLogin, fourMonths);
+  assert.equal(await verified(verifiedByLogin), true);
+  assert.equal(await validate(candidate, fourMonths), "used");
+  await unlink(verifiedByLogin);
+  assert.equal(await verified(verifiedByLogin), false);
+  assert.equal(await validate(candidate, fourMonths), "verified");
+  assert.equal(await validate(verifiedByLogin, fourMonths), "used");
+  await assert.rejects(
+    login(verifiedByLogin, fourMonths),
+    /DISCORD_ALREADY_LINKED/
+  );
+  assert.equal(await claim(verifiedByLogin, fourMonths), "discord-used");
+
+  // A restored prior receipt reserves a Discord without granting commerce or another reward.
+  assert.equal(await verified(priorClaim), false);
+  assert.equal(await validate(priorClaim, reservedDiscord), "used");
+  await unlink(priorLogin);
+  await query(
+    "update public.discord_reward_claims set unlinked_at=null where user_id=$1",
+    priorClaim
+  );
+  assert.equal(await verified(priorClaim), false);
+  assert.equal(await validate(priorLogin, reservedDiscord), "used");
+  await assert.rejects(
+    login(priorLogin, reservedDiscord),
+    /DISCORD_ALREADY_LINKED/
+  );
+  assert.equal(await validate(priorClaim, reservedDiscord), "verified");
+  assert.equal(await claim(priorClaim, reservedDiscord), "already-claimed");
+  assert.equal(await priorPacks(), granted);
+
+  const early = await addUser("EarlyClaim");
+  const earlyDiscord = snowflake(Date.now() - 70 * 86400000);
+  assert.equal(await claim(early, earlyDiscord), "claimed");
+  const deadline = seconds =>
+    query(
+      "update public.discord_reward_claims set commerce_age_exception_until=now()+make_interval(secs=>$2) where user_id=$1",
+      early,
+      seconds
+    );
+  await asUser(early);
+  await db.exec("set role authenticated");
+  await assert.rejects(deadline(60), /permission denied/);
+  await db.exec("reset role");
+  assert.equal(await validate(early, earlyDiscord), "too-young");
+  await deadline(-1);
+  assert.equal(await validate(early, earlyDiscord), "too-young");
+  await deadline(60);
+  assert.equal(await verified(early), false);
+  assert.equal(await validate(early, young), "too-young");
+  assert.equal(await validate(duplicate, earlyDiscord), "too-young");
+  await assert.rejects(
+    login(duplicate, earlyDiscord),
+    /DISCORD_ALREADY_LINKED/
+  );
+  await query(
+    "update public.discord_reward_claims set unlinked_at=now() where user_id=$1",
+    early
+  );
+  assert.equal(await validate(early, earlyDiscord), "too-young");
+  await login(duplicate, earlyDiscord);
+  await assert.rejects(
+    query(
+      "update public.discord_reward_claims set unlinked_at=null where user_id=$1",
+      early
+    ),
+    /DISCORD_ALREADY_LINKED/
+  );
+  await unlink(duplicate);
+  await query(
+    "update public.discord_reward_claims set unlinked_at=null where user_id=$1",
+    early
+  );
+  assert.equal(await validate(early, earlyDiscord), "verified");
+  assert.equal(await verified(early), true);
+  assert.equal(
+    await query(
+      "select commerce_age_exception_until is null v from public.discord_reward_claims where user_id=$1",
+      early
+    ),
+    true
+  );
+  assert.equal(await claim(early, earlyDiscord), "already-claimed");
+  await assert.rejects(
+    login(duplicate, earlyDiscord),
+    /DISCORD_ALREADY_LINKED/
+  );
 });

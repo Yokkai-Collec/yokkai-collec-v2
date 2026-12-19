@@ -12,8 +12,12 @@ test("Discord age is only disclosed after the too-young verification result", ()
       readFileSync(`messages/${locale}.json`, "utf8")
     );
     const { tooYoung, ...general } = messages.discordValidation;
-    const threshold = /(?:six|6) (?:mois|months)/i;
-    assert.match(tooYoung, threshold);
+    const threshold = /(?:trois|three|six|3|6) (?:mois|months)/i;
+    assert.match(
+      tooYoung,
+      locale === "fr" ? /au moins trois mois/i : /at least three months/i
+    );
+    assert.doesNotMatch(tooYoung, /(?:six|6) (?:mois|months)/i);
     assert.doesNotMatch(JSON.stringify(general), threshold);
     assert.doesNotMatch(messages.cardErrors.discordRequired, threshold);
     if (locale === "fr") assert.equal(general.title, "Vérifier mon compte");
