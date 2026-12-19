@@ -6,6 +6,20 @@ import vm from "node:vm";
 import ts from "typescript";
 import { NextRequest, NextResponse } from "next/server.js";
 
+test("Discord age is only disclosed after the too-young verification result", () => {
+  for (const locale of ["fr", "en"]) {
+    const messages = JSON.parse(
+      readFileSync(`messages/${locale}.json`, "utf8")
+    );
+    const { tooYoung, ...general } = messages.discordValidation;
+    const threshold = /(?:six|6) (?:mois|months)/i;
+    assert.match(tooYoung, threshold);
+    assert.doesNotMatch(JSON.stringify(general), threshold);
+    assert.doesNotMatch(messages.cardErrors.discordRequired, threshold);
+    if (locale === "fr") assert.equal(general.title, "Vérifier mon compte");
+  }
+});
+
 const userId = "d1500000-0000-4000-8000-000000000001";
 const discordId = "123456789012345678";
 const env = {

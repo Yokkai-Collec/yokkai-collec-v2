@@ -523,19 +523,19 @@
     }
   },
   "discordValidation": {
-    "required": "Valider mon compte pour accéder au marché et aux échanges",
+    "required": "Vérifier mon compte pour acheter, vendre ou échanger des cartes",
     "retry": "Réessayer la vérification",
     "unavailable": "Impossible de charger le statut de ton compte.",
     "mismatch": "Utilise le Discord déjà associé à ton compte Yokkai.",
-    "title": "Valider mon compte",
-    "description": "Lie un Discord de plus de six mois pour acheter, vendre et échanger des cartes.",
+    "title": "Vérifier mon compte",
+    "description": "Lie ton compte Discord pour acheter, vendre et échanger des cartes.",
     "action": "Lier mon Discord",
-    "success": "Compte validé",
+    "success": "Compte vérifié",
     "ready": "Tu peux maintenant acheter, vendre et échanger des cartes.",
-    "tooYoung": "Ce Discord est trop récent. Choisis un autre compte Discord de plus de six mois.",
-    "used": "Ce Discord est déjà lié à un autre compte Yokkai. Choisis-en un autre.",
-    "denied": "Tu as annulé la validation. Tu peux réessayer quand tu veux.",
-    "error": "La validation a échoué. Réessaie dans quelques instants."
+    "tooYoung": "Ce compte Discord est trop récent. Pour vérifier ton compte Yokkai, utilise un compte Discord de plus de six mois.",
+    "used": "Ce Discord est déjà lié à un autre compte Yokkai.",
+    "denied": "Tu as annulé la vérification. Tu peux réessayer quand tu veux.",
+    "error": "La vérification a échoué. Réessaie dans quelques instants."
   },
   "discordReward": {
     "discordLabel": "Discord",
@@ -1206,7 +1206,7 @@
     "cardReportsReportInvalid": "Ce signalement est invalide.",
     "cardReportsAuthRequired": "Connecte-toi pour signaler cette carte.",
     "wishlistUnavailable": "La liste de souhaits est temporairement indisponible.",
-    "discordRequired": "Pour acheter, vendre ou échanger des cartes, valide ton compte sur l’accueil avec un Discord de plus de six mois.",
+    "discordRequired": "Ton compte n’est pas vérifié. Lie ton Discord sur l’accueil pour acheter, vendre ou échanger des cartes.",
     "discordPartner": "Ce joueur ne peut pas encore faire d’échanges.",
     "economicMaintenance": "Maintenance temporaire : les opérations sur les packs, les échanges et le marché sont momentanément indisponibles. Réessaie dans quelques instants."
   },
@@ -3685,7 +3685,7 @@
     "addressUnavailable": "L’adresse publique du site est indisponible."
   },
   "legalUi": {
-    "discordRewardData": "Pour valider ton compte, nous vérifions l’âge de ton Discord et conservons son identifiant jusqu’à la suppression de ton compte Yokkai afin d’empêcher les doubles liaisons. Cadeau Discord : lors de sa récupération, nous vérifions ton identité Discord et ta présence sur le serveur Yokkai, puis enregistrons les identifiants de tes comptes Yokkai et Discord ainsi que la date de récupération. Les jetons d’accès Discord sont utilisés uniquement pendant la vérification et ne sont pas stockés. Un cookie temporaire protège cette vérification pendant dix minutes. La fermeture de l’invitation est mémorisée sur ton compte jusqu’à sa suppression, avec une copie dans le navigateur, pour qu’elle ne se rouvre plus automatiquement.",
+    "discordRewardData": "Pour vérifier ton compte, nous contrôlons l’âge de ton Discord et conservons son identifiant jusqu’à la suppression de ton compte Yokkai afin d’empêcher les doubles liaisons. Cadeau Discord : lors de sa récupération, nous vérifions ton identité Discord et ta présence sur le serveur Yokkai, puis enregistrons les identifiants de tes comptes Yokkai et Discord ainsi que la date de récupération. Les jetons d’accès Discord sont utilisés uniquement pendant la vérification et ne sont pas stockés. Un cookie temporaire protège cette vérification pendant dix minutes. La fermeture de l’invitation est mémorisée sur ton compte jusqu’à sa suppression, avec une copie dans le navigateur, pour qu’elle ne se rouvre plus automatiquement.",
     "twitterRewardData": "Cadeau Twitter : ouvrir notre profil depuis le bouton du cadeau attribue cinq Regular Packs une seule fois par compte Yokkai. Nous enregistrons uniquement l’identifiant du compte Yokkai et la date de récompense. Nous ne connectons pas ton compte Twitter et ne vérifions pas si tu nous suis.",
     "discordRewardRetention": "Les preuves de récupération du cadeau Discord (les identifiants des deux comptes et la date) sont conservées tant que cette offre unique reste disponible, y compris après suppression du compte, afin d’empêcher les demandes répétées. Elles ne contiennent ni adresse email ni identifiants de connexion Discord.",
     "twitterRewardRetention": "Les preuves de récupération du cadeau Twitter (identifiant du compte Yokkai et date de récompense) sont conservées tant que l’offre unique reste disponible, y compris après suppression du compte, afin d’empêcher les demandes répétées. Elles ne contiennent aucune donnée de compte Twitter.",
@@ -5800,7 +5800,7 @@
       "expiredPending": "Expirée · remboursement en attente"
     },
     "errors": {
-      "DISCORD_COMMERCE_REQUIRED": "Pour acheter, vendre ou échanger des cartes, valide ton compte sur l’accueil avec un Discord de plus de six mois.",
+      "DISCORD_COMMERCE_REQUIRED": "Ton compte n’est pas vérifié. Lie ton Discord sur l’accueil pour acheter, vendre ou échanger des cartes.",
       "REQUEST_LAST_COPY": "Cette vente retirerait ton dernier exemplaire. Vérifie ta sélection.",
       "REQUEST_PRICE_CHANGED": "L’offre a changé. Actualise ta sélection.",
       "REQUEST_ALREADY_OWNED": "Tu possèdes déjà cette carte.",

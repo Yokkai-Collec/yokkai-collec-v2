@@ -1472,6 +1472,8 @@ function MarketRequestsContent({
     market = useTranslations("market"),
     format = useFormatter(),
     message = useRequestError();
+  const commerce = useCommerceAccess();
+  const canTrade = commerce === "allowed";
   const [page, setPage] = useState<RequestPage>(),
     [query, setQuery] = useState(""),
     [owned, setOwned] = useState(false),
@@ -1948,6 +1950,7 @@ function MarketRequestsContent({
               </Link>
             </div>
           )}
+          {(mine || batchMode) && <CommerceNotice state={commerce} />}
           {mine && page?.summary && (
             <div className="yk-order-dashboard">
               <strong>
@@ -2154,7 +2157,7 @@ function MarketRequestsContent({
                 <strong>{t("payout", { amount: payout })}</strong>
               </div>
               <Button
-                disabled={busy || !selected.length}
+                disabled={busy || !canTrade || !selected.length}
                 onClick={() => startReview("sell")}
               >
                 {t("reviewSale")}
@@ -2194,7 +2197,7 @@ function MarketRequestsContent({
                     ).map(action => (
                       <Button
                         key={action}
-                        disabled={busy}
+                        disabled={busy || (action !== "cancel" && !canTrade)}
                         onClick={() => startReview(action)}
                       >
                         {t("actions." + action)}
@@ -2204,7 +2207,7 @@ function MarketRequestsContent({
                 )}
               </div>
             )}
-          {review && (
+          {review && (review.action === "cancel" || canTrade) && (
             <RequestReview
               review={review}
               activeCount={page?.summary?.open}
@@ -2379,7 +2382,7 @@ function MarketRequestsContent({
                     {r.mine && (active || r.renewable) && (
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || !canTrade}
                         className="yk-order-link"
                         onClick={() =>
                           startReview(active ? "edit" : "renew", r)

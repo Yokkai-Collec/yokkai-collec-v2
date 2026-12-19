@@ -7,7 +7,7 @@ alter table public.discord_reward_claims add column unlinked_at timestamptz;
 -- Christmas eligibility follows the historic receipt, not the current link.
 -- Do not modify christmas_has_verified_discord or make packs claimable twice.
 
--- Only accounts registered after activation have a row. Each verified source
+-- Every account has a row. Each verified source
 -- owns its own flag so unlinking one never revokes the other or promotes it.
 create table public.discord_commerce_status (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -88,6 +88,11 @@ begin
       where discord_id = new.provider_id and user_id <> new.user_id and unlinked_at is null) then
       raise exception 'DISCORD_ALREADY_LINKED';
     end if;
+    -- An upsert runs BEFORE INSERT even when it only refreshes a login.
+    -- Keep the existing login when another Discord verified commerce.
+    if tg_op='INSERT' and exists (select from auth.identities
+        where user_id=new.user_id and provider='discord' and provider_id=new.provider_id)
+    then return new; end if;
     if exists (select from auth.identities where user_id=new.user_id and provider='discord'
         and provider_id<>new.provider_id)
       or exists (select from public.discord_commerce_status where user_id=new.user_id
@@ -160,6 +165,21 @@ begin
       for each row execute function public.sync_discord_commerce();
     create trigger sync_discord_identity after insert or update of provider, provider_id, user_id or delete
       on auth.identities for each row execute function public.sync_discord_commerce();
+
+    -- One-time verification of existing accounts after resolving conflicting
+    -- receipts in favour of sign-in. Future gift claims never grant commerce.
+    -- The registration trigger above also serializes concurrent signups.
+    insert into public.discord_commerce_status
+      (user_id, oauth_valid, oauth_validated_at, verified_id, verified_at)
+    select u.id, i.user_id is not null,
+      case when i.user_id is not null then statement_timestamp() end,
+      r.discord_id, case when r.discord_id is not null then statement_timestamp() end
+    from auth.users u
+    left join auth.identities i on i.user_id=u.id and i.provider='discord'
+      and public.discord_old_enough(i.provider_id, statement_timestamp())
+    left join public.discord_reward_claims r on r.user_id=u.id
+      and i.user_id is null and r.unlinked_at is null
+      and public.discord_old_enough(r.discord_id, statement_timestamp());
   end if;
 end;
 $$;
@@ -171,13 +191,23 @@ declare
   member record;
 begin
   if tg_table_name = 'auctions' then
-    if tg_op='UPDATE' and new.buyer_id is not distinct from old.buyer_id then return new; end if;
-    participants := array[new.seller_id,new.buyer_id];
+    -- A listing or funded buy request may predate verification. Check only
+    -- the player making a new commitment, including raising their own bid.
+    if tg_op='UPDATE' then
+      if new.buyer_id is null or (new.buyer_id is not distinct from old.buyer_id
+        and new.current_price <= old.current_price) then return new; end if;
+      participants := array[new.buyer_id];
+    elsif new.buy_request_id is not null then
+      participants := array[new.seller_id];
+    else
+      participants := array[new.seller_id,new.buyer_id];
+    end if;
   elsif tg_table_name = 'market_requests' then
     if new.status <> 'open' then return new; end if;
     participants := array[new.buyer_id];
   else
-    if tg_op = 'UPDATE' and new.status not in ('accepted','quarantined') then return new; end if;
+    if tg_op = 'UPDATE' and (old.status='quarantined'
+      or new.status not in ('accepted','quarantined')) then return new; end if;
     participants := array[new.from_user, new.to_user];
   end if;
   -- Keep permission stable through settlement, including simultaneous unlink.
@@ -199,7 +229,7 @@ revoke all on function public.guard_discord_commerce() from public, anon, authen
 -- Covers regular, mystery and black market bids, and immediate sales.
 create trigger guard_discord_request before insert or update of price, expires_at, status
   on public.market_requests for each row execute function public.guard_discord_commerce();
-create trigger guard_discord_sale before insert or update of buyer_id on public.auctions
+create trigger guard_discord_sale before insert or update of buyer_id,current_price on public.auctions
   for each row execute function public.guard_discord_commerce();
 create trigger guard_discord_trade before insert or update of status on public.trade_offers
   for each row execute function public.guard_discord_commerce();
@@ -262,7 +292,7 @@ begin
             when s.oauth_valid then 'login' else 'pending' end,
           'validatedAt',coalesce(s.verified_at,s.oauth_validated_at)
         ) from public.discord_commerce_status s where s.user_id=p_user_id
-      ),jsonb_build_object('method','legacy')));$sql$)
+      ),jsonb_build_object('method','pending')));$sql$)
   ) as patches(signature, before_sql, after_sql)
   loop
     original:=pg_get_functiondef(item.signature::regprocedure);

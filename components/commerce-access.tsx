@@ -30,7 +30,7 @@ async function refresh() {
       .maybeSingle();
     if (pending === controller)
       publish(
-        error ? "error" : data?.validated === false ? "blocked" : "allowed"
+        error || !data ? "error" : data.validated ? "allowed" : "blocked"
       );
   } catch {
     if (pending === controller) publish("error");

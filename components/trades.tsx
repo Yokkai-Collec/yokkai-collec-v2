@@ -205,6 +205,7 @@ function createTradeOfferReader(
 
 function OfferList({
   offers,
+  checkDiscord,
   busy,
   onReview,
   onCancel,
@@ -213,6 +214,7 @@ function OfferList({
   onCounter
 }: {
   offers: TradeOffer[];
+  checkDiscord: boolean;
   busy?: boolean;
   onReview?: (offer: TradeOffer) => void;
   onCancel?: (offer: TradeOffer) => void;
@@ -376,23 +378,25 @@ function OfferList({
             <footer>
               {onAccept && offer.incoming && offer.status === "pending" ? (
                 <>
-                  <Button
-                    className="yk-trade-accept"
-                    disabled={busy}
-                    aria-busy={busy || undefined}
-                    onClick={() => onAccept(offer)}
-                  >
-                    {tPr4("profileUi.accept")}
-                  </Button>
-                  {onCounter && (
+                  <CommerceGate enabled={checkDiscord}>
                     <Button
-                      variant="secondary"
+                      className="yk-trade-accept"
                       disabled={busy}
-                      onClick={() => onCounter(offer)}
+                      aria-busy={busy || undefined}
+                      onClick={() => onAccept(offer)}
                     >
-                      {tPr4("socialUi.counteroffer")}
+                      {tPr4("profileUi.accept")}
                     </Button>
-                  )}
+                    {onCounter && (
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => onCounter(offer)}
+                      >
+                        {tPr4("socialUi.counteroffer")}
+                      </Button>
+                    )}
+                  </CommerceGate>
                   {onDecline && (
                     <Button
                       className="yk-trade-decline"
@@ -430,6 +434,7 @@ function OfferList({
 
 function TradeReview({
   offer,
+  checkDiscord,
   busy,
   onAccept,
   onDecline,
@@ -438,6 +443,7 @@ function TradeReview({
   onClose
 }: {
   offer?: TradeOffer;
+  checkDiscord: boolean;
   busy: boolean;
   onAccept: () => void;
   onDecline: () => void;
@@ -524,16 +530,18 @@ function TradeReview({
       <footer>
         {actionable && (
           <>
-            <Button
-              className="yk-trade-accept"
-              disabled={busy}
-              onClick={onAccept}
-            >
-              {tPr4("profileUi.accept")}
-            </Button>
-            <Button variant="secondary" disabled={busy} onClick={onCounter}>
-              {tPr4("socialUi.counteroffer")}
-            </Button>
+            <CommerceGate enabled={checkDiscord}>
+              <Button
+                className="yk-trade-accept"
+                disabled={busy}
+                onClick={onAccept}
+              >
+                {tPr4("profileUi.accept")}
+              </Button>
+              <Button variant="secondary" disabled={busy} onClick={onCounter}>
+                {tPr4("socialUi.counteroffer")}
+              </Button>
+            </CommerceGate>
             <Button
               className="yk-trade-decline"
               variant="secondary"
@@ -596,6 +604,7 @@ export function TradesPanel({
   const t = useTranslations("socialTrades");
   const tPr4 = useTranslations();
   const initialFriendId = fixedFriendId ?? requestedInitialFriendId;
+  const checkDiscord = adapter === defaultAdapter;
   const [resolvedFixedFriend, setResolvedFixedFriend] = useState<{
     input: string;
     id: string;
@@ -1319,7 +1328,7 @@ export function TradesPanel({
           ]}
         />
         {tab === "compose" && (
-          <CommerceGate enabled={adapter === defaultAdapter}>
+          <CommerceGate enabled={checkDiscord}>
             <div role="tabpanel" aria-label={tPr4("collectionUi.offerATrade")}>
               <div className="yk-trade-heading mt-6">
                 <div>
@@ -1602,6 +1611,7 @@ export function TradesPanel({
               <p role="status">{t("loadingOffers")}</p>
             ) : (
               <OfferList
+                checkDiscord={checkDiscord}
                 offers={
                   tab === "received"
                     ? received
@@ -1656,6 +1666,7 @@ export function TradesPanel({
         className="yk-trade-review-modal"
       >
         <TradeReview
+          checkDiscord={checkDiscord}
           offer={reviewedOffer}
           busy={busy}
           onClose={() => setReviewedId(undefined)}
@@ -1785,13 +1796,17 @@ export function TradesPanel({
           <Button variant="secondary" onClick={() => setAccepting(undefined)}>
             {tPr4("packs.cancel")}
           </Button>
-          <Button
-            className="yk-trade-accept"
-            disabled={busy}
-            onClick={() => accepting && void respond(accepting.id, "accept")}
-          >
-            {busy ? tPr4("socialUi.accepting") : tPr4("socialUi.confirmTrade")}
-          </Button>
+          <CommerceGate enabled={checkDiscord}>
+            <Button
+              className="yk-trade-accept"
+              disabled={busy}
+              onClick={() => accepting && void respond(accepting.id, "accept")}
+            >
+              {busy
+                ? tPr4("socialUi.accepting")
+                : tPr4("socialUi.confirmTrade")}
+            </Button>
+          </CommerceGate>
         </div>
       </Modal>
       <Modal

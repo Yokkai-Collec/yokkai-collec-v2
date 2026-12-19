@@ -22,10 +22,7 @@ export function playerDetailFromRpc(
   const method = commerce?.method;
   return {
     ...playerFromRpc(value),
-    ...(method === "login" ||
-    method === "verification" ||
-    method === "pending" ||
-    method === "legacy"
+    ...(method === "login" || method === "verification" || method === "pending"
       ? {
           discordCommerce: {
             method,

@@ -523,17 +523,17 @@
     }
   },
   "discordValidation": {
-    "required": "Verify my account to use the market and trade",
+    "required": "Verify my account to buy, sell or trade cards",
     "retry": "Retry verification",
     "unavailable": "Could not load your account status.",
     "mismatch": "Use the Discord account already linked to your Yokkai account.",
     "title": "Verify my account",
-    "description": "Link a Discord account older than six months to buy, sell and trade cards.",
+    "description": "Link your Discord account to buy, sell and trade cards.",
     "action": "Link my Discord",
     "success": "Account verified",
     "ready": "You can now buy, sell and trade cards.",
     "tooYoung": "This Discord account is too new. Choose another account older than six months.",
-    "used": "This Discord account is linked to another Yokkai account. Choose another one.",
+    "used": "This Discord account is already linked to another Yokkai account.",
     "denied": "Verification cancelled. You can try again at any time.",
     "error": "Verification failed. Please try again shortly."
   },
@@ -1206,7 +1206,7 @@
     "cardReportsReportInvalid": "This report is invalid.",
     "cardReportsAuthRequired": "Sign in to report this card.",
     "wishlistUnavailable": "The wishlist is temporarily unavailable.",
-    "discordRequired": "To buy, sell or trade cards, verify your account on the home page with a Discord account older than six months.",
+    "discordRequired": "Your account is not verified. Link Discord on the home page to buy, sell or trade cards.",
     "discordPartner": "This player cannot trade yet.",
     "economicMaintenance": "Temporary maintenance: pack, trade and market operations are unavailable for a moment. Please try again shortly."
   },
@@ -5800,7 +5800,7 @@
       "expiredPending": "Expired · refund pending"
     },
     "errors": {
-      "DISCORD_COMMERCE_REQUIRED": "To buy, sell or trade cards, verify your account on the home page with a Discord account older than six months.",
+      "DISCORD_COMMERCE_REQUIRED": "Your account is not verified. Link Discord on the home page to buy, sell or trade cards.",
       "REQUEST_LAST_COPY": "This sale would remove your last copy. Review your selection.",
       "REQUEST_PRICE_CHANGED": "The offer changed. Refresh your selection.",
       "REQUEST_ALREADY_OWNED": "You already have this card.",

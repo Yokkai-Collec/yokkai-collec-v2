@@ -47,7 +47,7 @@ export type AdminPlayerCard = {
 export type AdminPlayerDetail = AdminPlayer & {
   cards: AdminPlayerCard[];
   discordCommerce?: {
-    method: "login" | "verification" | "pending" | "legacy";
+    method: "login" | "verification" | "pending";
     validatedAt: string | null;
   };
 };
@@ -219,7 +219,6 @@ export function PlayerDetailPanel({
                   <strong>
                     {
                       {
-                        legacy: "Exempt · existing account",
                         pending: "Not verified · restricted",
                         verification: "Verified · Discord verification",
                         login: "Verified · Discord sign-in"

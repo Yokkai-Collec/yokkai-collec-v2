@@ -250,8 +250,9 @@ async function CommerceAccess({ userId }: { userId: string }) {
     .eq("user_id", userId)
     .abortSignal(AbortSignal.timeout(10000))
     .maybeSingle();
-  if (error) return <DiscordValidation validated={false} unavailable />;
-  return data ? <DiscordValidation validated={data.validated} /> : null;
+  if (error || !data)
+    return <DiscordValidation validated={false} unavailable />;
+  return <DiscordValidation validated={data.validated} />;
 }
 
 export function HomeDashboard({ userId }: { userId: string }) {

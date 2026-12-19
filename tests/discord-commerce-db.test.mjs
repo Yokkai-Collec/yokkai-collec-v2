@@ -6,7 +6,7 @@ import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
 test("Discord ownership and commerce at activation", async t => {
   const dir = new URL("../supabase/migrations/", import.meta.url);
-  const migration = "20261219030000_discord_commerce.sql";
+  const migration = "20261219060000_discord_commerce.sql";
   const { db } = await replayMigrations({
     withAuthIdentities: true,
     migrations: readdirSync(dir)
@@ -51,8 +51,122 @@ test("Discord ownership and commerce at activation", async t => {
   const mismatch = await addUser("MixedAccount");
   await login(mismatch, "334567890123456789");
   assert.equal(await claim(mismatch, "344567890123456789"), "claimed");
+  const gift = await addUser("HistoricGift");
+  const existing = await addUser("ExistingBuyer");
+  const giftedDiscord = "443456789012345678";
+  assert.equal(await claim(gift, giftedDiscord), "claimed");
+  const snowflake = ms => ((BigInt(ms) - 1420070400000n) << 22n).toString();
+  const recent = await addUser("RecentDiscord");
+  await login(recent, snowflake(Date.now() - 86400000 * 2));
+  await db.exec("update public.user_profiles set karas_balance=5000");
+  const historicCard = await query(
+    "insert into public.cards(source,source_id,nom,categorie,rarete_base,image_url) values('test','old-dc','BeforeActivation','ANIME/MANGA','SSR','https://example.test/old.png') returning id v"
+  );
+  const historicCopy = user =>
+    query(
+      "insert into public.user_cards(user_id,card_id,rarity) values ($1,$2,'SSR') returning id v",
+      user,
+      historicCard
+    );
+  const listed = await historicCopy(receipt);
+  const available = await historicCopy(gift);
+  await asUser(receipt);
+  const listing = await query(
+    "select public.create_auction($1,10,60) v",
+    listed
+  );
+  await asUser(existing);
+  await query("select public.place_bid($1,20) v", listing);
+  const funded = await query(
+    "select public.create_market_request($1,100,$2,false) v",
+    historicCard,
+    randomUUID()
+  );
+  await query(
+    "insert into public.friendships(user_id,friend_id,status) values($1,$2,'accepted')",
+    old,
+    receipt
+  );
+  await asUser(old);
+  const pendingOffer = await query(
+    "insert into public.trade_offers(from_user,to_user,offered_karas) values ($1,$2,10) returning id v",
+    old,
+    receipt
+  );
   const before = await packs();
   await db.exec(readFileSync(new URL(migration, dir), "utf8"));
+  const verified = id =>
+    query(
+      "select validated v from public.discord_commerce_status where user_id=$1",
+      id
+    );
+  for (const id of [old, mismatch, gift])
+    assert.equal(await verified(id), true);
+  for (const id of [receipt, existing, recent])
+    assert.equal(await verified(id), false);
+  await asUser(existing);
+  await assert.rejects(
+    query("select public.place_bid($1,30) v", listing),
+    /DISCORD_COMMERCE_REQUIRED/
+  );
+  await assert.rejects(
+    query("update public.market_requests set price=150 where id=$1", funded),
+    /DISCORD_COMMERCE_REQUIRED/
+  );
+  await assert.rejects(
+    query(
+      "update public.market_requests set expires_at=expires_at+interval '1 day' where id=$1",
+      funded
+    ),
+    /DISCORD_COMMERCE_REQUIRED/
+  );
+  const balance = () =>
+    query(
+      "select karas_balance v from public.user_profiles where user_id=$1",
+      existing
+    );
+  const reserved = await balance();
+  await db.exec("begin");
+  await query("select public.cancel_market_request($1) v", funded);
+  assert.equal(await balance(), reserved + 100);
+  await db.exec("rollback");
+  await asUser(receipt);
+  await assert.rejects(
+    query(
+      "update public.trade_offers set status='accepted' where id=$1",
+      pendingOffer
+    ),
+    /DISCORD_COMMERCE_REQUIRED/
+  );
+  await query(
+    "update public.trade_offers set status='declined' where id=$1",
+    pendingOffer
+  );
+  await asUser(old);
+  await query("select public.place_bid($1,30) v", listing);
+  assert.equal(
+    await query("select buyer_id v from public.auctions where id=$1", listing),
+    old
+  );
+  await asUser(gift);
+  assert.equal(
+    (
+      await query(
+        "select public.fill_market_request($1,$2) v",
+        funded,
+        available
+      )
+    ).status,
+    "filled"
+  );
+  assert.equal(await verified(existing), false);
+  const laterGift = await addUser("NewGift");
+  assert.equal(await claim(laterGift, "543456789012345678"), "claimed");
+  assert.equal(await verified(laterGift), false);
+  await assert.rejects(
+    login(laterGift, giftedDiscord),
+    /DISCORD_ALREADY_LINKED/
+  );
   assert.equal(await packs(), before);
   assert.equal(await claim(receipt, shared), "already-claimed");
   assert.equal(
@@ -86,7 +200,6 @@ test("Discord ownership and commerce at activation", async t => {
   await login(oauth, discord);
   assert.equal(await claim(buyer, discord), "discord-used");
   assert.equal(await claim(oauth, discord), "claimed");
-  const snowflake = ms => ((BigInt(ms) - 1420070400000n) << 22n).toString();
   const boundary = snowflake(Date.parse("2024-08-31T12:00:00Z"));
   const age = date =>
     query("select public.discord_old_enough($1,$2) v", boundary, date);
@@ -100,7 +213,7 @@ test("Discord ownership and commerce at activation", async t => {
       b
     );
   for (const [a, b] of [
-    [old, receipt],
+    [old, gift],
     [old, seller],
     [seller, oauth]
   ])
@@ -110,7 +223,8 @@ test("Discord ownership and commerce at activation", async t => {
       b
     );
   await asUser(old);
-  await trade(old, receipt);
+  await trade(old, gift);
+  await assert.rejects(trade(old, receipt), /DISCORD_COMMERCE_PARTNER/);
   await assert.rejects(
     query("select public.get_trade_context_compact($1)", seller),
     /DISCORD_COMMERCE_PARTNER/
@@ -175,6 +289,17 @@ test("Discord ownership and commerce at activation", async t => {
   await db.exec("reset role");
   const mature = "323456789012345678";
   assert.equal(await validate(seller, mature), "verified");
+  await assert.rejects(
+    login(seller, "633456789012345678"),
+    /DISCORD_LINK_MISMATCH/
+  );
+  // A sign-in refresh of the original young identity must leave commerce intact.
+  await query(
+    "insert into auth.identities(user_id,provider,provider_id) values ($1,'discord',$2) on conflict(provider,provider_id) do update set updated_at=now()",
+    seller,
+    young
+  );
+  assert.equal(await verified(seller), true);
   const duplicate = await addUser("DuplicateAccount");
   assert.equal(await validate(duplicate, mature), "used");
   assert.equal(await claim(duplicate, mature), "discord-used");
@@ -252,7 +377,9 @@ test("Discord ownership and commerce at activation", async t => {
   await query("insert into public.admin_users(user_id) values($1)", old);
   const status = id =>
     query("select public.admin_get_player($1)->'discordCommerce' v", id);
-  assert.equal((await status(old)).method, "legacy");
+  assert.equal((await status(old)).method, "login");
+  assert.equal((await status(receipt)).method, "pending");
+  assert.equal((await status(gift)).method, "verification");
   assert.equal((await status(oauth)).method, "pending");
   assert.equal((await status(buyer)).method, "login");
   assert.equal((await status(seller)).method, "verification");
