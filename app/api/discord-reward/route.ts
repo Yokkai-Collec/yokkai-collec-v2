@@ -70,9 +70,11 @@ export async function POST(request: Request) {
   }
   if (!config)
     return new Response(null, { status: 503, headers: privateHeaders });
+  const validation =
+    new URL(request.url).searchParams.get("action") === "validate";
   const { state, cookie } = beginDiscordReward(user.id);
   const store = await cookies();
-  store.set(DISCORD_REWARD_COOKIE, cookie, {
+  store.set(DISCORD_REWARD_COOKIE, validation ? "validate:" + cookie : cookie, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -80,7 +82,7 @@ export async function POST(request: Request) {
     maxAge: 600
   });
   const response = NextResponse.redirect(
-    discordRewardAuthorizeUrl(config, state),
+    discordRewardAuthorizeUrl(config, state, validation),
     303
   );
   response.headers.set("Cache-Control", "private, no-store");

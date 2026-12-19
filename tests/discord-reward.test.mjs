@@ -359,3 +359,71 @@ test("callback rejects forged state, issuer, or a changed Yokkai session before 
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
   }
 });
+
+test("account validation uses identify alone and never claims the gift", async () => {
+  const { state, cookie } = core.beginDiscordReward(userId);
+  assert.equal(
+    core
+      .discordRewardAuthorizeUrl(config, state, true)
+      .searchParams.get("scope"),
+    "identify"
+  );
+  const calls = [];
+  const api = load("lib/discord-reward.ts", imports, {
+    fetch: async url => {
+      calls.push(url);
+      return Response.json(
+        calls.length === 1
+          ? {
+              access_token: "test-access",
+              token_type: "Bearer",
+              scope: "identify"
+            }
+          : { id: discordId }
+      );
+    }
+  });
+  let validated = 0,
+    credited = 0;
+  const route = load("app/auth/discord-reward/callback/route.ts", {
+    "next/headers": {
+      cookies: async () => ({
+        get: () => ({ value: "validate:" + cookie }),
+        set: () => {}
+      })
+    },
+    "next/server": { NextResponse },
+    "@/lib/auth/session": { getVerifiedUser: async () => ({ id: userId }) },
+    "@/lib/discord-reward": {
+      ...api,
+      creditDiscordReward: async () => {
+        credited++;
+      },
+      validateDiscordAccount: async (player, discord) => {
+        validated++;
+        assert.equal(player, userId);
+        assert.equal(discord, discordId);
+        return "verified";
+      }
+    }
+  });
+  const url = new URL("https://example.test/auth/discord-reward/callback");
+  url.search = new URLSearchParams({
+    state,
+    iss: "https://discord.com",
+    code: "test-code"
+  }).toString();
+  const response = await route.GET(new NextRequest(url));
+  assert.equal(
+    new URL(response.headers.get("location")).searchParams.get(
+      "discord-validation"
+    ),
+    "verified"
+  );
+  assert.deepEqual(calls, [
+    "https://discord.com/api/oauth2/token",
+    "https://discord.com/api/v10/users/@me"
+  ]);
+  assert.equal(validated, 1);
+  assert.equal(credited, 0);
+});

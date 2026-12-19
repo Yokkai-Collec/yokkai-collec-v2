@@ -184,6 +184,7 @@ export function resolveTradeReview(
   return id ? offers.find(offer => offer.id === id) : undefined;
 }
 export function tradeErrorMessage(code: string) {
+  if (code.startsWith("DISCORD_COMMERCE_")) return code;
   if (code === "ECONOMIC_MAINTENANCE") return code;
   if (Object.prototype.hasOwnProperty.call(tradeLimitsEnglish, code)) {
     // Errors arise after a client action; the document locale is already fixed

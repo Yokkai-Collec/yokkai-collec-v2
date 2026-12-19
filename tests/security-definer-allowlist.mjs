@@ -1,5 +1,8 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
+  "public.sync_discord_commerce()", // Trigger only, maintains private permissions on signup and link changes.
+  "public.guard_discord_link()", // Trigger only, enforces unique verified Discord ownership.
+  "public.guard_discord_commerce()", // Trigger only, checks both participants or the seller.
   "public.cancel_acquired_requests()", // Deferred inventory trigger for opted-in exact editions only.
   "public.refund_unavailable_market_requests()", // Inventory trigger only; refund the buyer once when the last eligible copy disappears.
   "public.lock_market_request_accounts(uuid[])", // Shared account-deletion fences precede request/profile/card locks.
@@ -104,6 +107,7 @@ export const ownerOnly = [
 ]; // Internal helpers: owning SECURITY DEFINER wrappers/triggers only, never service_role or players.
 
 export const serverOnly = {
+  "public.validate_discord_commerce(uuid, text)": ["service_role"], // Verified OAuth callback only. No rewards or client-supplied identity.
   "public.claim_discord_reward(uuid, text)": ["service_role"], // Server-verified Discord membership only; atomic fixed five-pack credit, permanent unique receipts per player and Discord identity. No player execution.
   "public.set_card_custom_image_for_player(uuid, uuid, text)": ["service_role"], // /api/collection/custom-image only: verified session player, 8 MB weight check, same host/ownership/Pro/ban rules. PhyesGG approved.
   "public.begin_self_requested_account_deletion(uuid)": ["service_role"], // Server-only provenance after recent authentication and explicit self-deletion confirmation; same deletion fence, no browser access. Walid approved.
