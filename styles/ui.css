@@ -772,7 +772,14 @@ select,
 }
 
 @media (min-width: 1024px) {
-  .yk-card-browse-page {
+  .yk-card-browse-page + .yk-site-footer .yk-site-footer-inner {
+    --card-browse-max: calc(
+      var(--layout-collection-max) - 2 * var(--layout-gutter)
+    );
+    max-width: var(--card-browse-max);
+  }
+  .yk-card-browse-page,
+  .yk-card-browse-page + .yk-site-footer .yk-site-footer-inner {
     --catalogue-sidebar-width: clamp(
       12rem,
       calc(var(--desktop-layout-width) * 0.125),
@@ -798,7 +805,10 @@ select,
     );
     margin-inline-end: auto;
   }
-  .yk-card-browse-page:has(.yk-catalogue, .yk-market) {
+  .yk-card-browse-page:has(.yk-catalogue, .yk-market),
+  .yk-card-browse-page:has(.yk-catalogue, .yk-market)
+    + .yk-site-footer
+    .yk-site-footer-inner {
     --card-browse-max: 92rem;
   }
   .yk-card-browse-page .yk-collection-sidebar {
@@ -815,7 +825,10 @@ select,
 }
 
 @media (1024px <= width <= 1600px) and (hover: hover) and (pointer: fine) {
-  .yk-card-browse-page:not(:has(.yk-catalogue)) {
+  .yk-card-browse-page:not(:has(.yk-catalogue)),
+  .yk-card-browse-page:not(:has(.yk-catalogue))
+    + .yk-site-footer
+    .yk-site-footer-inner {
     --card-browse-start: clamp(
       4rem,
       calc(var(--desktop-layout-width) * 0.1),
@@ -831,7 +844,7 @@ select,
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
   }
-  .yk-card-browse-page :is(#collection-filters, #wishlist-filters) {
+  .yk-card-browse-page #wishlist-filters {
     position: sticky;
     top: calc(var(--topbar-height) + var(--layout-gutter-compact));
     align-self: start;

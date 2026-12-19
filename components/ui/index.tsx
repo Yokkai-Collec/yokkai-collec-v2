@@ -186,7 +186,7 @@ export function SelectionBar({
   actions?: ReactNode;
   onAll: () => void;
   onNone: () => void;
-  onDestroy: () => void;
+  onDestroy?: () => void;
   onClose: () => void;
 }) {
   const tError = useTranslations();
@@ -205,7 +205,7 @@ export function SelectionBar({
             : tu("countPluralOneCopyOtherCopies", { count: count })}{" "}
         {tu("selected", { item: itemLabel, count })}
       </span>
-      <Karas amount={value} />
+      {onDestroy && <Karas amount={value} />}
       <button
         type="button"
         disabled={busy}
@@ -228,9 +228,11 @@ export function SelectionBar({
           {tError(gameErrorKey(error))}
         </span>
       )}
-      <Button variant="danger" disabled={!count || busy} onClick={onDestroy}>
-        {destroying ? tu("destroying") : tu("destroySelected")}
-      </Button>
+      {onDestroy && (
+        <Button variant="danger" disabled={!count || busy} onClick={onDestroy}>
+          {destroying ? tu("destroying") : tu("destroySelected")}
+        </Button>
+      )}
       <button
         type="button"
         disabled={busy}
@@ -263,8 +265,8 @@ export function Avatar({
       className="relative inline-flex shrink-0 items-center justify-center rounded-full border border-accent-gold/40 bg-veil font-display font-semibold text-accent-gold"
       style={{ width: size, height: size }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       {image ? (
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={image}
           alt={displayName}

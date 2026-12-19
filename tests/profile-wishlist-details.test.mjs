@@ -40,6 +40,7 @@ vm.runInNewContext(code, {
   exports,
   require,
   useState: initial => [initial, () => {}],
+  useWishlistPagination: cards => ({ visibleCards: cards, footer: null }),
   useMemo: compute => compute(),
   useTranslations: intl.useTranslations,
   useFormatter: intl.useFormatter,

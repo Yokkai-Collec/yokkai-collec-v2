@@ -1,4 +1,9 @@
 "use client";
+import {
+  BrowseFooter,
+  CardPagination,
+  useWishlistPagination
+} from "@/components/browse-footer";
 import { CommerceGate } from "@/components/commerce-access";
 import { MemberStar } from "@/components/loyalty";
 import { CardOwnerList } from "@/components/card-owner-list";
@@ -52,14 +57,7 @@ import { CatalogueShinyToggle } from "@/components/catalogue-shiny-toggle";
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import { getProfileEditorCollection } from "@/lib/data/profile";
 import { useNotificationItems, Topbar } from "@/components/topbar";
-import {
-  Avatar,
-  Button,
-  Karas,
-  Modal,
-  Pagination,
-  StatusPill
-} from "@/components/ui";
+import { Avatar, Button, Karas, Modal, StatusPill } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
 import { MarketFilterPanel } from "@/components/market-filter-panel";
@@ -1148,30 +1146,36 @@ export function MarketView({
               </ul>
             </>
           )}
-          {onLoadMore && lists && (
-            <div className="mt-6 flex flex-col items-center gap-3">
-              {marketPage?.hasMore && marketLimit < MARKET_MAX_ITEMS && (
-                <Button
-                  variant="secondary"
-                  disabled={loadingMore}
-                  onClick={onLoadMore}
-                >
-                  {loadingMore ? tm("loadingMore") : tm("loadMore")}
-                </Button>
-              )}
-              <p role="status" className="text-sm text-ink-2">
-                {loadingMore ? (
-                  tm("loading")
-                ) : marketPage?.hasMore && marketLimit >= MARKET_MAX_ITEMS ? (
-                  tm("limit")
-                ) : marketPage && !marketPage.hasMore ? (
-                  <span className="sr-only">{tm("allLoaded")}</span>
-                ) : (
-                  ""
-                )}
-              </p>
-            </div>
-          )}
+          {lists &&
+          !cardPreview &&
+          (shown?.length || (onLoadMore && marketPage?.hasMore)) ? (
+            <BrowseFooter summary={heading}>
+              <div className="yk-market-footer-actions">
+                {onLoadMore &&
+                  marketPage?.hasMore &&
+                  marketLimit < MARKET_MAX_ITEMS && (
+                    <Button
+                      variant="secondary"
+                      disabled={loadingMore}
+                      onClick={onLoadMore}
+                    >
+                      {loadingMore ? tm("loadingMore") : tm("loadMore")}
+                    </Button>
+                  )}
+                <p role="status" className="text-sm text-ink-2">
+                  {loadingMore ? (
+                    tm("loading")
+                  ) : marketPage?.hasMore && marketLimit >= MARKET_MAX_ITEMS ? (
+                    tm("limit")
+                  ) : marketPage && !marketPage.hasMore ? (
+                    <span className="sr-only">{tm("allLoaded")}</span>
+                  ) : (
+                    ""
+                  )}
+                </p>
+              </div>
+            </BrowseFooter>
+          ) : null}
         </div>
       </div>
     </section>
@@ -2540,42 +2544,46 @@ function SearchViewContent({
             ))}
           </ul>
         </div>
-        <div className="yk-collection-pagination yk-catalogue-pagination">
-          <Pagination
+        {!searchError && (
+          <CardPagination
             page={page}
-            pageCount={Math.max(1, Math.ceil(total / pageSize))}
+            total={total}
+            pageSize={pageSize}
             scrollTargetId="catalog-cards-list"
             onPageChange={number => {
               setPageOffset((number - 1) * pageSize);
               setSearchError("");
               setSearching(true);
             }}
-          />
-          <label>
-            {tv("cardsPerPage")}
-            <select
-              value={preferredSize}
-              onChange={event => {
-                const size = Number(event.target.value);
-                setPreferredSize(size);
-                if (
-                  (size ? pageSizes[size - 1] : gridSize.automatic) === pageSize
-                )
-                  return;
-                resetPage();
-              }}
-            >
-              <option value={0}>
-                {tv("automaticPageSize", { count: gridSize.automatic })}
-              </option>
-              {pageSizes.map((size, index) => (
-                <option key={size} value={index + 1}>
-                  {size}
+          >
+            <label>
+              {tv("cardsPerPage")}
+              <select
+                value={preferredSize}
+                onChange={event => {
+                  const size = Number(event.target.value);
+                  setPreferredSize(size);
+                  if (
+                    (size ? pageSizes[size - 1] : gridSize.automatic) ===
+                    pageSize
+                  )
+                    return;
+                  resetPage();
+                  gridRef.current?.scrollIntoView({ block: "start" });
+                }}
+              >
+                <option value={0}>
+                  {tv("automaticPageSize", { count: gridSize.automatic })}
                 </option>
-              ))}
-            </select>
-          </label>
-        </div>
+                {pageSizes.map((size, index) => (
+                  <option key={size} value={index + 1}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </CardPagination>
+        )}
       </div>
       <CatalogueCardModal
         selected={selected}
@@ -2689,6 +2697,11 @@ export function WishlistView({
               : Date.parse(b.createdAt) - Date.parse(a.createdAt)
         ),
     [cards, query, rarity, category, sort]
+  );
+  const { visibleCards, footer } = useWishlistPagination(
+    filteredCards,
+    JSON.stringify([query, rarity, category, sort]),
+    "wishlist-cards-list"
   );
   const hasCardFilters = Boolean(
     query.trim() || rarity.length || category.length
@@ -2905,8 +2918,12 @@ export function WishlistView({
             </aside>
             <div className="yk-collection-main">
               {filteredCards.length ? (
-                <div className="yk-card-grid yk-wishlist-grid">
-                  {filteredCards.map(card => (
+                <div
+                  id="wishlist-cards-list"
+                  tabIndex={0}
+                  className="yk-card-grid yk-wishlist-grid"
+                >
+                  {visibleCards.map(card => (
                     <article key={card.id} className="yk-wishlist-item">
                       <button
                         type="button"
@@ -2941,6 +2958,7 @@ export function WishlistView({
               ) : (
                 <Unavailable>{tv("noCardsMatchTheseFilters")}</Unavailable>
               )}
+              {footer}
             </div>
           </div>
         </section>

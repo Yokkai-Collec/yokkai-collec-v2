@@ -47,7 +47,8 @@ const {
   loadBinderSelection,
   loadBinderDuplicates,
   duplicateCopies,
-  selectableCopies
+  selectableCopies,
+  unlockableCopies
 } = context.exports;
 const copy = (i, extra = {}) => ({
   id: `card-${i}`,
@@ -227,6 +228,27 @@ test("All in a binder loads only that binder's owned card pages and all their co
   );
   assert.equal(result.length, 250);
   assert.deepEqual(calls, [1, 2, 3]);
+});
+
+test("Unlock selection includes every locked copy across pages and excludes auctions", async () => {
+  const locked = Array.from({ length: 100000 }, (_, i) =>
+    copy(i, { locked: true })
+  );
+  const result = await loadCollectionSelection(
+    {
+      selection: async () => [
+        ...locked,
+        copy("free"),
+        copy("auction", { locked: true, frozen: true }),
+        copy("local-auction", { locked: true })
+      ]
+    },
+    { lockedOnly: true },
+    active
+  );
+  const selected = unlockableCopies(result, id => id === "copy-local-auction");
+  assert.equal(selected.length, locked.length);
+  assert.equal(selected.at(-1), locked.at(-1));
 });
 
 test("Locked, server-frozen and locally frozen copies are never selected", () => {

@@ -30,6 +30,7 @@ import {
   getUserCollection,
   keepDecisionPackCard,
   lockCollectionCards,
+  unlockCollectionCards,
   moveCardToFolder,
   moveCardsToFolder,
   openBooster,
@@ -583,6 +584,15 @@ export function Game({
     // Only hidden tabs skip that event in the subscriber above.
     if (document.hidden) await reloadCollection();
   }
+  async function unlockCards(instanceIds: string[]) {
+    try {
+      await unlockCollectionCards(instanceIds);
+    } catch (error) {
+      void reloadCollection().catch(() => {});
+      throw error;
+    }
+    if (document.hidden) void reloadCollection().catch(() => {});
+  }
   async function lockCards(instanceIds: string[]) {
     try {
       await lockCollectionCards(instanceIds);
@@ -846,6 +856,7 @@ export function Game({
             onMoveCards={moveCards}
             onSetLocked={lockCard}
             onLockCards={previewData ? undefined : lockCards}
+            onUnlockCards={previewData ? undefined : unlockCards}
             onCreateAuction={auctionCard}
             onEvolve={evolve}
             onSetCustomImage={customizeCard}

@@ -14,6 +14,7 @@ export type CollectionFilters = {
   folder: string | "unfiled" | "";
   auctionOnly: boolean;
   lockedOnly: boolean;
+  unlockedOnly?: boolean;
   duplicatesOnly?: boolean;
   cosmetic?: CosmeticCollectionFilter | null;
   sort: CollectionSort;
@@ -61,6 +62,7 @@ export function filterCollection(
                 ?.cardIds?.includes(c.id))) &&
         (!auctionOnly || isFrozen(c.instanceId)) &&
         (!lockedOnly || !!c.locked) &&
+        (!filters.unlockedOnly || !c.locked) &&
         (!filters.duplicatesOnly ||
           (counts.get(collectionGroupKey(c)) ?? 0) > 1)
     ),
