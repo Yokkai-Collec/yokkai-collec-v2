@@ -99,11 +99,22 @@ export function pgliteMigrationSource(source) {
     );
 }
 
-export async function replayMigrations({ migrations: selected } = {}) {
+export async function replayMigrations({
+  migrations: selected,
+  withAuthIdentities = false
+} = {}) {
   const db = await freshDatabase();
   try {
     await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
 ${bootstrapSQL}`);
+    if (withAuthIdentities) {
+      await db.exec(`create table auth.identities(
+        user_id uuid not null references auth.users(id) on delete cascade,
+        provider text not null, provider_id text not null,
+        created_at timestamptz default now(), updated_at timestamptz default now(),
+        unique(provider, provider_id)
+      )`);
+    }
     const directory = new URL("../supabase/migrations/", import.meta.url);
     const available = readdirSync(directory)
       .filter(name => name.endsWith(".sql"))

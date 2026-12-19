@@ -44,7 +44,13 @@ export type AdminPlayerCard = {
   locked: boolean;
   activeAuctionId: string | null;
 };
-export type AdminPlayerDetail = AdminPlayer & { cards: AdminPlayerCard[] };
+export type AdminPlayerDetail = AdminPlayer & {
+  cards: AdminPlayerCard[];
+  discordCommerce?: {
+    method: "login" | "verification" | "pending" | "legacy";
+    validatedAt: string | null;
+  };
+};
 
 const initialState: PlayerAdminActionState = { ok: false, message: "" };
 
@@ -207,6 +213,32 @@ export function PlayerDetailPanel({
               <BanControl player={selected} />
             </div>
             <div className="mt-4">
+              {selected.discordCommerce && (
+                <div className="mb-4 rounded-xl bg-slate-950 p-3 text-sm">
+                  <p className="text-slate-400">Discord · Market and trades</p>
+                  <strong>
+                    {
+                      {
+                        legacy: "Exempt · existing account",
+                        pending: "Not verified · restricted",
+                        verification: "Verified · Discord verification",
+                        login: "Verified · Discord sign-in"
+                      }[selected.discordCommerce.method]
+                    }
+                  </strong>
+                  {selected.discordCommerce.validatedAt && (
+                    <time
+                      className="ml-2 text-slate-300"
+                      dateTime={selected.discordCommerce.validatedAt}
+                    >
+                      {new Date(
+                        selected.discordCommerce.validatedAt
+                      ).toLocaleString("en-GB", { timeZone: "UTC" })}{" "}
+                      UTC
+                    </time>
+                  )}
+                </div>
+              )}
               <PlayerWarningControl
                 key={selected.userId}
                 userId={selected.userId}

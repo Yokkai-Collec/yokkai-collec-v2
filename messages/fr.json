@@ -523,11 +523,15 @@
     }
   },
   "discordValidation": {
+    "required": "Valider mon compte pour accéder au marché et aux échanges",
+    "retry": "Réessayer la vérification",
+    "unavailable": "Impossible de charger le statut de ton compte.",
+    "mismatch": "Utilise le Discord déjà associé à ton compte Yokkai.",
     "title": "Valider mon compte",
-    "description": "Pour échanger et vendre des cartes, lie un compte Discord de plus de six mois. Tu peux déjà acheter des cartes. Tu n’as pas besoin de rejoindre le serveur Yokkai.",
+    "description": "Lie un Discord de plus de six mois pour acheter, vendre et échanger des cartes.",
     "action": "Lier mon Discord",
     "success": "Compte validé",
-    "ready": "Tu peux maintenant échanger et vendre tes cartes.",
+    "ready": "Tu peux maintenant acheter, vendre et échanger des cartes.",
     "tooYoung": "Ce Discord est trop récent. Choisis un autre compte Discord de plus de six mois.",
     "used": "Ce Discord est déjà lié à un autre compte Yokkai. Choisis-en un autre.",
     "denied": "Tu as annulé la validation. Tu peux réessayer quand tu veux.",
@@ -562,6 +566,7 @@
     "openPacks": "Accéder à mes packs",
     "notMember": "Nous ne t’avons pas trouvé sur le serveur Yokkai. Rejoins-le avec le bouton ci-dessous, puis relance la vérification avec le même compte Discord.",
     "pending": "Termine les étapes d’accueil et accepte le règlement du serveur sur Discord, puis relance la vérification.",
+    "discordMismatch": "Utilise le Discord lié à ton compte Yokkai pour récupérer ton cadeau.",
     "discordUsed": "Ce compte Discord est déjà lié à un autre compte Yokkai ou a déjà reçu la récompense.",
     "denied": "L’autorisation Discord a été annulée. Tu peux réessayer quand tu veux.",
     "error": "Nous n’avons pas pu confirmer ton cadeau. Vérifie tes packs bonus, puis réessaie. Une nouvelle tentative ne peut pas attribuer ce cadeau deux fois.",
@@ -1201,7 +1206,7 @@
     "cardReportsReportInvalid": "Ce signalement est invalide.",
     "cardReportsAuthRequired": "Connecte-toi pour signaler cette carte.",
     "wishlistUnavailable": "La liste de souhaits est temporairement indisponible.",
-    "discordRequired": "Pour échanger ou vendre, va dans « Valider mon compte » sur l’accueil et lie un Discord de plus de six mois. Les achats restent ouverts.",
+    "discordRequired": "Pour acheter, vendre ou échanger des cartes, valide ton compte sur l’accueil avec un Discord de plus de six mois.",
     "discordPartner": "Ce joueur ne peut pas encore faire d’échanges.",
     "economicMaintenance": "Maintenance temporaire : les opérations sur les packs, les échanges et le marché sont momentanément indisponibles. Réessaie dans quelques instants."
   },
@@ -5795,7 +5800,7 @@
       "expiredPending": "Expirée · remboursement en attente"
     },
     "errors": {
-      "DISCORD_COMMERCE_REQUIRED": "Pour échanger ou vendre, va dans « Valider mon compte » sur l’accueil et lie un Discord de plus de six mois. Les achats restent ouverts.",
+      "DISCORD_COMMERCE_REQUIRED": "Pour acheter, vendre ou échanger des cartes, valide ton compte sur l’accueil avec un Discord de plus de six mois.",
       "REQUEST_LAST_COPY": "Cette vente retirerait ton dernier exemplaire. Vérifie ta sélection.",
       "REQUEST_PRICE_CHANGED": "L’offre a changé. Actualise ta sélection.",
       "REQUEST_ALREADY_OWNED": "Tu possèdes déjà cette carte.",

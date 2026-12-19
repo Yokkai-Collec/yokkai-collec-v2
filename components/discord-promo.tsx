@@ -33,6 +33,7 @@ const resultMessages = {
   "not-member": "notMember",
   pending: "pending",
   "discord-used": "discordUsed",
+  "discord-mismatch": "discordMismatch",
   denied: "denied",
   error: "error"
 } as const;

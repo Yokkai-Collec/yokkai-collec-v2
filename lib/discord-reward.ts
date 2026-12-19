@@ -164,6 +164,7 @@ export async function creditDiscordReward(
     p_user_id: userId,
     p_discord_id: discordId
   });
+  if (error?.message === "DISCORD_LINK_MISMATCH") return "discord-mismatch";
   if (error || !["claimed", "already-claimed", "discord-used"].includes(data))
     throw new Error("DISCORD_REWARD_UNAVAILABLE");
   return data as "claimed" | "already-claimed" | "discord-used";
@@ -185,7 +186,10 @@ export async function validateDiscordAccount(
     p_user_id: userId,
     p_discord_id: discordId
   });
-  if (error || !["verified", "too-young", "used", "unchanged"].includes(data))
+  if (
+    error ||
+    !["verified", "too-young", "used", "unchanged", "mismatch"].includes(data)
+  )
     return "error";
-  return data as "verified" | "too-young" | "used" | "unchanged";
+  return data as "verified" | "too-young" | "used" | "unchanged" | "mismatch";
 }

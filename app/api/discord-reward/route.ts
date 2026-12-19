@@ -68,10 +68,16 @@ export async function POST(request: Request) {
       headers: privateHeaders
     });
   }
-  if (!config)
-    return new Response(null, { status: 503, headers: privateHeaders });
   const validation =
     new URL(request.url).searchParams.get("action") === "validate";
+  if (!config) {
+    if (validation)
+      return NextResponse.redirect(
+        new URL("/?discord-validation=error#discord-validation", origin),
+        303
+      );
+    return new Response(null, { status: 503, headers: privateHeaders });
+  }
   const { state, cookie } = beginDiscordReward(user.id);
   const store = await cookies();
   store.set(DISCORD_REWARD_COOKIE, validation ? "validate:" + cookie : cookie, {

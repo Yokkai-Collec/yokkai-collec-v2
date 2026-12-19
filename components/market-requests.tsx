@@ -1,4 +1,8 @@
 "use client";
+import {
+  CommerceNotice,
+  useCommerceAccess
+} from "@/components/commerce-access";
 import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 
 import {
@@ -113,6 +117,7 @@ export function RequestSale({
   const t = useTranslations("marketRequests"),
     format = useFormatter(),
     message = useRequestError();
+  const commerce = useCommerceAccess();
   const [open, setOpen] = useState(false),
     [copy, setCopy] = useState(request.copies[0]?.id ?? ""),
     [busy, setBusy] = useState(false),
@@ -163,10 +168,11 @@ export function RequestSale({
           setError("");
           setOpen(true);
         }}
-        disabled={!request.copies.length}
+        disabled={commerce !== "allowed" || !request.copies.length}
       >
         {t("sellShort")}
       </Button>
+      <CommerceNotice state={commerce} />
       <Modal
         className="yk-request-sale-modal"
         open={open}
@@ -288,6 +294,7 @@ export function CreateRequest({
   const submitting = useRef(false);
   const [selected, setSelected] = useState<RequestDraft[]>([]);
   const [activeCount, setActiveCount] = useState<number>();
+  const commerce = useCommerceAccess();
   const free = Math.max(0, MAX_ACTIVE_REQUESTS - (activeCount ?? 0));
   const overLimit = selected.length > free;
   useEffect(() => {
@@ -547,9 +554,10 @@ export function CreateRequest({
   }
   return (
     <>
+      <CommerceNotice state={commerce} />
       <Button
         variant={initialBinder || card ? "primary" : "secondary"}
-        disabled={disabled}
+        disabled={disabled || commerce !== "allowed"}
         className={
           card
             ? "inline-flex w-full items-center justify-center gap-2"

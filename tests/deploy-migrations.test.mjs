@@ -256,7 +256,9 @@ test("one transaction rolls back every migration and registry entry on failure; 
 });
 
 test("historical nontransactional migrations are explicitly refused when pending", async t => {
-  const { db, migrations } = await replayMigrations();
+  const { db, migrations } = await replayMigrations({
+    withAuthIdentities: true
+  });
   t.after(() => db.close());
   const incompatible = [];
   for (const filename of migrations) {
@@ -278,7 +280,7 @@ test("historical nontransactional migrations are explicitly refused when pending
 });
 
 test("catalogue omits redundant NOT NULL constraints but detects a real missing NOT NULL", async t => {
-  const { db } = await replayMigrations();
+  const { db } = await replayMigrations({ withAuthIdentities: true });
   t.after(() => db.close());
   const sql = readFileSync(
     new URL("../scripts/schema-catalog.sql", import.meta.url),
@@ -332,7 +334,7 @@ test("catalogue omits redundant NOT NULL constraints but detects a real missing 
 });
 
 test("pre-deployment catalogue detects structural drift as well as grants and functions", async t => {
-  const { db } = await replayMigrations();
+  const { db } = await replayMigrations({ withAuthIdentities: true });
   t.after(() => db.close());
   const sql = readFileSync(
     new URL("../scripts/schema-catalog.sql", import.meta.url),
@@ -376,7 +378,7 @@ test("pre-deployment catalogue detects structural drift as well as grants and fu
 });
 
 test("drift detects changed, missing and extra cron jobs", async t => {
-  const { db } = await replayMigrations();
+  const { db } = await replayMigrations({ withAuthIdentities: true });
   t.after(() => db.close());
   const sql = readFileSync(
     new URL("../scripts/schema-catalog.sql", import.meta.url),

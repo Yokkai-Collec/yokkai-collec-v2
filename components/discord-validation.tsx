@@ -3,25 +3,46 @@
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-export function DiscordValidation({ validated }: { validated: boolean }) {
+export function DiscordValidation({
+  validated,
+  unavailable = false
+}: {
+  validated: boolean;
+  unavailable?: boolean;
+}) {
   const t = useTranslations("discordValidation");
   const result = useSearchParams().get("discord-validation");
+  if (unavailable)
+    return (
+      <section id="discord-validation" className="yk-home-discord" role="alert">
+        <p>{t("unavailable")}</p>
+        <button
+          className="yk-button yk-button-primary"
+          type="button"
+          onClick={() => window.location.reload()}
+        >
+          {t("retry")}
+        </button>
+      </section>
+    );
   if (validated && !result) return null;
   const message =
-    result === "too-young"
-      ? "tooYoung"
-      : result === "used"
-        ? "used"
-        : result === "denied"
-          ? "denied"
-          : "error";
+    result === "mismatch"
+      ? "mismatch"
+      : result === "too-young"
+        ? "tooYoung"
+        : result === "used"
+          ? "used"
+          : result === "denied"
+            ? "denied"
+            : "error";
   return (
     <section
       id="discord-validation"
-      className="yk-home-discord scroll-mt-24"
+      className="yk-home-discord yk-home-validation scroll-mt-24"
       aria-labelledby="discord-validation-title"
     >
-      <div className="max-w-3xl">
+      <div className="yk-validation-copy max-w-3xl">
         <h2 id="discord-validation-title">
           {t(validated ? "success" : "title")}
         </h2>

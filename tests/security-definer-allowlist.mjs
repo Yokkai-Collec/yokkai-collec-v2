@@ -1,6 +1,7 @@
 // Exact overloads and roles only. Every addition requires an access justification.
 export const ownerOnly = [
   "public.sync_discord_commerce()", // Trigger only, maintains private permissions on signup and link changes.
+  "public.guard_discord_unlink()", // Private trigger protecting transactions in progress.
   "public.guard_discord_link()", // Trigger only, enforces unique verified Discord ownership.
   "public.guard_discord_commerce()", // Trigger only, checks both participants or the seller.
   "public.cancel_acquired_requests()", // Deferred inventory trigger for opted-in exact editions only.

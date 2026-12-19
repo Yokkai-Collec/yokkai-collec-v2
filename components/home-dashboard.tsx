@@ -244,11 +244,13 @@ async function HomeTopbar() {
 
 async function CommerceAccess({ userId }: { userId: string }) {
   const client = createClient(await cookies());
-  const { data } = await client
+  const { data, error } = await client
     .from("discord_commerce_status")
     .select("validated")
     .eq("user_id", userId)
+    .abortSignal(AbortSignal.timeout(10000))
     .maybeSingle();
+  if (error) return <DiscordValidation validated={false} unavailable />;
   return data ? <DiscordValidation validated={data.validated} /> : null;
 }
 

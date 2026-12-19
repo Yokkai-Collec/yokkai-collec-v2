@@ -1,4 +1,8 @@
 "use client";
+import {
+  CommerceNotice,
+  useCommerceAccess
+} from "@/components/commerce-access";
 import { CardRequests, CreateRequest } from "@/components/market-requests";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { gameErrorKey } from "@/i18n/game-messages";
@@ -439,6 +443,9 @@ export function CollectionView({
     return () => controller.abort();
   }, [customizing]);
 
+  const commerce = useCommerceAccess(
+    !localPreview && !readOnly && !!onCreateAuction
+  );
   const pro = proAccess || localPreview;
   const profileIdentifier = pathname?.startsWith("/profile/")
     ? decodeURIComponent(pathname.slice("/profile/".length))
@@ -3278,7 +3285,11 @@ export function CollectionView({
                   {onCreateAuction && (
                     <Button
                       className="w-full"
-                      disabled={selected.locked || selectedGroupFrozen}
+                      disabled={
+                        commerce !== "allowed" ||
+                        selected.locked ||
+                        selectedGroupFrozen
+                      }
                       onClick={() => void openAuction()}
                     >
                       {selected.locked
@@ -3288,6 +3299,7 @@ export function CollectionView({
                           : tc("listForAuction")}
                     </Button>
                   )}
+                  {customizing && <CommerceNotice state={commerce} />}
                   {!customizing && (
                     <CardRequests
                       key={selected.instanceId}

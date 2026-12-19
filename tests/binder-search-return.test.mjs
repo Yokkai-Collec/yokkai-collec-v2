@@ -64,6 +64,8 @@ function collection(readOnly = false, binderKey) {
       };
     if (name === "@/hooks/use-collection-sort")
       return { useCollectionSort: () => useState("rarity") };
+    if (name === "@/components/commerce-access")
+      return { useCommerceAccess: () => "allowed", CommerceNotice: "notice" };
     if (name === "@/components/pro-access")
       return { useProAccess: () => false, ProFeatureNotice: "pro-notice" };
     if (name.startsWith("@/lib/ui/")) {

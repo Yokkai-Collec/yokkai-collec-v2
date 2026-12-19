@@ -523,11 +523,15 @@
     }
   },
   "discordValidation": {
+    "required": "Verify my account to use the market and trade",
+    "retry": "Retry verification",
+    "unavailable": "Could not load your account status.",
+    "mismatch": "Use the Discord account already linked to your Yokkai account.",
     "title": "Verify my account",
-    "description": "To trade and sell cards, link a Discord account older than six months. You can already buy cards. Joining the Yokkai server is optional.",
+    "description": "Link a Discord account older than six months to buy, sell and trade cards.",
     "action": "Link my Discord",
     "success": "Account verified",
-    "ready": "You can now trade and sell your cards.",
+    "ready": "You can now buy, sell and trade cards.",
     "tooYoung": "This Discord account is too new. Choose another account older than six months.",
     "used": "This Discord account is linked to another Yokkai account. Choose another one.",
     "denied": "Verification cancelled. You can try again at any time.",
@@ -562,6 +566,7 @@
     "openPacks": "Go to my packs",
     "notMember": "We couldn't find you on the Yokkai server. Join using the button below, then verify Discord again with the same Discord account.",
     "pending": "Complete the server's welcome steps and accept its rules on Discord, then verify again.",
+    "discordMismatch": "Use the Discord account linked to your Yokkai account to claim your gift.",
     "discordUsed": "This Discord account is already linked to another Yokkai account or has already claimed the reward.",
     "denied": "Discord authorization was cancelled. You can try again whenever you're ready.",
     "error": "We couldn't confirm your reward. Check your bonus packs, then try again. A retry cannot grant this gift twice.",
@@ -1201,7 +1206,7 @@
     "cardReportsReportInvalid": "This report is invalid.",
     "cardReportsAuthRequired": "Sign in to report this card.",
     "wishlistUnavailable": "The wishlist is temporarily unavailable.",
-    "discordRequired": "To trade or sell, go to “Verify my account” on the home page and link a Discord account older than six months. You can still buy cards.",
+    "discordRequired": "To buy, sell or trade cards, verify your account on the home page with a Discord account older than six months.",
     "discordPartner": "This player cannot trade yet.",
     "economicMaintenance": "Temporary maintenance: pack, trade and market operations are unavailable for a moment. Please try again shortly."
   },
@@ -5795,7 +5800,7 @@
       "expiredPending": "Expired · refund pending"
     },
     "errors": {
-      "DISCORD_COMMERCE_REQUIRED": "To trade or sell, go to “Verify my account” on the home page and link a Discord account older than six months. You can still buy cards.",
+      "DISCORD_COMMERCE_REQUIRED": "To buy, sell or trade cards, verify your account on the home page with a Discord account older than six months.",
       "REQUEST_LAST_COPY": "This sale would remove your last copy. Review your selection.",
       "REQUEST_PRICE_CHANGED": "The offer changed. Refresh your selection.",
       "REQUEST_ALREADY_OWNED": "You already have this card.",
