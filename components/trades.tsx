@@ -1,4 +1,5 @@
 "use client";
+import { CommerceGate } from "@/components/commerce-access";
 import { useSyncExternalStore } from "react";
 import { i18nEnabled } from "@/i18n/locale";
 const subscribeToHydration = () => () => {};
@@ -204,6 +205,7 @@ function createTradeOfferReader(
 
 function OfferList({
   offers,
+  checkDiscord,
   busy,
   onReview,
   onCancel,
@@ -212,6 +214,7 @@ function OfferList({
   onCounter
 }: {
   offers: TradeOffer[];
+  checkDiscord: boolean;
   busy?: boolean;
   onReview?: (offer: TradeOffer) => void;
   onCancel?: (offer: TradeOffer) => void;
@@ -375,23 +378,25 @@ function OfferList({
             <footer>
               {onAccept && offer.incoming && offer.status === "pending" ? (
                 <>
-                  <Button
-                    className="yk-trade-accept"
-                    disabled={busy}
-                    aria-busy={busy || undefined}
-                    onClick={() => onAccept(offer)}
-                  >
-                    {tPr4("profileUi.accept")}
-                  </Button>
-                  {onCounter && (
+                  <CommerceGate enabled={checkDiscord}>
                     <Button
-                      variant="secondary"
+                      className="yk-trade-accept"
                       disabled={busy}
-                      onClick={() => onCounter(offer)}
+                      aria-busy={busy || undefined}
+                      onClick={() => onAccept(offer)}
                     >
-                      {tPr4("socialUi.counteroffer")}
+                      {tPr4("profileUi.accept")}
                     </Button>
-                  )}
+                    {onCounter && (
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => onCounter(offer)}
+                      >
+                        {tPr4("socialUi.counteroffer")}
+                      </Button>
+                    )}
+                  </CommerceGate>
                   {onDecline && (
                     <Button
                       className="yk-trade-decline"
@@ -429,6 +434,7 @@ function OfferList({
 
 function TradeReview({
   offer,
+  checkDiscord,
   busy,
   onAccept,
   onDecline,
@@ -437,6 +443,7 @@ function TradeReview({
   onClose
 }: {
   offer?: TradeOffer;
+  checkDiscord: boolean;
   busy: boolean;
   onAccept: () => void;
   onDecline: () => void;
@@ -523,16 +530,18 @@ function TradeReview({
       <footer>
         {actionable && (
           <>
-            <Button
-              className="yk-trade-accept"
-              disabled={busy}
-              onClick={onAccept}
-            >
-              {tPr4("profileUi.accept")}
-            </Button>
-            <Button variant="secondary" disabled={busy} onClick={onCounter}>
-              {tPr4("socialUi.counteroffer")}
-            </Button>
+            <CommerceGate enabled={checkDiscord}>
+              <Button
+                className="yk-trade-accept"
+                disabled={busy}
+                onClick={onAccept}
+              >
+                {tPr4("profileUi.accept")}
+              </Button>
+              <Button variant="secondary" disabled={busy} onClick={onCounter}>
+                {tPr4("socialUi.counteroffer")}
+              </Button>
+            </CommerceGate>
             <Button
               className="yk-trade-decline"
               variant="secondary"
@@ -595,6 +604,7 @@ export function TradesPanel({
   const t = useTranslations("socialTrades");
   const tPr4 = useTranslations();
   const initialFriendId = fixedFriendId ?? requestedInitialFriendId;
+  const checkDiscord = adapter === defaultAdapter;
   const [resolvedFixedFriend, setResolvedFixedFriend] = useState<{
     input: string;
     id: string;
@@ -1318,240 +1328,252 @@ export function TradesPanel({
           ]}
         />
         {tab === "compose" && (
-          <div role="tabpanel" aria-label={tPr4("collectionUi.offerATrade")}>
-            <div className="yk-trade-heading mt-6">
-              <div>
-                <p className="eyebrow">{tPr4("socialUi.newOffer")}</p>
-                <h2 className="yk-section-title mt-2">
-                  {fixedFriendId
-                    ? tPr4("socialUi.yourTrade")
-                    : tPr4("socialUi.chooseAFriend")}
-                </h2>
-              </div>
-              {friendName && (
-                <StatusPill tone="info">
-                  {tPr4("socialUi.tradeWith", { name: friendName })}
-                </StatusPill>
-              )}
-            </div>
-            {!fixedFriendId && (
-              <input
-                type="search"
-                aria-label={tPr4("socialUi.rechercherUnAmi")}
-                placeholder={tPr4("socialUi.rechercherUnAmi2")}
-                className="auth-input mt-4"
-                value={friendQuery}
-                onChange={event => setFriendQuery(event.target.value)}
-              />
-            )}
-            {!fixedFriendId && friendQuery.trim() && !visibleFriends.length && (
-              <p role="status" className="mt-4 text-sm text-ink-2">
-                {tPr4("socialUi.aucunAmiCorrespondantParmiLesAmisCharg")}
-              </p>
-            )}
-            {!fixedFriendId && !!visibleFriends.length && (
-              <div
-                className="yk-friend-choices"
-                role="group"
-                aria-label={tPr4("socialUi.chooseAFriend")}
-              >
-                {visibleFriends.map(friend => (
-                  <Chip
-                    key={friend.id}
-                    active={friendId === friend.id}
-                    className="min-h-11 pl-1.5 pr-4"
-                    onClick={() => requestFriendChange(friend.id)}
-                  >
-                    <Avatar
-                      name={friend.pseudo}
-                      image={friend.avatarUrl ?? undefined}
-                      online={friend.isOnline}
-                      size={30}
-                    />
-                    <span className="yk-trade-friend-name">
-                      {friend.pseudo}
-                    </span>
-                  </Chip>
-                ))}
-              </div>
-            )}
-            {!fixedFriendId && hasMoreFriends && (
-              <Button
-                variant="secondary"
-                disabled={loadingMore}
-                onClick={() => void loadMore("friends")}
-              >
-                {loadingMore
-                  ? tPr4("packs.loading")
-                  : tPr4("socialUi.loadMoreFriends")}
-              </Button>
-            )}
-            {!fixedFriendId && !!friends.length && !hasMoreFriends && (
-              <p role="status" className="sr-only">
-                {tPr4("socialUi.allFriendsLoaded")}
-              </p>
-            )}
-            {!fixedFriendId && !friends.length && (
-              <div className="yk-social-empty is-compact">
-                <strong>{tPr4("socialUi.noFriendsAvailable")}</strong>
-                <span>{tPr4("socialUi.addAFriendFromTheFriendsPage")}</span>
-              </div>
-            )}
-            {friendId && (
-              <div className="yk-trade-composer">
-                <div className="yk-trade-columns">
-                  <section className="yk-trade-side is-offered">
-                    <header>
-                      <span className="yk-trade-side-index" aria-hidden="true">
-                        ↗
-                      </span>
-                      <div>
-                        <p>{tPr4("socialUi.youGive")}</p>
-                        <small>
-                          {tPr4("socialUi.ownSelection", {
-                            count: offered.size
-                          })}
-                        </small>
-                      </div>
-                    </header>
-                    <div
-                      className="yk-trade-drop"
-                      data-instance-ids={[...offered].join(",")}
-                    >
-                      {context ? (
-                        <OfferCards
-                          cards={
-                            offered.size
-                              ? context.ownCards.filter(card =>
-                                  offered.has(card.instanceId)
-                                )
-                              : []
-                          }
-                          onRemove={instanceIds => {
-                            const next = new Set(offeredRef.current);
-                            instanceIds.forEach(id => next.delete(id));
-                            updateOffered(next);
-                          }}
-                        />
-                      ) : !error ? (
-                        <p role="status" className="text-ink-2">
-                          {tPr4("packs.loadingCollection")}
-                        </p>
-                      ) : null}
-                    </div>
-                    <Button
-                      variant="secondary"
-                      disabled={!context}
-                      onClick={() => setPicker("offered")}
-                    >
-                      {tPr4("socialUi.addCardsFromMyCollection")}
-                    </Button>
-                    <label className="yk-trade-karas">
-                      {tPr4("socialUi.karasToOffer")}
-                      {context && <Karas amount={context.balance} />}
-                      <input
-                        type="number"
-                        min="0"
-                        max={context?.balance}
-                        disabled={!context}
-                        aria-invalid={insufficient}
-                        value={offeredKaras}
-                        onChange={e => setOfferedKaras(e.target.value)}
-                        className="auth-input"
-                      />
-                    </label>
-                    {context && insufficient && (
-                      <p role="alert" className="yk-inline-error">
-                        {tPr4("socialUi.balanceShort", {
-                          balance: context.balance
-                        })}
-                      </p>
-                    )}
-                  </section>
-                  <section className="yk-trade-side is-requested">
-                    <header>
-                      <span className="yk-trade-side-index" aria-hidden="true">
-                        ↙
-                      </span>
-                      <div>
-                        <p>{tPr4("socialUi.youReceive")}</p>
-                        {friendName && (
-                          <small>
-                            {tPr4("socialUi.friendSelection", {
-                              name: friendName,
-                              count: requested.size
-                            })}
-                          </small>
-                        )}
-                      </div>
-                    </header>
-                    <div
-                      className="yk-trade-drop"
-                      data-instance-ids={[...requested].join(",")}
-                    >
-                      {context && (
-                        <OfferCards
-                          cards={
-                            requested.size
-                              ? context.friendCards.filter(card =>
-                                  requested.has(card.instanceId)
-                                )
-                              : []
-                          }
-                          onRemove={instanceIds => {
-                            const next = new Set(requestedRef.current);
-                            instanceIds.forEach(id => next.delete(id));
-                            updateRequested(next);
-                          }}
-                        />
-                      )}
-                    </div>
-                    <Button
-                      variant="secondary"
-                      disabled={!context}
-                      onClick={() => setPicker("requested")}
-                    >
-                      {friendName
-                        ? tPr4("socialUi.browseFriend", { name: friendName })
-                        : tPr4("licenseFolders.addCards")}
-                    </Button>
-                    <label className="yk-trade-karas">
-                      {tPr4("socialUi.karasToRequest")}
-                      <input
-                        type="number"
-                        min="0"
-                        disabled={!context}
-                        value={requestedKaras}
-                        onChange={e => setRequestedKaras(e.target.value)}
-                        className="auth-input"
-                      />
-                    </label>
-                  </section>
+          <CommerceGate enabled={checkDiscord}>
+            <div role="tabpanel" aria-label={tPr4("collectionUi.offerATrade")}>
+              <div className="yk-trade-heading mt-6">
+                <div>
+                  <p className="eyebrow">{tPr4("socialUi.newOffer")}</p>
+                  <h2 className="yk-section-title mt-2">
+                    {fixedFriendId
+                      ? tPr4("socialUi.yourTrade")
+                      : tPr4("socialUi.chooseAFriend")}
+                  </h2>
                 </div>
-                {selectionNotice && (
-                  <p role="alert" className="yk-social-alert mt-5">
-                    {tPr4(selectionNotice.key, {
-                      count: selectionNotice.count
-                    })}
+                {friendName && (
+                  <StatusPill tone="info">
+                    {tPr4("socialUi.tradeWith", { name: friendName })}
+                  </StatusPill>
+                )}
+              </div>
+              {!fixedFriendId && (
+                <input
+                  type="search"
+                  aria-label={tPr4("socialUi.rechercherUnAmi")}
+                  placeholder={tPr4("socialUi.rechercherUnAmi2")}
+                  className="auth-input mt-4"
+                  value={friendQuery}
+                  onChange={event => setFriendQuery(event.target.value)}
+                />
+              )}
+              {!fixedFriendId &&
+                friendQuery.trim() &&
+                !visibleFriends.length && (
+                  <p role="status" className="mt-4 text-sm text-ink-2">
+                    {tPr4("socialUi.aucunAmiCorrespondantParmiLesAmisCharg")}
                   </p>
                 )}
-                <footer className="yk-trade-submit">
-                  <p>{tPr4("socialUi.cardOwnershipWillBeCheckedAgainWhen")}</p>
-                  <Button
-                    aria-busy={busy || undefined}
-                    disabled={busy || !context || !hasContent || insufficient}
-                    onClick={() => void submit()}
-                  >
-                    {busy
-                      ? tPr4("collectionShared.sending")
-                      : parent
-                        ? tPr4("socialUi.sendCounteroffer")
-                        : tPr4("socialUi.sendOffer")}
-                  </Button>
-                </footer>
-              </div>
-            )}
-          </div>
+              {!fixedFriendId && !!visibleFriends.length && (
+                <div
+                  className="yk-friend-choices"
+                  role="group"
+                  aria-label={tPr4("socialUi.chooseAFriend")}
+                >
+                  {visibleFriends.map(friend => (
+                    <Chip
+                      key={friend.id}
+                      active={friendId === friend.id}
+                      className="min-h-11 pl-1.5 pr-4"
+                      onClick={() => requestFriendChange(friend.id)}
+                    >
+                      <Avatar
+                        name={friend.pseudo}
+                        image={friend.avatarUrl ?? undefined}
+                        online={friend.isOnline}
+                        size={30}
+                      />
+                      <span className="yk-trade-friend-name">
+                        {friend.pseudo}
+                      </span>
+                    </Chip>
+                  ))}
+                </div>
+              )}
+              {!fixedFriendId && hasMoreFriends && (
+                <Button
+                  variant="secondary"
+                  disabled={loadingMore}
+                  onClick={() => void loadMore("friends")}
+                >
+                  {loadingMore
+                    ? tPr4("packs.loading")
+                    : tPr4("socialUi.loadMoreFriends")}
+                </Button>
+              )}
+              {!fixedFriendId && !!friends.length && !hasMoreFriends && (
+                <p role="status" className="sr-only">
+                  {tPr4("socialUi.allFriendsLoaded")}
+                </p>
+              )}
+              {!fixedFriendId && !friends.length && (
+                <div className="yk-social-empty is-compact">
+                  <strong>{tPr4("socialUi.noFriendsAvailable")}</strong>
+                  <span>{tPr4("socialUi.addAFriendFromTheFriendsPage")}</span>
+                </div>
+              )}
+              {friendId && (
+                <div className="yk-trade-composer">
+                  <div className="yk-trade-columns">
+                    <section className="yk-trade-side is-offered">
+                      <header>
+                        <span
+                          className="yk-trade-side-index"
+                          aria-hidden="true"
+                        >
+                          ↗
+                        </span>
+                        <div>
+                          <p>{tPr4("socialUi.youGive")}</p>
+                          <small>
+                            {tPr4("socialUi.ownSelection", {
+                              count: offered.size
+                            })}
+                          </small>
+                        </div>
+                      </header>
+                      <div
+                        className="yk-trade-drop"
+                        data-instance-ids={[...offered].join(",")}
+                      >
+                        {context ? (
+                          <OfferCards
+                            cards={
+                              offered.size
+                                ? context.ownCards.filter(card =>
+                                    offered.has(card.instanceId)
+                                  )
+                                : []
+                            }
+                            onRemove={instanceIds => {
+                              const next = new Set(offeredRef.current);
+                              instanceIds.forEach(id => next.delete(id));
+                              updateOffered(next);
+                            }}
+                          />
+                        ) : !error ? (
+                          <p role="status" className="text-ink-2">
+                            {tPr4("packs.loadingCollection")}
+                          </p>
+                        ) : null}
+                      </div>
+                      <Button
+                        variant="secondary"
+                        disabled={!context}
+                        onClick={() => setPicker("offered")}
+                      >
+                        {tPr4("socialUi.addCardsFromMyCollection")}
+                      </Button>
+                      <label className="yk-trade-karas">
+                        {tPr4("socialUi.karasToOffer")}
+                        {context && <Karas amount={context.balance} />}
+                        <input
+                          type="number"
+                          min="0"
+                          max={context?.balance}
+                          disabled={!context}
+                          aria-invalid={insufficient}
+                          value={offeredKaras}
+                          onChange={e => setOfferedKaras(e.target.value)}
+                          className="auth-input"
+                        />
+                      </label>
+                      {context && insufficient && (
+                        <p role="alert" className="yk-inline-error">
+                          {tPr4("socialUi.balanceShort", {
+                            balance: context.balance
+                          })}
+                        </p>
+                      )}
+                    </section>
+                    <section className="yk-trade-side is-requested">
+                      <header>
+                        <span
+                          className="yk-trade-side-index"
+                          aria-hidden="true"
+                        >
+                          ↙
+                        </span>
+                        <div>
+                          <p>{tPr4("socialUi.youReceive")}</p>
+                          {friendName && (
+                            <small>
+                              {tPr4("socialUi.friendSelection", {
+                                name: friendName,
+                                count: requested.size
+                              })}
+                            </small>
+                          )}
+                        </div>
+                      </header>
+                      <div
+                        className="yk-trade-drop"
+                        data-instance-ids={[...requested].join(",")}
+                      >
+                        {context && (
+                          <OfferCards
+                            cards={
+                              requested.size
+                                ? context.friendCards.filter(card =>
+                                    requested.has(card.instanceId)
+                                  )
+                                : []
+                            }
+                            onRemove={instanceIds => {
+                              const next = new Set(requestedRef.current);
+                              instanceIds.forEach(id => next.delete(id));
+                              updateRequested(next);
+                            }}
+                          />
+                        )}
+                      </div>
+                      <Button
+                        variant="secondary"
+                        disabled={!context}
+                        onClick={() => setPicker("requested")}
+                      >
+                        {friendName
+                          ? tPr4("socialUi.browseFriend", { name: friendName })
+                          : tPr4("licenseFolders.addCards")}
+                      </Button>
+                      <label className="yk-trade-karas">
+                        {tPr4("socialUi.karasToRequest")}
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={!context}
+                          value={requestedKaras}
+                          onChange={e => setRequestedKaras(e.target.value)}
+                          className="auth-input"
+                        />
+                      </label>
+                    </section>
+                  </div>
+                  {selectionNotice && (
+                    <p role="alert" className="yk-social-alert mt-5">
+                      {tPr4(selectionNotice.key, {
+                        count: selectionNotice.count
+                      })}
+                    </p>
+                  )}
+                  <footer className="yk-trade-submit">
+                    <p>
+                      {tPr4("socialUi.cardOwnershipWillBeCheckedAgainWhen")}
+                    </p>
+                    <Button
+                      aria-busy={busy || undefined}
+                      disabled={busy || !context || !hasContent || insufficient}
+                      onClick={() => void submit()}
+                    >
+                      {busy
+                        ? tPr4("collectionShared.sending")
+                        : parent
+                          ? tPr4("socialUi.sendCounteroffer")
+                          : tPr4("socialUi.sendOffer")}
+                    </Button>
+                  </footer>
+                </div>
+              )}
+            </div>
+          </CommerceGate>
         )}
         {tab !== "compose" && (
           <div
@@ -1589,6 +1611,7 @@ export function TradesPanel({
               <p role="status">{t("loadingOffers")}</p>
             ) : (
               <OfferList
+                checkDiscord={checkDiscord}
                 offers={
                   tab === "received"
                     ? received
@@ -1643,6 +1666,7 @@ export function TradesPanel({
         className="yk-trade-review-modal"
       >
         <TradeReview
+          checkDiscord={checkDiscord}
           offer={reviewedOffer}
           busy={busy}
           onClose={() => setReviewedId(undefined)}
@@ -1772,13 +1796,17 @@ export function TradesPanel({
           <Button variant="secondary" onClick={() => setAccepting(undefined)}>
             {tPr4("packs.cancel")}
           </Button>
-          <Button
-            className="yk-trade-accept"
-            disabled={busy}
-            onClick={() => accepting && void respond(accepting.id, "accept")}
-          >
-            {busy ? tPr4("socialUi.accepting") : tPr4("socialUi.confirmTrade")}
-          </Button>
+          <CommerceGate enabled={checkDiscord}>
+            <Button
+              className="yk-trade-accept"
+              disabled={busy}
+              onClick={() => accepting && void respond(accepting.id, "accept")}
+            >
+              {busy
+                ? tPr4("socialUi.accepting")
+                : tPr4("socialUi.confirmTrade")}
+            </Button>
+          </CommerceGate>
         </div>
       </Modal>
       <Modal

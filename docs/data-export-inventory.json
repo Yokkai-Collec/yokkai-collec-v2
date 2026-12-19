@@ -592,6 +592,9 @@
   "public.regular_pack_openings": {
     "excluded": "Private pack opening source and referral participant provenance; counterpart account relationships require separate manual privacy review."
   },
+  "public.discord_commerce_status": {
+    "excluded": "Commerce authorization and the unique Discord identifier verified for it. Restricted anti-abuse linkage subject to manual access review, deleted with the account. No tokens."
+  },
   "public.signup_email_domain_rules": {
     "excluded": "Global domain-level allow/block policy copied from a public source. Contains no email addresses, account identifiers or player records. Owner-only data, not an individual account export."
   },

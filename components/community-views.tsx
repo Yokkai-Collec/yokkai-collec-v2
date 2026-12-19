@@ -1,4 +1,5 @@
 "use client";
+import { CommerceGate } from "@/components/commerce-access";
 import { MemberStar } from "@/components/loyalty";
 import { CardOwnerList } from "@/components/card-owner-list";
 import { EventsHub } from "@/components/events-hub";
@@ -1555,7 +1556,7 @@ export function AuctionChatPanel({
           }}
         >
           <label className="sr-only" htmlFor="auction-chat-message">
-            {t("profileUi.yourMessage")}{" "}
+            {t("profileUi.yourMessage")}
           </label>
           <div className="yk-auction-chat-composer">
             <textarea
@@ -1906,7 +1907,7 @@ export function AuctionView({
           {auction.extended && !auction.finished && (
             <p role="status" className="yk-auction-extension">
               <HourglassIcon />
-              {t("profileUi.auctionExtended")}{" "}
+              {t("profileUi.auctionExtended")}
             </p>
           )}
           {auction.isBlackMarket && !auction.finished && (
@@ -1934,7 +1935,7 @@ export function AuctionView({
           ) : auction.nextBid == null ? (
             <>
               <p className="yk-auction-hint">
-                {t("profileUi.ownListingBidNotice")}{" "}
+                {t("profileUi.ownListingBidNotice")}
               </p>
               {onCancel &&
                 (auction.bids === 0 ? (
@@ -1943,16 +1944,16 @@ export function AuctionView({
                     disabled={pending}
                     onClick={() => setCancelConfirm(true)}
                   >
-                    {t("profileUi.cancelListing")}{" "}
+                    {t("profileUi.cancelListing")}
                   </Button>
                 ) : (
                   <p className="yk-auction-alert">
-                    {t("profileUi.listingCancellationBlocked")}{" "}
+                    {t("profileUi.listingCancellationBlocked")}
                   </p>
                 ))}
             </>
           ) : (
-            <>
+            <CommerceGate>
               <Button
                 className="yk-bid-quick yk-karas-gold"
                 disabled={!biddable || pending || quickShort}
@@ -1977,7 +1978,7 @@ export function AuctionView({
                 }}
               >
                 <label htmlFor="bid" className="yk-auction-label">
-                  {t("profileUi.orEnterAnAmount")}{" "}
+                  {t("profileUi.orEnterAnAmount")}
                 </label>
                 <div className="yk-auction-offer-row">
                   <input
@@ -2010,7 +2011,7 @@ export function AuctionView({
                       offerShort
                     }
                   >
-                    {t("profileUi.placeBid")}{" "}
+                    {t("profileUi.placeBid")}
                   </Button>
                 </div>
                 <p
@@ -2048,9 +2049,9 @@ export function AuctionView({
                 </p>
               )}
               <p className="text-xs text-ink-3">
-                {t("profileUi.bidKarasNotice")}{" "}
+                {t("profileUi.bidKarasNotice")}
               </p>
-            </>
+            </CommerceGate>
           )}
           {error && (
             <p role="alert" className="yk-auction-alert">
@@ -2085,7 +2086,7 @@ export function AuctionView({
         title={t("profileUi.cancelListing")}
       >
         <p className="text-sm leading-6 text-ink-2">
-          {t("profileUi.cancelListingNotice")}{" "}
+          {t("profileUi.cancelListingNotice")}
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <Button
@@ -2093,7 +2094,7 @@ export function AuctionView({
             disabled={pending}
             onClick={() => setCancelConfirm(false)}
           >
-            {t("profileUi.keepListing")}{" "}
+            {t("profileUi.keepListing")}
           </Button>
           <Button
             variant="danger"

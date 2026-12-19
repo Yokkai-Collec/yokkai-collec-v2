@@ -6,9 +6,10 @@ import { canonicalCheckConjunction } from "./check-constraint-canonical.mjs";
 let db;
 try {
   const selected = process.env.DRIFT_MIGRATIONS_JSON;
-  const replay = await replayMigrations(
-    selected === undefined ? {} : { migrations: JSON.parse(selected) }
-  );
+  const replay = await replayMigrations({
+    withAuthIdentities: true,
+    migrations: selected === undefined ? undefined : JSON.parse(selected)
+  });
   db = replay.db;
   const { migrations } = replay;
   const expected = (

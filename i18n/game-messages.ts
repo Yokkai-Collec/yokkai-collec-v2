@@ -2,6 +2,8 @@
 // Each compatibility message is registered once; unknown provider errors keep a safe fallback.
 const codes = new Map<string, string>(
   Object.entries({
+    DISCORD_COMMERCE_REQUIRED: "cardErrors.discordRequired",
+    DISCORD_COMMERCE_PARTNER: "cardErrors.discordPartner",
     ECONOMIC_MAINTENANCE: "cardErrors.economicMaintenance",
     "42501": "cardErrors.yourDataIsTemporarilyUnavailableRefreshThePage",
     AUTH_REQUIRED: "cardErrors.authRequired",

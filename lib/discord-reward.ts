@@ -72,14 +72,15 @@ export function validDiscordRewardState(
 
 export function discordRewardAuthorizeUrl(
   config: NonNullable<ReturnType<typeof discordRewardConfig>>,
-  state: string
+  state: string,
+  validation = false
 ) {
   const url = new URL("https://discord.com/oauth2/authorize");
   url.search = new URLSearchParams({
     client_id: config.clientId,
     redirect_uri: config.redirectUri,
     response_type: "code",
-    scope: scopes,
+    scope: validation ? "identify" : scopes,
     state,
     prompt: "consent"
   }).toString();
@@ -89,7 +90,8 @@ export function discordRewardAuthorizeUrl(
 // Only Discord can supply the identity and membership. No client-supplied id is trusted.
 export async function verifyDiscordReward(
   code: string,
-  config: NonNullable<ReturnType<typeof discordRewardConfig>>
+  config: NonNullable<ReturnType<typeof discordRewardConfig>>,
+  validation = false
 ) {
   const tokenResponse = await fetch("https://discord.com/api/oauth2/token", {
     method: "POST",
@@ -110,7 +112,7 @@ export async function verifyDiscordReward(
   if (
     typeof token.access_token !== "string" ||
     token.token_type?.toLowerCase() !== "bearer" ||
-    !scopes
+    !(validation ? "identify" : scopes)
       .split(" ")
       .every(
         scope =>
@@ -133,6 +135,7 @@ export async function verifyDiscordReward(
   const user = await userResponse.json();
   if (typeof user.id !== "string" || !/^\d{17,20}$/.test(user.id) || user.bot)
     throw new Error("DISCORD_UNAVAILABLE");
+  if (validation) return { status: "verified" as const, discordId: user.id };
   const memberResponse = await fetch(
     `https://discord.com/api/v10/users/@me/guilds/${config.guildId}/member`,
     options()
@@ -161,7 +164,32 @@ export async function creditDiscordReward(
     p_user_id: userId,
     p_discord_id: discordId
   });
+  if (error?.message === "DISCORD_LINK_MISMATCH") return "discord-mismatch";
   if (error || !["claimed", "already-claimed", "discord-used"].includes(data))
     throw new Error("DISCORD_REWARD_UNAVAILABLE");
   return data as "claimed" | "already-claimed" | "discord-used";
+}
+
+export async function validateDiscordAccount(
+  userId: string,
+  discordId: string,
+  config: NonNullable<ReturnType<typeof discordRewardConfig>>
+) {
+  const db = createClient(getSupabaseConfig().url, config.serviceKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false
+    }
+  });
+  const { data, error } = await db.rpc("validate_discord_commerce", {
+    p_user_id: userId,
+    p_discord_id: discordId
+  });
+  if (
+    error ||
+    !["verified", "too-young", "used", "unchanged", "mismatch"].includes(data)
+  )
+    return "error";
+  return data as "verified" | "too-young" | "used" | "unchanged" | "mismatch";
 }

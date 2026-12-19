@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getVerifiedUser } from "@/lib/auth/session";
 import {
   creditDiscordReward,
+  validateDiscordAccount,
   discordRewardConfig,
   DISCORD_REWARD_COOKIE,
   validDiscordRewardState,
@@ -12,7 +13,9 @@ import {
 export async function GET(request: NextRequest) {
   const config = discordRewardConfig();
   const store = await cookies();
-  const saved = store.get(DISCORD_REWARD_COOKIE)?.value;
+  const receipt = store.get(DISCORD_REWARD_COOKIE)?.value;
+  const validation = receipt?.startsWith("validate:") === true;
+  const saved = validation ? receipt?.slice("validate:".length) : receipt;
   store.set(DISCORD_REWARD_COOKIE, "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -36,10 +39,12 @@ export async function GET(request: NextRequest) {
       ) {
         const code = params.get("code");
         if (code && code.length <= 2048) {
-          const result = await verifyDiscordReward(code, config);
+          const result = await verifyDiscordReward(code, config, validation);
           status =
             result.status === "verified"
-              ? await creditDiscordReward(user.id, result.discordId, config)
+              ? await (
+                  validation ? validateDiscordAccount : creditDiscordReward
+                )(user.id, result.discordId, config)
               : result.status;
         }
       }
@@ -50,7 +55,9 @@ export async function GET(request: NextRequest) {
   }
   const response = NextResponse.redirect(
     new URL(
-      `/?discord-reward=${status}`,
+      validation
+        ? `/?discord-validation=${status}#discord-validation`
+        : `/?discord-reward=${status}`,
       config?.origin ?? request.nextUrl.origin
     ),
     303

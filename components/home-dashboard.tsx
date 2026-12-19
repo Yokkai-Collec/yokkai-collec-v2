@@ -1,3 +1,4 @@
+import { DiscordValidation } from "@/components/discord-validation";
 import { EventsHub } from "@/components/events-hub";
 import { GtaSunsetHomeBanner } from "@/components/gta-sunset-event";
 import { useTranslations } from "next-intl";
@@ -241,6 +242,19 @@ async function HomeTopbar() {
   );
 }
 
+async function CommerceAccess({ userId }: { userId: string }) {
+  const client = createClient(await cookies());
+  const { data, error } = await client
+    .from("discord_commerce_status")
+    .select("validated")
+    .eq("user_id", userId)
+    .abortSignal(AbortSignal.timeout(10000))
+    .maybeSingle();
+  if (error || !data)
+    return <DiscordValidation validated={false} unavailable />;
+  return <DiscordValidation validated={data.validated} />;
+}
+
 export function HomeDashboard({ userId }: { userId: string }) {
   const t = useTranslations("homeDashboard");
   const discordEnabled = Boolean(getDiscordInviteUrl());
@@ -253,6 +267,9 @@ export function HomeDashboard({ userId }: { userId: string }) {
       <HomeRefresh />
       <main id="main-content" className="yk-home-main">
         <HomeHero />
+        <Suspense fallback={null}>
+          <CommerceAccess userId={userId} />
+        </Suspense>
         <GtaSunsetHomeBanner edition="blackout" />
         <GtaSunsetHomeBanner />
         <EventsHub home />

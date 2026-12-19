@@ -522,6 +522,21 @@
       "bronze": "3rd"
     }
   },
+  "discordValidation": {
+    "required": "Verify my account to buy, sell or trade cards",
+    "retry": "Retry verification",
+    "unavailable": "Could not load your account status.",
+    "mismatch": "Use the Discord account already linked to your Yokkai account.",
+    "title": "Verify my account",
+    "description": "Link your Discord account to buy, sell and trade cards.",
+    "action": "Link my Discord",
+    "success": "Account verified",
+    "ready": "You can now buy, sell and trade cards.",
+    "tooYoung": "This Discord account is too new. Choose another account older than six months.",
+    "used": "This Discord account is already linked to another Yokkai account.",
+    "denied": "Verification cancelled. You can try again at any time.",
+    "error": "Verification failed. Please try again shortly."
+  },
   "discordReward": {
     "discordLabel": "Discord",
     "twitterLabel": "Twitter",
@@ -551,7 +566,8 @@
     "openPacks": "Go to my packs",
     "notMember": "We couldn't find you on the Yokkai server. Join using the button below, then verify Discord again with the same Discord account.",
     "pending": "Complete the server's welcome steps and accept its rules on Discord, then verify again.",
-    "discordUsed": "This Discord account has already received the gift on a Yokkai account. It cannot claim it again.",
+    "discordMismatch": "Use the Discord account linked to your Yokkai account to claim your gift.",
+    "discordUsed": "This Discord account is already linked to another Yokkai account or has already claimed the reward.",
     "denied": "Discord authorization was cancelled. You can try again whenever you're ready.",
     "error": "We couldn't confirm your reward. Check your bonus packs, then try again. A retry cannot grant this gift twice.",
     "unavailable": "Community gifts are temporarily unavailable. Please try again later.",
@@ -1190,6 +1206,8 @@
     "cardReportsReportInvalid": "This report is invalid.",
     "cardReportsAuthRequired": "Sign in to report this card.",
     "wishlistUnavailable": "The wishlist is temporarily unavailable.",
+    "discordRequired": "Your account is not verified. Link Discord on the home page to buy, sell or trade cards.",
+    "discordPartner": "This player cannot trade yet.",
     "economicMaintenance": "Temporary maintenance: pack, trade and market operations are unavailable for a moment. Please try again shortly."
   },
   "openingErrors": {
@@ -3667,7 +3685,7 @@
     "addressUnavailable": "The site's public address is unavailable."
   },
   "legalUi": {
-    "discordRewardData": "Discord gift: when you claim the gift, we check your Discord identity and membership of the Yokkai server, then record your Yokkai account ID, Discord account ID and claim date. Discord access tokens are used only during verification and are not stored. A temporary cookie protects this verification for ten minutes. Closing the invitation saves a preference on your account until account deletion, with a browser copy, so it never opens automatically again.",
+    "discordRewardData": "For account verification, we check the age of your Discord account and keep its ID until your Yokkai account is deleted to prevent duplicate links. Discord gift: when you claim the gift, we check your Discord identity and membership of the Yokkai server, then record your Yokkai account ID, Discord account ID and claim date. Discord access tokens are used only during verification and are not stored. A temporary cookie protects this verification for ten minutes. Closing the invitation saves a preference on your account until account deletion, with a browser copy, so it never opens automatically again.",
     "twitterRewardData": "Twitter gift: opening our profile through the gift button awards five Regular Packs once per Yokkai account. We record only your Yokkai account ID and the reward date. We do not connect your Twitter account or check whether you follow us.",
     "discordRewardRetention": "Discord gift receipts (the two account identifiers and claim date) are retained for as long as this one-time offer is available, including after account deletion, to prevent repeat claims. These receipts contain no email address or Discord credentials.",
     "twitterRewardRetention": "Twitter gift receipts (your Yokkai account ID and reward date) are retained while the one-time offer remains available, including after account deletion, to prevent repeat claims. They contain no Twitter account data.",
@@ -5782,6 +5800,7 @@
       "expiredPending": "Expired · refund pending"
     },
     "errors": {
+      "DISCORD_COMMERCE_REQUIRED": "Your account is not verified. Link Discord on the home page to buy, sell or trade cards.",
       "REQUEST_LAST_COPY": "This sale would remove your last copy. Review your selection.",
       "REQUEST_PRICE_CHANGED": "The offer changed. Refresh your selection.",
       "REQUEST_ALREADY_OWNED": "You already have this card.",

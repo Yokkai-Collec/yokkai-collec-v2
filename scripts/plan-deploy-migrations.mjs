@@ -203,7 +203,10 @@ if (
       registry
     );
     // Validate the complete batch on disposable PGlite before any production write.
-    const { db } = await replayMigrations({ migrations: plan.applied });
+    const { db } = await replayMigrations({
+      migrations: plan.applied,
+      withAuthIdentities: true
+    });
     try {
       await db.exec(
         "create schema supabase_migrations; create table supabase_migrations.schema_migrations(version text primary key,name text,statements text[])"

@@ -18,8 +18,21 @@ export function playerDetailFromRpc(
   value: Record<string, unknown> | null
 ): AdminPlayerDetail | null {
   if (!value) return null;
+  const commerce = value.discordCommerce as Record<string, unknown> | undefined;
+  const method = commerce?.method;
   return {
     ...playerFromRpc(value),
+    ...(method === "login" || method === "verification" || method === "pending"
+      ? {
+          discordCommerce: {
+            method,
+            validatedAt:
+              typeof commerce?.validatedAt === "string"
+                ? commerce.validatedAt
+                : null
+          }
+        }
+      : {}),
     cards: Array.isArray(value.cards)
       ? value.cards.map(card => {
           const item = card as Record<string, unknown>;
