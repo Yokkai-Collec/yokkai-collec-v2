@@ -36,6 +36,8 @@ test("player discards recover only LR #1 and Shiny, without Infinity", async t =
     query(
       "select card_instance_id id, is_shiny shiny,is_evolved infinity,public.auction_first_lr_copy_source(card_instance_id) badge from public.black_market_stock where card_id is not null"
     );
+  const discover = (shiny = false, offset = 0) =>
+    one("select public.get_card_discovery($1,$2,1,$3) v", lr, offset, shiny);
   const balance = () =>
     one(
       "select karas_balance v from public.user_profiles where user_id=$1",
@@ -47,7 +49,8 @@ test("player discards recover only LR #1 and Shiny, without Infinity", async t =
     third = await copy(lr);
   const shiny = await copy(lr, true),
     extra = await copy(lr, true);
-  const ssr = await copy(await card("Unrelated", "SSR"));
+  const ssrCard = await card("Unrelated", "SSR");
+  const ssr = await copy(ssrCard);
   await login(owner);
   const evolved = await one(
     "select public.evolve_lr_card($1::uuid[])->>'instanceId' v",
@@ -56,6 +59,56 @@ test("player discards recover only LR #1 and Shiny, without Infinity", async t =
   assert.ok(evolved);
   assert.deepEqual(await stock(), []);
   const normal = await copy(lr);
+  // Admin recovery keeps the evolved copy and both badges. Simulate a
+  // second held copy, plus a player, without changing the discard fixture.
+  await db.exec("begin");
+  await query(
+    `insert into public.black_market_stock(card_instance_id,source_user_id,card_id,rarity,is_shiny,is_evolved)
+      select id,user_id,card_id,rarity,is_shiny,is_evolved from public.user_cards where id=any($1::uuid[])`,
+    [evolved, normal]
+  );
+  await query("select public.black_market_detach_copies($1::uuid[])", [
+    evolved,
+    normal
+  ]);
+  await query(
+    "insert into public.user_cards(user_id,card_id,rarity) values ($1,$2,'LR')",
+    buyer,
+    lr
+  );
+  await query(
+    `insert into public.black_market_stock(card_instance_id,source_user_id,card_id,rarity,is_shiny,is_evolved)
+     values ($1,$2,$3,'SSR',true,false)`,
+    randomUUID(),
+    owner,
+    ssrCard
+  );
+  await db.exec("set role authenticated");
+  const legacy = await one(
+    "select public.get_card_discovery($1,0,1,false) v",
+    ssrCard
+  );
+  assert.deepEqual(legacy.blackMarketReserve, {
+    copies: 1,
+    firstLrCopy: false,
+    hasInfinity: true
+  });
+  const mixed = await discover();
+  assert.equal(mixed.ownerCount, 1);
+  assert.deepEqual(
+    mixed.owners.map(o => o.id),
+    [buyer]
+  );
+  assert.deepEqual(mixed.blackMarketReserve, {
+    copies: 2,
+    firstLrCopy: true,
+    hasInfinity: true
+  });
+  const next = await discover(false, 1);
+  assert.deepEqual(next.owners, []);
+  assert.deepEqual(next.blackMarketReserve, mixed.blackMarketReserve);
+  assert.equal((await discover(true)).blackMarketReserve, null);
+  await db.exec("rollback");
   const before = await balance();
   await db.exec("set role authenticated");
   await assert.rejects(
@@ -98,6 +151,19 @@ test("player discards recover only LR #1 and Shiny, without Infinity", async t =
     recovered.find(x => x.id === shiny),
     { id: shiny, shiny: true, infinity: false, badge: "mint" }
   );
+  const reserveOnly = await discover(true);
+  assert.deepEqual(reserveOnly.owners, []);
+  assert.equal(reserveOnly.ownerCount, 0);
+  assert.deepEqual(reserveOnly.blackMarketReserve, {
+    copies: 2,
+    firstLrCopy: true,
+    hasInfinity: false
+  });
+  assert.deepEqual((await discover()).blackMarketReserve, {
+    copies: 1,
+    firstLrCopy: true,
+    hasInfinity: false
+  });
   const discarded = await copy(lr, true);
   await db.query("delete from public.user_cards where id=$1", [discarded]);
   assert.equal((await stock()).length, 3);
@@ -134,6 +200,10 @@ test("player discards recover only LR #1 and Shiny, without Infinity", async t =
     lr
   );
   await login(buyer);
+  const sold = await discover();
+  assert.equal(sold.blackMarketReserve, null);
+  assert.equal(sold.owners[0].id, buyer);
+  assert.equal(sold.owners[0].firstLrCopy, true);
   await one("select public.discard_collection_card($1) v", original);
   assert.equal((await stock()).length, 4);
   assert.equal(

@@ -47,6 +47,9 @@ try {
             marketValue: 1357,
             wishlisted: false,
             ownerCount: 1,
+            blackMarketReserve: q.p_is_shiny
+              ? { copies: 2, firstLrCopy: true, hasInfinity: true }
+              : null,
             owners: [
               {
                 id: "fixture",
@@ -108,6 +111,19 @@ try {
     await dialog.waitFor();
     await dialog.getByText("ShinyOwner").waitFor();
     const owner = dialog.locator(".yk-catalogue-owners li a").first();
+    const reserve = dialog.locator(".yk-reserve-owner");
+    await reserve
+      .getByText(
+        locale === "fr"
+          ? "Dans la réserve du marché noir"
+          : "In the Black Market reserve"
+      )
+      .waitFor();
+    await reserve.getByRole("img", { name: /Infinity/ }).waitFor();
+    await reserve.getByText("LR #1").waitFor();
+    assert.equal(await reserve.locator("a").count(), 0);
+    assert.match(await reserve.innerText(), /2 (exemplaires|copies)/);
+    assert.ok(await reserve.evaluate(el => el.scrollWidth <= el.clientWidth));
     await owner.getByRole("img", { name: /Infinity/ }).waitFor();
     await owner.getByText("LR #1").waitFor();
     assert.ok(await owner.evaluate(el => el.scrollWidth <= el.clientWidth));
@@ -145,6 +161,7 @@ try {
     if (width < 761) await p.locator(".yk-sidebar-mobile-head button").click();
     await grid.locator(".yk-catalogue-card").first().click();
     await dialog.getByText("NormalOwner").waitFor();
+    assert.equal(await reserve.count(), 0);
     assert.equal(await dialog.locator(".yk-owner-infinity").count(), 0);
     assert.equal(discovery.at(-1).p_is_shiny, false);
     assert.doesNotMatch(await dialog.innerText(), /ShinyOwner/);
