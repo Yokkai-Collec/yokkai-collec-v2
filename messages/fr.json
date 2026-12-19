@@ -532,7 +532,7 @@
     "action": "Lier mon Discord",
     "success": "Compte vérifié",
     "ready": "Tu peux maintenant acheter, vendre et échanger des cartes.",
-    "tooYoung": "Ce compte Discord est trop récent. Pour vérifier ton compte Yokkai, utilise un compte Discord de plus de six mois.",
+    "tooYoung": "Ce compte Discord est trop récent. Il doit avoir au moins trois mois pour vérifier ton compte Yokkai.",
     "used": "Ce Discord est déjà lié à un autre compte Yokkai.",
     "denied": "Tu as annulé la vérification. Tu peux réessayer quand tu veux.",
     "error": "La vérification a échoué. Réessaie dans quelques instants."
