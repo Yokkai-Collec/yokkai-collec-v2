@@ -22,8 +22,11 @@ async function loadBlackoutOwners(card: Card, offset: number) {
 
   if (error) throw new Error("catalogueUi.ownersUnavailable");
   if (!data) return { owners: [], ownerCount: 0 };
-  const { owners, ownerCount } = await getCardDiscovery(data.id, offset);
-  return { owners, ownerCount };
+  const { owners, ownerCount, blackMarketReserve } = await getCardDiscovery(
+    data.id,
+    offset
+  );
+  return { owners, ownerCount, blackMarketReserve };
 }
 
 export function BlackoutRoster() {

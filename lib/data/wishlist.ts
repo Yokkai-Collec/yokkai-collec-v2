@@ -17,6 +17,12 @@ export type CardDiscovery = {
   marketValue: number | null;
   activeAuctionId: string | null;
   wishlisted: boolean;
+  // Player pagination excludes the reserve, which has no profile.
+  blackMarketReserve?: {
+    copies: number;
+    firstLrCopy: boolean;
+    hasInfinity: boolean;
+  } | null;
   ownerCount: number;
   owners: CardOwner[];
 };

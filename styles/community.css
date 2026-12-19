@@ -516,6 +516,7 @@
   color: var(--color-ink-3);
 }
 .yk-private-owner,
+.yk-reserve-owner,
 .yk-catalogue-owners li a {
   display: flex;
   min-width: 0;
@@ -528,6 +529,16 @@
   transition:
     background var(--duration-fast) var(--ease-standard),
     color var(--duration-fast) var(--ease-standard);
+}
+.yk-reserve-owner {
+  flex-wrap: wrap;
+  color: #ffda84;
+  background: #ffcb530d;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.yk-reserve-owner .yk-catalogue-owner-identity {
+  flex-wrap: wrap;
 }
 .yk-catalogue-owners li a:hover {
   background: var(--color-veil);

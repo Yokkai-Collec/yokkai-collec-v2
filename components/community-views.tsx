@@ -302,6 +302,7 @@ export function CatalogueCardModal({
       });
     }
   }
+  const reserve = detail?.blackMarketReserve;
   const friendOwners = detail?.owners.filter(owner => owner.isFriend) ?? [];
   const otherOwners = detail?.owners.filter(owner => !owner.isFriend) ?? [];
   return (
@@ -376,14 +377,15 @@ export function CatalogueCardModal({
             <section className="yk-catalogue-owners">
               <h3 className="font-display text-sm">
                 {tv("currentOwners")}
-                {detail ? `(${detail.ownerCount})` : ""}
+                {detail ? `(${detail.ownerCount + (reserve ? 1 : 0)})` : ""}
               </h3>
-              {detail?.owners.length ? (
+              {reserve || detail?.owners.length ? (
                 <div className="yk-catalogue-owner-columns">
                   <CardOwnerList title={tv("friends")} owners={friendOwners} />
                   <CardOwnerList
                     title={tv("otherPlayers")}
                     owners={otherOwners}
+                    reserve={reserve}
                   />
                 </div>
               ) : detail ? (
