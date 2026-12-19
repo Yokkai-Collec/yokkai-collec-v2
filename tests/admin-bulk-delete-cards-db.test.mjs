@@ -54,13 +54,33 @@ test("admin deletion removes residual copies without writing progress for delete
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
     admin
   ]);
-  await db.exec("set role authenticated");
+  const residualCopy = (
+    await db.query(
+      "select id from public.user_cards where user_id=$1 and card_id=$2 and not is_locked",
+      [deleted, cardB]
+    )
+  ).rows[0].id;
+  await db.exec("begin; set local role authenticated");
   const single = await db.query(
     "select public.admin_delete_card($1) as result",
     [cardA]
   );
   assert.equal(single.rows[0].result.ownedCopiesRemoved, 3);
-  await db.exec("reset role");
+  // The catalogue exception must end even inside the same transaction.
+  assert.notEqual(
+    (
+      await db.query(
+        "select current_setting('game.catalogue_removal', true) as flag"
+      )
+    ).rows[0].flag,
+    "on"
+  );
+  await db.exec("savepoint direct_removal");
+  await assert.rejects(
+    db.query("select public.admin_remove_player_card($1)", [residualCopy]),
+    /ACCOUNT_DELETED/
+  );
+  await db.exec("rollback to direct_removal; commit");
   assert.equal(await stock(owner), 2);
   assert.equal(await stock(deleted), 3);
   await assert.rejects(
