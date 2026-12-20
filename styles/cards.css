@@ -510,6 +510,7 @@
   color: var(--color-void);
   border-color: var(--holo-spark);
 }
+.yk-shiny.yk-rarity-LR .yk-card-badge,
 .yk-shiny .yk-shiny-badge {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.8), transparent 42%)
