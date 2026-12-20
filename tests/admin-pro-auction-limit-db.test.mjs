@@ -157,11 +157,16 @@ test("unlimited auctions require both live admin and Pro privileges; other caps 
     [id(1)]
   );
   await assert.rejects(create(1, 14), /ACCOUNT_BANNED/);
-  assert.equal(await active(1), 14);
+  assert.equal(await active(1), 0, "Suspension closes even Admin Pro listings");
   await db.query("update auth.users set banned_until=null where id=$1", [
     id(1)
   ]);
-  await create(1, 14);
+  assert.equal(
+    await active(1),
+    0,
+    "Lifting a suspension does not reopen auctions"
+  );
+  for (let i = 0; i < 15; i++) await create(1, i);
   assert.equal(await active(1), 15);
   await assert.rejects(
     db.query("select public.create_auction($1,10,60)", [copies[1][15]]),
