@@ -53,7 +53,7 @@ async function fixture(t, franchise = null, options = {}) {
 
 test("rollout reprices cached Shiny Infinity and a pending transfer without touching inventories", async t => {
   const directory = new URL("../supabase/migrations/", import.meta.url);
-  const migration = "20261220214533_diamond_collection_score.sql";
+  const migration = "20261220224533_diamond_collection_score.sql";
   const { db, give, rank } = await fixture(t, null, {
     migrations: readdirSync(directory)
       .filter(name => name.endsWith(".sql") && name < migration)
