@@ -397,6 +397,7 @@ test("membership status distinguishes Basic, Pro without profile style, and unav
       "components/pro-access.tsx",
       {
         react,
+        "@/hooks/use-session-player-id": { useSessionPlayerId: () => "player" },
         "@/lib/ui/profile-style": {
           DEFAULT_PROFILE_STYLE: {},
           normalizeProfileStyle: value => value

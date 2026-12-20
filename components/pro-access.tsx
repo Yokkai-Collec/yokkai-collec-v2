@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 
 import { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSessionPlayerId } from "@/hooks/use-session-player-id";
 import {
   DEFAULT_PROFILE_STYLE,
   normalizeProfileStyle,
@@ -21,10 +22,20 @@ export const useOwnProfileStyle = () => useContext(OwnStyle);
 // Presentation only. Every mutation independently checks paid membership on the server.
 // No local storage, URL flags, or browser billing events can grant access.
 export function ProAccessProvider({ children }: { children: React.ReactNode }) {
+  const playerId = useSessionPlayerId();
   const [active, setActive] = useState(false);
   const [style, setStyle] = useState<ProfileStyle | null>(null);
   const [membership, setMembership] = useState<boolean | null>(null);
+  const [owner, setOwner] = useState(playerId);
+  // Clear the previous player's presentation before rendering the new account.
+  if (owner !== playerId) {
+    setOwner(playerId);
+    setActive(false);
+    setStyle(null);
+    setMembership(null);
+  }
   useEffect(() => {
+    if (!playerId) return;
     let stopped = false;
     let request: AbortController | null = null;
     async function sync() {
@@ -108,7 +119,7 @@ export function ProAccessProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("yokkai:profile-style-updated", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, []);
+  }, [playerId]);
   return (
     <ProAccess.Provider value={active}>
       <ProMembership.Provider value={membership}>
