@@ -1347,15 +1347,15 @@
       },
       "elite": {
         "title": "Elite",
-        "goal": "All LRs at Infinity",
-        "reward": "All your LRs gain the Prestige frame. Your first choice keeps it too."
+        "goal": "All LR cards at Infinity",
+        "reward": "All your LR cards gain the Prestige frame. Your first choice keeps it too."
       },
       "master": {
         "title": "Master",
-        "goal": "All SSRs at Infinity too",
+        "goal": "All SSR cards at Infinity too",
         "reward": "Your whole binder gains Prestige. Unlock its Master title and choose one card for a Diamond frame."
       },
-      "choices": "Both choices are permanent. You never need a Shiny. Shiny LRs, including Shiny Infinity, cannot receive Diamond.",
+      "choices": "Both choices are permanent. You never need a Shiny. Shiny LR cards cannot receive Diamond, even at Infinity.",
       "titles": "Exclusive titles for your profile",
       "equip": "Each Master binder unlocks its own title. Equip your favorite on your profile and keep the binder at 100% to retain it.",
       "karas": "Your launch reward",
@@ -1366,11 +1366,11 @@
       },
       "eligibility": {
         "question": "Which binders can reach Master?",
-        "answer": "Only distinct required cards count. Prestige requires at least one LR or SSR. Elite requires one of each. Master requires both and at least 10 cards. K-pop groups with fewer than 10 cards and at least one LR can also reach Master. You need all their LRs and any SSRs at Infinity."
+        "answer": "Only distinct required cards count. Prestige requires at least one LR or SSR. Elite requires one of each. Master requires at least 10 cards, including one LR and one SSR. K-pop groups with fewer than 10 cards and at least one LR can also reach Master. All their LR cards and any SSR cards must be at Infinity."
       },
       "shiny": {
         "question": "Does my Shiny LR count towards Master?",
-        "answer": "It counts towards 100% completion. For evolution, you need an Infinity copy of that LR, regular or Shiny. A Shiny Infinity alone is enough. Master does not turn a Shiny into an Infinity. Shiny and Shiny Infinity LRs cannot become Diamond. The ∞ badge on C, R and SR cards at Master is cosmetic."
+        "answer": "It counts towards 100% completion. For evolution, you need an Infinity copy of that LR, regular or Shiny. A Shiny Infinity alone is enough. Master does not turn a Shiny into an Infinity. Shiny and Shiny Infinity LR cards cannot become Diamond. The ∞ badge on C, R and SR cards at Master is cosmetic."
       },
       "ranking": {
         "question": "How many points do I earn?",

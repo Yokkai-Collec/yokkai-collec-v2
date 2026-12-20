@@ -4336,10 +4336,10 @@ test("the Prestige launch explains ranks and Shiny eligibility before linking to
   });
   assert.match(html, /Binder Prestige/);
   assert.match(html, /100% complete/);
-  assert.match(html, /All LRs at Infinity/);
-  assert.match(html, /All SSRs at Infinity too/);
+  assert.match(html, /All LR cards at Infinity/);
+  assert.match(html, /All SSR cards at Infinity too/);
   assert.match(html, /A Shiny Infinity alone is enough/);
-  assert.match(html, /Shiny and Shiny Infinity LRs cannot become Diamond/);
+  assert.match(html, /Shiny and Shiny Infinity LR cards cannot become Diamond/);
   assert.match(html, /Prestige Pioneer/);
   assert.match(html, /Hokage/);
   assert.match(html, /Roi des Pirates/);
