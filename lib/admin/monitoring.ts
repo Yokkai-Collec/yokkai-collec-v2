@@ -51,6 +51,8 @@ export type MonitorSnapshot = {
     longestSeconds: number | null;
     slotLagMax: number | null;
     slotName: string | null;
+    shmUsedBytes: number | null;
+    shmTotalBytes: number | null;
     tempBytes5m: number | null;
     sizeBytes: number | null;
     cronFailed: { job: string; count: number }[];
@@ -170,6 +172,8 @@ const exactIssues: Record<string, string> = {
   "db.marketAlerts": "dbMarketAlerts",
   "db.long": "dbLongQueries",
   "db.slotlag": "dbSlotLag",
+  "db.shm": "dbShm",
+  "db.shmUnavailable": "dbShmUnavailable",
   "db.temp": "dbTempFiles",
   "db.query": "dbMetricsUnavailable",
   "backup.none": "backupMissing",
@@ -268,6 +272,8 @@ export function parseSnapshot(value: unknown): MonitorSnapshot | null {
       longestSeconds: num(db.longestSeconds),
       slotLagMax: num(db.slotLagMax),
       slotName: str(db.slotName),
+      shmUsedBytes: num(db.shmUsedBytes),
+      shmTotalBytes: num(db.shmTotalBytes),
       tempBytes5m: num(db.tempBytes5m),
       sizeBytes: num(db.sizeBytes),
       cronFailed: (Array.isArray(db.cronFailed) ? db.cronFailed : [])
