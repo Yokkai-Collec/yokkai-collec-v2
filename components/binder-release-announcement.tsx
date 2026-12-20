@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Modal } from "@/components/ui";
+import { PrestigeReleaseAnnouncement } from "@/components/prestige-release-announcement";
 import { acknowledgeBinderRelease } from "@/app/binder-release-announcement/actions";
 import { BINDER_RELEASE_ID } from "@/lib/ui/binder-release-announcement";
 import "@/styles/binder-release-announcement.css";
@@ -43,7 +44,7 @@ export function BinderReleaseNotice({
     return () => clearTimeout(timer);
   }, [enabled, userId]);
   return (
-    <BinderReleaseAnnouncement open={open} onClose={() => setOpen(false)} />
+    <PrestigeReleaseAnnouncement open={open} onClose={() => setOpen(false)} />
   );
 }
 
@@ -176,13 +177,22 @@ export function BinderReleaseAnnouncement({
   );
 }
 
-export function BinderReleaseAnnouncementPreview() {
+export function BinderReleaseAnnouncementPreview({
+  management = false
+}: {
+  management?: boolean;
+}) {
   const t = useTranslations("binderReleaseAnnouncement");
   const [open, setOpen] = useState(true);
+  const Preview = management
+    ? BinderReleaseAnnouncement
+    : PrestigeReleaseAnnouncement;
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{t("title")}</Button>
-      <BinderReleaseAnnouncement open={open} onClose={() => setOpen(false)} />
+      <Button onClick={() => setOpen(true)}>
+        {t(management ? "title" : "prestige.title")}
+      </Button>
+      <Preview open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

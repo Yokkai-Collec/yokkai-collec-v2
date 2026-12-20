@@ -50,9 +50,14 @@ try {
     await badge.waitFor({ state: "detached" });
     assert.equal(await rows.locator("em").count(), 0);
     assert.equal(await modal.locator(".yk-title-seen").count(), 0);
-    assert.equal(await rows.count(), 11);
-    assert.equal(await rows.locator(".yk-title-hint").count(), 11);
-    assert.equal(await list.locator("button:disabled").count(), 8);
+    const categoryLabels = await category
+      .locator("optgroup:last-of-type option")
+      .allTextContents();
+    assert.equal(categoryLabels.length, 18);
+    assert.equal(new Set(categoryLabels).size, 18);
+    assert.equal(await rows.count(), 932);
+    assert.equal(await rows.locator(".yk-title-hint").count(), 932);
+    assert.equal(await list.locator("button:disabled").count(), 922);
     assert.ok(
       await modal.evaluate(el =>
         [
@@ -63,7 +68,6 @@ try {
         ].every(e => e.scrollWidth <= e.clientWidth + 1)
       )
     );
-
     await category.selectOption("starterTitles");
     await filters.nth(1).click();
     assert.equal(await rows.count(), 3);
@@ -74,20 +78,108 @@ try {
     assert.ok(await rows.first().isDisabled());
     await category.selectOption("events");
     await list.locator(".yk-title-empty button").click();
-    assert.equal(await rows.count(), 11);
-    await category.selectOption("events");
-    assert.equal(await rows.count(), 4);
-    await category.selectOption("exclusive");
-    assert.equal(await rows.first().getAttribute("data-title-id"), "bbw_ceo");
-    assert.equal(await rows.count(), 1);
-    assert.ok(await rows.first().isDisabled());
+    assert.equal(await rows.count(), 932);
     await category.selectOption("starterTitles");
     await search.fill(locale === "fr" ? "revendeur" : "reseller");
-    const chosen = locale === "fr" ? "Revendeur" : "Reseller";
+    const starterTitle = locale === "fr" ? "Revendeur" : "Reseller";
     await list.locator("[data-title-id=reseller]").click();
     assert.equal(
       await modal.locator(".yk-edit-preview-name span").textContent(),
-      chosen
+      starterTitle
+    );
+    await search.fill("");
+    await category.selectOption("completions");
+    assert.equal(await rows.count(), 451);
+    await search.fill("100% one piece");
+    assert.equal(await rows.count(), 1);
+    await rows.first().scrollIntoViewIfNeeded();
+    assert.match(await rows.innerText(), /100% One Piece/);
+    await rows.first().click();
+    assert.equal(
+      await modal.locator(".yk-edit-preview-name span").textContent(),
+      "100% One Piece"
+    );
+    await search.fill("");
+    await category.selectOption("masters");
+    assert.equal(await rows.count(), 451);
+    for (const [title, binder] of [
+      ["Champion du Ragnarök", "Record Of Ragnarok"],
+      ["Le Lézard du Hole", "Dorohedoro"],
+      ["Éclair bleu", "Sonic"],
+      ["Roi du Poing de fer", "Tekken"],
+      ["Maître des Esprits héroïques", "Fate (FGO · FELE)"],
+      ["Mémoire de l’humanité", "NieR"],
+      ["Survivant d’Umbrella", "Resident Evil (1 à 6)"]
+    ]) {
+      await search.fill(title);
+      assert.equal(await rows.count(), 1, title);
+      await rows.first().scrollIntoViewIfNeeded();
+      const hint = await rows.locator(".yk-title-hint").innerText();
+      assert.ok(hint.includes(binder), hint);
+      assert.doesNotMatch(hint, /Sonic Adventure|Tekken 8/i);
+    }
+    await search.fill("");
+    await filters.nth(1).click();
+    assert.equal(await rows.count(), 2);
+    await category.selectOption("animeManga");
+    await filters.nth(2).click();
+    await search.fill("jjk modulo");
+    assert.equal(await rows.count(), 2);
+    await category.selectOption("masters");
+    assert.equal(await rows.count(), 1);
+    assert.ok(await rows.first().isDisabled());
+    await rows.first().scrollIntoViewIfNeeded();
+    assert.match(await rows.innerText(), /The Strongest Sorcerer/);
+    await category.selectOption("sport");
+    await list.locator(".yk-title-empty button").click();
+    assert.equal(await rows.count(), 932);
+    await category.selectOption("exclusive");
+    assert.equal(await rows.count(), 2);
+    assert.ok(await list.locator("[data-title-id=bbw_ceo]").isDisabled());
+    assert.match(
+      await list.locator("[data-title-id=bbw_ceo]").innerText(),
+      /BBdou, .*BBW CEO/
+    );
+    assert.match(
+      await list.innerText(),
+      /Pionnier du Prestige|Prestige Pioneer/
+    );
+    await category.selectOption("categoryTitles");
+    assert.equal(await rows.count(), 18);
+    assert.equal(await list.locator("button:disabled").count(), 17);
+    const boss = rows.filter({ hasText: /Dernier Boss|Final Boss/ }).first();
+    await boss.scrollIntoViewIfNeeded();
+    assert.match(await boss.innerText(), /Dernier Boss|Final Boss/);
+    for (const [categoryKey, fr, en] of [
+      ["anime_manga", "Otaku ultime", "Ultimate Otaku"],
+      ["film", "Cinéphile", "Cinephile"]
+    ]) {
+      const row = list.locator(
+        `[data-title-id="full_category_${categoryKey}"]`
+      );
+      await row.scrollIntoViewIfNeeded();
+      assert.ok((await row.innerText()).includes(locale === "fr" ? fr : en));
+    }
+    await category.selectOption("events");
+    assert.equal(await rows.count(), 4);
+    await category.selectOption("achievements");
+    assert.equal(await rows.count(), 3);
+    await category.selectOption("film");
+    await search.fill("akira");
+    assert.equal(
+      await rows.first().getAttribute("data-title-id"),
+      "master_akira_film"
+    );
+    await category.selectOption("animeManga");
+    assert.equal(
+      await rows.first().getAttribute("data-title-id"),
+      "master_akira_anime"
+    );
+    await search.fill("jjk");
+    await list.locator("[data-title-id=master_jujutsu_kaisen]").click();
+    assert.equal(
+      await modal.locator(".yk-edit-preview-name span").textContent(),
+      "King of Curse"
     );
     assert.equal(await badge.count(), 0);
     await modal.locator("[data-view=banner]").click();
@@ -96,15 +188,15 @@ try {
     const bio = modal.locator("textarea");
     await bio.fill("Yokkai");
     await modal.locator("[data-view=titles]").click();
-    assert.equal(await category.inputValue(), "starterTitles");
-    assert.equal(await search.inputValue(), chosen.toLowerCase());
+    assert.equal(await category.inputValue(), "animeManga");
+    assert.equal(await search.inputValue(), "jjk");
     await modal.locator(".yk-profile-edit-actions .yk-button-primary").click();
     await modal.waitFor({ state: "hidden" });
     await open.click();
     await search.waitFor();
     assert.equal(
       await modal.locator(".yk-edit-preview-name span").textContent(),
-      chosen
+      "King of Curse"
     );
     assert.equal(await bio.inputValue(), "Yokkai");
     assert.equal(await modal.locator(".yk-title-seen").count(), 0);

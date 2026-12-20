@@ -4,6 +4,24 @@ import { Modal, Button } from "@/components/ui";
 import { FriendsPanel, type FriendsPanelAdapter } from "@/components/friends";
 import { TradesPanel, type TradesPanelAdapter } from "@/components/trades";
 import type { TradeOffer } from "@/lib/data/trades";
+import type { CollectedCard } from "@/lib/data/cards";
+const diamond: CollectedCard = {
+  id: "preview-diamond",
+  instanceId: "preview-diamond-copy",
+  image: "/assets/booster-pack.png",
+  catalogueImage: "/assets/booster-pack.png",
+  name: "Éclat",
+  rarity: "LR",
+  category: "Anime/Manga",
+  prestige: true,
+  masterCard: { cardId: "preview-diamond", frame: "solstice" },
+  shiny: false,
+  isEvolved: true,
+  obtainedAt: "2026-10-29T00:00:00Z",
+  isFirstOwner: true,
+  folderId: null,
+  customImageUrl: null
+};
 const friend = "f9100000-0000-4000-8000-000000000001",
   viewer = "f9100000-0000-4000-8000-000000000002";
 // Isolated browser fixture: no authenticated RPC, player mutation or real trade.
@@ -54,7 +72,7 @@ export function TradePathsPreview({
           toPseudo: "Viewer",
           incoming: true,
           offeredCards: [],
-          requestedCards: [],
+          requestedCards: entry === "diamond" ? [diamond] : [],
           offeredKaras: 10,
           requestedKaras: 0,
           status: status.current,
@@ -68,7 +86,7 @@ export function TradePathsPreview({
         return {
           friend: { id: friend, pseudo: "Trade Friend" },
           balance: 100,
-          ownCards: [],
+          ownCards: entry === "diamond" ? [diamond] : [],
           friendCards: []
         };
       },
@@ -111,7 +129,7 @@ export function TradePathsPreview({
         return action === "accept";
       }
     }),
-    [slow, failRefresh, reject]
+    [entry, slow, failRefresh, reject]
   );
   const friendsAdapter = useMemo<FriendsPanelAdapter>(
     () => ({
@@ -180,7 +198,9 @@ export function TradePathsPreview({
               <TradesPanel
                 adapter={adapter}
                 initialOfferId={
-                  entry === "notification" || entry === "targeted"
+                  entry === "diamond" ||
+                  entry === "notification" ||
+                  entry === "targeted"
                     ? "preview-offer"
                     : undefined
                 }

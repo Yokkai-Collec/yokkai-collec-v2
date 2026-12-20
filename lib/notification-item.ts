@@ -1,3 +1,4 @@
+import { completionTitle } from "@/lib/ui/completion-title";
 import type { useTranslations } from "next-intl";
 import type { AppNotification } from "@/lib/data/notifications";
 import { ranks } from "@/lib/ui/pro-loyalty";
@@ -81,8 +82,11 @@ export function notificationItem(
     return {
       ...common,
       title: t("notificationNewTitle"),
-      text:
-        id && titles?.has(id)
+      text: notification.titleLicense
+        ? t("notificationNewTitleText", {
+            title: completionTitle(id ?? "", notification.titleLicense, titles)
+          })
+        : id && titles?.has(id)
           ? t("notificationNewTitleText", { title: titles(id) })
           : t("notificationNewTitleFallback"),
       href: "/profile",

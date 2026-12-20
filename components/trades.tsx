@@ -23,7 +23,10 @@ import { YokaiCard } from "@/components/yokai-card";
 import { CardFranchise } from "@/components/card-franchise";
 import { CardPicker } from "@/components/trade-collection-browser";
 import { TradeOwnedLabel } from "@/components/trade-owned-label";
-import { TradeCardEffects } from "@/components/trade-card-effects";
+import {
+  TradeCardEffects,
+  MasterWarning
+} from "@/components/trade-card-effects";
 import {
   getFriendships,
   getFriendshipsPage,
@@ -374,6 +377,7 @@ function OfferList({
               </div>
             </div>
           </div>
+          {onAccept && <MasterWarning offer={offer} />}
           {(onReview || onCancel || onAccept || onDecline || onCounter) && (
             <footer>
               {onAccept && offer.incoming && offer.status === "pending" ? (
@@ -1237,6 +1241,14 @@ export function TradesPanel({
       setBusy(false);
     }
   }
+  const offeredCards =
+    context && offered.size
+      ? context.ownCards.filter(card => offered.has(card.instanceId))
+      : [];
+  const requestedCards =
+    context && requested.size
+      ? context.friendCards.filter(card => requested.has(card.instanceId))
+      : [];
   const scopedOffers = fixedFriendId
     ? offers.filter(
         offer =>
@@ -1436,13 +1448,7 @@ export function TradesPanel({
                       >
                         {context ? (
                           <OfferCards
-                            cards={
-                              offered.size
-                                ? context.ownCards.filter(card =>
-                                    offered.has(card.instanceId)
-                                  )
-                                : []
-                            }
+                            cards={offeredCards}
                             onRemove={instanceIds => {
                               const next = new Set(offeredRef.current);
                               instanceIds.forEach(id => next.delete(id));
@@ -1510,13 +1516,7 @@ export function TradesPanel({
                       >
                         {context && (
                           <OfferCards
-                            cards={
-                              requested.size
-                                ? context.friendCards.filter(card =>
-                                    requested.has(card.instanceId)
-                                  )
-                                : []
-                            }
+                            cards={requestedCards}
                             onRemove={instanceIds => {
                               const next = new Set(requestedRef.current);
                               instanceIds.forEach(id => next.delete(id));
@@ -1555,9 +1555,14 @@ export function TradesPanel({
                     </p>
                   )}
                   <footer className="yk-trade-submit">
-                    <p>
-                      {tPr4("socialUi.cardOwnershipWillBeCheckedAgainWhen")}
-                    </p>
+                    <div>
+                      <MasterWarning
+                        cards={[...offeredCards, ...requestedCards]}
+                      />
+                      <p>
+                        {tPr4("socialUi.cardOwnershipWillBeCheckedAgainWhen")}
+                      </p>
+                    </div>
                     <Button
                       aria-busy={busy || undefined}
                       disabled={busy || !context || !hasContent || insufficient}
@@ -1793,6 +1798,7 @@ export function TradesPanel({
           </div>
         )}
         <div className="yk-trade-confirm-actions">
+          {accepting && <MasterWarning offer={accepting} />}
           <Button variant="secondary" onClick={() => setAccepting(undefined)}>
             {tPr4("packs.cancel")}
           </Button>

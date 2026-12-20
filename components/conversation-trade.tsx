@@ -5,7 +5,10 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button, Karas, StatusPill } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
-import { TradeCardEffects } from "@/components/trade-card-effects";
+import {
+  TradeCardEffects,
+  MasterWarning
+} from "@/components/trade-card-effects";
 import { groupTradeCards } from "@/lib/ui/collection-groups";
 import { tradeStatusPresentation, type TradeOffer } from "@/lib/data/trades";
 import type { CollectedCard } from "@/lib/data/cards";
@@ -126,6 +129,7 @@ export function ConversationTrade({
           >
             <strong>{t("irreversible")}</strong>
             <p>{t("notice")}</p>
+            <MasterWarning offer={offer} />
             <div>
               <Button
                 className="yk-trade-accept"

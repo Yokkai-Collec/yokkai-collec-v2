@@ -1,4 +1,5 @@
 "use client";
+import { MasterWarning } from "@/components/trade-card-effects";
 import { CardPagination } from "@/components/browse-footer";
 import {
   CommerceNotice,
@@ -10,6 +11,15 @@ import { gameErrorKey } from "@/i18n/game-messages";
 import { useTranslations, useFormatter } from "next-intl";
 
 import { BinderAlbumTile } from "@/components/binder-album-tile";
+import { BinderPrestigePanel } from "@/components/binder-prestige";
+import {
+  hasPrestige,
+  prestigeActive,
+  masterCardFor,
+  type SetMasterCard,
+  type BoardPreview,
+  type AdvancePrestige
+} from "@/lib/ui/binder-prestige";
 import { CollectionCoverEditor } from "@/components/collection-cover-editor";
 import { binderCover, binderHref } from "@/lib/ui/binder-discovery";
 import { BinderFavoriteReview } from "@/components/binder-favorite-review";
@@ -278,6 +288,9 @@ export function CollectionView({
   onCardsRemoved,
   loadPaniniAlbums,
   loadPaniniAlbumCards,
+  previewPrestige,
+  previewBoard,
+  previewMasterCard,
   onSetPaniniAlbumFavorite,
   onResolveBinderFavorite,
   loadCardDiscovery = getCardDiscovery,
@@ -347,6 +360,9 @@ export function CollectionView({
     pageSize?: number;
     sort?: CollectionSort;
   }) => Promise<PaniniAlbumCardPage>;
+  previewPrestige?: AdvancePrestige;
+  previewBoard?: BoardPreview;
+  previewMasterCard?: SetMasterCard;
   onSetPaniniAlbumFavorite?: (
     license: string,
     favorite: boolean
@@ -406,6 +422,8 @@ export function CollectionView({
   }
   const proAccess = useProAccess();
   const localPreview = previewOnly && process.env.NODE_ENV === "development";
+  const prestigePreview = localPreview && !!previewPrestige;
+  const [previewRequest, setPreviewRequest] = useState(false);
   const [cardCosmetics, setCardCosmetics] =
     useState<CardCosmeticInventory | null>(null);
   const [cosmeticFilter, setCosmeticFilter] =
@@ -948,6 +966,11 @@ export function CollectionView({
     selectedAlbum?.owned ?? paniniCards.binderOwned ?? selectedLicenseOwned;
   const albumTotal =
     selectedAlbum?.total ?? paniniCards.binderTotal ?? paniniCards.total;
+  const prestige =
+    viewMode === "panini" && paniniCards.prestige?.key === selectedLicense
+      ? paniniCards.prestige
+      : undefined;
+  const prestigeStage = prestigeActive(prestige) ? prestige?.stage : undefined;
   const paniniPageCount = Math.max(
     1,
     Math.ceil(paniniCards.total / paniniPageSize)
@@ -2357,7 +2380,7 @@ export function CollectionView({
                             <button
                               type="button"
                               className="yk-button yk-button-secondary"
-                              disabled={binderWishlist.busy}
+                              disabled={binderWishlist.busy || prestigePreview}
                               onClick={async () => {
                                 setBinderWishlist({ busy: true });
                                 try {
@@ -2396,6 +2419,23 @@ export function CollectionView({
                                 ? tc("adding")
                                 : tc("addMissingCardsToWishlist")}
                             </button>
+                            {prestigePreview && (
+                              <>
+                                <Button
+                                  variant="primary"
+                                  onClick={() => setPreviewRequest(true)}
+                                >
+                                  {tError("marketRequests.create")}
+                                </Button>
+                                <Modal
+                                  open={previewRequest}
+                                  title={tError("marketRequests.create")}
+                                  onClose={() => setPreviewRequest(false)}
+                                >
+                                  <p>{tc("noRequestable")}</p>
+                                </Modal>
+                              </>
+                            )}
                             {!previewOnly && (
                               <CreateRequest
                                 onChange={refreshRequestable}
@@ -2465,37 +2505,60 @@ export function CollectionView({
                             </svg>
                             <span>{missingCardsLabel}</span>
                           </button>
-                          {!readOnly && !previewOnly && !selecting && (
-                            <button
-                              type="button"
-                              className="yk-panini-owned-toggle yk-panini-requestable"
-                              title={tc("requestableHint")}
-                              aria-pressed={requestableOnly}
-                              onClick={() => {
-                                setHideMissingCards(false);
-                                setDuplicatesOnly(false);
-                                setRequestableOnly(current => !current);
-                                setPaniniPage(1);
-                              }}
-                            >
-                              <svg
-                                aria-hidden="true"
-                                width="17"
-                                height="17"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
+                          {!readOnly &&
+                            (!previewOnly || prestigePreview) &&
+                            !selecting && (
+                              <button
+                                type="button"
+                                className="yk-panini-owned-toggle yk-panini-requestable"
+                                title={tc("requestableHint")}
+                                aria-pressed={requestableOnly}
+                                onClick={() => {
+                                  setHideMissingCards(false);
+                                  setDuplicatesOnly(false);
+                                  setRequestableOnly(current => !current);
+                                  setPaniniPage(1);
+                                }}
                               >
-                                <path d="M8 5H5v16h14V5h-3M8 11h8m-8 4h5" />
-                                <rect x="8" y="2" width="8" height="5" rx="1" />
-                              </svg>
-                              {tc("requestableOnly")}
-                            </button>
-                          )}
+                                <svg
+                                  aria-hidden="true"
+                                  width="17"
+                                  height="17"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="1.8"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="M8 5H5v16h14V5h-3M8 11h8m-8 4h5" />
+                                  <rect
+                                    x="8"
+                                    y="2"
+                                    width="8"
+                                    height="5"
+                                    rx="1"
+                                  />
+                                </svg>
+                                {tc("requestableOnly")}
+                              </button>
+                            )}
                         </div>
+                        {!readOnly && prestigePreview && (
+                          <>
+                            <Button variant="secondary" disabled>
+                              {tError("collectionCovers.button")}
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              className="yk-license-folder-create"
+                              disabled
+                            >
+                              <span aria-hidden="true">＋</span>
+                              {tf("create")}
+                            </Button>
+                          </>
+                        )}
                         {!readOnly && !previewOnly && (
                           <CollectionCoverEditor
                             targetKey={selectedLicense}
@@ -2511,6 +2574,40 @@ export function CollectionView({
                           />
                         )}
                       </div>
+                      {prestige &&
+                        loadPaniniAlbumCards &&
+                        !readOnly &&
+                        (!previewOnly || previewPrestige) &&
+                        !selecting &&
+                        !requestableOnly && (
+                          <BinderPrestigePanel
+                            key={prestige.key}
+                            binderName={formatLicenseName(selectedAlbumName)}
+                            state={prestige}
+                            firstCardName={
+                              paniniCards.items.find(
+                                card => card.id === prestige.first
+                              )?.name
+                            }
+                            loadCards={loadPaniniAlbumCards}
+                            onAdvance={previewPrestige}
+                            previewBoard={previewBoard}
+                            onSetMasterCard={previewMasterCard}
+                            refresh={() => {
+                              binderDuplicateCache.current = null;
+                              setRequestRevision(n => n + 1);
+                            }}
+                            onUpdate={next => {
+                              binderDuplicateCache.current = null;
+                              setPaniniCards(current =>
+                                current.prestige?.key === next.key
+                                  ? { ...current, prestige: next }
+                                  : current
+                              );
+                              setPaniniAlbumRefresh(n => n + 1);
+                            }}
+                          />
+                        )}
                       {binderWishlist.message && (
                         <p
                           role={binderWishlist.error ? "alert" : "status"}
@@ -2589,7 +2686,18 @@ export function CollectionView({
                             total: copies.length
                           });
                           const slot = (
-                            <li key={card.id}>
+                            <li
+                              key={card.id}
+                              data-unlock-stage={
+                                prestige && owned
+                                  ? prestige.first === card.id
+                                    ? 1
+                                    : owned.rarity === "LR"
+                                      ? 2
+                                      : 3
+                                  : undefined
+                              }
+                            >
                               {owned ? (
                                 <button
                                   type="button"
@@ -2617,6 +2725,18 @@ export function CollectionView({
                                   <CardShell interactive={false}>
                                     <YokaiCard
                                       {...owned}
+                                      masterCard={masterCardFor(
+                                        prestige,
+                                        owned.id
+                                      )}
+                                      prestigeStage={prestigeStage}
+                                      prestige={
+                                        hasPrestige(
+                                          prestige,
+                                          owned.id,
+                                          owned.rarity
+                                        ) || owned.prestige
+                                      }
                                       christmasEffectDisabled={isChristmasEffectDisabled(
                                         owned
                                       )}
@@ -3357,6 +3477,15 @@ export function CollectionView({
                 >
                   <YokaiCard
                     {...selected}
+                    masterCard={
+                      masterCardFor(prestige, selected.id) ??
+                      selected.masterCard
+                    }
+                    prestigeStage={prestigeStage}
+                    prestige={
+                      hasPrestige(prestige, selected.id, selected.rarity) ||
+                      selected.prestige
+                    }
                     image={selected.image}
                     {...selectedMeta}
                     fallbackImage={selected.catalogueImage}
@@ -3373,6 +3502,15 @@ export function CollectionView({
                 <div className="yk-detail-art">
                   <YokaiCard
                     {...selected}
+                    masterCard={
+                      masterCardFor(prestige, selected.id) ??
+                      selected.masterCard
+                    }
+                    prestigeStage={prestigeStage}
+                    prestige={
+                      hasPrestige(prestige, selected.id, selected.rarity) ||
+                      selected.prestige
+                    }
                     image={selected.image}
                     {...selectedMeta}
                     fallbackImage={selected.catalogueImage}
@@ -4369,6 +4507,21 @@ export function CollectionView({
                   <li>{tc("thisCardsCustomImageWillBeReset")}</li>
                 )}
               </ul>
+              {auctionOpen && (
+                <MasterWarning
+                  action="auction"
+                  cards={[
+                    {
+                      instanceId: selected.instanceId,
+                      masterCard:
+                        selected.rarity === "LR" && selected.shiny
+                          ? undefined
+                          : (masterCardFor(prestige, selected.id) ??
+                            selected.masterCard)
+                    }
+                  ]}
+                />
+              )}
               {auctionError && (
                 <p role="alert" className="mt-4 text-sm text-danger">
                   {tError(gameErrorKey(auctionError))}

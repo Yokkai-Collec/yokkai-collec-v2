@@ -33,7 +33,9 @@ test("recurring transfers require independent donors, a delivered alert and new 
      j,now()-interval '12 hours'*j tm from players p cross join players m cross join generate_series(0,29) j
      where m.i=1 and p.i in (2,3);
    insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
-     values('test','recurring','Test','Test','Test','LR','https://example.invalid/t.png');
+     -- Keep the fixture binder incomplete so only the recovery affects the balance.
+     values('test','recurring','Test','Test','Test','LR','https://example.invalid/t.png'),
+           ('test','recurring-extra','Missing','Test','Test','C','https://example.invalid/m.png');
    insert into public.regular_pack_openings(id,opened_by,source,opened_at)
      select pack,src,'timed',tm-interval '2 minutes' from gifts;
    insert into public.regular_pack_opening_cards(card_instance_id,pack_opening_id,card_id,original_owner_id)

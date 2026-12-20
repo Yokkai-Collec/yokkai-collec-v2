@@ -163,6 +163,10 @@ test("the binder announcement is offered once per authenticated account", async 
   assert.equal(firstVisit.type, BinderReleaseNotice);
   assert.equal(firstVisit.props.userId, "binder-player");
   assert.equal(firstVisit.props.enabled, true);
+  // Reading the earlier binder management notice does not dismiss Prestige.
+  verifiedPlayer.user_metadata[constants.BINDER_RELEASE_METADATA_KEY] =
+    "2026-12-binder-management";
+  assert.equal((await BinderReleaseAnnouncementGate()).props.enabled, true);
   verifiedPlayer.user_metadata[constants.BINDER_RELEASE_METADATA_KEY] =
     constants.BINDER_RELEASE_ID;
   assert.equal((await BinderReleaseAnnouncementGate()).props.enabled, false);

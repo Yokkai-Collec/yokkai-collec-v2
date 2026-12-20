@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PreviewCompletionTitles } from "@/components/completion-titles";
+import binders from "@/lib/ui/master-title-binders.json";
 import { useSearchParams } from "next/navigation";
 import { ProfileExperience, type ProfileAdapter } from "@/components/profile";
 import { Topbar } from "@/components/topbar";
@@ -114,11 +116,43 @@ const licenses: Record<string, string[]> = {
   "INTERNET PERSONALITY": ["MrBeast", "Logan Paul"]
 };
 
+const previewTitles = Object.fromEntries([
+  ...Object.entries(binders).map(([id, [name, ...categories]]) => [
+    id.replace(/^master_/, "full_"),
+    { name, categories, active: true }
+  ]),
+  ...[
+    "ANIME/MANGA",
+    "VIDEO GAMES",
+    "SERIE",
+    "ARTIST",
+    "COMICS",
+    "DISNEY",
+    "FILM",
+    "SAGA",
+    "DISNEY CHANNEL",
+    "SPORT",
+    "ESPORT",
+    "MANHWA",
+    "VOCALOID",
+    "INTERNET PERSONALITY",
+    "CHARACTERS",
+    "NOVEL",
+    "BRAINROT",
+    "MEME"
+  ].map(name => [
+    "full_category_" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+    { name, categories: [name], active: true }
+  ])
+]);
+
 export function ProfilePreview() {
   const params = useSearchParams();
   const [titleNoticeSeen, setTitleNoticeSeen] = useState(false);
   const failTitleRead = useRef(params.get("titleReadError") === "1");
-  const [equippedTitleId, setEquippedTitleId] = useState("collector");
+  const [equippedTitleId, setEquippedTitleId] = useState(
+    params.get("titles") === "completions" ? "full_one_piece" : "collector"
+  );
   const savedAppearance = useRef<Pick<
     Profile,
     "bio" | "avatarUrl" | "bannerCard" | "featuredCards"
@@ -176,16 +210,27 @@ export function ProfilePreview() {
       titleId: equippedTitleId,
       unlockedTitleIds: visitor
         ? undefined
-        : ["collector", "reseller", "explorer"],
+        : [
+            "collector",
+            "reseller",
+            "explorer",
+            "unlucky",
+            "prestige_pioneer",
+            "full_category_video_games",
+            "full_one_piece",
+            "full_jujutsu_kaisen",
+            "master_one_piece",
+            "master_jujutsu_kaisen"
+          ],
       unseenTitleIds:
         !visitor && params.get("newTitle") === "1" && !titleNoticeSeen
-          ? ["reseller", "explorer"]
+          ? ["master_one_piece", "master_jujutsu_kaisen"]
           : [],
       id: "preview",
       pseudo: "Toba",
       avatarUrl: "/assets/landing/gojou.webp",
       bio: "Les histoires qui restent, les cartes qu’on collectionne.\nAnime, RPG et découvertes en boucle ✧",
-      bannerCard: collection[0],
+      bannerCard: owned[0],
       friendshipStatus: visitor ? ("accepted" as const) : ("self" as const),
       isPublic: !privateProfile,
       canViewCollection: !hiddenCollection,
@@ -530,7 +575,7 @@ export function ProfilePreview() {
         savedAppearance.current = {
           bio,
           avatarUrl,
-          bannerCard: collection.find(card => card.id === bannerCardId) ?? null,
+          bannerCard: owned.find(card => card.id === bannerCardId) ?? null,
           featuredCards: showcaseSelection(owned, new Set(ids))
         };
         if (titleId !== undefined) setEquippedTitleId(titleId);
@@ -541,7 +586,7 @@ export function ProfilePreview() {
           avatarUrl,
           bannerUrl,
           bannerFrame,
-          bannerCard: collection.find(card => card.id === bannerCardId) ?? null,
+          bannerCard: owned.find(card => card.id === bannerCardId) ?? null,
           featuredCards: showcaseSelection(owned, new Set(ids))
         };
       },
@@ -612,7 +657,7 @@ export function ProfilePreview() {
     equippedTitleId
   ]);
   return (
-    <>
+    <PreviewCompletionTitles.Provider value={previewTitles}>
       <Topbar
         view="profile"
         name="Toba"
@@ -642,6 +687,6 @@ export function ProfilePreview() {
           />
         </div>
       </main>
-    </>
+    </PreviewCompletionTitles.Provider>
   );
 }

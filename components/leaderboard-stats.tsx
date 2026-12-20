@@ -1,5 +1,6 @@
-import { useFormatter } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import type { LeaderboardCardCounts } from "@/lib/leaderboard/shared";
+import css from "./collection-score.module.css";
 
 type StatKind = "cards" | "infinity" | "shiny";
 
@@ -45,11 +46,14 @@ export function LeaderboardStatIcon({ kind }: { kind: StatKind }) {
 }
 
 export function LeaderboardStats({
-  counts
+  counts,
+  diamondCount
 }: {
   counts?: LeaderboardCardCounts;
+  diamondCount?: number;
 }) {
   const fmt = useFormatter();
+  const t = useTranslations("socialUi.scoring");
   return (
     <span className="yk-leaderboard-stats">
       {(["sr", "ssr", "lr"] as const).map(rarity => (
@@ -64,13 +68,26 @@ export function LeaderboardStats({
           ["shiny", counts?.shiny, "Shiny"]
         ] as const
       ).map(([kind, count, label]) => (
-        <span key={kind} className={`yk-leaderboard-stat is-${kind}`}>
+        <span
+          key={kind}
+          className={`yk-leaderboard-stat is-${kind}`}
+          title={label}
+        >
           <LeaderboardStatIcon kind={kind} />
           <span>
-            <b>{count == null ? "—" : fmt.number(count)}</b> {label}
+            <b>{count == null ? "—" : fmt.number(count)}</b>{" "}
+            <span>{label}</span>
           </span>
         </span>
       ))}
+      {diamondCount != null && (
+        <span className={`yk-leaderboard-stat ${css.ice}`} title={t("diamond")}>
+          <span className={css.gem} aria-hidden="true" />
+          <span>
+            <b>{fmt.number(diamondCount)}</b> <span>{t("diamond")}</span>
+          </span>
+        </span>
+      )}
     </span>
   );
 }

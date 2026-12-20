@@ -1,0 +1,284 @@
+.yk-modal.yk-prestige-release {
+  --pr-pad: clamp(16px, 3vw, 30px);
+  width: min(890px, calc(100% - 24px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #405377;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 75% 0%, #2333597d, transparent 53%),
+    var(--color-surface);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.yk-prestige-release[open] {
+  display: flex;
+  flex-direction: column;
+}
+.yk-prestige-release > div:first-child {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 1;
+  margin: 0;
+}
+.yk-prestige-release > div:first-child button {
+  width: 40px;
+  height: 40px;
+  background: var(--color-night);
+}
+.yk-pr-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0 var(--pr-pad) 10px;
+  color: var(--color-ink-2);
+}
+.yk-pr-kicker {
+  flex: none;
+  padding: 16px 62px 6px var(--pr-pad);
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.7rem;
+  font-weight: 750;
+  color: var(--color-accent-gold);
+}
+.yk-pr-kicker span {
+  font-size: 1rem;
+}
+.yk-pr-content h2 {
+  margin: 0 0 8px;
+  color: var(--color-ink);
+  font: 750 clamp(1.5rem, 4vw, 2rem)/1.15 var(--font-display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.yk-pr-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 12px;
+  list-style: none;
+}
+.yk-pr-stages li {
+  --tint: #deb6ff;
+  padding: 20px 14px 14px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--tint) 32%, transparent);
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in srgb, var(--tint) 16%, transparent),
+      transparent 78%
+    ),
+    #090e1b;
+  text-align: center;
+}
+.yk-pr-stages [data-stage="2"] {
+  --tint: #ffda83;
+}
+.yk-pr-stages [data-stage="3"] {
+  --tint: #94e8ff;
+}
+.yk-pr-stages .yk-card {
+  width: min(158px, 100%);
+  margin: 0 auto 13px;
+  text-align: left;
+}
+.yk-pr-stages .yk-card-name {
+  font-size: clamp(8px, 6.3cqw, 12px);
+  text-wrap: balance;
+  line-height: 1.15;
+  text-align: center;
+}
+.yk-pr-stages .yk-prestige-crest {
+  width: 34px;
+  height: auto;
+  display: block;
+  filter: drop-shadow(
+    0 1px 9px color-mix(in srgb, var(--tint) 32%, transparent)
+  );
+}
+.yk-pr-stages h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--tint);
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+.yk-pr-stages h3 + strong {
+  display: block;
+  color: var(--color-ink);
+  margin: 6px 0 4px;
+  font-size: 0.86rem;
+}
+.yk-pr-reward,
+.yk-pr-titles p,
+.yk-pr-choice,
+.yk-pr-bonus p {
+  font-size: 0.84rem;
+  text-wrap: pretty;
+}
+.yk-pr-choice {
+  text-align: center;
+  color: var(--color-ink);
+}
+.yk-pr-titles {
+  margin-top: 18px;
+}
+.yk-pr-titles h3 {
+  color: var(--color-ink);
+  font-size: 1.04rem;
+  margin-bottom: 4px;
+}
+.yk-pr-titles dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.yk-pr-titles dl div {
+  background: linear-gradient(115deg, #182743, #11152d);
+  border: 1px solid #86bcff40;
+  text-align: center;
+  padding: 10px 6px;
+  border-radius: 10px;
+}
+.yk-pr-titles dt {
+  font-size: 0.76rem;
+}
+.yk-pr-titles dd {
+  color: #b6edff;
+  font-weight: 700;
+  text-shadow: 0 0 12px #63baff55;
+  margin: 2px 0 0;
+}
+.yk-pr-bonus {
+  margin: 16px 0 6px;
+  padding: 12px 16px;
+  border: 1px solid #ffcc6638;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #ffbe4212, #ffbe4204);
+}
+.yk-pr-bonus h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--color-accent-gold);
+  margin-bottom: 3px;
+}
+.yk-pr-faq details + details {
+  border-top: 1px solid var(--color-veil);
+}
+.yk-pr-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 3px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.yk-pr-faq summary::-webkit-details-marker {
+  display: none;
+}
+.yk-pr-faq summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin: 0 6px 4px 0;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+}
+.yk-pr-faq details[open] summary::after {
+  transform: rotate(225deg);
+  margin-bottom: -3px;
+}
+.yk-pr-faq details p {
+  padding: 0 20px 14px 3px;
+}
+.yk-prestige-release footer {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px var(--pr-pad);
+  border-top: 1px solid var(--color-veil);
+}
+.yk-prestige-release footer .yk-button-primary {
+  background: linear-gradient(115deg, #dbf9ff, #9dcdff);
+  border-color: #c6ebff;
+  color: #0a1a33;
+}
+.yk-prestige-release footer .yk-button-primary:hover {
+  background: #dcf6ff;
+}
+@media (max-width: 680px) {
+  .yk-pr-stages {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .yk-pr-stages li {
+    display: grid;
+    grid-template-columns: clamp(80px, 26vw, 130px) minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    text-align: left;
+    padding: 10px;
+    background-position: left;
+  }
+  .yk-pr-stages .yk-card {
+    width: 100%;
+    margin: 0;
+  }
+  .yk-pr-stages .yk-card-category {
+    visibility: hidden;
+  }
+  .yk-pr-stages .yk-prestige-crest {
+    width: 28px;
+  }
+  .yk-pr-stages h3 + strong {
+    margin: 1px 0 3px;
+  }
+  .yk-pr-stages h3 {
+    justify-content: flex-start;
+    font-size: 1rem;
+  }
+  .yk-pr-titles dl {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .yk-pr-titles dl div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    gap: 2px 8px;
+  }
+  .yk-pr-choice {
+    text-align: left;
+  }
+  .yk-prestige-release footer {
+    gap: 6px;
+    padding: 10px;
+  }
+  .yk-prestige-release footer .yk-button {
+    padding-inline: 10px;
+  }
+  .yk-prestige-release footer .yk-button-primary {
+    flex: 1;
+  }
+}

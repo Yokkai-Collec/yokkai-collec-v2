@@ -92,12 +92,17 @@ export async function rarityTokens(
   )?.[1];
   if (!block) throw new Error(`Missing rarity ${rarity}`);
   const token = (name: string) => resolved(source, variable(block, name));
-  const evolved =
+  const holo = shiny && rarity === "LR";
+  const infinity =
     (isEvolved || (shiny && rarity === "SSR")) &&
     (rarity === "SSR" || rarity === "LR")
       ? evolution[rarity]
       : null;
-  const holo = !evolved && shiny && (rarity === "SSR" || rarity === "LR");
+  // Shiny LR keeps its pearl finish, even after an Infinity fusion.
+  const evolved = holo ? null : infinity;
+  const markers: ("shiny" | "evolved")[] = [];
+  if (holo) markers.push("shiny");
+  if (infinity) markers.push("evolved");
   const glow = token("--card-glow-color");
   const badgeBorder = token("--card-badge-border");
   return {
@@ -123,17 +128,17 @@ export async function rarityTokens(
     badge: token("--card-badge"),
     badgeInk: token("--card-badge-ink"),
     badgeBorder,
+    markers,
     special: evolved
       ? {
-          kind: "evolved" as const,
           background: "linear-gradient(180deg,#293240,#111722 52%,#080c13)",
           color: evolved.edge
         }
       : holo
         ? {
-            kind: "shiny" as const,
-            background: supportedGradient(variable(source, "--holo-badge")),
-            color: "#04000B"
+            background:
+              "linear-gradient(135deg,#749ec8,#536b95 46%,#8279a1 68%,#749ec8)",
+            color: "#ffffff"
           }
         : null,
     glow: evolved
@@ -207,19 +212,77 @@ export async function fetchCatalogueImage(
   }
 }
 
+// Satori renders a still frame. Use the same gradient and assets as the animated card.
+async function masterArtwork() {
+  const [css, diamond, flash, orbitron] = await Promise.all([
+    readFile(join(process.cwd(), "styles/master/boreal.css"), "utf8"),
+    readFile(join(process.cwd(), "styles/master/diamond.svg")),
+    readFile(join(process.cwd(), "styles/master/flash.svg")),
+    readFile(join(process.cwd(), "public/fonts/profile/tech-latin.ttf"))
+  ]);
+  return {
+    orbitron,
+    prism: variable(css, "--diamond-name-prism").replace(/\s+/g, " "),
+    frame: variable(css, "--card-frame").replace(/\s+/g, " "),
+    enamel: variable(css, "--enamel"),
+    diamond: "data:image/svg+xml;base64," + diamond.toString("base64"),
+    flash: "data:image/svg+xml;base64," + flash.toString("base64")
+  };
+}
+
+function prismName(prism: string, fontSize: number) {
+  return {
+    fontFamily: "Orbitron",
+    fontSize,
+    letterSpacing: fontSize * 0.015,
+    lineHeight: 1.04,
+    wordBreak: "break-word",
+    backgroundImage: prism,
+    backgroundClip: "text",
+    color: "transparent"
+  } as const;
+}
+
 /* Static rendering of components/yokai-card.tsx; sizes follow styles/cards.css. */
 export function ShareCard({
   card,
   colors,
+  master,
   image,
   width
 }: {
   card: SharedCard;
   colors: CardColors;
+  master?: Awaited<ReturnType<typeof masterArtwork>>;
   image: string | null;
   width: number;
 }) {
   const px = (value: number) => (value * width) / 300;
+  if (master) {
+    const infinity = ["C", "R", "SR"].includes(card.rarity);
+    colors = {
+      ...colors,
+      frame: master.frame,
+      inset: 7.5,
+      glow: "#74beff88",
+      line: "#8cddffbf",
+      badge: master.enamel,
+      badgeInk: "#d5faff",
+      badgeBorder: "#d5faff",
+      markers: infinity ? ["evolved"] : colors.markers,
+      special: { color: "#d5faff", background: master.enamel }
+    };
+  } else if (card.prestige) {
+    // Static inner trim mirrors the moving Prestige highlight.
+    const pearl = colors.markers.includes("shiny");
+    colors = {
+      ...colors,
+      line: pearl ? "#e4faffec" : "#ffe5a0df",
+      inset: Math.max(5, colors.inset),
+      glow: pearl ? "#b1d9ffab" : (colors.glow ?? "#ffd37a88")
+    };
+  }
+  const special = colors.special;
   const inset = px(colors.inset);
   const shadow = `0 ${px(1)}px ${px(2)}px #000, 0 0 ${px(12)}px #000`;
   const badge = {
@@ -238,6 +301,7 @@ export function ShareCard({
       style={{
         display: "flex",
         flexShrink: 0,
+        position: "relative",
         width,
         height: width * 1.4,
         padding: inset,
@@ -324,6 +388,10 @@ export function ShareCard({
                 display: "flex",
                 fontSize: px(12),
                 letterSpacing: px(1.2),
+                minWidth: 0,
+                overflow: "hidden",
+                whiteSpace: "nowrap",
+                textOverflow: "ellipsis",
                 textTransform: "uppercase",
                 color: ink[1],
                 textShadow: shadow
@@ -331,7 +399,7 @@ export function ShareCard({
             >
               {card.category ?? ""}
             </span>
-            <div style={{ display: "flex", gap: px(6) }}>
+            <div style={{ display: "flex", flexShrink: 0, gap: px(6) }}>
               <span
                 style={{
                   ...badge,
@@ -342,40 +410,57 @@ export function ShareCard({
               >
                 {card.rarity}
               </span>
-              {colors.special && (
+              {special &&
+                colors.markers.map(kind => (
+                  <span
+                    key={kind}
+                    style={{
+                      ...badge,
+                      background: special.background,
+                      color: special.color,
+                      borderColor: special.color
+                    }}
+                  >
+                    <svg
+                      width={px(kind === "evolved" ? 16 : 12)}
+                      height={px(12)}
+                      viewBox={kind === "evolved" ? "0 4 24 16" : "0 0 24 24"}
+                    >
+                      {kind === "evolved" ? (
+                        <path
+                          d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8Z"
+                          fill="none"
+                          stroke={special.color}
+                          strokeWidth="2.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      ) : (
+                        <path
+                          d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"
+                          fill={special.color}
+                          stroke="#354464"
+                          strokeWidth="1"
+                        />
+                      )}
+                    </svg>
+                  </span>
+                ))}
+              {master && (
                 <span
                   style={{
                     ...badge,
-                    background: colors.special.background,
-                    color: colors.special.color,
-                    borderColor: colors.special.color
+                    padding: `0 ${px(3)}px`,
+                    background: master.enamel,
+                    borderColor: colors.badgeBorder
                   }}
                 >
-                  <svg
-                    width={px(colors.special.kind === "evolved" ? 16 : 12)}
-                    height={px(12)}
-                    viewBox={
-                      colors.special.kind === "evolved"
-                        ? "0 4 24 16"
-                        : "0 0 24 24"
-                    }
-                  >
-                    {colors.special.kind === "evolved" ? (
-                      <path
-                        d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8Z"
-                        fill="none"
-                        stroke={colors.special.color}
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    ) : (
-                      <path
-                        d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"
-                        fill={colors.special.color}
-                      />
-                    )}
-                  </svg>
+                  <img
+                    alt=""
+                    src={master.diamond}
+                    width={px(20)}
+                    height={px(17)}
+                  />
                 </span>
               )}
             </div>
@@ -391,11 +476,15 @@ export function ShareCard({
             <span
               style={{
                 display: "flex",
-                fontFamily: "Cinzel",
-                fontSize: px(20),
-                letterSpacing: px(0.8),
-                color: "#fff",
-                textShadow: shadow,
+                ...(master
+                  ? prismName(master.prism, width * 0.07)
+                  : {
+                      fontFamily: "Cinzel",
+                      fontSize: px(20),
+                      letterSpacing: px(0.8),
+                      color: "#fff",
+                      textShadow: shadow
+                    }),
                 textAlign: "center"
               }}
             >
@@ -417,6 +506,22 @@ export function ShareCard({
           </div>
         </div>
       </div>
+      {master &&
+        [true, false].map(top => (
+          <img
+            alt=""
+            key={String(top)}
+            src={master.flash}
+            width={px(35)}
+            height={px(35)}
+            style={{
+              position: "absolute",
+              ...(top
+                ? { top: px(-12), left: px(20) }
+                : { bottom: px(-12), right: px(12) })
+            }}
+          />
+        ))}
     </div>
   );
 }
@@ -454,14 +559,17 @@ export async function renderSharedCardImage(
   card: SharedCard,
   format: ShareImageFormat
 ) {
-  const [{ width, height }, fonts, cinzel, brand, colors, image] =
+  const [{ width, height }, fonts, cinzel, brand, colors, image, master] =
     await Promise.all([
       Promise.resolve(sizes[format]),
       font,
       nameFont,
       logo,
       rarityTokens(card.rarity, card.shiny, card.isEvolved),
-      fetchCatalogueImage(card.catalogueImageUrl)
+      fetchCatalogueImage(card.catalogueImageUrl),
+      card.master && !(card.rarity === "LR" && card.shiny)
+        ? masterArtwork()
+        : undefined
     ]);
   const label = cardRarityLabel(
     card.rarity,
@@ -478,7 +586,13 @@ export async function renderSharedCardImage(
     />
   );
   const cardArt = (cardWidth: number) => (
-    <ShareCard card={card} colors={colors} image={image} width={cardWidth} />
+    <ShareCard
+      card={card}
+      master={master}
+      colors={colors}
+      image={image}
+      width={cardWidth}
+    />
   );
   const domain = (size: number) => (
     <span style={{ display: "flex", fontSize: size, color: ink[2] }}>
@@ -581,11 +695,22 @@ export async function renderSharedCardImage(
             style={{
               display: "flex",
               marginTop: 30,
-              fontFamily: "Cinzel",
-              fontSize: card.cardName.length > 16 ? 50 : 66,
-              lineHeight: 1.05,
-              letterSpacing: 2,
-              color: ink[1]
+              ...(master
+                ? {
+                    ...prismName(
+                      master.prism,
+                      card.cardName.length > 16 ? 42 : 54
+                    ),
+                    alignSelf: "flex-start",
+                    maxWidth: "100%"
+                  }
+                : {
+                    fontFamily: "Cinzel",
+                    fontSize: card.cardName.length > 16 ? 50 : 66,
+                    lineHeight: 1.05,
+                    letterSpacing: 2,
+                    color: ink[1]
+                  })
             }}
           >
             {card.cardName}
@@ -638,7 +763,12 @@ export async function renderSharedCardImage(
       height,
       fonts: [
         { name: "Sora", data: fonts, weight: 700, style: "normal" },
-        { name: "Cinzel", data: cinzel, weight: 700, style: "normal" }
+        {
+          name: master ? "Orbitron" : "Cinzel",
+          data: master?.orbitron ?? cinzel,
+          weight: 700,
+          style: "normal"
+        }
       ]
     }
   );

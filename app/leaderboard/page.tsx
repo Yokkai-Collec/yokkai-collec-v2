@@ -25,7 +25,9 @@ export default async function LeaderboardPage({
 }) {
   const query = await searchParams;
   const initialKind =
-    query.ranking === "likes" || query.ranking === "licenses"
+    query.ranking === "likes" ||
+    query.ranking === "licenses" ||
+    query.ranking === "referrals"
       ? query.ranking
       : "collection";
   const user = await getCurrentUser();

@@ -6,6 +6,8 @@ export type CardShare = {
   rarity: string;
   shiny: boolean;
   isEvolved?: boolean;
+  prestige?: boolean;
+  master?: boolean;
   showPseudo: boolean;
   createdAt: string;
 };

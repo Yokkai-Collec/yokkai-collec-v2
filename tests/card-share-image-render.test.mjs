@@ -218,3 +218,82 @@ test("LR Evolved renders in every share format with its non-Shiny flag", async (
     );
   }
 });
+
+test("Shiny Infinity shares keep the pearl frame and both markers, never Diamond", async () => {
+  const { rarityTokens } = context.exports;
+  const shiny = await rarityTokens("LR", true);
+  const fused = await rarityTokens("LR", true, true);
+  assert.equal(fused.frame, shiny.frame);
+  assert.deepEqual([...shiny.markers], ["shiny"]);
+  assert.deepEqual([...fused.markers], ["shiny", "evolved"]);
+  assert.deepEqual([...(await rarityTokens("SSR", true)).markers], ["evolved"]);
+  const card = {
+    cardName: "Jinx",
+    category: "VIDEO GAMES",
+    franchise: "Arcane",
+    rarity: "LR",
+    shiny: true,
+    isEvolved: true,
+    prestige: true,
+    catalogueImageUrl: "https://i.imgur.com/custom.png"
+  };
+  const render = async changes =>
+    Buffer.from(await renderSharedCardImage({ ...card, ...changes }, "square"));
+  const image = await render({});
+  assert.ok(!image.equals(await render({ prestige: false })));
+  assert.ok(!image.equals(await render({ shiny: false })));
+  assert.ok(!image.equals(await render({ isEvolved: false })));
+  assert.ok(image.equals(await render({ master: true })));
+});
+
+test("Diamond Master renders a distinct still at every share size without changing the card", async () => {
+  const { default: sharp } = await import("sharp");
+  const card = {
+    cardName: "Master test",
+    category: "ANIME/MANGA",
+    franchise: "Test",
+    rarity: "LR",
+    shiny: false,
+    isEvolved: true,
+    prestige: true,
+    catalogueImageUrl:
+      "https://catalogue.example/storage/v1/object/public/card-images/test"
+  };
+  for (const [format, dimensions] of Object.entries(expected)) {
+    const classic = await renderSharedCardImage(card, format);
+    const diamond = await renderSharedCardImage(
+      { ...card, master: true },
+      format
+    );
+    assert.deepEqual(
+      [...diamond.slice(0, 8)],
+      [137, 80, 78, 71, 13, 10, 26, 10]
+    );
+    const view = new DataView(
+      diamond.buffer,
+      diamond.byteOffset,
+      diamond.byteLength
+    );
+    assert.deepEqual([view.getUint32(16), view.getUint32(20)], dimensions);
+    assert.ok(!Buffer.from(classic).equals(Buffer.from(diamond)));
+    if (format === "og") {
+      // Isolate the large name on the right, away from the card and the logo.
+      const pixels = await sharp(Buffer.from(diamond))
+        .extract({ left: 498, top: 235, width: 610, height: 100 })
+        .removeAlpha()
+        .raw()
+        .toBuffer();
+      let cyan = 0,
+        pink = 0;
+      for (let i = 0; i < pixels.length; i += 3) {
+        const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+        if (b > 225 && g > 220 && r < 190) cyan++;
+        if (r > 225 && b > 220 && g < 210) pink++;
+      }
+      assert.ok(
+        cyan > 20 && pink > 20,
+        "the Prism name must show both ends of the gradient"
+      );
+    }
+  }
+});

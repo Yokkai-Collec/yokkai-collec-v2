@@ -6,7 +6,7 @@ import ts from "typescript";
 import * as jsx from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTranslator } from "next-intl";
-function render(locale, weighted) {
+function render(locale, weighted, prestigeBonus = 0) {
   const messages = JSON.parse(
     readFileSync("messages/" + locale + ".json", "utf8")
   );
@@ -38,6 +38,7 @@ function render(locale, weighted) {
   return renderToStaticMarkup(
     jsx.jsx(exports.GlobalLicenseStats, {
       completionScore: weighted ? 30 : undefined,
+      prestigeBonus,
       completed: 2,
       cards: 99,
       totalLicenses: 20,
@@ -56,6 +57,15 @@ test("weighted UI presents completion score and completed-license count with EN/
       html,
       locale === "fr" ? /Score de complétion/ : /Completion score/
     );
+  }
+});
+test("the license score already includes the Prestige bonus", () => {
+  for (const locale of ["fr", "en"]) {
+    const markup = render(locale, true, 15);
+    assert.match(markup, /30 points/);
+    assert.match(markup, /15.*Prestige/);
+    assert.doesNotMatch(markup, /45 points/);
+    assert.doesNotMatch(render(locale, true), /Prestige/);
   }
 });
 test("legacy metric display remains compatible when no completion score is provided", () => {
