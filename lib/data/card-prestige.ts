@@ -4,8 +4,9 @@ import { createClient } from "@/utils/supabase/client";
 import { subscribePlayerSnapshotInvalidation } from "@/lib/data/player-state";
 
 type MasterFrame = import("@/lib/ui/binder-prestige").MasterFrame;
-type Listener = (active: boolean, frame?: MasterFrame) => void;
-type Entry = { listeners: Set<Listener>; active: boolean; frame?: MasterFrame };
+type Stage = import("@/lib/ui/binder-prestige").PrestigeStage;
+type Listener = (active: boolean, frame?: MasterFrame, stage?: Stage) => void;
+type Entry = { listeners: Set<Listener>; active: boolean; frame?: MasterFrame; stage?: Stage };
 const mounted = new Map<string, Entry>();
 const pending = new Set<string>();
 let scheduled = false;
@@ -32,16 +33,21 @@ async function flush() {
       if (version !== generation) return;
       if (error || !Array.isArray(data)) continue;
       const active = new Set(data);
-      const frames = new Map<string, MasterFrame>();
+      const metadata = new Map<string, Pick<Entry, "frame" | "stage">>();
       for (const item of data) {
-        if (typeof item?.token === "string" && item.frame === "solstice")
-          frames.set(item.token, item.frame);
+        if (typeof item?.token !== "string") continue;
+        metadata.set(item.token, {
+          frame: item.frame === "solstice" ? item.frame : undefined,
+          stage: item.stage === 2 || item.stage === 3 ? item.stage : undefined
+        });
       }
       for (const [key, entry] of batch) {
         if (!entry || mounted.get(key) !== entry || !active.has(key)) continue;
         entry.active = true;
-        entry.frame = frames.get(key);
-        entry.listeners.forEach(listener => listener(true, entry.frame));
+        const info = metadata.get(key);
+        entry.frame = info?.frame;
+        entry.stage = info?.stage;
+        entry.listeners.forEach(listener => listener(true, entry.frame, entry.stage));
       }
     } catch {
       // A missing cosmetic must never prevent the card from rendering.
@@ -55,6 +61,7 @@ function refresh() {
     if (entry.active) entry.listeners.forEach(listener => listener(false));
     entry.active = false;
     entry.frame = undefined;
+    entry.stage = undefined;
     pending.add(key);
   }
   schedule();
@@ -82,7 +89,7 @@ export function subscribeCardPrestige(key: string, listener: Listener) {
     schedule();
   }
   entry.listeners.add(listener);
-  listener(entry.active, entry.frame);
+  listener(entry.active, entry.frame, entry.stage);
   return () => {
     entry.listeners.delete(listener);
     if (!entry.listeners.size) {

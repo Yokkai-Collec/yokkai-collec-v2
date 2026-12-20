@@ -486,6 +486,7 @@ function useCardPrestige(id?: string, instance?: string, supplied?: boolean) {
   const [active, setActive] = useState<{
     key: string;
     frame?: import("@/lib/ui/binder-prestige").MasterFrame;
+    stage?: import("@/lib/ui/binder-prestige").PrestigeStage;
   } | null>(null);
   useEffect(() => {
     if (!key) return;
@@ -494,8 +495,8 @@ function useCardPrestige(id?: string, instance?: string, supplied?: boolean) {
     void import("@/lib/data/card-prestige")
       .then(({ subscribeCardPrestige }) => {
         if (!disposed)
-          unsubscribe = subscribeCardPrestige(key, (on, frame) =>
-            setActive(on ? { key, frame } : null)
+          unsubscribe = subscribeCardPrestige(key, (on, frame, stage) =>
+            setActive(on ? { key, frame, stage } : null)
           );
       })
       .catch(() => {});
@@ -506,7 +507,8 @@ function useCardPrestige(id?: string, instance?: string, supplied?: boolean) {
   }, [key]);
   return {
     prestige: supplied ?? active?.key === key,
-    frame: active?.key === key ? active?.frame : undefined
+    frame: active?.key === key ? active?.frame : undefined,
+    stage: active?.key === key ? active?.stage : undefined
   };
 }
 
@@ -519,7 +521,7 @@ function masterPhase(key: string) {
 
 export function YokaiCard({
   prestige: suppliedPrestige,
-  prestigeStage,
+  prestigeStage: suppliedStage,
   previewMasterFrame = false,
   masterCard: suppliedMaster,
   id,
@@ -546,7 +548,12 @@ export function YokaiCard({
   rarityAccessory,
   cosmetics: loadout
 }: YokaiCardProps) {
-  const { prestige, frame } = useCardPrestige(id, instanceId, suppliedPrestige);
+  const { prestige, frame, stage } = useCardPrestige(
+    id,
+    instanceId,
+    suppliedPrestige
+  );
+  const prestigeStage = suppliedStage ?? stage;
   const masterCard = suppliedMaster ?? (frame ? { frame } : undefined);
   const boreal =
     prestige && masterCard?.frame === "solstice" && !previewMasterFrame;
@@ -864,6 +871,9 @@ export function YokaiCard({
                       "✦"
                     )}
                   </span>
+                )}
+                {boreal && (
+                  <span className="yk-diamond-badge" aria-hidden="true" />
                 )}
                 {showcaseScene === "vhs" && (
                   <span className="yk-card-vhs-hud">

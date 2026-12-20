@@ -70,15 +70,18 @@ begin
       select distinct user_id,binder_key from candidates
     ), active as materialized (
       -- Check completeness once per owner and binder, not once per copy.
-      select p.* from pairs p
+      select p.*,b.stage from pairs p
+      join public.binder_prestige b using(user_id,binder_key)
       where public.prestige_binder_complete(p.user_id,p.binder_key)
     ), visible as (
-      select token,bool_or(master) master from candidates join active using(user_id,binder_key)
+      select token,bool_or(master) master,max(stage) stage
+      from candidates join active using(user_id,binder_key)
       group by token
     )
     select coalesce(jsonb_agg(token),'[]'::jsonb) ||
-      coalesce(jsonb_agg(jsonb_build_object('token',token,'frame','solstice'))
-        filter (where master),'[]'::jsonb)
+      coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+        'token',token,'stage',stage,'frame',case when master then 'solstice' end
+      )) order by token) filter (where stage>=2),'[]'::jsonb)
     from visible
   );
 end $$;

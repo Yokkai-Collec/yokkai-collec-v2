@@ -163,6 +163,8 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
         cards
       ])
     ).rows[0].value.sort();
+  const withStage = (tokens, stage) =>
+    [...tokens, ...tokens.map(token => ({ token, stage }))].sort();
   await assert.rejects(db.query("select * from public.binder_master_titles"), {
     code: "42501"
   });
@@ -349,9 +351,15 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(second.masterTitleId, "master_one_piece");
   assert.ok(!(await profile()).unlockedTitleIds.includes(second.masterTitleId));
   assert.deepEqual((await notices()).map(n => n.titleId).sort(), completed);
+  const eliteTokens = [
+    "c:" + ids.l,
+    "c:" + ids.l2,
+    "c:" + ids.c,
+    "i:" + lr
+  ].sort();
   assert.deepEqual(
     await visible([lr, ...ssr], [ids.l, ids.l2, ids.c, ids.t]),
-    ["c:" + ids.l, "c:" + ids.l2, "c:" + ids.c, "i:" + lr].sort()
+    withStage(eliteTokens, 2)
   );
   await checkSuspension();
   await db.exec("set role anon");
@@ -418,13 +426,12 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   for (const token of ["i:" + lr, "c:" + ids.l]) {
     assert.ok(shown.includes(token));
     assert.equal(shown.find(item => item.token === token)?.frame, "solstice");
+    assert.equal(shown.find(item => item.token === token)?.stage, 3);
   }
   await assert.rejects(setMaster(ids.c), /MASTER_CARD_UNAVAILABLE/);
   await db.exec("reset role");
-  assert.deepEqual(
-    await visible(ssr, [ids.x]),
-    ssr.map(id => "i:" + id).sort()
-  );
+  const ssrTokens = ssr.map(id => "i:" + id).sort();
+  assert.deepEqual(await visible(ssr, [ids.x]), withStage(ssrTokens, 3));
   // A listing alone keeps the seller's rights. Only a settled sale moves the copy.
   await db.exec("begin");
   try {
@@ -701,7 +708,10 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   // A second required rarity has arrived. Beta can now reach Elite.
   await login(a);
   await advance(2, null, keys.Beta);
-  assert.deepEqual(await visible([lr], [ids.l]), ["c:" + ids.l, "i:" + lr]);
+  assert.deepEqual(
+    await visible([lr], [ids.l]),
+    withStage(["c:" + ids.l, "i:" + lr], 2)
+  );
   await db.query("update public.user_cards set user_id=$1 where card_id=$2", [
     a,
     ids.t

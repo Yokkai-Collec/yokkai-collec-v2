@@ -152,18 +152,29 @@
         var(--enamel);
     }
   }
-  --gem-width: calc(1.2em + 2 * clamp(3px, 2cqw, 6px) + 2px);
-  & .yk-card-badges:has(.yk-evolved-badge)::after {
-    content: "";
+  & .yk-card-badges {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 1.4cqw;
+  }
+  & .yk-shiny-badge:not(.yk-evolved-badge) {
+    padding-inline: 1.8cqw;
+  }
+  & .yk-diamond-badge {
+    position: relative;
     flex: none;
     align-self: stretch;
     font-size: clamp(8px, 6.5cqw, 13px);
-    width: var(--gem-width);
+    width: calc(1.2em + 2 * clamp(3px, 2cqw, 6px) + 2px);
     border-radius: 4px;
     border: 1px solid var(--pf-light);
-    background:
-      url("./diamond.svg") center / auto 88% no-repeat,
-      var(--enamel);
+    background: var(--enamel);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 6% 0;
+      background: url("./diamond.svg") center / contain no-repeat;
+    }
     box-shadow:
       inset 0 1px 0 #fff4,
       0 0 5px var(--pf-glow);
@@ -213,26 +224,9 @@
       & .yk-card-frame::before {
         opacity: 0.55;
       }
-      & .yk-card-badges:has(.yk-evolved-badge) {
-        &::after {
-          background: var(--enamel);
-        }
-        &::before {
-          content: "";
-          position: absolute;
-          pointer-events: none;
-          z-index: 1;
-          font-size: clamp(8px, 6.5cqw, 13px);
-          right: calc(var(--gem-width) / 2);
-          top: 50%;
-          translate: 50% -50%;
-          height: calc((100% - 2px) * 0.88);
-          aspect-ratio: 6 / 5;
-          background: var(--gem-image, url("./spin.svg")) center / contain
-            no-repeat;
-          animation: pf-gem-glint 7.2s ease-in-out infinite;
-          animation-delay: var(--phase);
-        }
+      & .yk-diamond-badge::before {
+        background-image: var(--gem-image, url("./spin.svg"));
+        animation: pf-gem-glint 7.2s ease-in-out var(--phase) infinite;
       }
     }
   }

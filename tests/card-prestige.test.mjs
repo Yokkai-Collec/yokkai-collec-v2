@@ -47,8 +47,11 @@ test("visible frames deduplicate, page and ignore responses from before a transf
   );
   const subscribe = context.exports.subscribeCardPrestige;
   const states = [];
+  const badges = [];
   const leave = subscribe("i:copy", v => states.push(v));
-  const leaveSecond = subscribe("i:copy", () => {});
+  const leaveSecond = subscribe("i:copy", (_, frame, stage) =>
+    badges.push([frame, stage])
+  );
   const off = Array.from({ length: 500 }, (_, i) =>
     subscribe("c:" + i, () => {})
   );
@@ -57,17 +60,21 @@ test("visible frames deduplicate, page and ignore responses from before a transf
   assert.equal(calls[0].fn, "get_visible_card_prestige");
   assert.deepEqual([...calls[0].args.p_instances], ["copy"]);
   assert.equal(calls[0].args.p_catalogue.length, 499);
-  calls[0].resolve({ data: ["i:copy"] });
+  calls[0].resolve({ data: ["i:copy", { token: "i:copy", stage: 3 }] });
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual([...calls[1].args.p_catalogue], ["499"]);
   calls[1].resolve({ data: [] });
   await first;
   assert.deepEqual(states, [false, true]);
+  assert.deepEqual(badges.at(-1), [undefined, 3]);
+  subscribe("i:copy", (_, frame, stage) => badges.push([frame, stage]))();
+  assert.deepEqual(badges.at(-1), [undefined, 3]);
   off.forEach(stop => stop());
   invalidate(["collection"], "lock");
   assert.equal(jobs.length, 0);
   invalidate(["collection"]);
   assert.deepEqual(states, [false, true, false]);
+  assert.deepEqual(badges.at(-1), [undefined, undefined]);
   const stale = jobs.shift()();
   authChanged("SIGNED_OUT", null);
   calls[2].resolve({ data: ["i:copy"] });

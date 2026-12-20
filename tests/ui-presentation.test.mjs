@@ -4446,6 +4446,41 @@ test("« All » de la collection charge toutes les pages sans effacer les autres
   assert.doesNotMatch(selectAll, /visibleGroups|binderPageCopies/);
 });
 
+test("Diamond has its own slot after rarity, Shiny and Infinity", () => {
+  const { YokaiCard } = load("components/yokai-card.tsx");
+  for (const rarity of ["LR", "SSR"]) {
+    const base = {
+      ...card,
+      rarity,
+      shiny: rarity === "LR",
+      isEvolved: true,
+      prestige: true,
+      prestigeStage: 3
+    };
+    const regular = render(YokaiCard, base);
+    assert.match(regular, /data-prestige-badges/);
+    assert.doesNotMatch(regular, /yk-diamond-badge/);
+    const diamond = render(YokaiCard, {
+      ...base,
+      masterCard: { frame: "solstice" }
+    });
+    const slots = [
+      ...diamond.matchAll(
+        /class="(yk-card-badge|yk-shiny-badge(?: yk-evolved-badge)?|yk-diamond-badge)"/g
+      )
+    ];
+    assert.deepEqual(
+      slots.map(match => match[1]),
+      [
+        "yk-card-badge",
+        ...(rarity === "LR" ? ["yk-shiny-badge"] : []),
+        "yk-shiny-badge yk-evolved-badge",
+        "yk-diamond-badge"
+      ]
+    );
+  }
+});
+
 test("LR Infinity Shiny displays both variant markers", () => {
   const { YokaiCard } = load("components/yokai-card.tsx");
   const html = render(YokaiCard, {
