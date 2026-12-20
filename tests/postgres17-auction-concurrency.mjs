@@ -1590,3 +1590,63 @@ async function creationVsUnrelatedProfile() {
     "Listing: unsafe inline settlement counterproof fails; current listing completes while unrelated profile is locked"
   );
 }
+
+// The first copy must be counted exactly once whichever transaction wins.
+// Use distinct fixtures so auction balances and ownership stay independent.
+{
+  const owner = "83000000-0000-4000-8000-000000000001";
+  await query(`insert into auth.users(id,raw_user_meta_data)
+    values ('${owner}','{"pseudo":"SyncRace"}');
+    insert into public.cards(source_id,nom,categorie,franchise,rarete_base,image_url,source)
+    values ('sync-race','Race','FILM','Sync','C','https://example.test/card.png','test');`);
+  const take = `insert into public.user_cards(user_id,card_id,rarity)
+    select '${owner}',id,'C' from public.cards where source_id='sync-race';`;
+  const edit = `update public.cards set categorie='SERIE',rarete_base='R' where source_id='sync-race';`;
+  for (const [first, second] of [
+    [take, edit],
+    [edit, take]
+  ]) {
+    const held = session(`begin; ${first} select 'SYNC_READY';`);
+    let waiting;
+    try {
+      await until(
+        () => held.output().includes("SYNC_READY"),
+        "first inventory operation"
+      );
+      waiting = session(
+        `set application_name='ci-progress-race'; set statement_timeout='25s'; ${second}`
+      );
+      waiting.child.stdin.end();
+      const completed = waiting.done.then(() => {
+        throw new Error("Second operation did not wait for the catalogue lock");
+      });
+      await Promise.race([
+        completed,
+        until(
+          async () =>
+            (await query(
+              "select count(*) from pg_stat_activity where application_name='ci-progress-race' and wait_event_type='Lock';"
+            )) === "1",
+          "concurrent catalogue write"
+        )
+      ]);
+    } finally {
+      held.child.stdin.end("commit;\n");
+      await held.done;
+      await waiting?.done;
+    }
+    const counts =
+      await query(`select jsonb_object_agg(metric,value) from public.user_progress_counters
+      where user_id='${owner}' and starts_with(metric,'owned_') and value>0;`);
+    assert.deepEqual(JSON.parse(counts), {
+      owned_unique: 1,
+      "owned_category:SERIE": 1,
+      "owned_rarity:R": 1
+    });
+    await query(`delete from public.user_cards where user_id='${owner}';
+      update public.cards set categorie='FILM', rarete_base='C' where source_id='sync-race';`);
+  }
+  console.log(
+    "Catalogue reclassification and first acquisition serialize in both orders"
+  );
+}
