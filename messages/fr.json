@@ -1359,7 +1359,7 @@
       "titles": "Des titres exclusifs à afficher sur ton profil",
       "equip": "Chaque classeur Master débloque son propre titre. Équipe ton préféré depuis ton profil et garde le classeur à 100 % pour le conserver.",
       "karas": "Ta prime de lancement",
-      "payments": "Tu avais déjà un classeur éligible à 100 % le jour du lancement ? Tu gagnes le titre exclusif « {title} ». Tu reçois automatiquement les Karas du classeur qui te rapporte le plus.",
+      "payments": "Tu avais déjà un classeur éligible à 100 % au lancement ? Tu gagnes le titre exclusif « {title} ». Si tu as débloqué des primes, on te verse automatiquement le meilleur total obtenu sur un seul classeur. Pour certains petits classeurs, les premiers Karas arrivent à l’Élite.",
       "launch": {
         "question": "Et si j’avais déjà plusieurs classeurs terminés ?",
         "answer": "On additionne les primes des paliers que tu pouvais atteindre au lancement pour chaque classeur. Seul le total le plus élevé est versé. Les autres paliers déjà accessibles ne seront plus payés. Active toi-même tes paliers pour choisir tes cartes et prendre ta place au classement. Ensuite, chaque nouvelle prime se gagne une seule fois. Le montant s’affiche dans le classeur."

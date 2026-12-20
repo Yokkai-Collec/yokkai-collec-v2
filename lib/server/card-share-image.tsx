@@ -214,17 +214,33 @@ export async function fetchCatalogueImage(
 
 // Satori renders a still frame. Use the same gradient and assets as the animated card.
 async function masterArtwork() {
-  const [css, diamond, flash] = await Promise.all([
+  const [css, diamond, flash, orbitron] = await Promise.all([
     readFile(join(process.cwd(), "styles/master/boreal.css"), "utf8"),
     readFile(join(process.cwd(), "styles/master/diamond.svg")),
-    readFile(join(process.cwd(), "styles/master/flash.svg"))
+    readFile(join(process.cwd(), "styles/master/flash.svg")),
+    readFile(join(process.cwd(), "public/fonts/profile/tech-latin.ttf"))
   ]);
   return {
+    orbitron,
+    prism: variable(css, "--diamond-name-prism").replace(/\s+/g, " "),
     frame: variable(css, "--card-frame").replace(/\s+/g, " "),
     enamel: variable(css, "--enamel"),
     diamond: "data:image/svg+xml;base64," + diamond.toString("base64"),
     flash: "data:image/svg+xml;base64," + flash.toString("base64")
   };
+}
+
+function prismName(prism: string, fontSize: number) {
+  return {
+    fontFamily: "Orbitron",
+    fontSize,
+    letterSpacing: fontSize * 0.015,
+    lineHeight: 1.04,
+    wordBreak: "break-word",
+    backgroundImage: prism,
+    backgroundClip: "text",
+    color: "transparent"
+  } as const;
 }
 
 /* Static rendering of components/yokai-card.tsx; sizes follow styles/cards.css. */
@@ -460,11 +476,15 @@ export function ShareCard({
             <span
               style={{
                 display: "flex",
-                fontFamily: "Cinzel",
-                fontSize: px(20),
-                letterSpacing: px(0.8),
-                color: master ? "#cef4ff" : "#fff",
-                textShadow: shadow,
+                ...(master
+                  ? prismName(master.prism, width * 0.07)
+                  : {
+                      fontFamily: "Cinzel",
+                      fontSize: px(20),
+                      letterSpacing: px(0.8),
+                      color: "#fff",
+                      textShadow: shadow
+                    }),
                 textAlign: "center"
               }}
             >
@@ -675,11 +695,22 @@ export async function renderSharedCardImage(
             style={{
               display: "flex",
               marginTop: 30,
-              fontFamily: "Cinzel",
-              fontSize: card.cardName.length > 16 ? 50 : 66,
-              lineHeight: 1.05,
-              letterSpacing: 2,
-              color: ink[1]
+              ...(master
+                ? {
+                    ...prismName(
+                      master.prism,
+                      card.cardName.length > 16 ? 42 : 54
+                    ),
+                    alignSelf: "flex-start",
+                    maxWidth: "100%"
+                  }
+                : {
+                    fontFamily: "Cinzel",
+                    fontSize: card.cardName.length > 16 ? 50 : 66,
+                    lineHeight: 1.05,
+                    letterSpacing: 2,
+                    color: ink[1]
+                  })
             }}
           >
             {card.cardName}
@@ -732,7 +763,12 @@ export async function renderSharedCardImage(
       height,
       fonts: [
         { name: "Sora", data: fonts, weight: 700, style: "normal" },
-        { name: "Cinzel", data: cinzel, weight: 700, style: "normal" }
+        {
+          name: master ? "Orbitron" : "Cinzel",
+          data: master?.orbitron ?? cinzel,
+          weight: 700,
+          style: "normal"
+        }
       ]
     }
   );

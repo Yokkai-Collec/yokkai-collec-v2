@@ -247,6 +247,7 @@ test("Shiny Infinity shares keep the pearl frame and both markers, never Diamond
 });
 
 test("Diamond Master renders a distinct still at every share size without changing the card", async () => {
+  const { default: sharp } = await import("sharp");
   const card = {
     cardName: "Master test",
     category: "ANIME/MANGA",
@@ -275,5 +276,24 @@ test("Diamond Master renders a distinct still at every share size without changi
     );
     assert.deepEqual([view.getUint32(16), view.getUint32(20)], dimensions);
     assert.ok(!Buffer.from(classic).equals(Buffer.from(diamond)));
+    if (format === "og") {
+      // Isolate the large name on the right, away from the card and the logo.
+      const pixels = await sharp(Buffer.from(diamond))
+        .extract({ left: 498, top: 235, width: 610, height: 100 })
+        .removeAlpha()
+        .raw()
+        .toBuffer();
+      let cyan = 0,
+        pink = 0;
+      for (let i = 0; i < pixels.length; i += 3) {
+        const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+        if (b > 225 && g > 220 && r < 190) cyan++;
+        if (r > 225 && b > 220 && g < 210) pink++;
+      }
+      assert.ok(
+        cyan > 20 && pink > 20,
+        "the Prism name must show both ends of the gradient"
+      );
+    }
   }
 });

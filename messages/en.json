@@ -1359,7 +1359,7 @@
       "titles": "Exclusive titles for your profile",
       "equip": "Each Master binder unlocks its own title. Equip your favorite on your profile and keep the binder at 100% to retain it.",
       "karas": "Your launch reward",
-      "payments": "Already had a complete eligible binder on launch day? You earn the exclusive “{title}” title. You automatically receive Karas for the binder with the highest payout.",
+      "payments": "Already had a complete eligible binder at launch? You earn the exclusive “{title}” title. If you unlocked any rewards, you automatically receive only the highest total for a single binder. For some small binders, you earn your first Karas at Elite.",
       "launch": {
         "question": "What if I had several complete binders at launch?",
         "answer": "For each binder, we add up the rewards for the tiers you qualified for at launch. Only the highest total is paid. Other tiers you already qualified for will not pay out later. Activate your tiers yourself to choose your cards and claim your rank. Each new reward pays once. Check your binder for the amounts."

@@ -43,6 +43,14 @@
   --card-glow:
     0 0 0 1px #d5faff, -5px 6px 19px #4cdfff85, 5px -5px 21px #8f78ff87,
     0 10px 24px #02061bb3;
+  --diamond-name-prism: linear-gradient(
+    108deg,
+    #82f4ff 4%,
+    #e6f4ff 35%,
+    #fff 49%,
+    #cfbeff 72%,
+    #ffbdec 95%
+  );
   & .yk-card-name {
     font-family: "Orbitron", sans-serif;
     font-size: 7cqw;
@@ -59,15 +67,7 @@
     padding: 0.12em 0.08em;
     color: #b7eeff;
     @supports (background-clip: text) {
-      background: linear-gradient(
-          108deg,
-          #82f4ff 4%,
-          #e6f4ff 35%,
-          #fff 49%,
-          #cfbeff 72%,
-          #ffbdec 95%
-        )
-        text;
+      background: var(--diamond-name-prism) text;
       color: transparent;
       text-shadow: none;
       filter: drop-shadow(0 1px 1px #010613) drop-shadow(0 2px 4px #010820);

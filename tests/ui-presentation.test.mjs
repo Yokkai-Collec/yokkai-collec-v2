@@ -4341,6 +4341,11 @@ test("the Prestige launch explains ranks and Shiny eligibility before linking to
   assert.match(html, /A Shiny Infinity alone is enough/);
   assert.match(html, /Shiny and Shiny Infinity LR cards cannot become Diamond/);
   assert.match(html, /Prestige Pioneer/);
+  assert.match(html, /only the highest total for a single binder/);
+  assert.match(
+    html,
+    /For some small binders, you earn your first Karas at Elite/
+  );
   assert.match(html, /Hokage/);
   assert.match(html, /Roi des Pirates/);
   assert.match(html, /Super Saiyan légendaire/);
