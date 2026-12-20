@@ -4487,7 +4487,7 @@ test("Diamond has its own slot after rarity and Infinity, never on Shiny LRs", (
     assert.match(shiny, /data-prestige="true"/);
     assert.doesNotMatch(
       shiny,
-      /yk-diamond-badge|data-master-style|data-master-finish|Carte diamant/
+      /yk-diamond-badge|data-master-style|data-master-finish|data-prestige-badges|Carte diamant/
     );
     assert.equal(shiny.includes("yk-evolved-symbol"), isEvolved);
   }

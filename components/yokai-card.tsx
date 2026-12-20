@@ -555,10 +555,10 @@ export function YokaiCard({
   );
   const prestigeStage = suppliedStage ?? stage;
   // Binder data is keyed by character, but only eligible copies wear Diamond.
-  const masterCard =
-    rarity === "LR" && shiny
-      ? undefined
-      : (suppliedMaster ?? (frame ? { frame } : undefined));
+  const shinyLR = rarity === "LR" && shiny;
+  const masterCard = shinyLR
+    ? undefined
+    : (suppliedMaster ?? (frame ? { frame } : undefined));
   const boreal =
     prestige && masterCard?.frame === "solstice" && !previewMasterFrame;
   const cosmetics = normalizeCardCosmetics(loadout);
@@ -582,15 +582,15 @@ export function YokaiCard({
   const evolved =
     (isEvolved || (shiny && rarity === "SSR")) &&
     (rarity === "SSR" || rarity === "LR");
-  // Elite and Master polish existing Infinity badges without granting an evolution.
+  // Shiny LRs keep their original badges even with an Elite or Master frame.
   const prestigeBadges =
     masterCard ||
     (prestige &&
+      !shinyLR &&
       (masterBadge ||
         (evolved &&
           (prestigeStage === 3 || (prestigeStage === 2 && rarity === "LR")))));
-  const evolvedStyle =
-    (evolved || (blackout && rarity === "LR")) && !(shiny && rarity === "LR");
+  const evolvedStyle = (evolved || (blackout && rarity === "LR")) && !shinyLR;
   const special = holo || evolvedStyle;
   const animationStyle = cosmetics?.animation
     ? CARD_COSMETIC_DISPLAY[cosmetics.animation]
@@ -852,7 +852,7 @@ export function YokaiCard({
                     <span className="yk-card-santa-hat" aria-hidden="true" />
                   )}
                 </span>
-                {evolved && shiny && rarity === "LR" && (
+                {evolved && shinyLR && (
                   <span
                     className="yk-shiny-badge"
                     title="Shiny"

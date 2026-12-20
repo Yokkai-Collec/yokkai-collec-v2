@@ -57,15 +57,37 @@
   --pf-accent: #ff4499;
   --pf-shade: #730637;
 }
-.yk-card[data-prestige].yk-rarity-LR {
+.yk-card[data-prestige].yk-rarity-LR:not(.yk-shiny) {
   --pf-accent: #ffc248;
 }
-.yk-card[data-prestige].yk-rarity-LR:not(
+.yk-card[data-prestige-badges].yk-rarity-LR:not(
+    .yk-shiny,
+    [data-master-style],
     [data-sunset],
     [data-christmas],
     [data-blackout]
   ) {
-  --pf-shade: #874410;
+  --pf-shade: #503919;
+  --badge-ink: var(--card-badge-ink);
+  --badge-flash: #fff9df;
+  --badge-halo: #e8c26a40;
+  --badge-gold: linear-gradient(
+    170deg,
+    #c39647 16%,
+    #fff0b8 39%,
+    #fff9df 45%,
+    #d8ab50 59%,
+    #f6dc8e 77%
+  );
+  & :is(.yk-card-badge, .yk-evolved-badge) {
+    --pf-light: var(--card-badge-border);
+    --pf-glow: var(--badge-halo);
+  }
+  & .yk-card-badge {
+    /* Let the moving highlight pass over a stationary gold gradient. */
+    --glint-base: transparent;
+    --letter-layers: var(--badge-gold) text, var(--badge-metal);
+  }
 }
 .yk-card[data-prestige][data-blackout] {
   --pf-accent: #ac91c3;
@@ -96,6 +118,41 @@
   box-shadow:
     0 0 5px var(--pf-glow),
     inset 0 1px 0 #fff4;
+}
+/* Use the Shiny foil on both LR variants, including copies without Infinity. */
+.yk-card[data-prestige].yk-rarity-LR.yk-shiny {
+  --pf-accent: #ffb8ec;
+  --pf-light: #a8ffe4;
+  --pf-glow: var(--holo-glow);
+  --card-bg: radial-gradient(110% 70% at 50% 38%, #202340, #090c19 55%, #000);
+  --card-foil: linear-gradient(
+    110deg,
+    transparent 38%,
+    #ffb8ec59 48%,
+    #ffffff8c 50%,
+    #a8ffe459 52%,
+    transparent 62%
+  );
+
+  /* The white SVG needs the same contrast as the Shiny star on pearl. */
+  & .yk-evolved-symbol {
+    width: 1.55em;
+    filter: drop-shadow(0 0 0.6px #142947) drop-shadow(0 1px 0.5px #142947);
+  }
+  @container yokai (max-width: 220px) {
+    & .yk-card-top:has(.yk-evolved-badge) {
+      & .yk-card-category {
+        font-size: clamp(6px, 4.65cqw, 10px);
+        letter-spacing: 0.04em;
+      }
+      & .yk-card-badges {
+        gap: 1cqw;
+      }
+      & .yk-shiny-badge {
+        padding-inline: 1.6cqw;
+      }
+    }
+  }
 }
 /* Contrast the badge faces even at thumbnail size or without motion. */
 .yk-card[data-prestige-badges].yk-rarity-C
@@ -138,12 +195,12 @@
       background:
         linear-gradient(
             110deg,
-            var(--badge-ink, var(--pf-accent)) 37%,
+            var(--glint-base, var(--badge-ink, var(--pf-accent))) 37%,
             var(--badge-flash, white) 50%,
-            var(--badge-ink, var(--pf-accent)) 63%
+            var(--glint-base, var(--badge-ink, var(--pf-accent))) 63%
           )
           100% 0 / 300% 100% no-repeat text,
-        var(--badge-metal);
+        var(--letter-layers, var(--badge-metal));
       color: transparent;
       animation: pf-letter-glint 2.4s ease-in-out infinite;
     }
@@ -151,7 +208,7 @@
   /* Keep a continuous coloured loop under the travelling highlight. */
   .yk-card[data-prestige-badges].yk-animated:not([data-offscreen])
     .yk-evolved-symbol {
-    background: var(--badge-ink, var(--pf-accent));
+    background: var(--badge-gold, var(--badge-ink, var(--pf-accent)));
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 4 24 16'%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8Z'/%3E%3C/svg%3E")
       center/contain no-repeat;
   }
