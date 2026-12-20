@@ -1336,6 +1336,53 @@
     "go": "View requests"
   },
   "binderReleaseAnnouncement": {
+    "prestige": {
+      "update": "New · Collection",
+      "title": "Binder Prestige",
+      "intro": "Completed a binder with at least one required LR or SSR? Open it and activate the tiers in order. Activating a tier never consumes your cards.",
+      "first": {
+        "title": "Prestige",
+        "goal": "100% complete",
+        "reward": "Choose one required card to receive the Prestige frame."
+      },
+      "elite": {
+        "title": "Elite",
+        "goal": "All LRs at Infinity",
+        "reward": "All your LRs gain the Prestige frame. Your first choice keeps it too."
+      },
+      "master": {
+        "title": "Master",
+        "goal": "All SSRs at Infinity too",
+        "reward": "Your whole binder gains Prestige. Unlock its Master title and choose one card for a Diamond frame."
+      },
+      "choices": "Both choices are permanent. You never need a Shiny. Shiny LRs, including Shiny Infinity, cannot receive Diamond.",
+      "titles": "Exclusive titles for your profile",
+      "equip": "Each Master binder unlocks its own title. Equip your favorite on your profile and keep the binder at 100% to retain it.",
+      "karas": "Your launch reward",
+      "payments": "Already had a complete eligible binder on launch day? You earn the exclusive “{title}” title. You automatically receive Karas for the binder with the highest payout.",
+      "launch": {
+        "question": "What if I had several complete binders at launch?",
+        "answer": "For each binder, we add up the rewards for the tiers you qualified for at launch. Only the highest total is paid. Other tiers you already qualified for will not pay out later. Activate your tiers yourself to choose your cards and claim your rank. Each new reward pays once. Check your binder for the amounts."
+      },
+      "eligibility": {
+        "question": "Which binders can reach Master?",
+        "answer": "Only distinct required cards count. Prestige requires at least one LR or SSR. Elite requires one of each. Master requires both and at least 10 cards. K-pop groups with fewer than 10 cards and at least one LR can also reach Master. You need all their LRs and any SSRs at Infinity."
+      },
+      "shiny": {
+        "question": "Does my Shiny LR count towards Master?",
+        "answer": "It counts towards 100% completion. For evolution, you need an Infinity copy of that LR, regular or Shiny. A Shiny Infinity alone is enough. Master does not turn a Shiny into an Infinity. Shiny and Shiny Infinity LRs cannot become Diamond. The ∞ badge on C, R and SR cards at Master is cosmetic."
+      },
+      "ranking": {
+        "question": "How many points do I earn?",
+        "answer": "Each active Diamond card adds 30,000 PowerRanking points, once per card even across copies and binders. On the overall license leaderboard, only the highest active tier per binder counts. Prestige adds 3 points per required card, up to 15. Elite adds 50 and Master adds 150."
+      },
+      "trade": {
+        "question": "What happens if I sell or trade a card?",
+        "answer": "Frames stay with your account. Keep an eligible copy of your chosen card to retain Diamond. Below 100%, your frames, binder titles, ranks and bonuses pause. Complete the binder again to restore them with your original choices and unlock dates. You keep the Karas you earned."
+      },
+      "dismiss": "Close",
+      "open": "Open my binders"
+    },
     "update": "Collection update",
     "title": "Your binders, easier to manage",
     "intro": "Select, protect and sort your cards in a few clicks.",

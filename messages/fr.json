@@ -1336,6 +1336,53 @@
     "go": "Voir les demandes"
   },
   "binderReleaseAnnouncement": {
+    "prestige": {
+      "update": "Nouveauté",
+      "title": "Le Prestige des classeurs",
+      "intro": "Ton classeur est à 100 % et contient au moins une LR ou une SSR obligatoire ? Ouvre-le pour activer les paliers dans l’ordre. L’activation ne consomme aucune carte.",
+      "first": {
+        "title": "Prestige",
+        "goal": "Classeur à 100 %",
+        "reward": "Choisis une carte obligatoire. Elle gagne le cadre Prestige."
+      },
+      "elite": {
+        "title": "Élite",
+        "goal": "Toutes les LR en Infinity",
+        "reward": "Tes LR gagnent le cadre Prestige. Ta première carte le garde aussi."
+      },
+      "master": {
+        "title": "Master",
+        "goal": "Les SSR aussi en Infinity",
+        "reward": "Tout le classeur passe en Prestige. Tu débloques son titre Master et tu peux choisir une carte Diamant."
+      },
+      "choices": "Tes deux choix sont définitifs. Aucune Shiny n’est obligatoire. Les LR Shiny, même Infinity, ne peuvent pas devenir Diamant.",
+      "titles": "Des titres exclusifs à afficher sur ton profil",
+      "equip": "Chaque classeur Master débloque son propre titre. Équipe ton préféré depuis ton profil et garde le classeur à 100 % pour le conserver.",
+      "karas": "Ta prime de lancement",
+      "payments": "Tu avais déjà un classeur éligible à 100 % le jour du lancement ? Tu gagnes le titre exclusif « {title} ». Tu reçois automatiquement les Karas du classeur qui te rapporte le plus.",
+      "launch": {
+        "question": "Et si j’avais déjà plusieurs classeurs terminés ?",
+        "answer": "On additionne les primes des paliers que tu pouvais atteindre au lancement pour chaque classeur. Seul le total le plus élevé est versé. Les autres paliers déjà accessibles ne seront plus payés. Active toi-même tes paliers pour choisir tes cartes et prendre ta place au classement. Ensuite, chaque nouvelle prime se gagne une seule fois. Le montant s’affiche dans le classeur."
+      },
+      "eligibility": {
+        "question": "Quels classeurs peuvent atteindre le Master ?",
+        "answer": "Seules les cartes obligatoires distinctes comptent. Il faut au moins une LR ou une SSR pour le Prestige, une de chaque pour l’Élite et au moins 10 cartes dont une LR et une SSR pour le Master. Un groupe K-pop de moins de 10 cartes avec une LR peut aussi atteindre le Master. Il faut alors toutes ses LR et ses éventuelles SSR en Infinity."
+      },
+      "shiny": {
+        "question": "Ma LR Shiny compte-t-elle pour le Master ?",
+        "answer": "Oui pour les 100 %. Pour valider l’évolution, il te faut une version Infinity de cette LR, classique ou Shiny. Une Shiny Infinity suffit à elle seule. Le Master ne transforme pas ta Shiny en Infinity. Les LR Shiny et Shiny Infinity ne peuvent pas devenir Diamant. Le badge ∞ des C, R et SR au Master est décoratif."
+      },
+      "ranking": {
+        "question": "Combien de points puis-je gagner ?",
+        "answer": "Au PowerRanking, chaque carte Diamant active rapporte 30 000 points en plus, une seule fois même avec des doubles ou plusieurs classeurs. Au classement général Licences, seul le meilleur palier actif du classeur compte. Le Prestige donne 3 points par carte obligatoire, jusqu’à 15 points. L’Élite donne 50 points et le Master 150."
+      },
+      "trade": {
+        "question": "Que se passe-t-il si je vends ou échange une carte ?",
+        "answer": "Tes cadres restent liés à ton compte. Pour garder le Diamant, conserve un exemplaire éligible de la carte choisie. Sous les 100 %, tes cadres, titres de classeur, rangs et bonus sont suspendus. Complète à nouveau le classeur pour les retrouver avec tes choix et ton ancienneté. Tu gardes les Karas reçus."
+      },
+      "dismiss": "Fermer",
+      "open": "Ouvrir mes classeurs"
+    },
     "update": "Nouveautés collection",
     "title": "Tes classeurs, plus faciles à gérer",
     "intro": "Sélectionne, protège et trie tes cartes en quelques clics.",

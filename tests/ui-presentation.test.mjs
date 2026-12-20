@@ -4326,6 +4326,39 @@ test("le bouton son du topbar reste visible sur mobile", () => {
   assert.equal(englishMessages.topbar.disableSound, "Disable sound");
 });
 
+test("the Prestige launch explains ranks and Shiny eligibility before linking to binders", () => {
+  const { PrestigeReleaseAnnouncement } = load(
+    "components/prestige-release-announcement.tsx"
+  );
+  const html = render(PrestigeReleaseAnnouncement, {
+    open: true,
+    onClose() {}
+  });
+  assert.match(html, /Binder Prestige/);
+  assert.match(html, /100% complete/);
+  assert.match(html, /All LRs at Infinity/);
+  assert.match(html, /All SSRs at Infinity too/);
+  assert.match(html, /A Shiny Infinity alone is enough/);
+  assert.match(html, /Shiny and Shiny Infinity LRs cannot become Diamond/);
+  assert.match(html, /Prestige Pioneer/);
+  assert.match(html, /Hokage/);
+  assert.match(html, /Roi des Pirates/);
+  assert.match(html, /Super Saiyan légendaire/);
+  assert.match(html, /NARUTO UZUMAKI/);
+  assert.match(html, /GOGETA/);
+  assert.match(html, /MONKEY D. LUFFY/);
+  assert.equal(html.match(/data-prestige="true"/g)?.length, 3);
+  assert.match(html, /data-master-finish="boreal"/);
+  assert.match(html, /yk-shiny/);
+  assert.equal(
+    render(PrestigeReleaseAnnouncement, { open: false, onClose() {} }),
+    ""
+  );
+  assert.match(html, /Only the highest total is paid/);
+  assert.match(html, /href="\/collection\?view=binders"/);
+  assert.doesNotMatch(html, /binderReleaseAnnouncement\./);
+});
+
 test("l'annonce des classeurs explique la sélection, le verrouillage et le récapitulatif", () => {
   const { BinderReleaseAnnouncement } = load(
     "components/binder-release-announcement.tsx"
