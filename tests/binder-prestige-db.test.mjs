@@ -236,7 +236,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(first.records[1].reached, 1);
   assert.equal(first.records[2], undefined);
   assert.deepEqual(await visible([lr, ...ssr], [ids.l, ids.c]), ["c:" + ids.c]);
-  const share = (
+  let share = (
     await db.query("select public.create_card_share($1,false) id", [lr])
   ).rows[0].id;
   const shared = async () =>
@@ -372,6 +372,22 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   );
   assert.equal((await page()).ssrInfinity, 2);
   await assert.rejects(advance(3, ids.t), /INVALID_PRESTIGE_CARD/);
+  // Neither LR needs to be Shiny. SSR Infinity may still use the legacy flag.
+  await db.exec("begin");
+  try {
+    await db.query(
+      "update public.user_cards set is_shiny=false where user_id=$1 and rarity='LR'",
+      [a]
+    );
+    assert.equal((await advance(3)).stage, 3);
+  } finally {
+    await db.exec("rollback");
+  }
+  // Shiny Infinity satisfies the LR requirement without a regular copy.
+  await db.query("update public.user_cards set is_shiny=true where id=$1", [
+    lr
+  ]);
+  assert.equal((await page()).lrInfinity, 2);
   const master = await advance(3);
   assert.equal(master.stage, 3);
   assert.deepEqual(master.records, second.records);
@@ -414,7 +430,63 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     { code: "42883" }
   );
   await checkSuspension();
+  const binderLR = async () =>
+    (
+      await db.query(
+        "select public.get_binder_cards_page(null,$1,'','','LR',true,0,10,'rarity') value",
+        [keys.Alpha]
+      )
+    ).rows[0].value.items.find(card => card.id === ids.l);
+  assert.equal((await binderLR()).shiny, true);
+  await assert.rejects(setMaster(ids.l), /INVALID_MASTER_CARD/);
+  await db.exec("reset role");
+  await db.query("update public.user_cards set is_evolved=false where id=$1", [
+    lr
+  ]);
+  await assert.rejects(setMaster(ids.l), /INVALID_MASTER_CARD/);
+  await db.query("update public.user_cards set is_evolved=true where id=$1", [
+    lr
+  ]);
+  await db.exec("begin");
+  try {
+    await grant(a, ids.l);
+    const regular = (await copies(ids.l)).find(id => id !== lr);
+    const tile = await binderLR();
+    assert.equal(tile.id, ids.l);
+    assert.equal(tile.shiny, undefined);
+    assert.equal(tile.isEvolved, undefined);
+    const mixed = await setMaster(ids.l);
+    assert.equal(mixed.masterCard.shiny, false);
+    assert.equal(mixed.masterCard.isEvolved, false);
+    const frames = await visible([lr, regular], [ids.l]);
+    assert.ok(frames.includes("i:" + lr));
+    assert.equal(
+      frames.find(item => item.token === "i:" + lr).frame,
+      undefined
+    );
+    assert.equal(
+      frames.find(item => item.token === "i:" + regular).frame,
+      "solstice"
+    );
+    assert.equal((await shared()).master, false);
+    await db.query("delete from public.user_cards where id=$1", [regular]);
+    assert.equal((await page()).masterCard.owned, false);
+    assert.equal((await page()).worldRank, 1);
+    assert.equal(
+      (await visible([lr], [ids.l])).some(item => item.frame),
+      false
+    );
+  } finally {
+    await db.exec("rollback");
+  }
+  await db.query("update public.user_cards set is_shiny=false where id=$1", [
+    lr
+  ]);
+  await db.exec("set role authenticated");
   const selectedMaster = await setMaster(ids.l);
+  assert.equal((await shared()).master, false);
+  share = (await db.query("select public.create_card_share($1,false) id", [lr]))
+    .rows[0].id;
   assert.equal(selectedMaster.masterCard.frame, "solstice");
   assert.equal((await shared()).master, true);
   await assert.rejects(setMaster(ids.l), /MASTER_CARD_UNAVAILABLE/);

@@ -1365,15 +1365,15 @@
         },
         "master": {
           "title": "Prestige Master",
-          "body": "Fais aussi évoluer toutes les SSR requises en Infinity. Tout le classeur passe en <prestige>Prestige</prestige>. Choisis une seule carte qui passera en <diamond>Diamant</diamond>. Ce choix est définitif."
+          "body": "Fais aussi évoluer toutes les SSR requises en Infinity. Tout le classeur passe en <prestige>Prestige</prestige>. Aucune Shiny n’est obligatoire. Les LR Shiny et Shiny Infinity comptent pour la collection, mais ne peuvent pas passer en <diamond>Diamant</diamond>. Choisis une seule carte. Ce choix est définitif."
         },
         "trade": {
           "title": "Que se passe-t-il si j’échange ma carte diamant ?",
-          "body": "L’autre joueur reçoit la carte avec ses vraies caractéristiques, sans ton cadre ni tes bonus visuels. Si tu conserves un autre exemplaire et que ton classeur reste à 100 %, tu gardes ton cadre."
+          "body": "L’autre joueur reçoit la carte avec ses vraies caractéristiques, sans ton cadre ni tes bonus visuels. Tu gardes ton cadre si tu conserves un exemplaire éligible et que ton classeur reste à 100 %."
         },
         "auction": {
           "title": "Et si je mets ma carte aux enchères ?",
-          "body": "La mise aux enchères bloque la carte, mais tu la possèdes jusqu’à la vente. Sans acheteur, tu gardes ton cadre. En cas de vente, l’acheteur reçoit la carte avec sa rareté et ses évolutions, sans ton cadre diamant. Si tu conserves un double et les 100 %, tu gardes ton cadre."
+          "body": "La mise aux enchères bloque la carte, mais tu la possèdes jusqu’à la vente. Sans acheteur, tu gardes ton cadre. En cas de vente, l’acheteur reçoit la carte avec sa rareté et ses évolutions, sans ton cadre diamant. Si tu conserves un double éligible et les 100 %, tu gardes ton cadre."
         },
         "lost": {
           "title": "Et si je repasse sous les 100 % ?",
@@ -1431,12 +1431,12 @@
       "completed": "Master obtenu le {date}",
       "share": "{percent} des joueurs ont atteint le Master sur cette licence.",
       "chooseMaster": "Choisir ma carte diamant",
-      "masterIntro": "Choisis la carte de ce classeur qui recevra le cadre diamant.",
+      "masterIntro": "Choisis ta carte diamant. Les LR Shiny et Shiny Infinity sont exclues. Si tu as aussi une version classique ou Infinity non Shiny, elle peut recevoir le cadre.",
       "confirmMaster": "Faire de {name} ta carte diamant ? Ce choix est définitif.",
-      "masterTrade": "Une seule carte diamant par classeur. En cas d’échange, le cadre diamant ne se transmet pas. Si ton classeur passe sous 100 %, tu retrouveras le cadre dès qu’il sera à nouveau complet.",
+      "masterTrade": "Une seule carte diamant par classeur. Le cadre ne se transmet pas. Il reste actif tant que le classeur est complet et que tu possèdes un exemplaire éligible.",
       "seal": "Confirmer la carte diamant",
       "selectedMaster": "Ta carte diamant est {name}.",
-      "recover": "Récupère un exemplaire pour afficher à nouveau ta carte diamant.",
+      "recover": "Récupère un exemplaire éligible pour retrouver ton cadre diamant. Pour une LR, il doit être non Shiny.",
       "rank3": "Prestige Master",
       "classic": "Classeur à 100 %",
       "ssr": "Toutes les SSR Infinity",
@@ -3825,7 +3825,7 @@
       "bonus": "Bonus Diamant",
       "active": "{count, plural, =0 {Aucune carte Diamant active} one {# carte Diamant active} other {# cartes Diamant actives}}",
       "unit": "par carte Diamant",
-      "rule": "Seul le cadre Diamant ajoute des points. Le bonus compte une fois par carte, même avec plusieurs exemplaires ou classeurs. Il reste actif tant que tu possèdes la carte et que son classeur est complet.",
+      "rule": "Le bonus Diamant compte une fois par carte, même avec plusieurs exemplaires ou classeurs. Il exige un classeur complet et un exemplaire éligible. Les LR Shiny et Shiny Infinity gardent leur score sans bonus Diamant.",
       "example": "LR Infinity avec cadre Diamant",
       "standard": "Cartes classiques",
       "special": "Infinity et Shiny",

@@ -554,7 +554,11 @@ export function YokaiCard({
     suppliedPrestige
   );
   const prestigeStage = suppliedStage ?? stage;
-  const masterCard = suppliedMaster ?? (frame ? { frame } : undefined);
+  // Binder data is keyed by character, but only eligible copies wear Diamond.
+  const masterCard =
+    rarity === "LR" && shiny
+      ? undefined
+      : (suppliedMaster ?? (frame ? { frame } : undefined));
   const boreal =
     prestige && masterCard?.frame === "solstice" && !previewMasterFrame;
   const cosmetics = normalizeCardCosmetics(loadout);

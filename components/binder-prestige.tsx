@@ -213,6 +213,9 @@ function Choices({
               <button
                 type="button"
                 key={card.id}
+                disabled={
+                  state.stage === 3 && card.rarity === "LR" && card.shiny
+                }
                 aria-label={t("preview", { name: card.name })}
                 onClick={() => choose(card)}
               >

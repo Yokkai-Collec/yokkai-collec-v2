@@ -4446,13 +4446,13 @@ test("« All » de la collection charge toutes les pages sans effacer les autres
   assert.doesNotMatch(selectAll, /visibleGroups|binderPageCopies/);
 });
 
-test("Diamond has its own slot after rarity, Shiny and Infinity", () => {
+test("Diamond has its own slot after rarity and Infinity, never on Shiny LRs", () => {
   const { YokaiCard } = load("components/yokai-card.tsx");
   for (const rarity of ["LR", "SSR"]) {
     const base = {
       ...card,
       rarity,
-      shiny: rarity === "LR",
+      shiny: rarity === "SSR",
       isEvolved: true,
       prestige: true,
       prestigeStage: 3
@@ -4471,13 +4471,25 @@ test("Diamond has its own slot after rarity, Shiny and Infinity", () => {
     ];
     assert.deepEqual(
       slots.map(match => match[1]),
-      [
-        "yk-card-badge",
-        ...(rarity === "LR" ? ["yk-shiny-badge"] : []),
-        "yk-shiny-badge yk-evolved-badge",
-        "yk-diamond-badge"
-      ]
+      ["yk-card-badge", "yk-shiny-badge yk-evolved-badge", "yk-diamond-badge"]
     );
+  }
+  for (const isEvolved of [false, true]) {
+    const shiny = render(YokaiCard, {
+      ...card,
+      rarity: "LR",
+      shiny: true,
+      isEvolved,
+      prestige: true,
+      prestigeStage: 3,
+      masterCard: { frame: "solstice" }
+    });
+    assert.match(shiny, /data-prestige="true"/);
+    assert.doesNotMatch(
+      shiny,
+      /yk-diamond-badge|data-master-style|data-master-finish|Carte diamant/
+    );
+    assert.equal(shiny.includes("yk-evolved-symbol"), isEvolved);
   }
 });
 

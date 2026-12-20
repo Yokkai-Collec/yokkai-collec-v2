@@ -87,7 +87,7 @@ test("rollout reprices cached Shiny Infinity and a pending transfer without touc
   await verify();
 });
 
-test("three matching Shiny LR evolve into a separate 180k group, live and cached, with one optional Diamond", async t => {
+test("Shiny Infinity LR scores 180k and only a non-Shiny copy enables Diamond, live and cached", async t => {
   const { db, give, rank } = await fixture(t, "Fusion");
   await db.exec("select public.refresh_catalogue_links_cache()");
   const copies = (await give(1, 4, 3, true)).rows.map(r => r.id);
@@ -123,7 +123,7 @@ test("three matching Shiny LR evolve into a separate 180k group, live and cached
   await verify(180000, 1);
   await fold();
   await verify(180000, 1);
-  await give(1, 4, 1, false, true);
+  const normal = (await give(1, 4, 1, false, true)).rows[0].id;
   await verify(198000, 1, 1);
   const duplicates = await give(1, 4, 6, true, true);
   await verify(342000, 7, 1);
@@ -143,7 +143,28 @@ test("three matching Shiny LR evolve into a separate 180k group, live and cached
   );
   const mine = (await rank(1)).mine;
   assert.equal(mine.diamondCount, 1);
-  assert.equal(mine.score, 210000 + 18000 + 5000 + 1000 + 100 + 25 + 5);
+  const base = 180000 + 5000 + 1000 + 100 + 25 + 5;
+  assert.equal(mine.score, base + 18000 + 30000);
+  await db.query("delete from public.user_cards where id=$1", [normal]);
+  for (const cached of [false, true]) {
+    if (cached) await fold();
+    const onlyShiny = (await rank(1)).mine;
+    assert.equal(onlyShiny.diamondCount, 0);
+    assert.equal(onlyShiny.score, base);
+  }
+  await db.query(
+    "update public.user_cards set is_evolved=false where user_id=$1 and rarity='LR' and is_shiny",
+    [id(1)]
+  );
+  const plainShiny = (await rank(1)).mine;
+  assert.equal(plainShiny.diamondCount, 0);
+  assert.equal(plainShiny.score, base - 180000 + 50000);
+  await db.query(
+    "update public.user_cards set is_evolved=true where user_id=$1 and rarity='LR' and is_shiny",
+    [id(1)]
+  );
+  await give(1, 4);
+  assert.equal((await rank(1)).mine.score, base + 5000 + 30000);
 });
 
 test("Diamond is a live owner bonus, once per card, before ranking and outside duplicate scoring", async t => {

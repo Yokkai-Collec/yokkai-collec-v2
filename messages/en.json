@@ -1365,15 +1365,15 @@
         },
         "master": {
           "title": "Prestige Master",
-          "body": "Evolve every required SSR to Infinity too. All your cards gain <prestige>Prestige</prestige>. Choose one card in the binder to upgrade to <diamond>Diamond</diamond>. This choice is permanent."
+          "body": "Evolve every required SSR to Infinity too. All your cards gain <prestige>Prestige</prestige>. You never need a Shiny. Shiny and Shiny Infinity LR cards count toward completion but cannot receive <diamond>Diamond</diamond>. Choose one card. This choice is permanent."
         },
         "trade": {
           "title": "What if I trade my diamond card?",
-          "body": "The other player gets the card with its actual attributes, without your frame or visual bonuses. If you keep another copy and your binder stays at 100%, you keep the frame."
+          "body": "The other player gets the card with its actual attributes, without your frame or visual bonuses. If you keep another eligible copy and your binder stays at 100%, you keep the frame."
         },
         "auction": {
           "title": "What if I list my card for auction?",
-          "body": "Listing locks your card, but it stays yours until sold. If there are no bids, you keep the frame. The buyer gets the card with its rarity and upgrades, without your diamond frame. If you keep a duplicate and stay at 100%, you keep the frame."
+          "body": "Listing locks your card, but it stays yours until sold. If there are no bids, you keep the frame. The buyer gets the card with its rarity and upgrades, without your diamond frame. If you keep an eligible duplicate and stay at 100%, you keep the frame."
         },
         "lost": {
           "title": "What if my binder drops below 100%?",
@@ -1431,12 +1431,12 @@
       "completed": "Master earned on {date}",
       "share": "{percent} of players have reached Master for this series.",
       "chooseMaster": "Choose my Diamond card",
-      "masterIntro": "Choose one card in this binder to receive the diamond frame.",
+      "masterIntro": "Choose your Diamond card. Shiny and Shiny Infinity LR cards are excluded. If you also own a regular or non-Shiny Infinity copy, it can receive the frame.",
       "confirmMaster": "Make {name} your Diamond card? This choice is permanent.",
-      "masterTrade": "One Diamond card per binder. The diamond frame does not transfer in a trade. If your binder drops below 100%, the frame returns as soon as you complete it again.",
+      "masterTrade": "One Diamond card per binder. The frame does not transfer. It stays active while your binder is complete and you own an eligible copy.",
       "seal": "Confirm Diamond card",
       "selectedMaster": "Your Diamond card is {name}.",
-      "recover": "Get another copy to display your Diamond card again.",
+      "recover": "Get an eligible copy to restore your Diamond frame. For an LR, it must be non-Shiny.",
       "rank3": "Prestige Master",
       "classic": "100% complete binder",
       "ssr": "All SSR cards at Infinity",
@@ -3825,7 +3825,7 @@
       "bonus": "Diamond bonus",
       "active": "{count, plural, =0 {No active Diamond cards} one {# active Diamond card} other {# active Diamond cards}}",
       "unit": "per Diamond card",
-      "rule": "Only the Diamond frame adds points. The bonus applies once per card, even across copies or binders. It stays active while you own the card and its binder is complete.",
+      "rule": "The Diamond bonus applies once per card, even across copies or binders. It requires a complete binder and an eligible copy. Shiny and Shiny Infinity LR cards keep their score without the Diamond bonus.",
       "example": "Infinity LR with a Diamond frame",
       "standard": "Standard cards",
       "special": "Infinity and Shiny",

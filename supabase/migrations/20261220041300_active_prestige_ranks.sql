@@ -46,12 +46,18 @@ returns jsonb language sql stable set search_path='' as $$
       'masterCard',case when b.master_card is not null then jsonb_build_object(
         'cardId',b.master_card,'frame','solstice',
         'name',c.nom,'image',c.image_url,'rarity',c.rarete_base,'category',c.categorie,
-        'isEvolved',exists(select 1 from public.user_cards u where u.user_id=p_player and u.card_id=b.master_card and u.is_evolved),
-        'shiny',exists(select 1 from public.user_cards u where u.user_id=p_player and u.card_id=b.master_card and u.is_shiny),
-        'owned',exists(select 1 from public.user_cards u where u.user_id=p_player and u.card_id=b.master_card)
+        'isEvolved',coalesce(diamond.is_evolved,false),
+        'shiny',coalesce(diamond.is_shiny,false),
+        'owned',diamond.id is not null
       ) end) else '{}'::jsonb end
     from public.binder_prestige b
     left join public.cards c on c.id=b.master_card
+    left join lateral (
+      select u.id,u.is_evolved,u.is_shiny from public.user_cards u
+      where u.user_id=p_player and u.card_id=b.master_card
+        and public.diamond_eligible(u.rarity,u.is_shiny)
+      order by u.is_evolved desc,u.is_shiny desc,u.id limit 1
+    ) diamond on true
     left join public.active_prestige_ranks(p_key) stats on stats.user_id=b.user_id
     where b.user_id=p_player and b.binder_key=p_key
   ),'{}'::jsonb)

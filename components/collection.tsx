@@ -4514,8 +4514,10 @@ export function CollectionView({
                     {
                       instanceId: selected.instanceId,
                       masterCard:
-                        masterCardFor(prestige, selected.id) ??
-                        selected.masterCard
+                        selected.rarity === "LR" && selected.shiny
+                          ? undefined
+                          : (masterCardFor(prestige, selected.id) ??
+                            selected.masterCard)
                     }
                   ]}
                 />

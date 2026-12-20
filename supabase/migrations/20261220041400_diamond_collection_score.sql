@@ -174,7 +174,8 @@ begin
       and exists(select from public.catalogue_binder_links l
         where l.binder_key=b.binder_key and l.card_id=b.master_card)
       and exists(select from public.user_cards u
-        where u.user_id=b.user_id and u.card_id=b.master_card)
+        where u.user_id=b.user_id and u.card_id=b.master_card
+          and public.diamond_eligible(u.rarity,u.is_shiny))
       -- Same freshness test as the album list. A stale catalogue, a player
       -- waiting for the next fold or a missing cache requires a live check.
       and case when d.user_id is null and v.version=v.built_version
