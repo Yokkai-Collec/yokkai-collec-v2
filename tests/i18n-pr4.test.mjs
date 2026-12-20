@@ -14,6 +14,29 @@ const catalogues = Object.fromEntries(
     JSON.parse(readFileSync(`messages/${locale}.json`, "utf8"))
   ])
 );
+const license = {};
+vm.runInNewContext(
+  ts.transpileModule(readFileSync("lib/ui/license-name.ts", "utf8"), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022
+    }
+  }).outputText,
+  { exports: license }
+);
+const completion = {};
+vm.runInNewContext(
+  ts.transpileModule(readFileSync("lib/ui/completion-title.ts", "utf8"), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022
+    }
+  }).outputText,
+  {
+    exports: completion,
+    require: path => (path === "@/lib/ui/license-name" ? license : {})
+  }
+);
 const exports = {};
 vm.runInNewContext(
   ts.transpileModule(readFileSync("lib/notification-item.ts", "utf8"), {
@@ -23,7 +46,10 @@ vm.runInNewContext(
       jsx: ts.JsxEmit.ReactJSX
     }
   }).outputText,
-  { exports, require: () => ({}) }
+  {
+    exports,
+    require: path => (path === "@/lib/ui/completion-title" ? completion : {})
+  }
 );
 
 test("all notification codes resolve in EN/FR without translating player or card data", () => {
@@ -70,11 +96,47 @@ test("all notification codes resolve in EN/FR without translating player or card
       messages: catalogues[locale],
       namespace: "playerTitles.names"
     });
-    const earned = exports.notificationItem(
+    for (const titleId of ["unlucky", "master_jujutsu_kaisen"]) {
+      const earned = exports.notificationItem(
+        {
+          ...input,
+          type: "player_title_unlocked",
+          titleId
+        },
+        t,
+        "now",
+        undefined,
+        undefined,
+        undefined,
+        titles
+      );
+      assert.equal(earned.href, "/profile");
+      assert.equal(
+        earned.title,
+        locale === "fr" ? "Nouveau titre débloqué" : "New title unlocked"
+      );
+      if (titleId === "unlucky")
+        assert.ok(earned.text.includes(titles("unlucky")));
+      else assert.match(earned.text, /King of Curse/);
+    }
+    const completed = exports.notificationItem(
       {
         ...input,
         type: "player_title_unlocked",
-        titleId: "unlucky"
+        titleId: "full_abc",
+        titleLicense: "ONE PIECE"
+      },
+      t,
+      "now"
+    );
+    assert.match(completed.text, /100% One Piece/);
+    assert.equal(completed.href, "/profile");
+    const category = exports.notificationItem(
+      {
+        ...input,
+        type: "player_title_unlocked",
+        titleId: "full_category_abc",
+        titleLicense: "VIDEO GAMES"
       },
       t,
       "now",
@@ -83,12 +145,10 @@ test("all notification codes resolve in EN/FR without translating player or card
       undefined,
       titles
     );
-    assert.equal(earned.href, "/profile");
-    assert.equal(
-      earned.title,
-      locale === "fr" ? "Nouveau titre débloqué" : "New title unlocked"
+    assert.match(
+      category.text,
+      locale === "fr" ? /Dernier Boss/ : /Final Boss/
     );
-    assert.ok(earned.text.includes(titles("unlucky")));
     const purchase = exports.notificationItem(
       { ...input, type: "auction_won", purchaseCount: 1 },
       t
@@ -346,8 +406,8 @@ const golden = {
   "components/trades.tsx":
     "7d40dec00e9e3094ee74a289d6a384f83309d229059713774318c8f9f2680e3e",
   "components/collection.tsx":
-    // Binder selection now uses the same flat CardShell as the collection.
-    "a6fd8a37bebe9f2cf49331af528bfa263377e1994cba125d62242e56f9f28d0f",
+    // Prestige stage replaces the Master label on the grid and both detail cards.
+    "6fe336972db0dca6c5202cf476139265ecdb24df4359fc608dacce4396b9421f",
   "components/conversation-trade.tsx":
     "2a52f8358cd939dafe6bc0fce9429c43005751db37fd7bd64baa550ab593a549",
   "lib/data/market.ts":

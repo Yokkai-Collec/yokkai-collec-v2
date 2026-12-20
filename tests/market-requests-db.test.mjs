@@ -1845,6 +1845,13 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
         [bonus]
       );
       await copy(seller, bonus);
+      // Define the full binder before granting stock. Otherwise the supplier
+      // briefly completes 140/140 and earns a separate 4,400 Kara reward.
+      const unavailable = await card("No supply");
+      await db.query(
+        "insert into public.card_franchises(card_id,franchise,position) values($1,'Request Missing Binder',1)",
+        [unavailable]
+      );
       await db.query(
         "insert into public.user_cards(user_id,card_id,rarity) select $1,id,rarete_base from public.cards where source='test' and source_id like 'missing-%'",
         [other]
@@ -1870,11 +1877,6 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
           "get_market_request_binder_cards_page($1,$2,$3,$4,$5,$6,$7,$8)",
           [binder, stable, "", category, rarity, missing, offset, 50]
         );
-      const unavailable = await card("No supply");
-      await db.query(
-        "insert into public.card_franchises(card_id,franchise,position) values($1,'Request Missing Binder',1)",
-        [unavailable]
-      );
       await copy(seller, unavailable, true);
       await copy(buyer, unavailable);
       const binderFirst = await binderPage(buyer),

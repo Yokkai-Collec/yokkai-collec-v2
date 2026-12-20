@@ -552,6 +552,7 @@ export type ProfileAdapter = {
   discovery?: CatalogueCardAdapter;
   friendCollection?: typeof getFriendCollection;
   enrichFriendCollection?: (cards: CollectedCard[]) => Promise<CollectedCard[]>;
+  featuredItems?: typeof import("@/lib/data/profile-featured").getProfileFeaturedItems;
   friendAlbums?: typeof getFriendPaniniAlbumsPage;
   friendAlbumCards?: typeof getFriendPaniniAlbumCardsPage;
   wall?: WallAdapter;
@@ -590,12 +591,14 @@ export function ProfileExperience({
   collection,
   joined,
   compact = false,
+  compactBoardHeader,
   adapter = liveProfile
 }: {
   identifier?: string;
   collection?: CollectedCard[];
   joined?: string;
   compact?: boolean;
+  compactBoardHeader?: React.ReactNode;
   adapter?: ProfileAdapter;
 }) {
   const fmt = useFormatter();
@@ -1109,7 +1112,7 @@ export function ProfileExperience({
               <div
                 className={`yk-profile-actions ${isAcceptedFriend ? "is-friend" : ""} ${showInlineProfileLike ? "has-profile-like" : ""}`}
               >
-                {isMe ? (
+                {isMe && compactBoardHeader ? null : isMe ? (
                   <>
                     <Button
                       variant="secondary"
@@ -1192,6 +1195,7 @@ export function ProfileExperience({
               <ProfilePrivate />
             ) : (
               <>
+                {compactBoardHeader}
                 <section className="yk-profile-surface yk-profile-showcase">
                   <div className="yk-profile-section-heading">
                     <h3 className="yk-section-title">
@@ -1213,8 +1217,9 @@ export function ProfileExperience({
                   <ProfileFeaturedCollection
                     key={profile.id}
                     loadCards={adapter.friendAlbumCards}
+                    loadItems={adapter.featuredItems}
                     profile={profile}
-                    isMe={isMe}
+                    isMe={isMe && !compactBoardHeader}
                   />
                 </section>
               </>

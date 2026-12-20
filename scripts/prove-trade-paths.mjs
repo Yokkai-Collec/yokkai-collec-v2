@@ -33,6 +33,7 @@ async function fixture(
   ]);
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(30000);
   await page.goto(
     `${origin}/design-system/trade-paths-preview?entry=${entry}${extra}`,
     { waitUntil: "domcontentloaded" }
@@ -40,33 +41,52 @@ async function fixture(
   if (entry !== "friends")
     await page
       .getByRole("button", { name: "Open trade test", exact: true })
-      .click();
+      .click({ timeout: 30000 });
   return { page, context };
 }
 const review = page =>
-  page.getByRole("dialog", { name: "Review trade", exact: true });
+  page.getByRole("dialog", { name: /^(Review trade|Vérifier l’échange)$/ });
 const confirm = page =>
-  page.getByRole("dialog", { name: "This can't be undone", exact: true });
-async function accept(page) {
-  await review(page)
-    .getByRole("button", { name: "Accept", exact: true })
+  page.getByRole("dialog", {
+    name: /^(This can't be undone|Cette action est irréversible)$/
+  });
+async function accept(page, inline = false) {
+  const fr = (await page.locator("html").getAttribute("lang")) === "fr";
+  await (inline ? page : review(page))
+    .getByRole("button", { name: fr ? "Accepter" : "Accept", exact: true })
     .click();
-  await confirm(page)
-    .getByRole("button", { name: "Confirm trade", exact: true })
-    .click();
+  if (!inline)
+    await confirm(page)
+      .getByRole("button", {
+        name: fr ? "Confirmer l’échange" : "Confirm trade",
+        exact: true
+      })
+      .click();
   await page.waitForFunction(() =>
     document
       .querySelector("[data-trade-test-events]")
       ?.textContent.includes("accept")
   );
+  if (inline) {
+    assert.equal(await confirm(page).count(), 0);
+    await page.getByRole("tab", { name: "History", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Review trade", exact: true })
+      .click();
+  }
   await review(page)
-    .getByText("This trade was accepted. Here's what was exchanged.", {
-      exact: true
-    })
+    .getByText(
+      fr
+        ? "Cet échange a été accepté. Voici ce qui a été échangé."
+        : "This trade was accepted. Here's what was exchanged.",
+      {
+        exact: true
+      }
+    )
     .waitFor();
   assert.equal(
     await review(page)
-      .getByRole("button", { name: "Accept", exact: true })
+      .getByRole("button", { name: fr ? "Accepter" : "Accept", exact: true })
       .count(),
     0
   );
@@ -92,6 +112,56 @@ async function layout(page, label) {
   return dimensions;
 }
 try {
+  for (const entry of ["diamond", "notification"]) {
+    const { page, context } = await fixture(entry, "", 375);
+    await review(page)
+      .getByRole("button", { name: "Accept", exact: true })
+      .click();
+    const modal = confirm(page);
+    await modal.waitFor();
+    const warning = modal.locator(".yk-master-trade-warning[role=alert]");
+    assert.equal(await warning.count(), entry === "diamond" ? 1 : 0);
+    if (entry === "diamond") {
+      assert.match(
+        await warning.innerText(),
+        /diamond frame does not transfer/i
+      );
+      assert.ok(
+        await warning.evaluate(node => {
+          const bounds = node.getBoundingClientRect();
+          return (
+            bounds.top >= 0 &&
+            bounds.bottom <= innerHeight &&
+            node.scrollWidth <= node.clientWidth
+          );
+        })
+      );
+    }
+    await layout(page, entry);
+    await page.keyboard.press("Escape");
+    await modal.waitFor({ state: "hidden" });
+    await page.keyboard.press("Escape");
+    await review(page).waitFor({ state: "hidden" });
+    await page.getByRole("tab", { name: /Received/ }).click();
+    const row = page.locator(".yk-trade-offer");
+    await row.getByRole("button", { name: "Accept", exact: true }).waitFor();
+    assert.equal(
+      await row.locator(".yk-master-trade-warning").count(),
+      entry === "diamond" ? 1 : 0
+    );
+    if (entry === "diamond") {
+      await row
+        .getByRole("button", { name: "Counteroffer", exact: true })
+        .click();
+      await page.locator(".yk-trade-submit .yk-master-trade-warning").waitFor();
+    }
+    results.push({
+      scenario: entry + "-warning",
+      width: 375,
+      result: "passed"
+    });
+    await context.close();
+  }
   for (const width of [320, 375, 768, 1024, 1440]) {
     const { page, context } = await fixture("targeted", "", width);
     await review(page)
@@ -115,11 +185,8 @@ try {
     const { page, context } = await fixture(entry);
     if (entry !== "notification") {
       await page.getByRole("tab", { name: /Received/ }).click();
-      await page
-        .getByRole("button", { name: "Review trade", exact: true })
-        .click();
     }
-    await accept(page);
+    await accept(page, entry !== "notification");
     results.push({ scenario: entry, result: "passed" });
     await context.close();
   }

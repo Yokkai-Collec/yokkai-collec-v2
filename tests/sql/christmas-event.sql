@@ -170,7 +170,9 @@ begin
   assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
   perform public.christmas_event_action('buy',0,req);
   perform public.christmas_event_action('buy',0,req);
-  assert (select karas_balance=21350 from public.user_profiles where user_id=alice);
+  -- The Gold Pack may independently complete a catalogue binder. Keep the
+  -- exact Advent balance and the one-and-only purchase debit under test.
+  assert (select karas_balance=21350+coalesce((select sum(amount) from public.binder_prestige_rewards where user_id=alice),0) from public.user_profiles where user_id=alice);
   select id into strict purchased_pack from public.christmas_packs
   where user_id=alice and kind='christmas' and free_day is null and not advent_gift;
   -- Set the random seed for the hit path and verify the full persisted opening.
@@ -324,7 +326,7 @@ begin
   perform public.christmas_event_action('donate',6000,gen_random_uuid());
   assert (select tree_goal=250000 and tree_total=10250 and tree_donated_total=10250
     from public.christmas_event where singleton);
-  assert (select karas_balance=11100 from public.user_profiles where user_id=alice);
+  assert (select karas_balance=11100+coalesce((select sum(amount) from public.binder_prestige_rewards where user_id=alice),0) from public.user_profiles where user_id=alice);
   -- Bonus openings use the regular entry points and consume a credit once.
   assert jsonb_array_length(public.open_regular_pack())=5;
   assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+9;

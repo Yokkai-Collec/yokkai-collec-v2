@@ -58,10 +58,12 @@ const profile: Profile = {
   distinctCardCount: 100
 };
 export function ProfileFavoriteBindersPreview({
+  master = false,
   count = 25,
   privateProfile = false,
   fail = false
 }: {
+  master?: boolean;
   count?: number;
   privateProfile?: boolean;
   fail?: boolean;
@@ -89,11 +91,11 @@ export function ProfileFavoriteBindersPreview({
       }
       if (firstFailure.current) return firstFailure.current;
       const index = Number(options.license.replace("preview-", ""));
-      const owned = index === 1 ? 50 : 7 + index;
+      const owned = master || index === 1 ? 50 : 7 + index;
       const all: PaniniAlbumCard[] = Array.from({ length: 50 }, (_, card) => ({
         id: `preview-card-${card}`,
         name: card % 2 ? "SATORU GOJO" : "MONKEY D. LUFFY",
-        anime: names[index] ?? names[0],
+        anime: master ? "ONE PIECE" : (names[index] ?? names[0]),
         category: "ANIME/MANGA",
         rarity: card % 2 ? "SSR" : "LR",
         image: cover(card),
@@ -105,18 +107,45 @@ export function ProfileFavoriteBindersPreview({
         items: filtered.slice(start, start + (options.pageSize ?? 24)),
         total: filtered.length,
         binderTotal: 50,
+        prestige: master
+          ? {
+              key: options.license,
+              stage: 3 as const,
+              ready: false,
+              owned,
+              total: 50,
+              first: all[0].id,
+              second: null,
+              lr: 25,
+              lrInfinity: 25,
+              ssr: 25,
+              ssrInfinity: 25,
+              worldRank: 1,
+              players: 21400,
+              masters: 7,
+              masteredAt: "2026-12-14T16:30:00Z",
+              masterCard: {
+                cardId: all[0].id,
+                frame: "solstice" as const,
+                owned: true,
+                name: all[0].name,
+                image: all[0].image,
+                rarity: all[0].rarity
+              }
+            }
+          : undefined,
         binderOwned: owned
       };
     },
-    [fail]
+    [fail, master]
   );
   const albums = names.slice(0, count).map((license, index) => ({
-    license,
+    license: master ? "ONE PIECE" : license,
     binderKey: `preview-${index}`,
     image: cover(index),
     total: 50,
-    owned: index === 1 ? 50 : 7 + index,
-    percent: index === 1 ? 100 : Math.round((7 + index) * 2)
+    owned: master || index === 1 ? 50 : 7 + index,
+    percent: master || index === 1 ? 100 : Math.round((7 + index) * 2)
   }));
   const details: ProfileDetails = {
     joinedAt: null,

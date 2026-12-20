@@ -124,6 +124,7 @@ export async function loadBinderDuplicates(
         page: {
           binderTotal: metadata.binderTotal,
           binderOwned: metadata.binderOwned,
+          ...(metadata.prestige ? { prestige: metadata.prestige } : {}),
           items: Array.from(unique.values(), card => ({
             ...card,
             owned: true
@@ -134,7 +135,10 @@ export async function loadBinderDuplicates(
     }
   }
   const items: PaniniAlbumCardPage["items"] = [];
-  let metadata: Pick<PaniniAlbumCardPage, "binderTotal" | "binderOwned"> = {};
+  let metadata: Pick<
+    PaniniAlbumCardPage,
+    "binderTotal" | "binderOwned" | "prestige"
+  > = {};
   const all = await loadBinderSelection(
     async (page, size) => {
       const result = await loadPage(page, size);
@@ -142,6 +146,7 @@ export async function loadBinderDuplicates(
       if (page === 1)
         metadata = {
           binderTotal: result.binderTotal,
+          ...(result.prestige ? { prestige: result.prestige } : {}),
           binderOwned: result.binderOwned
         };
       return result;

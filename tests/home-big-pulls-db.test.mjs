@@ -122,8 +122,18 @@ test("big pulls enforce rarity, original ownership, visibility, moderation and a
   );
   assert.deepEqual(
     Object.keys(pulls[0].card).sort(),
-    ["anime", "category", "id", "image", "name", "rarity", "shiny"].sort()
+    [
+      "anime",
+      "category",
+      "id",
+      "image",
+      "name",
+      "prestige",
+      "rarity",
+      "shiny"
+    ].sort()
   );
+  assert.ok(pulls.every(pull => pull.card.prestige === false));
   assert.ok(
     pulls.every(
       (pull, index) =>

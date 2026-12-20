@@ -71,6 +71,12 @@ export function BinderAlbumTile({
           <small>
             {item.percent}
             {tc("complete")}
+            {item.prestigeStage && (
+              <span className="yk-prestige-rank">
+                {" "}
+                · {tc(`prestige.rank${item.prestigeStage}`)}
+              </span>
+            )}
           </small>
         </span>
       </button>

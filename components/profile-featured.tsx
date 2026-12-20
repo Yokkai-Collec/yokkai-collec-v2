@@ -402,10 +402,12 @@ function FeaturedPicker({
 export function ProfileFeaturedCollection({
   profile,
   isMe,
+  loadItems = getProfileFeaturedItems,
   loadCards = getFriendPaniniAlbumCardsPage
 }: {
   profile: Profile;
   isMe: boolean;
+  loadItems?: typeof getProfileFeaturedItems;
   loadCards?: typeof getFriendPaniniAlbumCardsPage;
 }) {
   const t = useTranslations("profileFeatured");
@@ -439,7 +441,7 @@ export function ProfileFeaturedCollection({
   useEffect(() => {
     if (!profile.canViewCollection) return;
     let active = true;
-    void getProfileFeaturedItems(profile.id).then(
+    void loadItems(profile.id).then(
       data => {
         if (active) setResult({ owner: profile.id, data });
       },
@@ -450,7 +452,7 @@ export function ProfileFeaturedCollection({
     return () => {
       active = false;
     };
-  }, [profile.id, profile.canViewCollection, refresh]);
+  }, [profile.id, profile.canViewCollection, refresh, loadItems]);
   const mixedLoader = useCallback<typeof getFriendPaniniAlbumCardsPage>(
     (owner, options) =>
       options.license.startsWith("folder:")

@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { intlServer } from "./helpers/i18n.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -32,7 +33,12 @@ test("cards and license labels render without empty badges or category fallback"
       ""
     );
     const html = renderToStaticMarkup(
-      YokaiCard({ name: "Hero", category: "ARTIST", rarity: "C", anime })
+      createElement(YokaiCard, {
+        name: "Hero",
+        category: "ARTIST",
+        rarity: "C",
+        anime
+      })
     );
     assert.doesNotMatch(html, /yk-card-anime|>null</);
   }
@@ -55,7 +61,12 @@ test("cards and license labels render without empty badges or category fallback"
     );
     assert.match(
       renderToStaticMarkup(
-        YokaiCard({ name: "Hero", category: "ARTIST", rarity: "C", anime })
+        createElement(YokaiCard, {
+          name: "Hero",
+          category: "ARTIST",
+          rarity: "C",
+          anime
+        })
       ),
       new RegExp(label)
     );

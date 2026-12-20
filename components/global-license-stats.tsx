@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 
 export function GlobalLicenseStats({
   completionScore,
+  prestigeBonus = 0,
   completed,
   cards,
   totalLicenses,
@@ -10,6 +11,7 @@ export function GlobalLicenseStats({
   compact = false
 }: {
   completionScore?: number;
+  prestigeBonus?: number;
   completed: number;
   cards: number;
   totalLicenses: number;
@@ -22,7 +24,12 @@ export function GlobalLicenseStats({
       <dl className={`yk-ranking-global-stats${compact ? " is-compact" : ""}`}>
         <div data-global-stat="score">
           <dt>{t("completionScore")}</dt>
-          <dd>{t("completionPoints", { count: completionScore })}</dd>
+          <dd>
+            {t("completionPoints", { count: completionScore })}
+            {prestigeBonus > 0 && (
+              <small>{t("includesPrestige", { count: prestigeBonus })}</small>
+            )}
+          </dd>
         </div>
         <div data-global-stat="completed">
           <dt>{t("completedStat")}</dt>

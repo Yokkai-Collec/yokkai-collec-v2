@@ -61,6 +61,12 @@ test("Choosing a license scopes the main players table, ignores stale reads and 
     {
       exports,
       require: name => {
+        if (name.endsWith(".module.css")) return { default: {} };
+        if (name === "./leaderboard-layout")
+          return {
+            RankingHeader: passthrough("RankingHeader"),
+            RankingRules: passthrough("RankingRules")
+          };
         if (name === "@/lib/ui/license-name") return licenseName;
         if (name === "react") return react;
         if (name === "react/jsx-runtime") return jsx;
@@ -104,6 +110,7 @@ test("Choosing a license scopes the main players table, ignores stale reads and 
         if (name === "@/components/ranking-license-explorer")
           return { RankingLicenseExplorer: explorer };
         const names = {
+          "@/components/prestige-emblem": ["PrestigeEmblem"],
           "@/components/ranking-progress": ["RankingGoal", "RankingTrend"],
           "@/components/ranking-license-cover": ["RankingLicenseCover"],
           "@/components/ranking-icon": ["RankingIcon"],

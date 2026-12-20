@@ -70,6 +70,11 @@ const acronyms = new Set([
   "PVS",
   "CM",
   "CMS",
+  "FGO",
+  "FELE",
+  "FSN",
+  "UBW",
+  "FPI",
   "I",
   "II",
   "III",
@@ -98,6 +103,7 @@ const legacySequelNumber =
 
 export function formatLicenseName(value: string | null | undefined): string {
   if (!value) return "";
+  if (value === "NieR" || value === "LittleBigPlanet") return value;
   const label = value.replace(
     legacySequelNumber,
     (_, prefix: string, number: string) => prefix + "I".repeat(number.length)
@@ -105,6 +111,7 @@ export function formatLicenseName(value: string | null | undefined): string {
   return label.replace(
     /[\p{L}\p{N}\p{M}]+(?:['’\-][\p{L}\p{N}\p{M}]+)*/gu,
     word => {
+      if (word === "CMs" || word === "à") return word;
       const upper = word.toLocaleUpperCase("en-US");
       if (acronyms.has(upper)) return upper;
       return word

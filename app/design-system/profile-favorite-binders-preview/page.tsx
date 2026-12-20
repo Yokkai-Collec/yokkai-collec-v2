@@ -15,12 +15,16 @@ export default async function Page({
       locale={locale}
       messages={{
         profileUi: messages.profileUi,
+        cardErrors: messages.cardErrors,
+        catalogueUi: messages.catalogueUi,
+        marketRequests: messages.marketRequests,
         collectionUi: messages.collectionUi,
         collectionShared: messages.collectionShared,
         common: messages.common
       }}
     >
       <ProfileFavoriteBindersPreview
+        master={search.master === "1"}
         count={search.count === "0" ? 0 : search.count === "1" ? 1 : 25}
         privateProfile={search.private === "1"}
         fail={search.fail === "1"}

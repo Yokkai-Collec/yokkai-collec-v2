@@ -41,6 +41,10 @@ test("trade review reserves cards and Karas and settles exactly once", async t =
       [id, `v1:${"a".repeat(64)}`, `v1:${"b".repeat(64)}`]
     );
   }
+  // A transfer should not also pay a one-card binder in this escrow fixture.
+  await db.query(
+    `insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url) values('test','not-held','Missing','Test','Test','C','https://example.invalid/extra.png')`
+  );
   const catalog = (
     await db.query(
       "insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url) values('test','held','Test','Test','Test','LR','https://example.invalid/card.png') returning id"

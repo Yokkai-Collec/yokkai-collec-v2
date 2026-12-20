@@ -4228,6 +4228,58 @@ test("the Christmas effect tile in customization requires an owned copy", () => 
   }
 });
 
+test("Master awards a cosmetic infinity badge only to C, R and SR", () => {
+  const { YokaiCard } = load("components/yokai-card.tsx");
+  for (const rarity of ["C", "R", "SR", "SSR", "LR"]) {
+    const base = {
+      ...card,
+      rarity,
+      prestige: true,
+      isEvolved: false,
+      shiny: false
+    };
+    const master = { ...base, prestigeStage: 3 };
+    const elite = { ...base, prestigeStage: 2 };
+    assert.doesNotMatch(
+      render(YokaiCard, elite),
+      /data-prestige-badges|yk-evolved-symbol|data-master-frame/
+    );
+    assert.doesNotMatch(
+      render(YokaiCard, base),
+      /yk-evolved-symbol|data-master-frame/
+    );
+    const html = render(YokaiCard, master);
+    assert.doesNotMatch(html, /class="yk-card [^"]*yk-evolved/);
+    if (rarity === "SSR" || rarity === "LR") {
+      assert.doesNotMatch(html, /yk-evolved-symbol|data-master-frame/);
+      assert.doesNotMatch(html, /data-prestige-badges/);
+      assert.doesNotMatch(
+        render(YokaiCard, { ...base, isEvolved: true }),
+        /data-prestige-badges/
+      );
+      const eliteEvolved = render(YokaiCard, { ...elite, isEvolved: true });
+      assert.equal(
+        eliteEvolved.includes("data-prestige-badges"),
+        rarity === "LR"
+      );
+      assert.equal(eliteEvolved.match(/yk-evolved-symbol/g)?.length, 1);
+      assert.doesNotMatch(
+        render(YokaiCard, { ...elite, prestige: false, isEvolved: true }),
+        /data-prestige-badges/
+      );
+      const evolved = render(YokaiCard, { ...master, isEvolved: true });
+      assert.match(evolved, /data-prestige-badges=""/);
+      assert.doesNotMatch(evolved, /data-master-frame|data-master="/);
+      assert.equal(evolved.match(/yk-evolved-symbol/g)?.length, 1);
+    } else {
+      assert.match(html, /data-master-frame=""/);
+      assert.match(html, /data-prestige-badges=""/);
+      assert.match(html, /data-master="" title="Prestige Master"/);
+      assert.equal(html.match(/yk-evolved-symbol/g)?.length, 1);
+    }
+  }
+});
+
 test("LR and SSR Evolved use infinity and preserve their rarity and Evolved treatment", () => {
   const { YokaiCard } = load("components/yokai-card.tsx");
   for (const rarity of ["LR", "SSR"]) {
@@ -4272,6 +4324,45 @@ test("le bouton son du topbar reste visible sur mobile", () => {
   const source = readFileSync(path.join(root, "components/topbar.tsx"), "utf8");
   assert.match(source, /aria-label=\{sound\.enabled \? t\("disableSound"\)/);
   assert.equal(englishMessages.topbar.disableSound, "Disable sound");
+});
+
+test("the Prestige launch explains ranks and Shiny eligibility before linking to binders", () => {
+  const { PrestigeReleaseAnnouncement } = load(
+    "components/prestige-release-announcement.tsx"
+  );
+  const html = render(PrestigeReleaseAnnouncement, {
+    open: true,
+    onClose() {}
+  });
+  assert.match(html, /Binder Prestige/);
+  assert.match(html, /100% complete/);
+  assert.match(html, /All LR cards at Infinity/);
+  assert.match(html, /All SSR cards at Infinity too/);
+  assert.match(html, /A Shiny Infinity alone is enough/);
+  assert.match(html, /Shiny and Shiny Infinity LR cards cannot become Diamond/);
+  assert.match(html, /Prestige Pioneer/);
+  assert.match(html, /only the highest total for a single binder/);
+  assert.match(
+    html,
+    /For some small binders, you earn your first Karas at Elite/
+  );
+  assert.match(html, /Hokage/);
+  assert.match(html, /Roi des Pirates/);
+  assert.match(html, /Super Saiyan légendaire/);
+  assert.match(html, /NARUTO UZUMAKI/);
+  assert.match(html, /GOGETA/);
+  assert.match(html, /MONKEY D. LUFFY/);
+  assert.equal(html.match(/data-prestige="true"/g)?.length, 3);
+  assert.match(html, /data-master-finish="boreal"/);
+  assert.match(html, /aria-label="GOGETA, LR EVOLVED · Prestige, Dragon Ball"/);
+  assert.doesNotMatch(html, /aria-label="Shiny"/);
+  assert.equal(
+    render(PrestigeReleaseAnnouncement, { open: false, onClose() {} }),
+    ""
+  );
+  assert.match(html, /Only the highest total is paid/);
+  assert.match(html, /href="\/collection\?view=binders"/);
+  assert.doesNotMatch(html, /binderReleaseAnnouncement\./);
 });
 
 test("l'annonce des classeurs explique la sélection, le verrouillage et le récapitulatif", () => {
@@ -4394,6 +4485,53 @@ test("« All » de la collection charge toutes les pages sans effacer les autres
   assert.doesNotMatch(selectAll, /visibleGroups|binderPageCopies/);
 });
 
+test("Diamond has its own slot after rarity and Infinity, never on Shiny LRs", () => {
+  const { YokaiCard } = load("components/yokai-card.tsx");
+  for (const rarity of ["LR", "SSR"]) {
+    const base = {
+      ...card,
+      rarity,
+      shiny: rarity === "SSR",
+      isEvolved: true,
+      prestige: true,
+      prestigeStage: 3
+    };
+    const regular = render(YokaiCard, base);
+    assert.match(regular, /data-prestige-badges/);
+    assert.doesNotMatch(regular, /yk-diamond-badge/);
+    const diamond = render(YokaiCard, {
+      ...base,
+      masterCard: { frame: "solstice" }
+    });
+    const slots = [
+      ...diamond.matchAll(
+        /class="(yk-card-badge|yk-shiny-badge(?: yk-evolved-badge)?|yk-diamond-badge)"/g
+      )
+    ];
+    assert.deepEqual(
+      slots.map(match => match[1]),
+      ["yk-card-badge", "yk-shiny-badge yk-evolved-badge", "yk-diamond-badge"]
+    );
+  }
+  for (const isEvolved of [false, true]) {
+    const shiny = render(YokaiCard, {
+      ...card,
+      rarity: "LR",
+      shiny: true,
+      isEvolved,
+      prestige: true,
+      prestigeStage: 3,
+      masterCard: { frame: "solstice" }
+    });
+    assert.match(shiny, /data-prestige="true"/);
+    assert.doesNotMatch(
+      shiny,
+      /yk-diamond-badge|data-master-style|data-master-finish|data-prestige-badges|Carte diamant/
+    );
+    assert.equal(shiny.includes("yk-evolved-symbol"), isEvolved);
+  }
+});
+
 test("LR Infinity Shiny displays both variant markers", () => {
   const { YokaiCard } = load("components/yokai-card.tsx");
   const html = render(YokaiCard, {
@@ -4405,7 +4543,7 @@ test("LR Infinity Shiny displays both variant markers", () => {
   });
   assert.match(html, /yk-evolved-symbol/);
   assert.match(html, /LR INFINITY Shiny/);
-  assert.match(html, /aria-label="Shiny"/);
+  assert.match(html, /aria-label="Shiny">✦<\/span>/);
   assert.match(html, /class="yk-card yk-rarity-LR yk-shiny /);
   assert.doesNotMatch(html, /class="yk-card yk-rarity-LR yk-evolved /);
   assert.doesNotMatch(html, /class="yk-evolved-energy"/);
@@ -4418,4 +4556,13 @@ test("LR Infinity Shiny displays both variant markers", () => {
   });
   assert.equal((animated.match(/class="yk-sparkle"/g) || []).length, 8);
   assert.doesNotMatch(animated, /yk-evolved-spark/);
+  const prestige = render(YokaiCard, {
+    ...card,
+    rarity: "LR",
+    shiny: true,
+    isEvolved: true,
+    prestige: true
+  });
+  assert.match(prestige, /aria-label="Shiny">✦<\/span>/);
+  assert.match(prestige, /yk-evolved-symbol/);
 });

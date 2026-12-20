@@ -23,7 +23,7 @@ export function useRankingPlayerPreview() {
       !(event.target instanceof Element)
     )
       return;
-    if (event.target.closest("dialog")) return;
+    if (event.target.closest("dialog, [data-pro-badge]")) return;
     const link = event.target.closest<HTMLAnchorElement>(
       'a[href^="/profile/"]'
     );

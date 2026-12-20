@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import vm from "node:vm";
 import ts from "typescript";
+import { licenseName } from "./license-name.mjs";
 import { intl } from "./i18n.mjs";
 
 const require = createRequire(import.meta.url);
@@ -10,7 +11,12 @@ function load(name) {
   vm.runInNewContext(
     ts.transpileModule(
       readFileSync(
-        new URL(`../../components/${name}.tsx`, import.meta.url),
+        new URL(
+          name === "completion-title"
+            ? "../../lib/ui/completion-title.ts"
+            : `../../components/${name}.tsx`,
+          import.meta.url
+        ),
         "utf8"
       ),
       {
@@ -23,8 +29,13 @@ function load(name) {
     ).outputText,
     {
       exports,
-      require: name =>
-        name === "next-intl"
+      require: name => {
+        if (name === "@/lib/ui/license-name") return licenseName;
+        if (name === "@/components/completion-titles")
+          return { useCompletionTitles: () => ({}) };
+        if (name === "@/lib/ui/completion-title")
+          return load("completion-title");
+        return name === "next-intl"
           ? intl
           : name === "@/components/unread-badge"
             ? load("unread-badge")
@@ -36,7 +47,8 @@ function load(name) {
                     );
                   }
                 }
-              : require(name)
+              : require(name);
+      }
     }
   );
   return exports;

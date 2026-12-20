@@ -8,6 +8,10 @@ export type CommunityRankingRequest = {
   query: string;
   friendsOnly: boolean;
 };
+type LicensePrestige = {
+  prestigeBonus?: number;
+  prestigeCounts?: [number, number, number];
+};
 export type CommunityRanking = CommunityRankingRequest & {
   history?: import("./progress").RankHistory;
   limit: number;
@@ -18,7 +22,9 @@ export type CommunityRanking = CommunityRankingRequest & {
   metric?: "overall" | "completed" | "cards" | "completion-score";
   scoreVersion?: number;
   completionWeights?: Record<string, number>;
-  entries: {
+  prestigeWeights?: [number, number, number];
+  prestigePerCard?: number;
+  entries: (LicensePrestige & {
     userId: string;
     pseudo: string;
     avatarUrl: string | null;
@@ -28,15 +34,17 @@ export type CommunityRanking = CommunityRankingRequest & {
     completedLicenses?: number;
     distinctCards?: number;
     isFriend: boolean;
-  }[];
-  mine: {
-    value: number;
-    isPublic: boolean;
-    position: number | null;
-    completionScore?: number;
-    completedLicenses?: number;
-    distinctCards?: number;
-  } | null;
+  })[];
+  mine:
+    | (LicensePrestige & {
+        value: number;
+        isPublic: boolean;
+        position: number | null;
+        completionScore?: number;
+        completedLicenses?: number;
+        distinctCards?: number;
+      })
+    | null;
   profileStyles: Record<string, PlayerCosmetics>;
 };
 

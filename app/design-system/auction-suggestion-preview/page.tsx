@@ -3,7 +3,7 @@ import { AuctionSuggestionProof } from "@/components/auction-suggestion-proof";
 export default async function AuctionSuggestionPreviewPage({
   searchParams
 }: {
-  searchParams: Promise<{ disabled?: string }>;
+  searchParams: Promise<{ disabled?: string; diamond?: string }>;
 }) {
   const disabled = (await searchParams).disabled === "1";
   return (
@@ -19,7 +19,10 @@ export default async function AuctionSuggestionPreviewPage({
           </p>
         </div>
       </header>
-      <AuctionSuggestionProof disabled={disabled} />
+      <AuctionSuggestionProof
+        disabled={disabled}
+        diamond={(await searchParams).diamond === "1"}
+      />
     </main>
   );
 }

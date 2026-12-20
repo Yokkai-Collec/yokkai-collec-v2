@@ -37,7 +37,8 @@ test("Every distinct current card scores before a binder is complete; privacy an
    insert into public.account_deletion_log(user_id) values('${id(8)}');
    insert into public.user_blocks(blocker_id,blocked_id) values('${id(9)}','${id(1)}');
    insert into public.friendships(user_id,friend_id,status) values('${id(1)}','${id(2)}','accepted');
-   insert into public.leaderboard_rank_observations values('${id(1)}','licenses:completion-score:v1',(now() at time zone 'UTC')::date-7,99);`);
+   insert into public.leaderboard_rank_observations values('${id(1)}','licenses:completion-score:v1',(now() at time zone 'UTC')::date-7,99),
+    ('${id(1)}','licenses:progress-score:v2',(now() at time zone 'UTC')::date-7,55);`);
   const read = async (
     scope = "global:progress-score",
     viewer = 1,
@@ -65,7 +66,11 @@ test("Every distinct current card scores before a binder is complete; privacy an
   const result = await read(),
     entry = n => result.entries.find(e => e.userId === id(n));
   assert.equal(result.metric, "completion-score");
-  assert.equal(result.scoreVersion, 2);
+  assert.equal(result.scoreVersion, 3);
+  assert.deepEqual(result.prestigeWeights, [15, 50, 150]);
+  assert.equal(result.prestigePerCard, 3);
+  assert.equal(result.mine.prestigeBonus, 0);
+  assert.deepEqual(result.mine.prestigeCounts, [0, 0, 0]);
   assert.deepEqual(result.completionWeights, {
     C: 1,
     R: 2,
@@ -100,7 +105,7 @@ test("Every distinct current card scores before a binder is complete; privacy an
   assert.equal(
     result.history[id(1)].delta,
     null,
-    "The new formula never compares ranks against v1"
+    "The new formula never compares ranks against older formulas"
   );
   for (const n of [6, 7, 8, 9]) {
     assert.equal(entry(n), undefined);
@@ -175,6 +180,106 @@ test("Every distinct current card scores before a binder is complete; privacy an
     30,
     "Catalogue additions do not erase points already collected"
   );
+  // Only the alias is complete after the catalogue addition above.
+  const keys = (
+    await db.query(`select l.binder_key, l.display_name, c.id
+    from public.catalogue_binder_links l join public.cards c on l.card_id=c.id
+    where c.source_id='progress-5' order by l.display_name`)
+  ).rows;
+  assert.equal(keys.length, 2);
+  const player = id(11);
+  await db.query(
+    "insert into public.binder_prestige(user_id,binder_key,first_card,stage) values ($1,$2,$3,1)",
+    [player, keys[1].binder_key, keys[1].id]
+  );
+  const check = async (bonus, stages, base = 30) => {
+    for (const scope of [
+      "global:progress-score",
+      "global:progress-score:legacy"
+    ]) {
+      const board = await read(scope, 11);
+      assert.equal(board.mine.prestigeBonus, bonus);
+      assert.deepEqual(board.mine.prestigeCounts, stages);
+      assert.equal(board.mine.value, base + bonus);
+      const row = (await read(scope, 1, 0, 20, "Progress11")).entries[0];
+      assert.deepEqual(row.prestigeCounts, stages);
+      assert.equal(row.prestigeBonus, bonus);
+      assert.equal(row.completionScore, base + bonus);
+      assert.equal(row.position, board.mine.position);
+      if (bonus > 0) assert.equal(row.position, 1);
+    }
+  };
+  await check(15, [1, 0, 0]);
+  const fold = () =>
+    db.exec(
+      "select public.refresh_catalogue_links_cache(); select public.fold_collection_score_changes(); select public.fold_license_score_changes()"
+    );
+  await fold();
+  await check(15, [1, 0, 0]);
+  for (const stage of [2, 3]) {
+    await db.query(
+      "update public.binder_prestige set stage=$2 where user_id=$1",
+      [player, stage]
+    );
+    await check(stage === 2 ? 50 : 150, stage === 2 ? [0, 1, 0] : [0, 0, 1]);
+  }
+  const scoped = await read(keys[1].binder_key, 11);
+  assert.equal(scoped.mine.value, 5);
+  assert.equal(scoped.mine.prestigeBonus, undefined);
+  await own(11, [5]);
+  await db.query(
+    "delete from public.user_cards where user_id=$1 and card_id=$2 and id=(select id from public.user_cards where user_id=$1 and card_id=$2 limit 1)",
+    [player, keys[1].id]
+  );
+  await check(150, [0, 0, 1]);
+  await db.query(
+    "delete from public.user_cards where user_id=$1 and card_id=$2",
+    [player, keys[1].id]
+  );
+  await check(0, [0, 0, 0], 15);
+  await fold();
+  await check(0, [0, 0, 0], 15);
+  await own(11, [5]);
+  await check(150, [0, 0, 1]);
+  await fold();
+  await check(150, [0, 0, 1]);
+  await db.query(
+    "insert into public.binder_prestige(user_id,binder_key,first_card,stage) values ($1,$2,$3,2)",
+    [player, keys[0].binder_key, keys[0].id]
+  );
+  await check(150, [0, 0, 1]);
+  await own(11, ["new"]);
+  await check(200, [0, 1, 1], 31);
+  await fold();
+  await check(200, [0, 1, 1], 31);
+  await db.exec(`insert into public.cards(source,source_id,nom,franchise,categorie,rarete_base,image_url)
+    values ('manual','progress-later','New slot','Big Progress','ANIME/MANGA','C','https://example.test/later.png')`);
+  await check(150, [0, 0, 1], 31);
+  // A single Prestige scales with distinct requirements, never with copies.
+  // Grow this binder from one to six cards without touching the other bonus.
+  for (let size = 1; size <= 6; size++) {
+    await db.query(
+      `insert into public.cards(source,source_id,nom,franchise,categorie,rarete_base,image_url)
+       values('manual',$1,$2,'Scaling Progress','ANIME/MANGA',$3,'https://example.test/scale.png')`,
+      ["progress-scale-" + size, "Scale " + size, size === 1 ? "LR" : "C"]
+    );
+    if (size > 1) await check(150, [0, 0, 1], 31 + 15 + size - 2);
+    await own(11, ["scale-" + size]);
+    if (size === 1) {
+      await own(11, ["scale-1"]);
+      await db.query(
+        `insert into public.binder_prestige(user_id,binder_key,first_card,stage)
+         select $1,l.binder_key,c.id,1 from public.cards c
+           join public.catalogue_binder_links l on l.card_id=c.id
+           where c.source_id='progress-scale-1'`,
+        [player]
+      );
+    }
+    const earned = [3, 6, 9, 12, 15, 15][size - 1];
+    await check(150 + earned, [1, 0, 1], 31 + 15 + size - 1);
+    await fold();
+    await check(150 + earned, [1, 0, 1], 31 + 15 + size - 1);
+  }
   await assert.rejects(
     db.query("select public.get_license_leaderboard('global:progress-score')"),
     /AUTH_REQUIRED/

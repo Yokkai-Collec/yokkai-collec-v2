@@ -548,7 +548,8 @@
   animation: yk-holo 4.5s ease-in-out infinite alternate;
 }
 /* The pearl finish drifts independently from the original Shiny sweep. */
-.yk-shiny .yk-card-art::before {
+.yk-shiny .yk-card-art::before,
+.yk-card[data-master-style][data-prestige] .yk-card-art::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -615,7 +616,8 @@
     opacity: 0.9;
   }
 }
-.yk-shiny .yk-card-art::after {
+.yk-shiny .yk-card-art::after,
+.yk-card[data-master-style][data-prestige] .yk-card-art::after {
   content: "";
   position: absolute;
   inset: -35%;
@@ -741,6 +743,7 @@
   --card-spin: none;
 }
 
+[data-master-frame] .yk-card-frame,
 .yk-evolved .yk-card-frame,
 .yk-evolved .yk-shiny-frame,
 .yk-shiny.yk-rarity-LR .yk-card-frame,
@@ -751,10 +754,12 @@
   opacity: 1;
   animation: none;
 }
+[data-master-frame] .yk-card-interior,
 .yk-evolved .yk-card-interior,
 .yk-shiny.yk-rarity-LR .yk-card-interior {
   box-shadow: inset 0 0 25px rgba(var(--evolution-rgb), 0.48);
 }
+[data-master-frame] .yk-card-interior::before,
 .yk-evolved .yk-card-interior::before,
 .yk-shiny .yk-card-interior::before {
   content: "";
@@ -792,6 +797,10 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     inset 0 -1px 0 rgba(0, 0, 0, 0.6),
     0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.yk-evolved-badge[data-master] {
+  --evolution-edge: var(--card-badge-border);
+  --evolution-light-rgb: 232, 237, 245;
 }
 .yk-evolved-symbol {
   display: inline-block;
@@ -1011,6 +1020,7 @@
   --reflection-tone: 251 158 31;
   --reflection-light: 255 241 191;
 }
+[data-master-frame].yk-animated .yk-card-interior::before,
 .yk-evolved.yk-animated .yk-card-interior::before,
 .yk-shiny.yk-animated .yk-card-interior::before {
   animation: yk-evolved-edge 4.8s ease-in-out infinite;
@@ -1043,6 +1053,7 @@
   }
 }
 
+[data-master-frame] .yk-card-clip::after,
 .yk-evolved .yk-card-clip::after,
 .yk-shiny .yk-card-clip::after {
   content: "";
@@ -1065,6 +1076,7 @@
       transparent 18%
     );
 }
+[data-master-frame].yk-animated .yk-card-clip::after,
 .yk-evolved.yk-animated .yk-card-clip::after,
 .yk-shiny.yk-animated .yk-card-clip::after {
   animation: yk-evolved-corners 3.6s ease-in-out infinite;
@@ -1109,6 +1121,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  [data-master-frame],
+  [data-master-frame].yk-animated .yk-card-interior::before,
+  [data-master-frame].yk-animated .yk-card-clip::after,
   .yk-evolved,
   .yk-shiny,
   .yk-shiny.yk-animated .yk-card-art::before,
