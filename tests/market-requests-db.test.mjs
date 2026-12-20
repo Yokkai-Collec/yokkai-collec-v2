@@ -2121,6 +2121,52 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       allowLast
     ]);
   await t.test(
+    "a banned buyer cannot sign out a seller or hide the next valid offer",
+    async () => {
+      await db.exec(
+        "alter table auth.users add column if not exists banned_until timestamptz"
+      );
+      const ban = (user, active) =>
+        db.query(
+          "update auth.users set banned_until=case when $2 then now()+interval '1 day' else now()-interval '1 day' end where id=$1",
+          [user, active]
+        );
+      const a = await card("Ban regression");
+      const ca = await copy(seller, a);
+      await copy(seller, a);
+      const id = await create(buyer, a, 90);
+      const fallback = await create(other, a, 80);
+      const offers = async () =>
+        (
+          await board(
+            seller,
+            { bulk: true, duplicates: true, grouped: true },
+            false,
+            "Ban regression"
+          )
+        ).items.map(r => r.id);
+      assert.deepEqual(await offers(), [id]);
+      await ban(buyer, true);
+      assert.deepEqual(await offers(), [fallback]);
+      await unchanged(() => fill(seller, id, ca), /REQUEST_UNAVAILABLE/);
+      await unchanged(
+        () => sell([{ id, price: 90, copy_id: ca }]),
+        /REQUEST_UNAVAILABLE/
+      );
+      await ban(buyer, false);
+      assert.deepEqual(await offers(), [id]);
+      await ban(seller, true);
+      await unchanged(
+        () => sell([{ id, price: 90, copy_id: ca }]),
+        /ACCOUNT_BANNED/
+      );
+      await ban(seller, false);
+      await cancel(buyer, id);
+      await cancel(other, fallback);
+      await conservation();
+    }
+  );
+  await t.test(
     "group exact editions, preserve quotes, edit escrow by delta, renew and cancel only own matching orders",
     async () => {
       const a = await card("Tools first"),

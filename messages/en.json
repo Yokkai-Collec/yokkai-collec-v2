@@ -5846,6 +5846,7 @@
       "REQUEST_NOT_FOUND": "This request could not be found.",
       "REQUEST_NOT_OWNER": "Only the buyer can cancel this request.",
       "REQUEST_SELF_SALE": "You cannot sell to yourself.",
+      "REQUEST_UNAVAILABLE": "This offer is no longer available. Refresh the requests and try again.",
       "REQUEST_CLOSED": "This request has already closed or expired.",
       "CARD_NOT_OWNED": "You no longer own this copy.",
       "REQUEST_WRONG_CARD": "This copy does not match the requested card. Check its rarity and variant.",
