@@ -406,8 +406,8 @@ const golden = {
   "components/trades.tsx":
     "7d40dec00e9e3094ee74a289d6a384f83309d229059713774318c8f9f2680e3e",
   "components/collection.tsx":
-    // Flat binder cards and detail views now include Prestige and Master presentation.
-    "28f40fa6a0092385d586498ba328a91381b70cc85c59e409fad82b12be61fdd0",
+    // Prestige stage replaces the Master label on the grid and both detail cards.
+    "6fe336972db0dca6c5202cf476139265ecdb24df4359fc608dacce4396b9421f",
   "components/conversation-trade.tsx":
     "2a52f8358cd939dafe6bc0fce9429c43005751db37fd7bd64baa550ab593a549",
   "lib/data/market.ts":

@@ -57,8 +57,17 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
       "select title_id from public.binder_master_titles order by title_id"
     )
   ).rows.map(r => r.title_id);
-  // 37 retired keys replaced by 19 canonical Master binders.
-  assert.equal(catalog.length, 449);
+  // 37 retired keys replaced by 19 canonical Master binders, plus Dorohedoro.
+  assert.equal(catalog.length, 450);
+  assert.equal(
+    (
+      await db.query(
+        "select title_id from public.binder_master_titles where binder_key=$1",
+        ["series:fd6952cc-79fd-5c8b-a7ac-64535f499749"]
+      )
+    ).rows[0].title_id,
+    "master_dorohedoro"
+  );
   const binders = JSON.parse(
     readFileSync(
       new URL("../lib/ui/master-title-binders.json", import.meta.url),
@@ -66,6 +75,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     )
   );
   assert.deepEqual(catalog.slice().sort(), Object.keys(binders).sort());
+  assert.deepEqual(binders.master_dorohedoro, ["Dorohedoro", "animeManga"]);
   for (const locale of ["en", "fr"]) {
     const names = JSON.parse(
       readFileSync(
@@ -73,6 +83,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
         "utf8"
       )
     ).playerTitles.names;
+    assert.equal(names.master_dorohedoro, "Le Lézard du Hole");
     assert.equal(names.master_jujutsu_kaisen, "King of Curse");
     assert.equal(names.master_jujutsu_kaisen_modulo, "The Strongest Sorcerer");
     assert.equal(

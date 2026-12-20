@@ -1,0 +1,946 @@
+[
+  {
+    "id": "f659e3ad-07d0-4c46-b4aa-d8a64c00f927",
+    "name": "BLACKPINK",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/5e0588217b23f8ccd79473421b6631345522fbab5b45d59ea02f82c9ffc23a8c-e975a916-2705-4535-9482-5d5ef454f7fb",
+    "category": "ARTIST"
+  },
+  {
+    "id": "d7c9c38c-08c8-437b-a651-53099b2cc483",
+    "name": "BTS",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/a2af29d706f2afb1db9ab31b100ef8d3c0450ccca1d8c775d54514f393c02048-678d3b22128b7404",
+    "category": "ARTIST"
+  },
+  {
+    "id": "e0e68253-5d9b-44e7-acd4-e1312b130a31",
+    "name": "DANIELLE MARSH",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/b165e9ba764a7f6e9bfa9517ba1e3318da58b15db7c6b3836f8f6edef0f129f7-56531c6b9d2bdcb9",
+    "category": "ARTIST"
+  },
+  {
+    "id": "e4350e95-30b6-457b-86fa-54fc28bd0649",
+    "name": "FELIX",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/42a1c70368c6919da103d7b21be92bc729661cee576abc641d9bbd4f2ff4ebc1-270eeab0dd065740",
+    "category": "ARTIST"
+  },
+  {
+    "id": "5fdcfda3-7b7d-42d1-ba82-a2f1701ef317",
+    "name": "HANNI",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/ac4e177f358611dd4c49b2a8be71081b052976e2c441ab3ecd08d28659e76835-7fd8f672c179beb7",
+    "category": "ARTIST"
+  },
+  {
+    "id": "fa4aa393-2074-4a8d-a50c-26e8c5ae731b",
+    "name": "HYUNJIN",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/b6e3d3810e60d80ff3f81e253b2a856ee83ae95fb5b351c55f26d5616e0ef7ae-6b9e93830f383925",
+    "category": "ARTIST"
+  },
+  {
+    "id": "64a17797-a378-4250-86e8-b86dddd49276",
+    "name": "JENNIE",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9062127199bcabc5124c269f06cc5ecfeafbc3dc5f28da26ba0dbedef5192974-2eb37d014a3a624f",
+    "category": "ARTIST"
+  },
+  {
+    "id": "a25fb2a6-0a61-457a-9812-aaea091ca415",
+    "name": "JIHYO",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/57378f0cdbcd88ddc4a4e75a207f2f5510d86f36819cceeb6990faa851ded215-c8477b2af45cb3c6",
+    "category": "ARTIST"
+  },
+  {
+    "id": "e1234f4f-7f1c-4b7f-8a00-b0f51f18c64e",
+    "name": "JIMIN",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/6ddfbcbff0023db51117914ab1e031abe01d6df54df11c0dea2047f070d23523-89728d2c071d8bac",
+    "category": "ARTIST"
+  },
+  {
+    "id": "36b1d11f-a0ad-4ae4-be32-bc7791455b08",
+    "name": "JISOO",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/ddcdfaad2addbcb719b617d136a593fec16aa42c760f8c3a5b8edd364a983069-c3746a6f4e75af26",
+    "category": "ARTIST"
+  },
+  {
+    "id": "72378d60-0e94-40d3-8ea8-3fdcc9204deb",
+    "name": "JUNGKOOK",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/69e8d9d5f9e4a47a78f4d76bad1a342046ec4f2ca605fd6102043dffb4e23360-7a0c40763facd79e",
+    "category": "ARTIST"
+  },
+  {
+    "id": "202ba3fc-0da7-4652-8383-79ef2b0960a3",
+    "name": "KARINA",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/e2fd4905538b7187f688d1c6189c38f1f5d96dad94ffdf71505d5604089792ff-410cc4d038413580",
+    "category": "ARTIST"
+  },
+  {
+    "id": "9452c7ca-03bb-414b-91f6-f35a122c8091",
+    "name": "LISA",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f5845fc981eded1821fb31f1fce739eff24623c5ee946c1aa95c90dfc9e2f5b5-e209227146625ed4",
+    "category": "ARTIST"
+  },
+  {
+    "id": "0a2040f2-3784-40c2-8850-07431322d6de",
+    "name": "MINJI",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/a1992fc5b18c4d0a75825e3d78f54deccd23b50d36dd36d7bee44129a740502e-f0dcaee181720d6a",
+    "category": "ARTIST"
+  },
+  {
+    "id": "21cb945d-364b-45d2-b120-070b66665d6b",
+    "name": "MOMO",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/07b0d66b95abbcac2f7e4c5858fb059a3ded183c7fd4faf3c5b0dd775a843639-3be3c81918a6786e",
+    "category": "ARTIST"
+  },
+  {
+    "id": "2bd16d71-3326-4472-9c92-ff769f3a8056",
+    "name": "NAYEON",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/e72bd0bf2d66e8971a2264bd0eaaa4e10cb556228135df1638c975d005951a6a-083c3f3c6ba702bf",
+    "category": "ARTIST"
+  },
+  {
+    "id": "da1a6d29-12c2-4ad9-a018-a3670473e5a4",
+    "name": "NEWJEANS",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/df67d8dfd8ccf2bac4a3b653fd14b3b52f0d331d884ce2c003a12213244a60a4-8967a841-f1bf-44f2-8bc9-9bca7bdb03bf",
+    "category": "ARTIST"
+  },
+  {
+    "id": "d1073cb1-7462-48ef-8edf-6ef227880b89",
+    "name": "ROSÉ",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/ae71498f0cf1151bd3fd420cf774b68e0259e377d6b960c213e3a74c5e1d2ecd-003d82d40d315970",
+    "category": "ARTIST"
+  },
+  {
+    "id": "d22aca87-e6f5-49fc-8bc3-3fbc9c3860d6",
+    "name": "SANA",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/8fb77a264210aff7214b751b46c4223314beae87385ab61452c08a3b82c23110",
+    "category": "ARTIST"
+  },
+  {
+    "id": "9e5774c1-b0da-4cdd-bfaf-0189a4099cbf",
+    "name": "TWICE",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c6846fb8d55557aca73e54177e37eefeac5f3fe9c224d27023f392a04bea5bbf-2aef20e9-99a3-443f-828b-d2d98d540838",
+    "category": "ARTIST"
+  },
+  {
+    "id": "9f7fee85-e1e7-4e76-965a-71d99b3e9692",
+    "name": "V",
+    "anime": "KPOP",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/978c077d5447d6329d30ec72ba9c5af5aa03df4bc0ea76dc62390db77f590766-ff947034f8787a02",
+    "category": "ARTIST"
+  },
+  {
+    "id": "1cb4770e-b163-4cc0-83ee-3229215471bd",
+    "name": "AESPA",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/7db59ad8ee3b8e4737fb151e8de601afc07fd6ef757049d53ff01b69795f71e9-49fed0ef-7a73-40cf-99e4-78d2a2d3dfed",
+    "category": "ARTIST"
+  },
+  {
+    "id": "79857b88-bb3d-4469-a5c2-fe83445d7507",
+    "name": "BAEKHYUN",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/b48dc0baef2594562825e271ed387f0d524bbebeddeaeec9c9640c73e38f71fa-dd0e78d69966d83e",
+    "category": "ARTIST"
+  },
+  {
+    "id": "e3ba7c04-379e-4659-8c73-600e96b1c178",
+    "name": "CHAEWON",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/176ba86af01678e34356d7c415f53ba0dea5e62a7237e57cae78e6af2e893d0a-6ccbfc29656ae8f9",
+    "category": "ARTIST"
+  },
+  {
+    "id": "dcc758aa-2521-4fe8-91de-3a9b8597b2c9",
+    "name": "DOH KYUNG-SOO",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/3da121927663febc2e261cda1f6e0c782eeb818ea5124ae1d53aa89828c07025-575bdfc322961bd8",
+    "category": "ARTIST"
+  },
+  {
+    "id": "e64e02ed-e56d-490b-b378-1d2e74adebe4",
+    "name": "G-DRAGON",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/16822fbba55a88089f47e4d5858f1ed67d7f6b2b4ba2e0e655aa952dae448d0f-f48ac557a8593305",
+    "category": "ARTIST"
+  },
+  {
+    "id": "19693506-17c6-4e5f-a459-32a18bb645b3",
+    "name": "GISELLE",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/af009a0f91c8951a98b919f5ddff0848e66c71d5789ac5fb4068854ac826325f-38d7402b0efa91fe",
+    "category": "ARTIST"
+  },
+  {
+    "id": "3124f528-44b4-4251-9695-976e4e25a6bf",
+    "name": "HAERIN",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/00b9c03fdefe080a0ba547eea72ea9d1a2f9b99d89669412840deab3793d7732-42abaef73c551111",
+    "category": "ARTIST"
+  },
+  {
+    "id": "35672f09-a56e-4b8b-817b-abc96b644a3e",
+    "name": "HYEIN",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c9d28117bed0b3ce9ede68a59e7fba846e7fb2f3499457c1dd68e9fcba12f5e0-893133c81ccbb1bd",
+    "category": "ARTIST"
+  },
+  {
+    "id": "ef0d7c3d-5211-4f55-b959-97543483cc9b",
+    "name": "IU",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/5237802de4229b101f8d75dc375389f4c8af67121cf66cc0066d1b4dd11ca3ae-ad9ab4bf85155251",
+    "category": "ARTIST"
+  },
+  {
+    "id": "e04c7937-92c3-4b06-9541-2737d5c01c5a",
+    "name": "J-HOPE",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/1834dae0fbcae79990ea7fd50f93ea2a298ffdf4935e6e888c876fdb549fb73b",
+    "category": "ARTIST"
+  },
+  {
+    "id": "9b349b73-36d3-4084-9d52-8c80d15bccf4",
+    "name": "JAY PARK",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/7ad926b4764e62654ef9d40e5e174fa399b8890476411cd55aa9b18746e2a8d2-7422f9db1a7ecfe7",
+    "category": "ARTIST"
+  },
+  {
+    "id": "b7b74c3c-1c51-43f8-ad63-354f1b83138e",
+    "name": "NINGNING",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c86342b70412abc3f4eaaa27f1d11edd1a8eb14f3bc0660e2b4b28b059ca824b-a82997217a004970",
+    "category": "ARTIST"
+  },
+  {
+    "id": "a085d07d-d32d-4647-a2a9-7807d33648a1",
+    "name": "PSY",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/fc39985a994682bb0c2098920c79ba885450cf16d8a353f6838f5124e89aca28-494a395a83ae778d",
+    "category": "ARTIST"
+  },
+  {
+    "id": "f0bbc85a-f033-4162-b8df-b709d7a4a458",
+    "name": "STRAY KIDS",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c9eecf41ab4db8c5d367344febb5776e96563a2210e6613d6c887a0cbe565d49-cf6f67e4064b888d",
+    "category": "ARTIST"
+  },
+  {
+    "id": "0d93e462-e1ab-4716-848e-031e6afed277",
+    "name": "SUGA",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/fff084a023a25203fec5c4b963ee92b717b7c007b10e2e31c0563ee2d9584ae4-27f026bdfe342942",
+    "category": "ARTIST"
+  },
+  {
+    "id": "56ab73d6-d91e-4fb1-8723-ab4a19c28571",
+    "name": "WINTER",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/0de2c1dea6e9930448afb721dba8ea1643247030803524174546e68ef5ac838a-95d5d767a3e1c9f3",
+    "category": "ARTIST"
+  },
+  {
+    "id": "6b639c9e-2ada-4050-bffa-08ee2c1a2cff",
+    "name": "YEJI",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9a972b988cb44c0beb3c1ec6851d6707c1401718491c8a350d652124391bed0c-14f86dc2ba4b01ce",
+    "category": "ARTIST"
+  },
+  {
+    "id": "8ae1dcd0-8e04-48cb-a0f3-7c78b3fa72b6",
+    "name": "YUNJIN",
+    "anime": "KPOP",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c67d09f7bec8289f6004509172358b5ad3331e892e76674760ffdb2295e7f541-4c28fd817bb1816c",
+    "category": "ARTIST"
+  },
+  {
+    "id": "8abd5c8e-2d61-4868-a652-d0d55018d90f",
+    "name": "HINATA HYUUGA",
+    "anime": "Naruto",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/3d18088f8bafb7120956e73cbf6748d48699847d67394bea05fc569330f38231-d7a03777-469e-4511-be48-63c438bc8228",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "8f3d2646-55f0-44d9-890b-5afdd83d4165",
+    "name": "ITACHI UCHIHA",
+    "anime": "Naruto",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/0945d625057b159a33a9488e54a0158e739f5821955906d0685ad252449254ff-137a4418-ca04-46dc-a1c4-3f47689108a6",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "de483ab5-1ce4-45e1-99a5-7f29d4f149a2",
+    "name": "KAKASHI HATAKE",
+    "anime": "Naruto",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/1d6faff520edf8950212b61512b361e76af0170dbac8895268ea4eacfdc2dac3-f85d22dd-5e8f-4838-bff3-7105bf08aeb3",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "90379084-98ff-4e81-82a9-42124c619fa7",
+    "name": "MADARA UCHIHA",
+    "anime": "Naruto",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/20f5bc4f195becf9cdd1201fbbfe4b00af9469442371cfae6cc391c175fd103f-b4b7cf67-df5b-42e6-a093-fab485c6620a",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "9f525946-b770-4a48-95d0-37acc43345c7",
+    "name": "MINATO NAMIKAZE",
+    "anime": "Naruto",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/49cdce0748505089608cdfd7e7c3203d1f09205b1a91e7742172ce223a424d37-388462ac-5853-418a-81e0-8a30508b27ed",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "e50adaa6-6cab-4fa1-8ffd-b032422cd0a5",
+    "name": "NARUTO UZUMAKI",
+    "anime": "Naruto",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/810f7bbe8ed5f3cc4b17b9b96ec4d4d35c0eaa2a756e73b858237e80cbe5191f-102e1843-80a0-45b3-8a63-c33e3af26241",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "48820761-daa7-48ba-b259-f88cf33feb39",
+    "name": "OBITO UCHIHA",
+    "anime": "Naruto",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/92f7f638dedec5999109a82c54937d31319aed39ee2319a2f7fa307e40cc2776-eb95ba99-3589-4b5d-b117-d697cff581fc",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "cc55ec2c-c6a7-42ee-b354-4678287686cc",
+    "name": "SAKURA HARUNO",
+    "anime": "Naruto",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/e217ac1e1f62edf48e28b3b797254201d0677b69de75d08b5a6e800ca5696867-dd9be0306ac93dce",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "2a3f170c-27ae-4be9-b748-2d8a78c3abe8",
+    "name": "SASUKE UCHIHA",
+    "anime": "Naruto",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/d176b66e5ff7f769ba1d62314f74a6497e0f0f33e1ad8c3b5492fb6dff7bcff0-c6f1e7f3-c0f0-46f4-b9da-9410dd1f699b",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "ccef1165-e0fc-4e0e-a006-04f4fea48e7a",
+    "name": "DEIDARA",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/fabd3f19d1ec67b22827f5d9c9728eb370e8085fdd2ef074a7a96ff2b6d70e7d-9b1ccb67fdccd973",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "d41c3082-8839-4e63-9158-95a2518176a4",
+    "name": "GAARA",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/5781cde37b1cc3caa79f7c0c3f1ca0016d23b9129a339b974ee03d3aa046812f-c931f3f5256d1840",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "3d641ac4-088c-4572-8e1e-3ada270f7142",
+    "name": "GAMABUNTA",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/75404b9154ffea8163edd3c16f68fa801be0d8db741e8aa378cf86b0ca2f0d46-c4b89c3493108e26",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "464f61f7-d2ac-4410-9ee2-2b7d608aa14f",
+    "name": "GUY MIGHT",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/3cd930500dbb4abb170aa516ad17772029a4c0f4cd86f4c385108abf1c5cea20-93573a3cd07f0f2e",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "6241b10d-1e3f-4ecb-ae1c-b76ba76cf206",
+    "name": "HASHIRAMA SENJU",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f64fd735cf3ca7dddd33d7624ca823cf85d21a710fc833f2a75efae4551d8ab0-1b202ce6fd376b05",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "b9a5b25b-86e7-43b4-b8e7-92182bbc52a3",
+    "name": "HIDAN",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/84f01f43a95a7c1ce764f19bd2c3f319a32971bc842ddf0d4779a83a3324779c-f201867d53da311d",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "3ba333ff-ba91-4400-bf02-2b7275d3ee3e",
+    "name": "HIRUZEN SARUTOBI",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/cb548fa90afc6ee68d1d58ececb99fd236e909d2ba5066c3c1c274297b4a92a6-f34acc3999b54044",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "64d796f1-e5f9-4294-87ee-37313582dcf2",
+    "name": "JIRAIYA",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/ba7770c04088ce3fac8ab30363d949bc8d4de6cb026da9acddb4bf157dadccd1-0741a5668b20f7bf",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "bebc8239-30f2-4dcb-92ee-5aa754d629d9",
+    "name": "KILLER BEE",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/e7cb1514737cb6d1435a9c9695e02031e642b034b92d8da218314e5a359a190b-3d1e6a39d7588a4a",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "f3637f7c-7bf0-4593-a2e1-9fc4b012a431",
+    "name": "KISAME HOSHIGAKI",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/8fc013e5808f7abecbde5ae68c811e10768b83b4413bca4f557f8d867598bf78-b153eb168b6a2e49",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "04258e92-2ec9-4b85-8097-d2db75bb07b6",
+    "name": "KONAN",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/368ec989a74506e0cd583e4feb051d1860161e4736ba2b224c820a2f180ac785-738df9083fa04a36",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "4508efbb-e0cd-4366-92d9-c21645f54646",
+    "name": "KURAMA",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/18408546985f7b946d8ee79701aa5296d0f1c23055f9f5c5be86b73c67d3e7c8-78303a194b97b35b",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "379b429b-31c9-4839-bb53-c3f3b04ca795",
+    "name": "KUSHINA UZUMAKI",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/bd47bd3a98a4edd950bf5ad74428512c0f80d6bf4fde99e6341d4d2b0af69bf6-55610928123bd487",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "31c924b1-03b1-4aaa-a133-2aacec5d8088",
+    "name": "OROCHIMARU",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/29e3f36f0f9077149935b8fdea9e97a30d1982838c879bf045bceaf9424047e1-f063abd141c8cf74",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "de7b77d0-0b90-4b1c-a705-97d819562e00",
+    "name": "PAIN",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f89687932ebfc870d1d6eae78fee05d5fa8c0c241641e3ecf1263ef844cf0bed-d9cce557-8992-4e6a-9432-7d8d0c11a6b5",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "71293389-1cd3-4fce-8ab1-33454f46b99e",
+    "name": "ROCK LEE",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/0dd7574bfbecdafc1129854e85106dd680cb7168e24d7ce9c90ccf92219b4ca4-5db2d7eee6fd5455",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "0c86ae12-33ae-4b59-8d61-7d95ab5a6b64",
+    "name": "SHIKAMARU NARA",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/66614258fb3ea6a0203a17e1c0c75f494530f973012f8f195c004989abaa6a65-97ba800f7ca2594f",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "276020a3-a526-4456-95d6-1005fd677a63",
+    "name": "SHISUI UCHIHA",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/46eafd70ba7b8463b5259bb7c10e1a307462553ca20eb084348f29dc3b1f9928-7adf65475607b883",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "1e01f020-6305-47d6-baec-fcef5bcbdf3a",
+    "name": "TOBIRAMA SENJU",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/390126fdc910e12b5a8cda83d7674c4e50a5fae50e9528dddc7aa4e08d8c318a-bce3b11e55be6196",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "017a32da-e54c-41fc-9fd2-092800b291da",
+    "name": "TSUNADE SENJU",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/249fe5b5143ab3f7c5a797b9b7ce7e9b17c1898bec435807c70d6cccb9655aaa-bcb060f936fd8862",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "4a94caa1-36c7-4840-9756-e515b8ad2db1",
+    "name": "ZABUZA MOMOCHI",
+    "anime": "Naruto",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/c132b66e014f724668e029b7852f0c24558ab21b9be9f0561b4781c8127e853a-e07c7b01a3c664d9",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "0f7f250e-c603-41b5-bc62-4b912f5645ea",
+    "name": "GOL D. ROGER",
+    "anime": "One Piece",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/177626d78a8a691987cadd26923ab862c2cea5b5a8e34d0988614e4d65950380-188a9512cfa5a638",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "1e8ab509-a039-4570-b1b3-bc3e195f4285",
+    "name": "MARSHALL D. TEACH",
+    "anime": "One Piece",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/dc311dac8426b67366e5e26b0c8668d08828702688a5e30947a74f652a4c90e9-c7f655f1-feea-42da-9482-94105115cf9e",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "04fb40cb-05ae-4bad-bfa1-881290d2d5bf",
+    "name": "MONKEY D. LUFFY",
+    "anime": "One Piece",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/179acf9606ae902fe7d9779d2f004084d756516cf43e11deb881ad43145d4a89-1462c1e799f9fc87",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "9021832d-aa40-428b-a02f-302c714cdbee",
+    "name": "NAMI",
+    "anime": "One Piece",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/ea616896a707320da5f9266e3addd9cb38ff0a70e52f75a0b37146a58f94886c-bdd75bd1-c7ab-45b3-95c5-69e5cc66e7b5",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "e07d9d4f-3e9b-4c66-93bd-9a4bd06b8e16",
+    "name": "NICO ROBIN",
+    "anime": "One Piece",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/187afab554320f26a29175f2ee8b636179002de1d5ed92827b22b85adfc3a796-0abcc85b-8a37-4df7-a083-ce19f9d600c5",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "b3689956-d481-47ac-a126-03ebbc4775e3",
+    "name": "SANJI",
+    "anime": "One Piece",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f2c5acddd6cce1f901bac2b34a3a59f2920847f5ab7ac095c84274033e950941-34649fef-625d-4a6e-9204-4da62b486e10",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "9428dc6d-aa7f-4210-8b10-360d7d6a3007",
+    "name": "SHANKS",
+    "anime": "One Piece",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/2f10497c57d451fec4be77dd2e8d47b06be83478a413f6744ed3e9e79e44e0cf-fcf6d1217041d8e9",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "c2d19a57-97d0-4a44-b5d2-6fdedc39090f",
+    "name": "ZORO RORONOA",
+    "anime": "One Piece",
+    "rarity": "LR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/e894b200ac89eea5ac776cebce5c9ab23279d94b41e79b112dc7d5af60eb7885-b3cbb8e0-1f16-485f-8b5c-9518106a6be0",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "0bb2a303-f85a-4d1a-a08a-19f628b9f4db",
+    "name": "ACE PORTGAS",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/b00314a71fc796bc930e55169261d8dd5f13276a89913cf8f66491f209e6170a-7b85adf2468d2b26",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "8ff837d5-46dd-411d-80a7-3eb39d9c63b6",
+    "name": "AKAINU",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/1fb00e9ed1e2f5bb78ee161c333bc7ee52deb8b3f8556acec1efc2fbe776725a-73ecbf5e4d1ba281",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "2c24e0ad-a294-432f-a657-19432d383763",
+    "name": "AOKIJI KUZAN",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f54c330d1ae60f71162c9abd2ccac4a6a4da63999accdd0534fe1e50ed3c2b79-46aae05fa390de13",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "6cbbf9e9-1632-47e9-a794-d63207f86212",
+    "name": "ARLONG",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/25dc5dee8750457edbbc000915d0c4e8638488624f710234deea54c2834f8738-31836db16ec666b1",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "c1a06961-794f-4cb2-8c67-31578df0ff0f",
+    "name": "AUGUR VAN",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9d425c6374bc38d553210d6f3cd0c10315a1065abc6b9fca525d3143bde43e4b-db0034eb4cc74fbe",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "4514f193-a607-41f7-bea9-3c8e9c514996",
+    "name": "BROOK",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/8fd09e2305cf658410f014f66f4de7f89f8d7709b8f8ea8677d8e1fdfc7b3fb9-72a2ec98a985f0ea",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "6b4c4a3a-2fd6-47eb-ba61-b22dcd11e12f",
+    "name": "BUGGY",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/4bf6760aa82e6c9b848a3122e06c66fd2b53b58059f1d26de7600a5b237351d2-9f0d7ad4-c0a8-46f4-a37f-91baef77bd38",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "6afb541c-ee81-48c4-8035-7ba92287c57d",
+    "name": "CHOPPER TONY TONY",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/287edde16e949b6375e99856ff482bc34eb38ff7f0586674bdbda222ed85a217-a94cc604c09bb252",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "10b9483e-4315-484b-bbbb-6729656b5f1d",
+    "name": "CROCODILE",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/142768e67d6af556210ec6a374c2044c2f5253c74bfed2fce0fc578f545575e1-9ce18ae8affc0bad",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "8f9fa588-e93a-4774-94de-078d029621b7",
+    "name": "DOFLAMINGO DONQUIXOTE",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/87da2d6b6554c8eeb74cd2b00f1f4727e86fca5f9c94bbfc07de4e7e55bfd82d-375c320646df12d7",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "12cab563-112e-485f-9303-677fb2040759",
+    "name": "DRACULE MIHAWK",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/de893782e0ca137009bf1b947dc238d8db101eefa93a7a3a686e8f9fe639e739-49a19dd6082e063a",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "00add987-aa46-47e2-81cd-1beadfce9eb1",
+    "name": "DRAGON",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/01065beffb284795ba5d5f4fed00ffed551866ccdf6bf98fc15ac58fc68254bc-65d75d49ae31c28c",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "e73a5b43-9066-4918-9948-59195f9491e0",
+    "name": "ENER",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/64bb4059762c9d5bba4fbc8894148ea30b5d90b42c69693a4cc39f4f5297ab52-660689a1ea804db8",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "745890bd-caf0-4bda-8b3b-423ec0b9bb50",
+    "name": "EUSTASS KIDD",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/21d2f89f4ab6e44785d806aa48fc7196fbd50dc072a7a195b8a662dd8dee718e-628af7bb4628b922",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "86965b76-ab56-4541-8c06-a24629bd58b5",
+    "name": "FRANKY",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/074327c8d8be654b7d4f163b1095ae96293fecaa2253a5bcd112eab9d21d62f1-fcd4390d3d6bcf95",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "9cc3fd68-f748-4e39-aaee-c9af532978df",
+    "name": "FUJITORA",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/862228ed007a051db9cbab1dba478de79b9517913a4fb38421ef8e9bcdfb050f-2ccd70217d9dc19f",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "e5128279-7664-4046-b526-2b81df08f996",
+    "name": "GARP",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/a2021765081d8fe21ca8ec67cefc42e3ee9882a04fc2956e34fa9404939f95d6-4d7da015ee5b1f3a",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "840f1134-dec0-4937-95f1-2d06cf68cba0",
+    "name": "HANCOCK BOA",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/fda99aee138cddbcbc374ab0649cdbff593d0cb83d18fdb1a90e91a9875b2d2f-af4d3c37982fd0d9",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "1828ad2d-4ada-4b60-8979-75a6934b1287",
+    "name": "IMU",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/e88bdb455f852bbece92de3364b2575ed9a098b4918ecdb76889874ea1546eed-350f9930cb9d099a",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "76b5a5cb-9c57-4906-8619-366abcafcb56",
+    "name": "JINBE",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/ed91bed4978a3235b375054d7d710b9262faaca45c9b322d5fd0d4756044bdcf-62f28543c8c83540",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "aa9edfda-25fb-4b38-9f14-8e3a6bb6a8de",
+    "name": "KAIDOU",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/621b10a5049ace9f29be5ae1e6dbd4b4c43c6446141b35c371849090af2d4622-7b234555bc3b1bf9",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "8af6f5e6-1c37-4bf2-997b-34bd4740f7d1",
+    "name": "KATAKURI CHARLOTTE",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9ebaafd837565d879d9290d499cefb4c09fa7cd8a6ff72085e224930571ac568-4b420aaebb688531",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "99f5e108-fa33-48d4-b485-9ba02e5e9444",
+    "name": "KING",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/61b1039a710a9be74bfd4a190ecf5b50d4fd7a03fbf8762463a369231f4ee367-a8ec6bcb1dd87320",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "1f6b7c17-3e26-412a-b32b-6ca90065b6fe",
+    "name": "KIZARU BORSALINO",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/4f297b49d8faeae5b8d7aee2271844cd00b955849ba56c56e6460a0ff339e255-fa5fc6701c03be75",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "219d9edd-da98-454c-97a6-65e0550a0cbe",
+    "name": "KUMA BARTHOLOMEW",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9afab171fb47d801b172fb2fb38f006cbf5f8173af05c23543ac76d132d235da-efea0aef1e68fdd2",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "afd30038-3eb9-4c89-aa99-ebc1e37f3f5f",
+    "name": "LAW TRAFALGAR",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/3c7dc563e207a3db81561d7b20329398955522a805c2857350066220a5c38594-cb76c8d95427aaa5",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "fd86f682-52db-4ed2-8db5-c7333493a519",
+    "name": "LINLIN CHARLOTTE",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/d8dc0c67d703a506e98538244b9f5fa5c91082c3c2f608704a73e3e6f531e9bb-40a1e8347986a93e",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "b5b261d7-984d-4f51-b411-2f36a0dd9260",
+    "name": "LOKI",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/1ba18cd2b3b25f295ec265157c5a0e6a5146e5fb7723426ffb93d83b9b833668-399d2fc6cc56c3a7",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "effde289-e479-433d-8369-debe90815807",
+    "name": "MAGELLAN",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/bb9657b4f44082cb3477b603e43ad32f1c47cea8bd444d09761824b880d42f8b-d14105df18324e27",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "20581ad2-51b3-4ddd-bbb7-b54a6fa2adf4",
+    "name": "MOMONOSUKE KOUZUKI",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/3a46743ba40ed893cb91a3d57a8966a3937c475f23687987f926894d9e95db58-85b8b7958113e9ed",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "ac3f27d9-b969-4e91-bc6e-c35529a8405e",
+    "name": "MORIA GECKO",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/181721d7ea6c66ddaac4e59b71bb446813b4e68377d8cb396def3e66de63dc05-4800386750626987",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "d68c223f-5fdf-4269-bd19-21ca3ba2811a",
+    "name": "NEWGATE EDWARD",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/9ba7a9ea6634b8de98ad3ac9ab62e42d586febc819868ec0c76c40d341c9157f-7db55a22b3e3654e",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "6a62a49a-e484-4c55-9e39-009c0fae125d",
+    "name": "ODEN KOZUKI",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/554647add2a5a7b964efa1f644cfe29b846b84b779009514150e927c4e5e0c5c-6858693bde4e2356",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "91448234-12c3-4807-8dfc-05ac7f4b1895",
+    "name": "RAYLEIGH SILVERS",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/f304c69dbdda6128ecb2079632923026bbd4c56ca146d5f853500b0c05de3f19-a77ccfdc0026cf46",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "5f9f42da-d273-419f-b14a-a0d53957cb22",
+    "name": "SABO",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/071f42afa77f5200f5ad91a39aef4cbdb9faad98a01d0ea02f02667df0e4e181-fb082d11d91bb42a",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "49b85749-1140-4df1-b38a-26029be19387",
+    "name": "SENGOKU",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/dbca251acc74c424d9c13f3030700c6b24045f5b56bf9934fa9fd4528c786eec-03d088d1027b5c12",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "f6b69cac-7b1c-49f9-9884-5cd7e1f7205c",
+    "name": "SHIRAHOSHI",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/32d3161d0f99d4985bc124cd3fc554d9d45c2eb51d4e0076c8c9f3c6945330a8-4f5ba64ab380f494",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "471b550a-02c4-47f3-9b53-ba34cecf3d95",
+    "name": "SHIRYUU",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/76d64ff3e8101fa5923680d7b195e868d8a101bfb32154874ae1240966483ec0-938b415b93825736",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "4f646cff-9bdf-4716-8213-0583cb5e1022",
+    "name": "USOPP",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/940f9898be3b283f908175d62f7260cd14a24dbc439c2d0a724916e80bff2700-7ecbf26a52315272",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "478fb27d-e405-43cc-b5a3-d65a2c965906",
+    "name": "XEBEC ROCKS",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/fee1634ab49eec912b030ff963a8c84d7f016619b7c8b5d4e8de82a2f5a17eab-6414c52db6380b45",
+    "category": "ANIME/MANGA"
+  },
+  {
+    "id": "32c5baad-68fe-47f6-9878-e8f724d2ab08",
+    "name": "YAMATO",
+    "anime": "One Piece",
+    "rarity": "SSR",
+    "image": "https://api.yokkai-collec.com/storage/v1/object/public/card-images/300b7f15ed75307a5b851e3eef7eeb8f599a00bc6ef0bc70762db194d51996db-6cca65a19ccab3c6",
+    "category": "ANIME/MANGA"
+  }
+]

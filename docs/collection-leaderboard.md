@@ -1,4 +1,4 @@
-# Classement des collections — barème v1
+# Classement des collections — barème v2
 
 Le classement possède deux présentations qui réutilisent le même composant et le même calcul. La barre principale ouvre `/leaderboard` comme page indépendante, sans titre ni onglets Social ; **Leaderboard** se situe immédiatement après **Catalog**, avant **Admin**, et devient l'entrée active.
 
@@ -12,18 +12,26 @@ Le score mesure la collection actuellement possédée, et non le nombre de boost
 
 Les trois premières places ont des reflets métalliques, un halo, une médaille flottante avec anneau animé et des particules discrètes. Une couronne dorée est placée au-dessus de l'avatar du premier. Or pour le premier, argent pour le deuxième, bronze pour le troisième ; les effets sont décoratifs, confinés aux panneaux et ne couvrent pas les noms. `prefers-reduced-motion` désactive toutes les animations.
 
-| Carte / variante | Premier exemplaire |
-| ---------------- | -----------------: |
-| C                |                  5 |
-| R                |                 25 |
-| SR               |                100 |
-| SSR              |              1 000 |
-| LR               |              5 000 |
-| SSR Infinity     |              6 000 |
-| LR Infinity      |             18 000 |
-| LR Shiny         |             50 000 |
+| Carte / variante    | Premier exemplaire |
+| ------------------- | -----------------: |
+| C                   |                  5 |
+| R                   |                 25 |
+| SR                  |                100 |
+| SSR                 |              1 000 |
+| LR                  |              5 000 |
+| SSR Infinity        |              6 000 |
+| LR Infinity         |             18 000 |
+| LR Shiny            |             50 000 |
+| LR Shiny Infinity   |            180 000 |
+| Bonus Diamant actif |            +30 000 |
 
-Les poids sont un barème de collection, pas une estimation du prix ou de la probabilité exacte d'obtenir un personnage. SSR/LR sont fortement valorisées, tout en laissant une progression aux autres raretés. Une Infinity vaut le coût brut de sa fusion augmenté de 20 % : cinq SSR ou trois LR. Une LR Shiny vaut dix LR standard, en cohérence avec les 10 % de Shiny conditionnels à un tirage LR. Le flag historique `is_shiny` des SSR désigne Infinity ; il ne multiplie jamais encore son score par dix.
+Le cadre Diamant rapporte 30 000 points par carte distincte une fois le choix effectué, quel que soit le nombre d’exemplaires, de variantes ou de classeurs partagés. Il exige un classeur Master complet et la possession de la carte choisie. Le cadre Prestige seul ne rapporte rien. La RPC ajoute le bonus au score avant de calculer les rangs. Les points des variantes restent séparés du bonus dans la ventilation personnelle.
+
+Le Top 100, les amis et la recherche affichent le nombre de cartes Diamant actives de chaque joueur visible à côté du compteur Shiny. Le champ `entries[].diamondCount` reprend le décompte utilisé pour le bonus. Le détail des cartes choisies reste privé.
+
+Trois LR Shiny identiques valent ensemble 70 000 points. Une fois fusionnées, elles deviennent une LR Shiny Infinity à 180 000 points, soit 210 000 avec le bonus Diamant. Elle apparaît dans les deux compteurs Shiny et Infinity et ne forme qu’une variante dans le calcul du score.
+
+Les poids sont un barème de collection, pas une estimation du prix ou de la probabilité exacte d'obtenir un personnage. SSR/LR sont fortement valorisées, tout en laissant une progression aux autres raretés. Une Infinity vaut le coût brut de sa fusion augmenté de 20 % : cinq SSR ou trois LR. Une LR Shiny vaut dix LR standard, avec une probabilité de 0,5 % de Shiny conditionnelle à un tirage LR dans les packs classiques et Décision. Le flag historique `is_shiny` des SSR désigne Infinity ; il ne multiplie jamais encore son score par dix.
 
 ## Doublons et équité
 
@@ -31,7 +39,7 @@ Le premier exemplaire de chaque couple `(carte du catalogue, variante)` compte �
 
 - Cinq exemplaires de la même LR = 9 000 points, même si le joueur en possède cinquante.
 - Deux LR différentes = 10 000 points : la diversité est récompensée.
-- LR standard, LR Infinity et LR Shiny d'un même personnage sont des variantes distinctes.
+- LR standard, LR Infinity, LR Shiny et LR Shiny Infinity d'un même personnage sont des variantes distinctes.
 - Les égalités de score partagent la position, avec classement de compétition : 1, 2, 2, 4. L'ordre alphabétique ne sert qu'à stabiliser l'affichage et les pages.
 - Les ventes, échanges et destructions retirent les points des cartes quittant la collection. Aucun bonus historique n'est conservé : impossible de cumuler des points en se renvoyant une carte.
 - Les cartes verrouillées ou en enchère comptent tant qu'elles appartiennent au joueur. Les choix Decision Pack en attente ne comptent pas.
@@ -46,7 +54,7 @@ La page indépendante ouvre **Top 100**. Dans Social, la vue **Friends** est sé
 
 La recherche par pseudo est soumise avec **Search** ou Entrée. Dans **Top 100**, elle cherche parmi tous les joueurs classés, même au-delà des cent premiers ; dans **Friends**, elle reste limitée aux amis et au joueur. Les rangs sont calculés avant ces filtres et les blocages. La limite des cent joueurs suit l'ordre déterministe score, pseudo puis identifiant, y compris en cas d'égalité. La recherche ignore la casse et les espaces de bord, accepte au plus 64 caractères et traite `%` et `_` littéralement. Une réponse ancienne ne remplace pas une recherche plus récente.
 
-La RPC en lecture seule agrège les exemplaires côté base. Sa nouvelle signature à quatre arguments renvoie au plus 100 entrées par page, avec pagination si une recherche ou la liste des amis dépasse cette taille. La signature historique à deux arguments conserve sa limite de 50 et sert notamment l'aperçu home de six joueurs. Elle n'effectue aucune mutation et ne charge pas toutes les collections dans le navigateur. Les scores reflètent les données au moment de l'ouverture, du changement de page ou du bouton **Refresh scores**. Un éventuel cache agrégé pourra être ajouté si la taille réelle des collections le justifie.
+La RPC en lecture seule agrège les exemplaires côté base. Sa nouvelle signature à quatre arguments renvoie au plus 100 entrées par page, avec pagination si une recherche ou la liste des amis dépasse cette taille. La signature historique à deux arguments conserve sa limite de 50 et sert notamment l'aperçu home de six joueurs. Elle n'effectue aucune mutation et ne charge pas toutes les collections dans le navigateur. Les scores reflètent les données au moment de l'ouverture, du changement de page ou du bouton **Refresh scores**. La base conserve les scores des variantes en cache et tient compte des changements d’inventaire en attente. Le bonus Diamant est calculé à la lecture, y compris si le choix du cadre change sans mouvement de carte.
 
 ## Classement des parrains
 

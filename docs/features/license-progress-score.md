@@ -1,4 +1,14 @@
-# Licences : points dès la première carte — local
+# Classement des licences
+
+## Score v3 avec Prestige
+
+La migration `20261217041500_license_prestige_score.sql` ajoute au score des cartes un bonus par classeur complet. Seul le palier actif le plus élevé compte. Prestige rapporte 3 points par carte obligatoire distincte, plafonnés à 15 points dès 5 cartes. La réponse expose ce taux dans `prestigePerCard` et le plafond dans `prestigeWeights[0]`. Élite vaut 50 points et Master 150, même avant le choix de la carte Diamant. Le passage d’Élite à Master augmente donc le score de 100 points. Le bonus est suspendu si une carte obligatoire manque et revient dès que le classeur est complet.
+
+Le calcul précède le classement global, les filtres et la pagination. Les points des cartes restent en cache séparément. Le classement d’une licence précise reste exprimé en pourcentage. Le barème du PowerRanking est indépendant.
+
+L’accueil et la page Licences lisent `global:progress-score` avec `scoreVersion=3`. La réponse indique les montants dans `prestigeWeights` et les nombres de classeurs dans `prestigeCounts`, dans l’ordre Prestige, Élite, Master. Le total `completionScore` inclut déjà `prestigeBonus`. L’historique repart avec la clé `licenses:progress-score:v3` pour éviter de comparer deux barèmes différents. Le suffixe `:legacy` reste disponible.
+
+## Historique de la version 2
 
 Le score v2 additionne la rareté de chaque carte distincte du catalogue actuellement possédée, même si aucun de ses classeurs n’est terminé. Pondération conservée : C = 1, R = 2, SR = 4, SSR = 8, LR = 15.
 

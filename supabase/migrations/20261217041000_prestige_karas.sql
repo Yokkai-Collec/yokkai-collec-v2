@@ -195,7 +195,9 @@ begin
       from public.player_title_unlocks u join public.player_title_catalog t on t.id=u.title_id
       join required r on r.binder_key=t.completion_key
       join auth.users a on a.id=u.user_id
-      where t.completion_key like 'source:%' or t.completion_key like 'series:%'
+      where (t.completion_key like 'source:%' or t.completion_key like 'series:%')
+        -- A deletion can be pending while the profile and Auth row still exist.
+        and not exists(select 1 from public.account_deletion_log d where d.user_id=u.user_id)
     ), ready as (
       select user_id,k,banned,j,
         case when (j->>'maxStage')::int=3 and j->>'lr'=j->>'lrInfinity' and j->>'ssr'=j->>'ssrInfinity' then 3
@@ -218,7 +220,8 @@ begin
   loop
     if exists(select 1 from auth.users a where a.id=payment.user_id
       and coalesce((to_jsonb(a)->>'banned_until')::timestamptz,'-infinity')<=now()
-      and (to_jsonb(a)->>'deleted_at') is null) then
+      and (to_jsonb(a)->>'deleted_at') is null
+      and not exists(select 1 from public.account_deletion_log d where d.user_id=a.id)) then
       insert into public.player_title_unlocks(user_id,title_id)
         values(payment.user_id,'prestige_pioneer') on conflict do nothing;
       if payment.total>0 then

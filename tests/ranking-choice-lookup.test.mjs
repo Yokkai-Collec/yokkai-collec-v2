@@ -18,6 +18,11 @@ function load(path, dependencies) {
     {
       exports,
       AbortSignal,
+      AbortController,
+      setTimeout: fn => {
+        fn();
+      },
+      clearTimeout: () => {},
       require: name => {
         if (name === "@/lib/ui/license-name") return licenseName;
         assert(name in dependencies, name);
@@ -28,63 +33,120 @@ function load(path, dependencies) {
   return exports;
 }
 
-test("License lookup keeps all matching neighbors in one bounded category lookup", async () => {
+test("License search keeps matching neighbors, cancels stale queries and selects the exact match with Enter", async () => {
+  const rows = [
+    { binderKey: "j2", license: "JUJUTSU KAISEN MODULO", total: 9 },
+    { binderKey: "j1", license: "JUJUTSU KAISEN", total: 57 }
+  ];
   const calls = [],
-    rows = [
-      { binderKey: "j1", license: "JUJUTSU KAISEN" },
-      { binderKey: "j2", license: "JUJUTSU KAISEN MODULO" },
-      { binderKey: "j3", license: "JoJo" },
-      { binderKey: "other", license: "Naruto" }
-    ];
+    slots = [];
+  let index = 0,
+    selected = null;
+  const react = {
+    useState(initial) {
+      const n = index++;
+      if (!(n in slots)) slots[n] = initial;
+      return [
+        slots[n],
+        value => {
+          slots[n] = typeof value === "function" ? value(slots[n]) : value;
+        }
+      ];
+    },
+    useRef(value) {
+      return { current: value };
+    },
+    useEffect(fn, deps) {
+      const n = index++,
+        prev = slots[n];
+      if (!prev || deps.some((v, i) => !Object.is(v, prev.deps[i]))) {
+        prev?.cleanup?.();
+        slots[n] = { deps, cleanup: fn() };
+      }
+    }
+  };
+  const jsx = (type, props) => ({ type, props });
   const { LicenseRankingChoice } = load(
     "components/license-ranking-choice.tsx",
     {
-      react: { useCallback: fn => fn },
-      "react/jsx-runtime": { jsx: (type, props) => ({ type, props }) },
+      react,
+      "react/jsx-runtime": { jsx, jsxs: jsx },
       "next-intl": { useTranslations: () => key => key },
-      "@/components/ranking-choice": { RankingChoice: () => {} },
+      "./community-ranking.module.css": { default: {} },
       "@/lib/ui/binder-identity": { binderIdentity: item => item.binderKey },
       "@/lib/ui/select-typeahead": {
         normalizeChoiceLabel: s => s.toLowerCase()
       },
       "@/lib/leaderboard/choices": {
-        getRankingLicenseChoices: async request => {
-          calls.push(request);
-          return { items: rows, total: rows.length };
-        }
+        getRankingLicenseChoices: request =>
+          new Promise(resolve => calls.push({ request, resolve }))
       }
     }
   );
-  const choice = LicenseRankingChoice({
-    items: [],
-    selected: null,
-    hasMore: true,
-    loading: false,
-    onLoadMore: () => {},
-    onSelect: () => {},
-    category: "ANIME/MANGA",
-    query: "shared"
+  const walk = node =>
+    Array.isArray(node)
+      ? node.flatMap(walk)
+      : node?.props
+        ? [node, ...walk(node.props.children)]
+        : [];
+  const render = () => {
+    index = 0;
+    const nodes = walk(
+      LicenseRankingChoice({
+        category: "ANIME/MANGA",
+        selected,
+        revision: 0,
+        onSelect: value => {
+          selected = value;
+        }
+      })
+    );
+    const input = nodes.find(node => node.props.role === "combobox").props;
+    return {
+      input,
+      options: nodes.filter(node => node.props.role === "option"),
+      key: key =>
+        input.onKeyDown({ key, nativeEvent: {}, preventDefault() {} }),
+      clear: () => nodes.find(n => n.type === "button").props.onClick()
+    };
+  };
+  const type = text => render().input.onChange({ target: { value: text } });
+  assert.equal(render().input["aria-expanded"], false);
+  assert.equal(calls.length, 0);
+  type("j");
+  type("jujutsu kaisen");
+  render();
+  assert.equal(calls[0].request.signal.aborted, true);
+  assert.equal(calls.length, 2);
+  const { request } = calls[1];
+  assert.equal(request.query, "jujutsu kaisen");
+  assert.equal(request.category, "ANIME/MANGA");
+  assert.equal(request.pageSize, 72);
+  calls[1].resolve({ items: rows, total: 2 });
+  await Promise.resolve();
+  calls[0].resolve({
+    items: [{ binderKey: "stale", license: "JoJo" }],
+    total: 1
   });
-  const controller = new AbortController();
-  assert.equal(choice.props.getLabel(rows[0]), "Jujutsu Kaisen");
-  assert.equal(choice.props.getKey(rows[0]), "j1");
-  assert.equal(rows[0].license, "JUJUTSU KAISEN");
-  const result = await choice.props.findMatches("j", controller.signal);
+  await Promise.resolve();
+  const results = render();
   assert.deepEqual(
-    Array.from(result, row => row.binderKey),
-    ["j1", "j2", "j3"]
+    results.options.map(item => item.props.children[0].props.children),
+    ["Jujutsu Kaisen", "Jujutsu Kaisen Modulo"]
   );
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].category, "ANIME/MANGA");
-  assert.equal(calls[0].query, "shared");
-  assert.equal(calls[0].prefix, "j");
-  assert.equal(calls[0].pageSize, 72);
-  assert.equal(calls[0].signal, controller.signal);
-  controller.abort();
+  assert.equal(rows[1].license, "JUJUTSU KAISEN");
+  results.key("ArrowDown");
   assert.equal(
-    (await choice.props.findMatches("j", controller.signal)).length,
-    0
+    render().input["aria-activedescendant"],
+    render().options[1].props.id
   );
+  render().key("ArrowUp");
+  render().key("Enter");
+  assert.equal(selected.binderKey, "j1");
+  assert.equal(render().input.value, "Jujutsu Kaisen");
+  assert.equal(render().input["aria-expanded"], false);
+  render().clear();
+  assert.equal(selected, null);
 });
 
 test("Superseded keyboard lookup aborts its HTTP read while retaining the timeout signal", async () => {

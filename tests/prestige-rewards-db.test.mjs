@@ -182,6 +182,42 @@ test("Manga aliases share payments only with the same player's earned Anime/Mang
   assert.equal(await balance(), before + 20);
 });
 
+test("launch excludes pending deletions even when Auth, profile and full binder still exist", async t => {
+  const db = await fixture(t);
+  await db.exec(`
+    insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
+    values ('pending','1','First','SERIE','Pending','LR','');
+    select public.refresh_catalogue_links_cache();
+    insert into public.user_cards(user_id,card_id,rarity)
+    select p.user_id,c.id,c.rarete_base from public.user_profiles p cross join public.cards c
+    where p.user_id in ('${a}','${b}') and c.source='pending';
+    select public.begin_account_deletion('${a}');`);
+  const state = async id =>
+    (
+      await db.query(
+        `select karas_balance as balance,
+          exists(select from public.player_title_unlocks where user_id=$1 and title_id='prestige_pioneer') as pioneer
+         from public.user_profiles where user_id=$1`,
+        [id]
+      )
+    ).rows[0];
+  const pending = await state(a);
+  const active = await state(b);
+  await db.exec(readFileSync(new URL(rollout, directory), "utf8"));
+  assert.deepEqual(await state(a), {
+    balance: pending.balance,
+    pioneer: false
+  });
+  assert.deepEqual(await state(b), {
+    balance: active.balance + 150,
+    pioneer: true
+  });
+  assert.deepEqual(
+    (await db.query("select user_id from public.binder_prestige_rewards")).rows,
+    [{ user_id: b }]
+  );
+});
+
 test("launch uses live required cards for each title holder while the catalogue cache is stale", async t => {
   const db = await fixture(t);
   await db.exec(`

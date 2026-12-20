@@ -49,7 +49,7 @@ try {
       .allTextContents();
     assert.equal(categoryLabels.length, 18);
     assert.equal(new Set(categoryLabels).size, 18);
-    assert.equal(await rows.count(), 928);
+    assert.equal(await rows.count(), 930);
     assert.equal(await rows.locator(".yk-title-hint").count(), 928);
     assert.equal(await list.locator("button:disabled").count(), 918);
     assert.ok(
@@ -72,7 +72,7 @@ try {
     assert.ok(await rows.first().isDisabled());
     await category.selectOption("events");
     await list.locator(".yk-title-empty button").click();
-    assert.equal(await rows.count(), 928);
+    assert.equal(await rows.count(), 930);
     await category.selectOption("starterTitles");
     await search.fill(locale === "fr" ? "revendeur" : "reseller");
     const starterTitle = locale === "fr" ? "Revendeur" : "Reseller";
@@ -83,7 +83,7 @@ try {
     );
     await search.fill("");
     await category.selectOption("completions");
-    assert.equal(await rows.count(), 449);
+    assert.equal(await rows.count(), 450);
     await search.fill("100% one piece");
     assert.equal(await rows.count(), 1);
     assert.match(await rows.innerText(), /100% One Piece/);
@@ -94,8 +94,9 @@ try {
     );
     await search.fill("");
     await category.selectOption("masters");
-    assert.equal(await rows.count(), 449);
+    assert.equal(await rows.count(), 450);
     for (const [title, binder] of [
+      ["Le Lézard du Hole", "Dorohedoro"],
       ["Éclair bleu", "Sonic"],
       ["Roi du Poing de fer", "Tekken"],
       ["Maître des Esprits héroïques", "Fate (FGO · FELE)"],
@@ -121,7 +122,7 @@ try {
     assert.match(await rows.innerText(), /The Strongest Sorcerer/);
     await category.selectOption("sport");
     await list.locator(".yk-title-empty button").click();
-    assert.equal(await rows.count(), 928);
+    assert.equal(await rows.count(), 930);
     await category.selectOption("exclusive");
     assert.equal(await rows.count(), 2);
     assert.ok(await list.locator("[data-title-id=bbw_ceo]").isDisabled());

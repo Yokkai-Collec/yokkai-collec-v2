@@ -6,6 +6,7 @@ export type CollectionRankEntry = {
   avatarUrl: string | null;
   position: number;
   score: number;
+  diamondCount?: number;
   uniqueVariants: number;
   infinityVariants: number;
   shinyVariants: number;
@@ -14,7 +15,7 @@ export type CollectionRankEntry = {
 
 export type ScoreBreakdown = {
   rarity: string;
-  variant: "standard" | "infinity" | "shiny";
+  variant: "standard" | "infinity" | "shiny" | "shiny_infinity";
   points: number;
   uniqueVariants: number;
   copies: number;
@@ -47,6 +48,7 @@ export type ReferralLeaderboard = {
 };
 
 export type CollectionLeaderboard = {
+  diamondPoints?: number;
   history?: import("./progress").RankHistory;
   cardCounts?: Record<string, LeaderboardCardCounts>;
   profileStyles?: Record<string, PlayerCosmetics>;
@@ -86,5 +88,6 @@ export const COLLECTION_SCORE_RULES = [
   { label: "LR", points: 5000, kind: "lr" },
   { label: "SSR Infinity", points: 6000, kind: "infinity" },
   { label: "LR Infinity", points: 18000, kind: "infinity" },
-  { label: "LR Shiny", points: 50000, kind: "shiny" }
+  { label: "LR Shiny", points: 50000, kind: "shiny" },
+  { label: "LR Shiny Infinity", points: 180000, kind: "shiny_infinity" }
 ] as const;
