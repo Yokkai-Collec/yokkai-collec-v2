@@ -377,6 +377,80 @@ test("pre-deployment catalogue detects structural drift as well as grants and fu
   );
 });
 
+test("only the exact temporary watch is accepted until self-removal, without logging commands", async t => {
+  const { db } = await replayMigrations({
+    migrations: [],
+    withAuthIdentities: true
+  });
+  t.after(() => db.close());
+  const sql = readFileSync(
+    new URL("../scripts/schema-catalog.sql", import.meta.url),
+    "utf8"
+  );
+  const catalog = async () =>
+    (await db.query(sql)).rows.map(r => JSON.parse(Object.values(r)[0]));
+  const baseline = await catalog();
+  await db.exec(
+    "select cron.schedule('disposable-login-20261218','* * * * *','private-fixture')"
+  );
+  const watch = (await catalog()).find(r => r.kind === "cron-job");
+  assert.match(watch.value.command, /^sha256:[a-f0-9]{64}$/);
+  assert.ok(!JSON.stringify(watch).includes("private-fixture"));
+  const approved = {
+    ...watch,
+    value: {
+      ...watch.value,
+      command:
+        "sha256:d6afe153b022497a87312c867337e9feb31a4c6a7b3d0e277c99b398ee1d1f03"
+    }
+  };
+  const dir = mkdtempSync(path.join(tmpdir(), "yokkai-watch-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "catalog.jsonl");
+  const cutoff = Date.parse("2026-12-26T00:31:00Z");
+  const check = (extra, status, now = cutoff - 1) => {
+    writeFileSync(
+      file,
+      [...baseline, ...extra].map(r => JSON.stringify(r)).join("\n")
+    );
+    const result = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        `data:text/javascript,Date.now=()=>${now}`,
+        "scripts/compare-schema-catalog.mjs",
+        file
+      ],
+      { encoding: "utf8", env: { ...process.env, DRIFT_MIGRATIONS_JSON: "[]" } }
+    );
+    assert.equal(result.status, status, result.stderr + result.stdout);
+    assert.doesNotMatch(result.stdout + result.stderr, /private-fixture/);
+  };
+  check([approved], 0);
+  check([watch], 1);
+  check([approved], 1, cutoff);
+  check([], 0, cutoff);
+  for (const patch of [
+    { schedule: "*/5 * * * *" },
+    { active: false },
+    { database: "other" },
+    { username: "other" }
+  ]) {
+    check([{ ...approved, value: { ...approved.value, ...patch } }], 1);
+  }
+  check(
+    [
+      approved,
+      {
+        ...watch,
+        name: "unexpected@postgres",
+        value: { ...watch.value, command: "private-fixture" }
+      }
+    ],
+    1
+  );
+});
+
 test("drift detects changed, missing and extra cron jobs", async t => {
   const { db } = await replayMigrations({ withAuthIdentities: true });
   t.after(() => db.close());

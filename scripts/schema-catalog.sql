@@ -83,7 +83,14 @@ from (
       'username', job.username, 'database', job.database, 'active', job.active)
   from xmltable('/table/row' passing
     case when to_regclass('cron.job') is null then '<table/>'::xml
-    else query_to_xml('select jobid,jobname,schedule,command,username,database,active from cron.job', true, false, '') end
+    -- Fingerprint the private production command before XML serialization or SSH.
+    else query_to_xml($jobs$
+      select jobid,jobname,schedule,
+        case when jobname='disposable-login-20261218'
+          then 'sha256:' || encode(sha256(convert_to(command,'UTF8')),'hex')
+          else command end as command,
+        username,database,active from cron.job
+    $jobs$, true, false, '') end
     columns jobid bigint path 'jobid', jobname text path 'jobname', schedule text path 'schedule',
       command text path 'command', username text path 'username', database text path 'database', active boolean path 'active'
   ) job
