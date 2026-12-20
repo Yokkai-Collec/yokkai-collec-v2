@@ -141,15 +141,21 @@
   }
   @container yokai (max-width: 220px) {
     & .yk-card-top:has(.yk-evolved-badge) {
+      gap: min(4px, 1.5cqw);
       & .yk-card-category {
-        font-size: clamp(6px, 4.65cqw, 10px);
+        font-size: clamp(6px, 4.1cqw, 10px);
         letter-spacing: 0.04em;
       }
       & .yk-card-badges {
         gap: 1cqw;
       }
-      & .yk-shiny-badge {
+      & .yk-evolved-badge {
         padding-inline: 1.6cqw;
+      }
+      @container yokai (max-width: 150px) {
+        & .yk-card-badge {
+          padding-inline: 2.5cqw;
+        }
       }
     }
   }

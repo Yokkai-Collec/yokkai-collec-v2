@@ -328,15 +328,23 @@ test("A shared Master loses its cached diamond as soon as the owner's eligibilit
   const { RenderCache } = load("lib/server/image-cache.ts");
   const cache = new RenderCache(1024);
   let renders = 0;
-  for (const [prestige, master, number] of [
+  for (const [prestige, master, number, shiny = false] of [
     [true, true, 1],
     [false, false, 2],
     [true, false, 3],
+    [true, false, 4, true],
     [true, true, 1]
   ]) {
     const res = await cardShareImageResponse(id, "square", {
       cache,
-      getShare: async () => ({ ...card, prestige, master }),
+      getShare: async () => ({
+        ...card,
+        rarity: "LR",
+        isEvolved: true,
+        shiny,
+        prestige,
+        master
+      }),
       render: async () => new Uint8Array([++renders])
     });
     assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [number]);

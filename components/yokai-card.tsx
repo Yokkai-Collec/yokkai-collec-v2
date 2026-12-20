@@ -858,7 +858,7 @@ export function YokaiCard({
                     title="Shiny"
                     aria-label="Shiny"
                   >
-                    ✧
+                    ✦
                   </span>
                 )}
                 {(holo || evolved || masterBadge) && (

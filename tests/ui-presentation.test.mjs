@@ -4504,7 +4504,7 @@ test("LR Infinity Shiny displays both variant markers", () => {
   });
   assert.match(html, /yk-evolved-symbol/);
   assert.match(html, /LR INFINITY Shiny/);
-  assert.match(html, /aria-label="Shiny"/);
+  assert.match(html, /aria-label="Shiny">✦<\/span>/);
   assert.match(html, /class="yk-card yk-rarity-LR yk-shiny /);
   assert.doesNotMatch(html, /class="yk-card yk-rarity-LR yk-evolved /);
   assert.doesNotMatch(html, /class="yk-evolved-energy"/);
@@ -4517,4 +4517,13 @@ test("LR Infinity Shiny displays both variant markers", () => {
   });
   assert.equal((animated.match(/class="yk-sparkle"/g) || []).length, 8);
   assert.doesNotMatch(animated, /yk-evolved-spark/);
+  const prestige = render(YokaiCard, {
+    ...card,
+    rarity: "LR",
+    shiny: true,
+    isEvolved: true,
+    prestige: true
+  });
+  assert.match(prestige, /aria-label="Shiny">✦<\/span>/);
+  assert.match(prestige, /yk-evolved-symbol/);
 });

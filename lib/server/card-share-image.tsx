@@ -92,12 +92,17 @@ export async function rarityTokens(
   )?.[1];
   if (!block) throw new Error(`Missing rarity ${rarity}`);
   const token = (name: string) => resolved(source, variable(block, name));
-  const evolved =
+  const holo = shiny && rarity === "LR";
+  const infinity =
     (isEvolved || (shiny && rarity === "SSR")) &&
     (rarity === "SSR" || rarity === "LR")
       ? evolution[rarity]
       : null;
-  const holo = !evolved && shiny && (rarity === "SSR" || rarity === "LR");
+  // Shiny LR keeps its pearl finish, even after an Infinity fusion.
+  const evolved = holo ? null : infinity;
+  const markers: ("shiny" | "evolved")[] = [];
+  if (holo) markers.push("shiny");
+  if (infinity) markers.push("evolved");
   const glow = token("--card-glow-color");
   const badgeBorder = token("--card-badge-border");
   return {
@@ -123,17 +128,17 @@ export async function rarityTokens(
     badge: token("--card-badge"),
     badgeInk: token("--card-badge-ink"),
     badgeBorder,
+    markers,
     special: evolved
       ? {
-          kind: "evolved" as const,
           background: "linear-gradient(180deg,#293240,#111722 52%,#080c13)",
           color: evolved.edge
         }
       : holo
         ? {
-            kind: "shiny" as const,
-            background: supportedGradient(variable(source, "--holo-badge")),
-            color: "#04000B"
+            background:
+              "linear-gradient(135deg,#749ec8,#536b95 46%,#8279a1 68%,#749ec8)",
+            color: "#ffffff"
           }
         : null,
     glow: evolved
@@ -248,16 +253,20 @@ export function ShareCard({
       badge: master.enamel,
       badgeInk: "#d5faff",
       badgeBorder: "#d5faff",
-      special:
-        infinity || colors.special
-          ? {
-              kind: infinity ? "evolved" : colors.special!.kind,
-              color: "#d5faff",
-              background: master.enamel
-            }
-          : null
+      markers: infinity ? ["evolved"] : colors.markers,
+      special: { color: "#d5faff", background: master.enamel }
+    };
+  } else if (card.prestige) {
+    // Static inner trim mirrors the moving Prestige highlight.
+    const pearl = colors.markers.includes("shiny");
+    colors = {
+      ...colors,
+      line: pearl ? "#e4faffec" : "#ffe5a0df",
+      inset: Math.max(5, colors.inset),
+      glow: pearl ? "#b1d9ffab" : (colors.glow ?? "#ffd37a88")
     };
   }
+  const special = colors.special;
   const inset = px(colors.inset);
   const shadow = `0 ${px(1)}px ${px(2)}px #000, 0 0 ${px(12)}px #000`;
   const badge = {
@@ -363,6 +372,10 @@ export function ShareCard({
                 display: "flex",
                 fontSize: px(12),
                 letterSpacing: px(1.2),
+                minWidth: 0,
+                overflow: "hidden",
+                whiteSpace: "nowrap",
+                textOverflow: "ellipsis",
                 textTransform: "uppercase",
                 color: ink[1],
                 textShadow: shadow
@@ -381,42 +394,42 @@ export function ShareCard({
               >
                 {card.rarity}
               </span>
-              {colors.special && (
-                <span
-                  style={{
-                    ...badge,
-                    background: colors.special.background,
-                    color: colors.special.color,
-                    borderColor: colors.special.color
-                  }}
-                >
-                  <svg
-                    width={px(colors.special.kind === "evolved" ? 16 : 12)}
-                    height={px(12)}
-                    viewBox={
-                      colors.special.kind === "evolved"
-                        ? "0 4 24 16"
-                        : "0 0 24 24"
-                    }
+              {special &&
+                colors.markers.map(kind => (
+                  <span
+                    key={kind}
+                    style={{
+                      ...badge,
+                      background: special.background,
+                      color: special.color,
+                      borderColor: special.color
+                    }}
                   >
-                    {colors.special.kind === "evolved" ? (
-                      <path
-                        d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8Z"
-                        fill="none"
-                        stroke={colors.special.color}
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    ) : (
-                      <path
-                        d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"
-                        fill={colors.special.color}
-                      />
-                    )}
-                  </svg>
-                </span>
-              )}
+                    <svg
+                      width={px(kind === "evolved" ? 16 : 12)}
+                      height={px(12)}
+                      viewBox={kind === "evolved" ? "0 4 24 16" : "0 0 24 24"}
+                    >
+                      {kind === "evolved" ? (
+                        <path
+                          d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8Z"
+                          fill="none"
+                          stroke={special.color}
+                          strokeWidth="2.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      ) : (
+                        <path
+                          d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z"
+                          fill={special.color}
+                          stroke="#354464"
+                          strokeWidth="1"
+                        />
+                      )}
+                    </svg>
+                  </span>
+                ))}
               {master && (
                 <span
                   style={{
@@ -534,7 +547,9 @@ export async function renderSharedCardImage(
       logo,
       rarityTokens(card.rarity, card.shiny, card.isEvolved),
       fetchCatalogueImage(card.catalogueImageUrl),
-      card.master ? masterArtwork() : undefined
+      card.master && !(card.rarity === "LR" && card.shiny)
+        ? masterArtwork()
+        : undefined
     ]);
   const label = cardRarityLabel(
     card.rarity,

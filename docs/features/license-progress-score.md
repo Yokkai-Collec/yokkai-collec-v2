@@ -2,7 +2,7 @@
 
 ## Score v3 avec Prestige
 
-La migration `20261220041500_license_prestige_score.sql` ajoute au score des cartes un bonus par classeur complet. Seul le palier actif le plus élevé compte. Prestige rapporte 3 points par carte obligatoire distincte, plafonnés à 15 points dès 5 cartes. La réponse expose ce taux dans `prestigePerCard` et le plafond dans `prestigeWeights[0]`. Élite vaut 50 points et Master 150, même avant le choix de la carte Diamant. Le passage d’Élite à Master augmente donc le score de 100 points. Le bonus est suspendu si une carte obligatoire manque et revient dès que le classeur est complet.
+La migration `20261220181500_license_prestige_score.sql` ajoute au score des cartes un bonus par classeur complet. Seul le palier actif le plus élevé compte. Prestige rapporte 3 points par carte obligatoire distincte, plafonnés à 15 points dès 5 cartes. La réponse expose ce taux dans `prestigePerCard` et le plafond dans `prestigeWeights[0]`. Élite vaut 50 points et Master 150, même avant le choix de la carte Diamant. Le passage d’Élite à Master augmente donc le score de 100 points. Le bonus est suspendu si une carte obligatoire manque et revient dès que le classeur est complet.
 
 Le calcul précède le classement global, les filtres et la pagination. Les points des cartes restent en cache séparément. Le classement d’une licence précise reste exprimé en pourcentage. Le barème du PowerRanking est indépendant.
 

@@ -1,8 +1,18 @@
 begin;
 set local lock_timeout='3s';
 
--- The immutable finish numbers determine seniority. Remove incomplete binders
--- before numbering; hide private profiles only afterwards so they keep a place.
+-- Use the same population for the denominator and the active ranks.
+create function public.active_prestige_players()
+returns table(user_id uuid) language sql stable set search_path='' as $$
+  select p.user_id from public.user_profiles p join auth.users u on u.id=p.user_id
+  where coalesce((to_jsonb(u)->>'banned_until')::timestamptz,'-infinity')<=now()
+    and (to_jsonb(u)->>'deleted_at') is null
+    and not exists(select 1 from public.account_deletion_log d where d.user_id=p.user_id)
+$$;
+revoke all on function public.active_prestige_players() from public,anon,authenticated,service_role;
+
+-- Number active finishers in immutable finish order. Private and blocked
+-- profiles keep their global place and are hidden only for the viewer.
 create function public.active_prestige_ranks(p_key text)
 returns table(user_id uuid,prestige_at timestamptz,elite_at timestamptz,mastered_at timestamptz,
   prestige_rank bigint,elite_rank bigint,world_rank bigint,
@@ -14,6 +24,7 @@ language sql stable strict set search_path='' as $$
     case when b.world_rank is not null then row_number() over(order by b.world_rank nulls last) end,
     count(b.prestige_rank) over(),count(b.elite_rank) over(),count(b.world_rank) over()
   from public.binder_prestige b
+  join public.active_prestige_players() a on a.user_id=b.user_id
   where b.binder_key=p_key and public.prestige_binder_complete(b.user_id,b.binder_key)
 $$;
 revoke all on function public.active_prestige_ranks(text) from public,anon,authenticated,service_role;
@@ -26,14 +37,19 @@ returns jsonb language sql stable set search_path='' as $$
       -- The first pick can be outside the current page or search.
       'firstCard',(select jsonb_build_object(
         'id',fc.id,'name',fc.nom,'category',fc.categorie,'rarity',fc.rarete_base,
-        'image',coalesce(
-          (array_agg(u.custom_image_url order by u.date_obtention desc,u.id desc)
-            filter(where nullif(btrim(u.custom_image_url),'') is not null))[1],fc.image_url),
-        'owned',count(u.id)>0,'shiny',coalesce(bool_or(u.is_shiny),false),
-        'isEvolved',coalesce(bool_or(u.is_evolved),false)
-      ) from public.cards fc left join public.user_cards u on u.card_id=fc.id and u.user_id=p_player
-        where fc.id=b.first_card group by fc.id),
-      'players',(select count(*) from public.user_profiles),
+        'image',coalesce(u.art,fc.image_url),
+        'owned',u.id is not null,'shiny',coalesce(u.is_shiny,false),
+        'isEvolved',coalesce(u.is_evolved,false)
+      ) from public.cards fc
+        -- Keep the artwork and both flags on one actual copy.
+        left join lateral (
+          select c.id,c.is_shiny,c.is_evolved,nullif(btrim(c.custom_image_url),'') art
+          from public.user_cards c where c.card_id=fc.id and c.user_id=p_player
+          order by (nullif(btrim(c.custom_image_url),'') is not null) desc,
+            c.is_evolved desc,c.is_shiny desc,c.date_obtention desc,c.id desc limit 1
+        ) u on true
+        where fc.id=b.first_card),
+      'players',(select count(*) from public.active_prestige_players()),
       'records',jsonb_strip_nulls(jsonb_build_object(
         '1',case when stats.prestige_rank is not null then jsonb_build_object(
           'rank',stats.prestige_rank,'at',b.prestige_at,'reached',stats.first_count) end,
@@ -91,10 +107,9 @@ begin
         row_number() over(order by f.place)-1 as idx
       from finishes f
       join public.user_profiles p on p.user_id=f.user_id
-      join auth.users u on u.id=p.user_id
       where f.place is not null and (p.is_public or p.user_id=viewer)
-        and coalesce((to_jsonb(u)->>'banned_until')::timestamptz,'-infinity')<=now()
-        and not exists(select 1 from public.account_deletion_log d where d.user_id=p.user_id)
+        and not exists(select 1 from public.user_blocks b where b.blocker_id=viewer and b.blocked_id=p.user_id)
+        and not exists(select 1 from public.user_blocks b where b.blocked_id=viewer and b.blocker_id=p.user_id)
     )
     select jsonb_build_object(
       'total',count(*),'myRank',max(place) filter(where mine),'myIndex',max(idx) filter(where mine),

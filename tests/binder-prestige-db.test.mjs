@@ -57,8 +57,17 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
       "select title_id from public.binder_master_titles order by title_id"
     )
   ).rows.map(r => r.title_id);
-  // 37 retired keys replaced by 19 canonical Master binders, plus Dorohedoro.
-  assert.equal(catalog.length, 450);
+  // Canonical Master binders, including Dorohedoro and Record of Ragnarok.
+  assert.equal(catalog.length, 451);
+  assert.equal(
+    (
+      await db.query(
+        "select title_id from public.binder_master_titles where binder_key=$1",
+        ["series:c2f4761b-c4dd-5968-a6c1-9989110ff490"]
+      )
+    ).rows[0].title_id,
+    "master_record_of_ragnarok"
+  );
   assert.equal(
     (
       await db.query(
@@ -76,6 +85,10 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   );
   assert.deepEqual(catalog.slice().sort(), Object.keys(binders).sort());
   assert.deepEqual(binders.master_dorohedoro, ["Dorohedoro", "animeManga"]);
+  assert.deepEqual(binders.master_record_of_ragnarok, [
+    "Record of Ragnarok",
+    "animeManga"
+  ]);
   for (const locale of ["en", "fr"]) {
     const names = JSON.parse(
       readFileSync(
@@ -84,6 +97,7 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
       )
     ).playerTitles.names;
     assert.equal(names.master_dorohedoro, "Le Lézard du Hole");
+    assert.equal(names.master_record_of_ragnarok, "Champion du Ragnarök");
     assert.equal(names.master_jujutsu_kaisen, "King of Curse");
     assert.equal(names.master_jujutsu_kaisen_modulo, "The Strongest Sorcerer");
     assert.equal(
@@ -789,4 +803,132 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     ids.t
   ]);
   assert.deepEqual(await visible([lr], [ids.l]), shown);
+});
+
+test("Prestige keeps one real variant and separates global ranks from viewer visibility", async t => {
+  const { db } = await replayMigrations();
+  t.after(() => db.close());
+  const q = async (s, params = []) => (await db.query(s, params)).rows;
+  const one = async (s, p = []) => (await q(s, p))[0]?.v;
+
+  const a = "bea07100-0000-4000-8000-000000000001",
+    b = "bea07100-0000-4000-8000-000000000002";
+  await db.exec(
+    "alter table auth.users add column if not exists banned_until timestamptz"
+  );
+  for (const [id, pseudo] of [
+    [a, "PrestigeA"],
+    [b, "PrestigeB"]
+  ])
+    await q("insert into auth.users(id,raw_user_meta_data) values($1,$2)", [
+      id,
+      JSON.stringify({ pseudo })
+    ]);
+  await db.exec(`insert into public.cards(source,source_id,nom,categorie,franchise,rarete_base,image_url)
+ select 'test','A'||i,'A'||i,'SERIE','Alpha',(case when i=1 then 'LR' when i=2 then 'SSR' else 'C' end)::public.card_rarity,'' from generate_series(1,10) i;
+ select public.refresh_catalogue_links_cache();`);
+  const id = await one("select id v from public.cards where source_id='A1'");
+  const key = await one(
+    "select binder_key v from public.catalogue_binder_links where card_id=$1",
+    [id]
+  );
+  const login = async u =>
+    q("select set_config('request.jwt.claim.sub',$1,false)", [u]);
+  const page = async () =>
+    await one(
+      "select public.get_binder_cards_page(null,$1,'','', 'LR',false,0,10,'rarity') v",
+      [key]
+    );
+  const board = stage =>
+    one("select public.get_binder_stage_leaderboard($1,$2,0,1) v", [
+      key,
+      stage
+    ]);
+  for (const u of [a, b]) {
+    await login(u);
+    await q(
+      "insert into public.user_cards(user_id,card_id,rarity,is_evolved,is_shiny) select $1,id,rarete_base,rarete_base in ('LR','SSR'),rarete_base='SSR' from public.cards where source='test'",
+      [u]
+    );
+    if (u === a)
+      await q(
+        "insert into public.user_cards(user_id,card_id,rarity,is_evolved,is_shiny) values($1,$2,'LR',false,true)",
+        [a, id]
+      );
+    for (let i = 1; i <= 3; i++)
+      await one("select public.advance_binder_prestige($1,$2,$3) v", [
+        key,
+        i,
+        i === 1 ? id : null
+      ]);
+    await one("select public.set_master_card($1,$2) v", [key, id]);
+  }
+  await login(a);
+  const flags = async () => {
+    const { shiny, isEvolved, image } = (await page()).prestige.firstCard;
+    return [shiny, isEvolved, image];
+  };
+  assert.deepEqual(await flags(), [false, true, ""]);
+  const art = "https://i.imgur.com/abcd123.jpg";
+  await q(
+    "update public.user_cards set custom_image_url=$3 where user_id=$1 and card_id=$2 and is_shiny",
+    [a, id, art]
+  );
+  assert.deepEqual(await flags(), [true, false, art]);
+  await q(
+    "update public.user_cards set is_evolved=true where user_id=$1 and card_id=$2 and is_shiny",
+    [a, id]
+  );
+  assert.deepEqual(await flags(), [true, true, art]);
+  assert.equal((await page()).prestige.masterCard.shiny, false);
+
+  await q(
+    "insert into public.user_blocks(blocker_id,blocked_id) values($1,$2)",
+    [a, b]
+  );
+  for (const [user, rank] of [
+    [a, 1],
+    [b, 2]
+  ]) {
+    await login(user);
+    for (const stage of [1, 2, 3]) {
+      const visible = await board(stage);
+      assert.deepEqual(
+        visible.items.map(x => x.playerId),
+        [user]
+      );
+      assert.equal(visible.total, 1);
+      assert.equal(visible.myRank, rank);
+      assert.equal(visible.myIndex, 0);
+    }
+    assert.equal((await page()).prestige.masters, 2);
+  }
+  await q(
+    "delete from public.user_blocks where blocker_id=$1 and blocked_id=$2",
+    [a, b]
+  );
+  assert.equal((await board(3)).myIndex, 1);
+  const onlyRunnerUp = async () => {
+    for (const stage of [1, 2, 3]) {
+      const live = await board(stage);
+      assert.equal(live.total, 1);
+      assert.equal(live.myRank, 1);
+      assert.equal(live.items[0].playerId, b);
+    }
+    const state = (await page()).prestige;
+    assert.equal(state.masters, 1);
+    assert.equal(state.players, 1);
+    assert.equal(state.worldRank, 1);
+    assert.equal(state.records[1].reached, 1);
+    assert.equal(state.records[2].reached, 1);
+  };
+  await q(
+    "update auth.users set banned_until=now()+interval '1 day' where id=$1",
+    [a]
+  );
+  await onlyRunnerUp();
+  await q("update auth.users set banned_until=null where id=$1", [a]);
+  assert.equal((await board(3)).myRank, 2);
+  await q("select public.begin_account_deletion($1)", [a]);
+  await onlyRunnerUp();
 });

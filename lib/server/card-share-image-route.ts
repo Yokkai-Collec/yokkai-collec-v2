@@ -33,7 +33,7 @@ export async function cardShareImageResponse(
   if (!card) return missing();
   try {
     const image = await cache.getOrRender(
-      `${id}:${format}:${card.catalogueImageUrl}${card.isEvolved ? ":evolved" : ""}${card.master ? ":master-boreal" : card.prestige ? ":prestige" : ""}`,
+      `${id}:${format}:${card.catalogueImageUrl}${card.shiny ? ":shiny" : ""}${card.isEvolved ? ":evolved" : ""}${card.master ? ":master-boreal" : card.prestige ? ":prestige" : ""}`,
       () => render(card, format as Format)
     );
     return new Response(Uint8Array.from(image).buffer, {

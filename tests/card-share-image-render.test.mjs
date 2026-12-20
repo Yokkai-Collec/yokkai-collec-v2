@@ -219,6 +219,33 @@ test("LR Evolved renders in every share format with its non-Shiny flag", async (
   }
 });
 
+test("Shiny Infinity shares keep the pearl frame and both markers, never Diamond", async () => {
+  const { rarityTokens } = context.exports;
+  const shiny = await rarityTokens("LR", true);
+  const fused = await rarityTokens("LR", true, true);
+  assert.equal(fused.frame, shiny.frame);
+  assert.deepEqual([...shiny.markers], ["shiny"]);
+  assert.deepEqual([...fused.markers], ["shiny", "evolved"]);
+  assert.deepEqual([...(await rarityTokens("SSR", true)).markers], ["evolved"]);
+  const card = {
+    cardName: "Jinx",
+    category: "VIDEO GAMES",
+    franchise: "Arcane",
+    rarity: "LR",
+    shiny: true,
+    isEvolved: true,
+    prestige: true,
+    catalogueImageUrl: "https://i.imgur.com/custom.png"
+  };
+  const render = async changes =>
+    Buffer.from(await renderSharedCardImage({ ...card, ...changes }, "square"));
+  const image = await render({});
+  assert.ok(!image.equals(await render({ prestige: false })));
+  assert.ok(!image.equals(await render({ shiny: false })));
+  assert.ok(!image.equals(await render({ isEvolved: false })));
+  assert.ok(image.equals(await render({ master: true })));
+});
+
 test("Diamond Master renders a distinct still at every share size without changing the card", async () => {
   const card = {
     cardName: "Master test",

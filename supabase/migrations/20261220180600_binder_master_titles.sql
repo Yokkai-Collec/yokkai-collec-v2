@@ -129,6 +129,7 @@ insert into public.binder_master_titles (binder_key, title_id) values
   ('series:f061b44a-d008-50e3-a82e-a0e8e070591d', 'master_don_t_toy_with_me_miss_nagatoro'),
   ('source:14ed8fa0dfde1c79ea8a36c398886592da3a9eb1970f8542a6f4b90a22bc1c19', 'master_donkey_kong_country'),
   ('series:fd6952cc-79fd-5c8b-a7ac-64535f499749', 'master_dorohedoro'),
+  ('series:c2f4761b-c4dd-5968-a6c1-9989110ff490', 'master_record_of_ragnarok'),
   ('source:5dde88fb5f630d64043b486705a323cff174bf355cddd10338bc0c2f6ce5f48f', 'master_dororo'),
   ('series:d54050ee-14f2-5382-af2b-8e52993c54e6', 'master_dr_stone'),
   ('series:308dee4e-c046-5b13-a089-4b2a83806107', 'master_dragon_ball'),
