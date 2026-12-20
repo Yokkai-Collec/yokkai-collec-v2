@@ -4349,7 +4349,8 @@ test("the Prestige launch explains ranks and Shiny eligibility before linking to
   assert.match(html, /MONKEY D. LUFFY/);
   assert.equal(html.match(/data-prestige="true"/g)?.length, 3);
   assert.match(html, /data-master-finish="boreal"/);
-  assert.match(html, /yk-shiny/);
+  assert.match(html, /aria-label="GOGETA, LR EVOLVED · Prestige, Dragon Ball"/);
+  assert.doesNotMatch(html, /aria-label="Shiny"/);
   assert.equal(
     render(PrestigeReleaseAnnouncement, { open: false, onClose() {} }),
     ""

@@ -83,6 +83,22 @@ try {
         await examples.last().getAttribute("data-master-finish"),
         "boreal"
       );
+      const diamondName = examples
+        .last()
+        .locator(".yk-card-name > span:first-child");
+      const nameStyle = await diamondName.evaluate(el => {
+        const style = getComputedStyle(el);
+        return { font: style.fontFamily, gradient: style.backgroundImage };
+      });
+      assert.match(nameStyle.font, /Orbitron/);
+      assert.match(nameStyle.gradient, /linear-gradient\(108deg/);
+      assert.doesNotMatch(
+        await examples
+          .first()
+          .locator(".yk-card-name")
+          .evaluate(el => getComputedStyle(el).fontFamily),
+        /Orbitron/
+      );
       assert.ok(
         await guide
           .locator(".yk-request-guide-content")
@@ -372,13 +388,23 @@ try {
           await visit.waitFor({ state: "hidden" });
           await page.keyboard.press("Escape");
           const typography = element => {
-            const { fontSize, letterSpacing } = getComputedStyle(element);
-            return { fontSize, letterSpacing };
+            const { fontFamily, fontSize, letterSpacing } =
+              getComputedStyle(element);
+            return { fontFamily, fontSize, letterSpacing };
           };
-          const originalName = await cards
+          const otherName = cards
             .locator(".yk-card-name")
-            .filter({ hasText: "Luffy" })
-            .evaluate(typography);
+            .filter({ hasText: "Satoru Gojo" });
+          const otherTypography = await otherName.evaluate(typography);
+          assert.doesNotMatch(
+            (
+              await cards
+                .locator(".yk-card-name")
+                .filter({ hasText: "Luffy" })
+                .evaluate(typography)
+            ).fontFamily,
+            /Orbitron/
+          );
           const chooseDiamond = panel.locator(".yk-master-open");
           assert.equal(
             await chooseDiamond.innerText(),
@@ -426,9 +452,21 @@ try {
             "Master flares must remain above the artwork shade and rim"
           );
           const masterName = selectedMaster.locator(".yk-card-name");
+          // Only the chosen card switches to the Orbitron metrics.
           assert.deepEqual(
-            await masterName.locator("span:first-child").evaluate(typography),
-            originalName
+            await otherName.evaluate(typography),
+            otherTypography
+          );
+          const diamondType = await masterName
+            .locator("span:first-child")
+            .evaluate(typography);
+          assert.match(diamondType.fontFamily, /Orbitron/);
+          const fontSize = parseFloat(diamondType.fontSize);
+          const cardWidth = await selectedMaster.evaluate(el => el.clientWidth);
+          assert.ok(Math.abs(fontSize - cardWidth * 0.07) < 0.1);
+          assert.ok(
+            Math.abs(parseFloat(diamondType.letterSpacing) - fontSize * 0.015) <
+              0.001
           );
           assert.equal(await masterName.getAttribute("title"), "Luffy");
           assert.equal(

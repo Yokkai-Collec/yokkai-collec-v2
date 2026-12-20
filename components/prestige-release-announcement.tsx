@@ -71,7 +71,6 @@ export function PrestigeReleaseAnnouncement({
                 prestige
                 prestigeStage={stage}
                 isEvolved={stage >= 2}
-                shiny={stage === 2}
                 masterCard={
                   stage === 3
                     ? { cardId: card.id, frame: "solstice" }
