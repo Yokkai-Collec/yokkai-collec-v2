@@ -167,6 +167,7 @@ const exactIssues: Record<string, string> = {
   "http.api.slow": "apiSlow",
   "db.down": "dbDown",
   "db.conn": "dbConnections",
+  "db.marketAlerts": "dbMarketAlerts",
   "db.long": "dbLongQueries",
   "db.slotlag": "dbSlotLag",
   "db.temp": "dbTempFiles",

@@ -180,6 +180,122 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
     [poor, christmas]
   );
   await t.test(
+    "seller alerts reuse an older unique reference and survive a replay after 24 hours",
+    async () => {
+      await db.exec("begin");
+      try {
+        const id = await call(buyer, "create_market_request($1,$2,$3,$4)", [
+          christmas,
+          100,
+          randomUUID(),
+          false
+        ]);
+        const old = (
+          await db.query(
+            "insert into public.notifications(user_id,type,reference_id,created_at,read_at) values($1,'market_request_open',$2,now()-interval '25 hours',now()) returning id",
+            [seller, id]
+          )
+        ).rows[0].id;
+        await drain();
+        await db.exec(
+          "update public.market_request_notification_limits set notified_at=now()-interval '25 hours'"
+        );
+        await db.query(
+          "insert into public.market_request_alert_queue(buyer_id,request_ids) values($1,array[$2::uuid])",
+          [buyer, id]
+        );
+        await drain();
+        assert.equal((await sellerAlerts(seller))[0].id, old);
+        assert.equal(
+          (
+            await db.query(
+              "select count(*)::int n from public.notifications where type='market_request_open'"
+            )
+          ).rows[0].n,
+          2
+        );
+        assert.equal(
+          (
+            await db.query(
+              "select count(*)::int n from public.market_request_alert_items where request_id=$1",
+              [id]
+            )
+          ).rows[0].n,
+          2
+        );
+        assert.equal(
+          (await db.query("select * from public.market_request_alert_queue"))
+            .rows.length,
+          0
+        );
+      } finally {
+        await db.exec("rollback");
+      }
+    }
+  );
+  await t.test(
+    "a bad offer only retries failed sellers, splits, stops at six and can be replayed",
+    async () => {
+      await db.exec("begin");
+      try {
+        await call(buyer, "create_market_requests($1::jsonb)", [
+          JSON.stringify(
+            [christmas, classic].map(card_id => ({
+              card_id,
+              price: 100,
+              client_key: randomUUID()
+            }))
+          )
+        ]);
+        await db.exec(`
+        create function public.reject_one_offer() returns trigger language plpgsql as $test$
+        begin
+          if exists(select 1 from public.notifications n join public.market_requests r on r.id=new.request_id
+            where n.id=new.notice_id and n.user_id='${seller}' and r.card_id='${classic}') then
+            raise exception 'BAD_OFFER';
+          end if;
+          return new;
+        end $test$;
+        create trigger reject_one_offer before insert on public.market_request_alert_items for each row execute function public.reject_one_offer();
+      `);
+        const queue = async () =>
+          (
+            await db.query(
+              "select attempts, retry_sellers, failed_at is not null as stopped from public.market_request_alert_queue"
+            )
+          ).rows;
+        const tick = async () => {
+          await db.exec(
+            "update public.market_request_alert_queue set ready_at=now()"
+          );
+          await drain();
+        };
+        await drain();
+        assert.equal((await sellerAlerts(other)).length, 1);
+        assert.deepEqual(await queue(), [
+          { attempts: 1, retry_sellers: [seller], stopped: false }
+        ]);
+        await tick();
+        assert.equal((await queue()).length, 2);
+        await tick();
+        assert.equal((await sellerAlerts(seller))[0].requestCount, 1);
+        for (let n = 0; n < 4; n++) await tick();
+        assert.deepEqual(await queue(), [
+          { attempts: 6, retry_sellers: [seller], stopped: true }
+        ]);
+        await db.exec(
+          "drop trigger reject_one_offer on public.market_request_alert_items;update public.market_request_alert_queue set attempts=0,failed_at=null"
+        );
+        await tick();
+        assert.deepEqual(await queue(), []);
+        assert.equal((await sellerAlerts(seller))[0].requestCount, 2);
+        assert.equal((await sellerAlerts(other)).length, 1);
+      } finally {
+        await db.exec("rollback");
+      }
+    }
+  );
+  await t.test(
     "queued alerts exclude seller favorites and cancelled requests without hiding other matches",
     async () => {
       await db.exec("begin");

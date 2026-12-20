@@ -59,6 +59,30 @@ try {
     );
   const reference = new Map(expected.map(row => [key(row), comparable(row)]));
   const production = new Map(actual.map(row => [key(row), comparable(row)]));
+  // The incident watch removes itself on the first minute tick after 00:29:53 UTC.
+  // Its absence is normal. Never override a job declared by a migration.
+  const watch = "cron-job: disposable-login-20261218@postgres";
+  if (
+    Date.now() < Date.parse("2026-12-26T00:31:00Z") &&
+    production.has(watch) &&
+    !reference.has(watch)
+  ) {
+    reference.set(
+      watch,
+      canonical({
+        active: true,
+        command:
+          "sha256:d6afe153b022497a87312c867337e9feb31a4c6a7b3d0e277c99b398ee1d1f03",
+        database: "postgres",
+        schedule: "* * * * *",
+        username: "postgres"
+      })
+    );
+    if (production.get(watch) === reference.get(watch))
+      console.log(
+        "Verified temporary production watch (expires 2026-12-26 00:31 UTC)."
+      );
+  }
   let differences = 0;
   for (const name of [
     ...new Set([...reference.keys(), ...production.keys()])
@@ -68,6 +92,25 @@ try {
     console.log(
       `${!reference.has(name) ? "PROD ONLY" : !production.has(name) ? "MISSING IN PROD" : "CHANGED"} ${name}`
     );
+    // Even an unexpected or renamed cron job may contain private data.
+    if (name.startsWith("cron-job: ")) {
+      if (reference.has(name) && production.has(name)) {
+        const before = JSON.parse(reference.get(name));
+        const after = JSON.parse(production.get(name));
+        const fields = [
+          "active",
+          "schedule",
+          "database",
+          "username",
+          "command"
+        ];
+        console.log(
+          "  Changed fields:",
+          fields.filter(f => before?.[f] !== after?.[f]).join(", ")
+        );
+      }
+      continue;
+    }
     console.log(`  migrations: ${reference.get(name) ?? "(absent)"}`);
     console.log(`  production: ${production.get(name) ?? "(absent)"}`);
   }

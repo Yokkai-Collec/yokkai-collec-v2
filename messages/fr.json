@@ -5534,6 +5534,7 @@
       "apiSlow": "L’API Auth répond lentement",
       "dbDown": "PostgreSQL ne répond pas",
       "dbConnections": "Connexions PostgreSQL proches de la limite",
+      "dbMarketAlerts": "Échecs répétés des alertes de vente du marché",
       "dbLongQueries": "Requêtes actives depuis plus de 60 secondes",
       "dbSlotLag": "Slot de réplication en retard",
       "dbTempFiles": "PostgreSQL écrit beaucoup de fichiers temporaires",

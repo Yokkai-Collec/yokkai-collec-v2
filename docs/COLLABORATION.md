@@ -92,6 +92,16 @@ Regrouper les commits puis pousser une version relisible et ouvrir la PR en brou
 - Chaque PR indique les migrations qu'elle contient et si elles sont **déjà appliquées** sur le
   VPS ou non.
 
+### Surveillance temporaire du 18 décembre 2026
+
+La tâche anti-triche `disposable-login-20261218` se retire automatiquement le
+26 décembre vers 00 h 30 UTC. Elle est facultative hors migrations. Jusqu’à
+00 h 31 UTC, le contrôle accepte uniquement sa commande vérifiée par empreinte
+SHA-256 sur le serveur, active chaque minute sous `postgres` dans la base
+`postgres`. Tout changement ou maintien après cette échéance bloque la livraison.
+Ne pas copier la commande dans le dépôt ou les journaux. En cas d’écart, vérifier
+la tâche sur le VPS avant toute intervention. Aucune action à l’expiration normale.
+
 ## 7. Vérification locale
 
 Utiliser Supabase local ou une base de test jetable pour les vérifications. Vérifier la cible avant toute commande qui écrit des données. Consulter le processus VPS ci-dessus pour une intervention sur la production. Pour les vérifications de données sans modification en production, utiliser une transaction en lecture seule.

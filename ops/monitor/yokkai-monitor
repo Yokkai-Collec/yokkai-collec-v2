@@ -238,6 +238,17 @@ def check_http(issues, prev, st, cfg):
     return "\n".join(lines)
 
 
+def check_market_alerts(issues, metrics):
+    (retrying, isolated), = psql(
+        "select count(*) filter (where failed_at is null), count(failed_at) "
+        "from public.market_request_alert_queue where attempts>=3")
+    retrying, isolated = int(retrying), int(isolated)
+    metrics.update(marketRetrying=retrying, marketIsolated=isolated)
+    if retrying or isolated:
+        issues.append(("db.marketAlerts", CRIT if isolated else WARN,
+                       f"Alertes de vente en échec — {retrying} lots en reprise, {isolated} isolés."))
+
+
 def check_db(issues, prev, st):
     code, _, _ = run(["docker", "exec", DB, "pg_isready", "-U", "postgres"], timeout=10)
     if code != 0:
@@ -307,6 +318,8 @@ def check_db(issues, prev, st):
             issues.append((f"db.cron.{name}", WARN, f"Job pg_cron en échec : {name} ({cnt}× en 10 min)"))
         lines.append(f"{ICON[WARN if rows else OK]} Jobs cron en échec : {len(rows)}")
         m["cronFailed"] = [{"job": name, "count": int(cnt)} for name, cnt in rows]
+
+        check_market_alerts(issues, m)
 
         (users, d1), = psql("select count(*), count(*) filter (where last_sign_in_at > now()-interval '1 day') from auth.users")
         lines.append(f"Comptes : {users} (actifs 24 h : {d1})")
@@ -419,6 +432,30 @@ def discord(cfg, method, path="", payload=None):
     return 429, {}
 
 
+def notify_market(cfg, prev, st, current):
+    # A dedicated hook works even when the global Discord dashboard is off.
+    url = cfg.get("MARKET_ALERT_WEBHOOK_URL")
+    if not url or cfg.get("DISCORD_WEBHOOK_URL"):
+        return
+    old = st["marketSent"] = prev.get("marketSent", OK)
+    if "marketIsolated" not in METRICS.get("db", {}):
+        return  # Missing metrics cannot prove recovery.
+    issue = current.get("db.marketAlerts")
+    level = issue["lvl"] if issue else OK
+    if old == level or (old and level == WARN):
+        return
+    message = issue["msg"] if issue else "Alertes de vente du marché — file rétablie."
+    try:
+        status, _ = discord({"DISCORD_WEBHOOK_URL": url}, "POST", "", {
+            "content": f"{ICON[level]} {message}", "allowed_mentions": {"parse": []}})
+        if status in (200, 204):
+            st["marketSent"] = level
+            return
+    except Exception:
+        pass
+    print("Market alert delivery failed, retry next run", file=sys.stderr)
+
+
 def main():
     cfg = env()
     # Discord is optional: without DISCORD_WEBHOOK_URL the monitor only feeds
@@ -484,6 +521,7 @@ def main():
         return 0
 
     store_snapshot(worst, current)
+    notify_market(cfg, prev, st, current)
 
     if use_discord:
         payload = {"embeds": [embed], "allowed_mentions": {"parse": []}}
