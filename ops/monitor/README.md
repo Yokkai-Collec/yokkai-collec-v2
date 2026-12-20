@@ -29,6 +29,31 @@ La page `/admin/monitoring`, réservée aux administrateurs, lit ces lignes via
 Le webhook Discord et les autres réglages restent uniquement dans
 `/etc/yokkai-monitor.env`, jamais dans Git.
 
+## Alertes de vente
+
+Après la migration `20261220170000_market_alert_recovery.sql`, installer le moniteur
+ci-dessous. Si le tableau de bord Discord est désactivé, définir
+`MARKET_ALERT_WEBHOOK_URL` dans le fichier root 600 du moniteur pour envoyer
+uniquement les incidents du marché au salon Monitoring. Le webhook général
+est prioritaire quand il est configuré. Ne jamais journaliser ces valeurs.
+
+Après trois échecs et deux relevés consécutifs, un avertissement est envoyé.
+Le sixième échec isole le lot et déclenche une alerte critique au prochain
+relevé. Le moniteur ne transmet que les totaux. La disparition des lots
+signale la fin de l'incident en file, sans garantir la réception par les joueurs.
+
+La migration remet en reprise les anciens lots différés. Les nouvelles reprises
+attendent 15, 30, 60, 120 puis 240 secondes. Après correction de la cause,
+un opérateur peut remettre en file les lots isolés avec la requête suivante.
+Le traitement revérifie les demandes ouvertes et les destinataires éligibles.
+Les lots isolés sont purgés après trois jours.
+
+```sql
+update public.market_request_alert_queue
+set attempts=0, failed_at=null, ready_at=clock_timestamp()
+where failed_at is not null;
+```
+
 ## Déploiement
 
 Appliquer d'abord la migration `20261103230000_ops_monitor_snapshots.sql` via
