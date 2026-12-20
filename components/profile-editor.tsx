@@ -673,6 +673,7 @@ export function Editor({
             </div>
             {profile.unlockedTitleIds && (
               <PlayerTitlePicker
+                active={panel === "titles"}
                 titleId={titleId}
                 unlockedTitleIds={profile.unlockedTitleIds}
                 unseenTitleIds={profile.unseenTitleIds}

@@ -25,6 +25,8 @@ export type CollectionCounts = {
   categories: Record<string, number>;
   frozen: number;
   locked: number;
+  unlocked?: number;
+  unlockable?: number;
   unfiled: number;
   folders: Record<string, number>;
 };
@@ -62,6 +64,7 @@ export async function getCollectionGroupsPage(
     p_folder: filters.folder || null,
     p_auction_only: filters.auctionOnly,
     p_locked_only: filters.lockedOnly,
+    ...(filters.unlockedOnly ? { p_unlocked_only: true } : {}),
     ...(filters.duplicatesOnly ? { p_duplicates_only: true } : {}),
     ...(filters.cosmetic ? {
       p_cosmetic_id: filters.cosmetic.id,
@@ -72,7 +75,7 @@ export async function getCollectionGroupsPage(
     p_offset: position.offset ?? 0,
     p_limit: position.limit
   });
-  if (!page && filters.cosmetic) throw new Error("COLLECTION_PAGE_INVALID");
+  if (!page && (filters.cosmetic || filters.unlockedOnly)) throw new Error("COLLECTION_PAGE_INVALID");
   return (
     page && {
       ...page,

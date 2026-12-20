@@ -16,17 +16,19 @@ export function FilterSection({
   sectionId,
   title,
   count = 0,
+  defaultOpen = false,
   children
 }: {
   sectionId?: string;
   title: string;
   count?: number;
+  defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
   const tu = useTranslations("collectionShared");
   sectionId ??= title.toLowerCase();
   const [sectionsOpen, setSectionOpen] = useFilterSectionsOpen();
-  const open = sectionsOpen[sectionId] ?? false;
+  const open = sectionsOpen[sectionId] ?? defaultOpen;
   return (
     <details
       className="yk-filter-section"

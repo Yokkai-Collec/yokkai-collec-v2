@@ -1,5 +1,10 @@
 "use client";
 import { MasterWarning } from "@/components/trade-card-effects";
+import { CardPagination } from "@/components/browse-footer";
+import {
+  CommerceNotice,
+  useCommerceAccess
+} from "@/components/commerce-access";
 import { CardRequests, CreateRequest } from "@/components/market-requests";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { gameErrorKey } from "@/i18n/game-messages";
@@ -40,7 +45,7 @@ import {
   Feedback,
   Karas,
   Modal,
-  Pagination,
+  Toast,
   SelectionBar,
   SelectionModeButton
 } from "@/components/ui";
@@ -89,7 +94,8 @@ import {
   loadBinderDuplicates,
   type BinderDuplicates,
   loadCollectionSelection,
-  selectableCopies
+  selectableCopies,
+  unlockableCopies
 } from "@/lib/ui/collection-selection";
 import type { ServerCopy } from "@/lib/data/collection-pages";
 import {
@@ -141,7 +147,19 @@ const DESTRUCTION_KARAS: Record<Rarity, number> = {
 const COLLECTION_CARD_IMAGE_SIZES =
   "(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 190px";
 
-function ProtectedIcon({ size = 14 }: { size?: number }) {
+// Sidebar counts need distinct variants, without sorting every copy again.
+function countGroups(cards: CollectedCard[]) {
+  return new Set(cards.map(collectionGroupKey)).size;
+}
+
+function ProtectedIcon({
+  size = 14,
+  open = false
+}: {
+  size?: number;
+  open?: boolean;
+}) {
+  const shackle = open ? "M8 10V7a4 4 0 0 1 8 0" : "M8 10V7a4 4 0 0 1 8 0v3";
   return (
     <svg
       aria-hidden="true"
@@ -154,12 +172,12 @@ function ProtectedIcon({ size = 14 }: { size?: number }) {
     >
       <g stroke="rgba(2,0,15,.95)" strokeWidth="5">
         <rect x="5" y="10" width="14" height="11" rx="2" />
-        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        <path d={shackle} />
         <path d="M12 14v3" />
       </g>
       <g stroke="currentColor" strokeWidth="2">
         <rect x="5" y="10" width="14" height="11" rx="2" />
-        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        <path d={shackle} />
         <path d="M12 14v3" />
       </g>
     </svg>
@@ -260,6 +278,7 @@ export function CollectionView({
   onMoveCards,
   onSetLocked,
   onLockCards,
+  onUnlockCards,
   onCreateAuction,
   onEvolve,
   onSetCustomImage,
@@ -307,6 +326,7 @@ export function CollectionView({
   ) => Promise<void>;
   onSetLocked?: (instanceId: string, locked: boolean) => Promise<void>;
   onLockCards?: (instanceIds: string[]) => Promise<void>;
+  onUnlockCards?: (instanceIds: string[]) => Promise<void>;
   onCreateAuction?: (
     instanceId: string,
     startingPrice: number,
@@ -457,6 +477,9 @@ export function CollectionView({
     return () => controller.abort();
   }, [customizing]);
 
+  const commerce = useCommerceAccess(
+    !localPreview && !readOnly && !!onCreateAuction
+  );
   const pro = proAccess || localPreview;
   const profileIdentifier = pathname?.startsWith("/profile/")
     ? decodeURIComponent(pathname.slice("/profile/".length))
@@ -474,16 +497,22 @@ export function CollectionView({
   const [folder, setFolder] = useState<string | "unfiled" | "">("");
   const [auctionOnly, setAuctionOnly] = useState(false);
   const [lockedOnly, setLockedOnly] = useState(false);
+  const [unlockedOnly, setUnlockedOnly] = useState(false);
+  const [lockDialog, setLockDialog] = useState<{
+    action: "lock" | "unlock";
+    cards: CollectedCard[];
+  } | null>(null);
+  const [lockNotice, setLockNotice] = useState("");
+  const [unlockError, setUnlockError] = useState("");
   const [duplicatesOnly, setDuplicatesOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useCollectionSort();
-  // The Collection grows its page in complete rows so the cards fill the
-  // height of the visible filter panel on each screen.
-  const [pageSize, setPageSize] = useState<number>(DEFAULT_CARD_PAGE_SIZE);
-  const [laptopPagination, setLaptopPagination] = useState(false);
-  const [manualPageSize, setManualPageSize] = useState<number>(
+  const [autoPageSize, setAutoPageSize] = useState<number>(
     DEFAULT_CARD_PAGE_SIZE
   );
+  const [manualPageSize, setManualPageSize] = useState<number | null>(null);
+  const pageSize = manualPageSize ?? autoPageSize;
+  const showAutoSize = autoPageSize !== DEFAULT_CARD_PAGE_SIZE;
   const sidebarRef = useRef<HTMLElement>(null);
   const cardsGridRef = useRef<HTMLUListElement>(null);
   const [folderName, setFolderName] = useState("");
@@ -663,6 +692,7 @@ export function CollectionView({
     folder,
     auctionOnly,
     lockedOnly,
+    unlockedOnly,
     duplicatesOnly,
     cosmeticFilter,
     sort
@@ -689,6 +719,7 @@ export function CollectionView({
       folder,
       auctionOnly,
       lockedOnly,
+      unlockedOnly,
       duplicatesOnly,
       cosmetic: cosmeticFilter,
       sort
@@ -765,6 +796,7 @@ export function CollectionView({
           folders,
           auctionOnly,
           lockedOnly,
+          unlockedOnly,
           duplicatesOnly,
           sort
         },
@@ -784,6 +816,7 @@ export function CollectionView({
     [
       auctionOnly,
       lockedOnly,
+      unlockedOnly,
       duplicatesOnly,
       cosmeticFilter,
       cardCosmetics,
@@ -816,54 +849,64 @@ export function CollectionView({
   const matchingGroups = remote ? (remote.page?.total ?? 0) : groups.length;
   const ownedCopies = remote ? (remote.counts?.copies ?? 0) : cards.length;
 
-  // Measure actual rendered cards instead of guessing from a breakpoint. It
-  // keeps six columns, but adds complete rows until the grid reaches the end
-  // of the filter panel. This only applies to the laptop layout; wider
-  // desktops retain their existing page density. ResizeObserver also reacts
-  // to Windows display scaling.
+  // Match the full sidebar with complete rows only when the default grid
+  // would be shorter. Measure the card itself, independent of edition labels.
   useEffect(() => {
-    if (viewMode === "panini") return;
-    const laptopLayout = window.matchMedia(
-      "(min-width: 1024px) and (max-width: 1600px) and (hover: hover) and (pointer: fine)"
-    );
-    const sidebar = sidebarRef.current;
+    const panel = sidebarRef.current;
     const grid = cardsGridRef.current;
-
-    const updatePageSize = () => {
-      setLaptopPagination(laptopLayout.matches);
-      if (!laptopLayout.matches) {
-        setPageSize(manualPageSize);
+    if (!panel) return;
+    const stacked = window.matchMedia("(max-width: 760px)");
+    const updateSize = (next: number) => {
+      if (next === autoPageSize) return;
+      if (manualPageSize === null) {
+        // Keep the first visible card in the new page when the window changes size.
+        setPage(
+          current => 1 + Math.floor(((current - 1) * autoPageSize) / next)
+        );
+      }
+      setAutoPageSize(next);
+    };
+    const measure = () => {
+      panel.style.setProperty("--filter-height", panel.offsetHeight + "px");
+      if (stacked.matches) {
+        updateSize(DEFAULT_CARD_PAGE_SIZE);
         return;
       }
-      const firstCard = grid?.querySelector<HTMLElement>(":scope > li");
-      if (!sidebar || !grid || !firstCard) return;
-      const styles = window.getComputedStyle(grid);
-      const columnCount = styles.gridTemplateColumns
+      const card = grid?.querySelector<HTMLElement>(".yk-collection-card");
+      if (!grid || !card?.offsetHeight) return;
+      const style = getComputedStyle(grid);
+      const columns = style.gridTemplateColumns
         .split(" ")
         .filter(Boolean).length;
-      const rowGap = Number.parseFloat(styles.rowGap) || 0;
-      const rowHeight = firstCard.offsetHeight + rowGap;
-      const nextPageSize = pageSizeForCollectionHeight(
-        sidebar.offsetHeight,
-        rowHeight,
-        columnCount
-      );
-      setPageSize(current =>
-        current === nextPageSize ? current : nextPageSize
+      const gap = parseFloat(style.rowGap) || 0;
+      const rowHeight = card.offsetHeight + gap;
+      const defaultRows = Math.ceil(DEFAULT_CARD_PAGE_SIZE / columns);
+      if (defaultRows * rowHeight - gap >= panel.offsetHeight) {
+        updateSize(DEFAULT_CARD_PAGE_SIZE);
+        return;
+      }
+      // The collection RPC returns at most 60 groups per request.
+      updateSize(
+        Math.min(
+          60,
+          pageSizeForCollectionHeight(
+            panel.offsetHeight + gap,
+            rowHeight,
+            columns
+          )
+        )
       );
     };
-
-    const observer = new ResizeObserver(updatePageSize);
-    if (sidebar) observer.observe(sidebar);
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
     if (grid) observer.observe(grid);
-    const frame = window.requestAnimationFrame(updatePageSize);
-    laptopLayout.addEventListener("change", updatePageSize);
+    stacked.addEventListener("change", measure);
     return () => {
-      window.cancelAnimationFrame(frame);
+      stacked.removeEventListener("change", measure);
       observer.disconnect();
-      laptopLayout.removeEventListener("change", updatePageSize);
     };
-  }, [matchingGroups, viewMode, manualPageSize]);
+  }, [detailOnly, viewMode, autoPageSize, manualPageSize]);
+
   // A new server-side search must not briefly render the preceding result set.
   // For the client fallback, retain its previous behaviour: cards already
   // available remain visible while a refresh is in progress.
@@ -1144,13 +1187,43 @@ export function CollectionView({
   const visibleGroups = remote
     ? shownGroups.slice(0, pageSize)
     : groups.slice((activePage - 1) * pageSize, activePage * pageSize);
+  const unlockHintRef = useRef<HTMLParagraphElement>(null);
+  const unlocking = !!onUnlockCards && lockedOnly && viewMode === "grid";
+  // Never carry hidden copies into an unlock after a filter change. Page changes keep the selection.
+  const unlockScope =
+    unlocking && selecting
+      ? JSON.stringify([
+          query,
+          category,
+          rarity,
+          shinyOnly,
+          folder,
+          auctionOnly,
+          duplicatesOnly,
+          cosmeticFilter
+        ])
+      : null;
+  const [previousUnlockScope, setPreviousUnlockScope] = useState(unlockScope);
+  if (previousUnlockScope !== unlockScope) {
+    setPreviousUnlockScope(unlockScope);
+    if (selection.size) setSelection(new Set());
+  }
+  const eligibleCopies = unlocking ? unlockableCopies : selectableCopies;
+  const unlockableCount = remote
+    ? (remote.counts?.unlockable ?? 0)
+    : unlockableCopies(cards, id => !!presentation[id]?.frozen).length;
   const selectedCards = useMemo(
     () =>
-      selectableCopies(
-        sourceCards.filter(c => selection.has(c.instanceId)),
-        id => !!presentation[id]?.frozen
-      ),
-    [sourceCards, selection, presentation]
+      unlocking
+        ? unlockableCopies(
+            sourceCards.filter(c => selection.has(c.instanceId)),
+            id => !!presentation[id]?.frozen
+          )
+        : selectableCopies(
+            sourceCards.filter(c => selection.has(c.instanceId)),
+            id => !!presentation[id]?.frozen
+          ),
+    [sourceCards, selection, presentation, unlocking]
   );
   const selectedGroup = selected
     ? groupCollection(
@@ -1333,6 +1406,7 @@ export function CollectionView({
                 folder,
                 auctionOnly,
                 lockedOnly,
+                unlockedOnly,
                 duplicatesOnly,
                 cosmetic: cosmeticFilter,
                 sort
@@ -1343,7 +1417,9 @@ export function CollectionView({
       }
       if (!active()) return;
       if (remote) remote.rememberCopies(all as ServerCopy[]);
-      const eligible = selectableCopies(all, id => !!presentation[id]?.frozen);
+      const eligible = unlocking
+        ? unlockableCopies(all, id => !!presentation[id]?.frozen)
+        : selectableCopies(all, id => !!presentation[id]?.frozen);
       setSelection(
         current =>
           new Set([...current, ...eligible.map(card => card.instanceId)])
@@ -1363,7 +1439,7 @@ export function CollectionView({
   function toggleGroup(groupCards: CollectedCard[]) {
     setSelection(current => {
       const next = new Set(current);
-      const eligible = selectableCopies(
+      const eligible = eligibleCopies(
         groupCards,
         id => !!presentation[id]?.frozen
       );
@@ -1553,7 +1629,8 @@ export function CollectionView({
     }
   }
   async function discardSelection() {
-    if (!onDiscardMany || !selectedCards.length || bulkBusy) return;
+    if (unlocking || !onDiscardMany || !selectedCards.length || bulkBusy)
+      return;
     setBulkDiscardBusy(true);
     setBulkDiscardError("");
     const ids = selectedCards.map(card => card.instanceId);
@@ -1572,29 +1649,69 @@ export function CollectionView({
       setBulkDiscardBusy(false);
     }
   }
-  async function lockSelection() {
-    if (!onLockCards || !selectedCards.length || bulkBusy) return;
+  function confirmSelectionLock() {
+    if (!selectedCards.length || bulkBusy) return;
+    setUnlockError("");
+    setLockDialog({
+      action: unlocking ? "unlock" : "lock",
+      cards: selectedCards
+    });
+  }
+  async function applyLockChange() {
+    if (!lockDialog?.cards.length || bulkBusy) return;
+    const { action, cards: reviewed } = lockDialog;
+    const ids = reviewed.map(card => card.instanceId);
+    const count = ids.length;
     setBulkLockBusy(true);
     setBulkLockError("");
     setBulkFolderError("");
     setBulkDiscardError("");
     try {
-      await onLockCards(selectedCards.map(card => card.instanceId));
+      if (action === "lock") {
+        if (!onLockCards) return;
+        await onLockCards(ids);
+      } else {
+        if (!onUnlockCards) return;
+        await onUnlockCards(ids);
+      }
+      setLockDialog(null);
+      setLockNotice(
+        tc(action === "lock" ? "copiesLocked" : "copiesUnlocked", { count })
+      );
       setSelection(new Set());
       setSelecting(false);
       setBulkFolderTarget("");
+      setPage(1);
+      if (action !== "lock" && count === unlockableCount && lockedOnly)
+        setLockedOnly(false);
     } catch (error) {
-      setBulkLockError(
-        error instanceof Error
-          ? gameErrorKey(error)
-          : "collectionUi.couldntLockSelectedCards"
-      );
+      if (action === "lock") {
+        setLockDialog(null);
+        setBulkLockError(
+          error instanceof Error
+            ? gameErrorKey(error)
+            : "collectionUi.couldntLockSelectedCards"
+        );
+      } else
+        setUnlockError(
+          tc(
+            error instanceof Error && error.message === "LOCK_SELECTION_CHANGED"
+              ? "unlockChanged"
+              : "unlockFailed"
+          )
+        );
     } finally {
       setBulkLockBusy(false);
     }
   }
   async function moveSelection() {
-    if (!onMoveCards || !selectedCards.length || !bulkFolderTarget || bulkBusy)
+    if (
+      unlocking ||
+      !onMoveCards ||
+      !selectedCards.length ||
+      !bulkFolderTarget ||
+      bulkBusy
+    )
       return;
     setBulkFolderBusy(true);
     setBulkFolderError("");
@@ -1624,10 +1741,13 @@ export function CollectionView({
     setShinyOnly(false);
     setFolder("");
     setAuctionOnly(false);
+    if (lockedOnly || unlockedOnly) setSelection(new Set());
     setLockedOnly(false);
+    setUnlockedOnly(false);
     setRequestableOnly(false);
     setDuplicatesOnly(false);
     setPage(1);
+    setPaniniAlbumPage(1);
     setPaniniPage(1);
   };
   const filters = (
@@ -1645,6 +1765,7 @@ export function CollectionView({
             auctionOnly ||
             requestableOnly ||
             lockedOnly ||
+            unlockedOnly ||
             duplicatesOnly
           )
         }
@@ -1711,7 +1832,7 @@ export function CollectionView({
           count={r =>
             remote
               ? (remote.counts?.rarities[r] ?? 0)
-              : groupCollection(cards.filter(c => c.rarity === r)).length
+              : countGroups(cards.filter(c => c.rarity === r))
           }
           onToggle={r => {
             setRarity(current => toggleFilterValue(current, r));
@@ -1724,6 +1845,7 @@ export function CollectionView({
         title={tc("category")}
         count={category.length}
         sectionId="category"
+        defaultOpen
       >
         {categories.map(item => (
           <button
@@ -1743,8 +1865,7 @@ export function CollectionView({
             <strong>
               {remote
                 ? (remote.counts?.categories[item] ?? 0)
-                : groupCollection(cards.filter(card => card.category === item))
-                    .length}
+                : countGroups(cards.filter(card => card.category === item))}
             </strong>
           </button>
         ))}
@@ -1752,7 +1873,7 @@ export function CollectionView({
       {!readOnly && (
         <FilterSection
           title={tc("status")}
-          count={Number(auctionOnly) + Number(lockedOnly)}
+          count={Number(auctionOnly) + Number(lockedOnly || unlockedOnly)}
           sectionId="status"
         >
           <button
@@ -1770,9 +1891,9 @@ export function CollectionView({
             <strong>
               {remote
                 ? (remote.counts?.frozen ?? 0)
-                : groupCollection(
+                : countGroups(
                     cards.filter(card => presentation[card.instanceId]?.frozen)
-                  ).length}
+                  )}
             </strong>
           </button>
           <button
@@ -1780,7 +1901,9 @@ export function CollectionView({
             className="yk-filter-option yk-filter-option-icon"
             aria-pressed={lockedOnly}
             onClick={() => {
+              setUnlockedOnly(false);
               setLockedOnly(current => !current);
+              setSelection(new Set());
               setPage(1);
             }}
           >
@@ -1790,9 +1913,56 @@ export function CollectionView({
             <strong>
               {remote
                 ? (remote.counts?.locked ?? 0)
-                : groupCollection(cards.filter(card => card.locked)).length}
+                : countGroups(cards.filter(card => card.locked))}
             </strong>
           </button>
+          {(!remote || remote.counts?.unlocked != null) && (
+            <button
+              type="button"
+              className="yk-filter-option yk-filter-option-icon"
+              aria-pressed={unlockedOnly}
+              onClick={() => {
+                setLockedOnly(false);
+                setUnlockedOnly(current => !current);
+                setSelection(new Set());
+                setPage(1);
+              }}
+            >
+              <span className="yk-filter-check" />
+              <ProtectedIcon open />
+              <span>{tc("unlockedCards")}</span>
+              <strong>
+                {remote
+                  ? remote.counts?.unlocked
+                  : countGroups(cards.filter(card => !card.locked))}
+              </strong>
+            </button>
+          )}
+          {onUnlockCards &&
+            viewMode === "grid" &&
+            unlockableCount > 0 &&
+            !selecting && (
+              <button
+                type="button"
+                className="yk-choose-unlock"
+                disabled={bulkBusy}
+                onClick={() => {
+                  setLockedOnly(true);
+                  setUnlockedOnly(false);
+                  setAuctionOnly(false);
+                  setSelection(new Set());
+                  setSelecting(true);
+                  setPage(1);
+                  setFiltersOpen(false);
+                  setBulkLockError("");
+                  requestAnimationFrame(() =>
+                    unlockHintRef.current?.scrollIntoView({ block: "start" })
+                  );
+                }}
+              >
+                <ProtectedIcon open /> {tc("chooseUnlock")}
+              </button>
+            )}
         </FilterSection>
       )}
       {!readOnly && (
@@ -1815,13 +1985,13 @@ export function CollectionView({
             <strong>
               {remote
                 ? (remote.counts?.unfiled ?? 0)
-                : groupCollection(
+                : countGroups(
                     cards.filter(
                       card =>
                         !card.folderId &&
                         !folders.some(f => f.cardIds?.includes(card.id))
                     )
-                  ).length}
+                  )}
             </strong>
           </button>
           {folders.map(item => (
@@ -1840,13 +2010,13 @@ export function CollectionView({
               <strong>
                 {remote
                   ? (remote.counts?.folders[item.id] ?? 0)
-                  : groupCollection(
+                  : countGroups(
                       cards.filter(
                         card =>
                           card.folderId === item.id ||
                           item.cardIds?.includes(card.id)
                       )
-                    ).length}
+                    )}
               </strong>
             </button>
           ))}
@@ -1986,7 +2156,7 @@ export function CollectionView({
         className="yk-mobile-filter-trigger"
         aria-expanded={filtersOpen}
         aria-controls="collection-filters"
-        onClick={() => setFiltersOpen(true)}
+        onClick={() => setFiltersOpen(open => !open)}
       >
         <svg
           aria-hidden="true"
@@ -2008,6 +2178,7 @@ export function CollectionView({
         auctionOnly ||
         requestableOnly ||
         lockedOnly ||
+        unlockedOnly ||
         duplicatesOnly ? (
           <span>•</span>
         ) : null}
@@ -2116,14 +2287,6 @@ export function CollectionView({
     >
       {!detailOnly && (
         <>
-          {filtersOpen && (
-            <button
-              type="button"
-              className="yk-filter-backdrop"
-              aria-label={tc("closeFilters")}
-              onClick={() => setFiltersOpen(false)}
-            />
-          )}
           {pageHeading && (
             <header className="yk-market-heading">
               {pageHeading}
@@ -2143,7 +2306,13 @@ export function CollectionView({
                 <button
                   type="button"
                   aria-label={tc("closeFilters")}
-                  onClick={() => setFiltersOpen(false)}
+                  onClick={() => {
+                    setFiltersOpen(false);
+                    const layout = sidebarRef.current?.parentElement;
+                    if (layout && layout.getBoundingClientRect().top < 0) {
+                      layout.scrollIntoView({ block: "start" });
+                    }
+                  }}
                 >
                   ×
                 </button>
@@ -2639,13 +2808,13 @@ export function CollectionView({
                         })}
                       </ul>
                       {paniniCards.total > 0 && (
-                        <div className="yk-collection-pagination yk-panini-pagination">
-                          <Pagination
-                            page={activePaniniPage}
-                            pageCount={paniniPageCount}
-                            onPageChange={setPaniniPage}
-                            scrollTargetId="binder-cards-list"
-                          />
+                        <CardPagination
+                          page={activePaniniPage}
+                          total={paniniCards.total}
+                          pageSize={paniniPageSize}
+                          onPageChange={setPaniniPage}
+                          scrollTargetId="binder-cards-list"
+                        >
                           <label>
                             {tc("cardsPerPage")}
                             <select
@@ -2662,7 +2831,7 @@ export function CollectionView({
                               ))}
                             </select>
                           </label>
-                        </div>
+                        </CardPagination>
                       )}
                     </>
                   ) : (
@@ -2844,17 +3013,18 @@ export function CollectionView({
                         </ul>
                       ) : null}
                       {paniniAlbums.total > 0 && (
-                        <div className="yk-collection-pagination yk-panini-pagination">
-                          <Pagination
-                            page={activePaniniAlbumPage}
-                            pageCount={paniniAlbumPageCount}
-                            onPageChange={setPaniniAlbumPage}
-                            scrollTargetId="binder-albums-list"
-                          />
-                          <span className="yk-panini-page-limit">
+                        <CardPagination
+                          page={activePaniniAlbumPage}
+                          total={paniniAlbums.total}
+                          pageSize={72}
+                          onPageChange={setPaniniAlbumPage}
+                          scrollTargetId="binder-albums-list"
+                          albums
+                        >
+                          <span className="yk-collection-page-size">
                             {tc("text72BindersPerPage")}
                           </span>
-                        </div>
+                        </CardPagination>
                       )}
                     </>
                   )}
@@ -2924,6 +3094,12 @@ export function CollectionView({
                   )}
                 </p>
               )}
+              {unlocking && selecting && (
+                <p ref={unlockHintRef} className="yk-unlock-hint">
+                  <ProtectedIcon open size={17} />
+                  {tc("unlockHint")}
+                </p>
+              )}
               {viewMode !== "panini" && (
                 <ul
                   id="collection-cards-list"
@@ -2935,7 +3111,7 @@ export function CollectionView({
                   {visibleGroups.map(group => {
                     const card = group.representative;
                     const meta = presentation[card.instanceId];
-                    const eligible = selectableCopies(
+                    const eligible = eligibleCopies(
                       group.cards,
                       id => !!presentation[id]?.frozen
                     );
@@ -3051,39 +3227,46 @@ export function CollectionView({
                 </ul>
               )}
               {viewMode !== "panini" && matchingGroups > 0 && (
-                <div className="yk-collection-pagination">
-                  <Pagination
-                    page={activePage}
-                    pageCount={pageCount}
-                    onPageChange={setPage}
-                    scrollTargetId="collection-cards-list"
-                  />
-                  {laptopPagination ? (
-                    <span className="yk-collection-page-size">
-                      {tc("cardsPerPage")}
-                      <output>{Math.min(pageSize, matchingGroups)}</output>
-                    </span>
-                  ) : (
-                    <label>
-                      {tc("cardsPerPage")}
-                      <select
-                        value={manualPageSize}
-                        onChange={event => {
-                          const size = Number(event.target.value);
-                          setManualPageSize(size);
-                          setPageSize(size);
-                          setPage(1);
-                        }}
-                      >
-                        {CARD_PAGE_SIZES.map(size => (
-                          <option key={size} value={size}>
-                            {size}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                </div>
+                <CardPagination
+                  page={activePage}
+                  total={matchingGroups}
+                  pageSize={pageSize}
+                  onPageChange={setPage}
+                  scrollTargetId="collection-cards-list"
+                >
+                  <label>
+                    {tc("cardsPerPage")}
+                    <select
+                      value={
+                        manualPageSize ??
+                        (showAutoSize ? "auto" : DEFAULT_CARD_PAGE_SIZE)
+                      }
+                      onChange={event => {
+                        const value = event.target.value;
+                        const auto =
+                          value === "auto" ||
+                          (!showAutoSize &&
+                            Number(value) === DEFAULT_CARD_PAGE_SIZE);
+                        setManualPageSize(auto ? null : Number(value));
+                        cardsGridRef.current?.scrollIntoView({
+                          block: "start"
+                        });
+                        setPage(1);
+                      }}
+                    >
+                      {showAutoSize && (
+                        <option value="auto">
+                          {tc("autoSize", { count: autoPageSize })}
+                        </option>
+                      )}
+                      {CARD_PAGE_SIZES.map(size => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </CardPagination>
               )}
               {selecting && (
                 <SelectionBar
@@ -3101,19 +3284,17 @@ export function CollectionView({
                   }
                   actions={
                     <>
-                      {onLockCards && (
+                      {(unlocking || onLockCards) && (
                         <Button
                           variant="secondary"
                           disabled={!selectedCards.length || bulkBusy}
-                          onClick={() => void lockSelection()}
+                          onClick={confirmSelectionLock}
                         >
-                          <ProtectedIcon />
-                          {tc(
-                            bulkLockBusy ? "lockingCards" : "lockSelectedCards"
-                          )}
+                          <ProtectedIcon open={unlocking} />
+                          {tc(unlocking ? "reviewUnlock" : "lockSelectedCards")}
                         </Button>
                       )}
-                      {onMoveCards && (
+                      {!unlocking && onMoveCards && (
                         <div className="yk-selection-folder">
                           <label htmlFor="selection-folder" className="sr-only">
                             {tc("destinationFolder")}
@@ -3152,12 +3333,16 @@ export function CollectionView({
                   }
                   onAll={() => void selectAll()}
                   onNone={() => setSelection(new Set())}
-                  onDestroy={() => {
-                    setBulkLockError("");
-                    setBulkDiscardError("");
-                    setBulkFolderError("");
-                    setBulkDiscardConfirm(true);
-                  }}
+                  onDestroy={
+                    unlocking
+                      ? undefined
+                      : () => {
+                          setBulkLockError("");
+                          setBulkDiscardError("");
+                          setBulkFolderError("");
+                          setBulkDiscardConfirm(true);
+                        }
+                  }
                   onClose={() => {
                     setBulkLockError("");
                     setSelecting(false);
@@ -3170,6 +3355,96 @@ export function CollectionView({
             </div>
           </div>
         </>
+      )}
+      {lockNotice && (
+        <Toast message={lockNotice} onDismiss={() => setLockNotice("")} />
+      )}
+      {lockDialog && (
+        <Modal
+          open
+          onClose={() => {
+            if (!bulkLockBusy) setLockDialog(null);
+          }}
+          title={tc(
+            lockDialog.action === "lock"
+              ? "lockSelectedCards"
+              : "unlockSelection"
+          )}
+          className={
+            lockDialog.action === "unlock"
+              ? "yk-discard-review-modal yk-unlock-review"
+              : "yk-lock-confirm"
+          }
+        >
+          <p aria-live="polite" className="text-sm leading-6 text-ink-2">
+            {tc(
+              lockDialog.action === "lock"
+                ? "lockSelectionBody"
+                : "unlockSelectionBody",
+              { count: lockDialog.cards.length }
+            )}
+          </p>
+          {lockDialog.action === "unlock" && (
+            <CollectionDiscardReview
+              mode="unlock"
+              cards={lockDialog.cards}
+              cosmetics={cardCosmetics?.equipped}
+              christmasDisabled={cardCosmetics?.christmasDisabled}
+              disabled={bulkLockBusy || !!unlockError}
+              onRemove={id => {
+                setLockDialog(
+                  current =>
+                    current && {
+                      ...current,
+                      cards: current.cards.filter(
+                        card => card.instanceId !== id
+                      )
+                    }
+                );
+                setSelection(current => {
+                  const next = new Set(current);
+                  next.delete(id);
+                  return next;
+                });
+              }}
+            />
+          )}
+          {unlockError && (
+            <p role="alert" className="mt-3 text-sm text-danger-ink">
+              {unlockError}
+            </p>
+          )}
+          <div className="yk-discard-review-actions">
+            <Button
+              variant="secondary"
+              data-discard-cancel
+              disabled={bulkLockBusy}
+              onClick={() => setLockDialog(null)}
+            >
+              {tc("cancel")}
+            </Button>
+            <Button
+              disabled={
+                bulkLockBusy || !!unlockError || !lockDialog.cards.length
+              }
+              onClick={() => void applyLockChange()}
+            >
+              <ProtectedIcon open={lockDialog.action !== "lock"} />
+              {bulkLockBusy
+                ? tc(
+                    lockDialog.action === "lock"
+                      ? "lockingCards"
+                      : "unlockingCards"
+                  )
+                : tc(
+                    lockDialog.action === "lock"
+                      ? "confirmLockCount"
+                      : "confirmUnlockCount",
+                    { count: lockDialog.cards.length }
+                  )}
+            </Button>
+          </div>
+        </Modal>
       )}
       <Modal
         open={!!selected && !discardConfirm && !auctionOpen && !evolveConfirm}
@@ -3416,7 +3691,11 @@ export function CollectionView({
                   {onCreateAuction && (
                     <Button
                       className="w-full"
-                      disabled={selected.locked || selectedGroupFrozen}
+                      disabled={
+                        commerce !== "allowed" ||
+                        selected.locked ||
+                        selectedGroupFrozen
+                      }
                       onClick={() => void openAuction()}
                     >
                       {selected.locked
@@ -3426,6 +3705,7 @@ export function CollectionView({
                           : tc("listForAuction")}
                     </Button>
                   )}
+                  {customizing && <CommerceNotice state={commerce} />}
                   {!customizing && (
                     <CardRequests
                       key={selected.instanceId}

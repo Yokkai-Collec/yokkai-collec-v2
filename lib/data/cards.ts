@@ -783,6 +783,18 @@ export async function setCollectionCardLocked(instanceId: string, locked: boolea
   invalidatePlayerSnapshots(["collection"], "lock");
 }
 
+export async function unlockCollectionCards(instanceIds: string[]): Promise<void> {
+  const count = instanceIds.length;
+  if (!count) throw new Error("INVALID_CARD_SELECTION");
+  const { data, error } = await db().rpc("unlock_collection_cards", {
+    p_expected_count: count,
+    p_card_instance_ids: instanceIds
+  });
+  if (error) throw new Error(error.message);
+  if (Number(data) !== count) throw new Error("LOCK_SELECTION_CHANGED");
+  invalidatePlayerSnapshots(["collection"], "lock");
+}
+
 export async function lockCollectionCards(instanceIds: string[]): Promise<void> {
   try {
     for(let offset=0;offset<instanceIds.length;offset+=2000) {

@@ -7,6 +7,10 @@ export const ownerOnly = [
   "public.on_completion_catalogue_refresh()", // Cache refresh trigger only.
   "public.on_cards_check_completion_titles()", // Ownership trigger only, no client grants.
   "public.reconcile_completion_titles()", // Score refresh trigger only, no client grants.
+  "public.sync_discord_commerce()", // Trigger only, maintains private permissions on signup and link changes.
+  "public.guard_discord_unlink()", // Private trigger protecting transactions in progress.
+  "public.guard_discord_link()", // Trigger only, enforces unique verified Discord ownership.
+  "public.guard_discord_commerce()", // Trigger only, checks both participants or the seller.
   "public.cancel_acquired_requests()", // Deferred inventory trigger for opted-in exact editions only.
   "public.refund_unavailable_market_requests()", // Inventory trigger only; refund the buyer once when the last eligible copy disappears.
   "public.lock_market_request_accounts(uuid[])", // Shared account-deletion fences precede request/profile/card locks.
@@ -111,6 +115,7 @@ export const ownerOnly = [
 ]; // Internal helpers: owning SECURITY DEFINER wrappers/triggers only, never service_role or players.
 
 export const serverOnly = {
+  "public.validate_discord_commerce(uuid, text)": ["service_role"], // Verified OAuth callback only. No rewards or client-supplied identity.
   "public.claim_discord_reward(uuid, text)": ["service_role"], // Server-verified Discord membership only; atomic fixed five-pack credit, permanent unique receipts per player and Discord identity. No player execution.
   "public.set_card_custom_image_for_player(uuid, uuid, text)": ["service_role"], // /api/collection/custom-image only: verified session player, 8 MB weight check, same host/ownership/Pro/ban rules. PhyesGG approved.
   "public.begin_self_requested_account_deletion(uuid)": ["service_role"], // Server-only provenance after recent authentication and explicit self-deletion confirmation; same deletion fence, no browser access. Walid approved.
@@ -538,6 +543,7 @@ const allowlist = {
   "public.mark_notification_read(uuid)": ["authenticated"], // Player marks only their own notification.
   "public.mark_offline()": ["authenticated"], // Updates the current player's presence.
   "public.move_card_to_folder(uuid, uuid)": ["authenticated"], // Moves an owned card to an owned folder.
+  "public.unlock_collection_cards(bigint, uuid[])": ["authenticated"], // Unlocks only the caller’s own non-auction copies after a count check.
   "public.lock_collection_cards(uuid[])": ["authenticated"], // Atomically locks the current player's selected cards that are not at auction.
   "public.move_cards_to_folder(uuid[], uuid)": ["authenticated"], // Atomically moves the current player's selected cards to an owned folder.
   "public.open_decision_pack()": ["authenticated"], // Opens the current player's available decision pack.
@@ -548,7 +554,7 @@ const allowlist = {
   "public.report_user(uuid, text, text, uuid, text, boolean)": [
     "authenticated"
   ], // Creates a validated report under the current player's identity.
-  "public.get_collection_groups_page(text, text[], text[], boolean, text, boolean, boolean, text, text, integer, integer, boolean, text, boolean)":
+  "public.get_collection_groups_page(text, text[], text[], boolean, text, boolean, boolean, text, text, integer, integer, boolean, text, boolean, boolean)":
     ["authenticated"], // Read-only page of the caller's own collection groups (auth.uid()), bounded page size and validated sort.
   "public.get_collection_counts()": ["authenticated"], // Read-only distinct-group counters of the caller's own collection (auth.uid()).
   "public.get_collection_group_copies(text)": ["authenticated"], // Read-only copies of one group of the caller's own collection (auth.uid()), validated key.

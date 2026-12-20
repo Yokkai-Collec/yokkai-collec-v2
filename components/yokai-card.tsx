@@ -1,5 +1,6 @@
 "use client";
 
+import { InfinitySymbol } from "@/components/infinity-symbol";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { useTranslations } from "next-intl";
 import {
@@ -858,18 +859,7 @@ export function YokaiCard({
                     }
                   >
                     {evolved || masterBadge ? (
-                      <svg
-                        className="yk-evolved-symbol"
-                        viewBox="0 4 24 16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M6 16c5 0 7-8 12-8a4 4 0 0 1 0 8c-5 0-7-8-12-8a4 4 0 1 0 0 8Z" />
-                      </svg>
+                      <InfinitySymbol className="yk-evolved-symbol" />
                     ) : (
                       "✦"
                     )}

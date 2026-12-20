@@ -8,6 +8,10 @@ const origin = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3122";
 try {
   for (const [width, locale] of [
     [1440, "fr"],
+    [1024, "fr"],
+    [768, "fr"],
+    [375, "fr"],
+    [320, "fr"],
     [320, "en"]
   ]) {
     let p = await browser.newPage({ viewport: { width, height: 900 } });
@@ -43,13 +47,17 @@ try {
             marketValue: 1357,
             wishlisted: false,
             ownerCount: 1,
+            blackMarketReserve: q.p_is_shiny
+              ? { copies: 2, firstLrCopy: true, hasInfinity: true }
+              : null,
             owners: [
               {
                 id: "fixture",
                 pseudo: q.p_is_shiny ? "ShinyOwner" : "NormalOwner",
                 copies: 1,
                 isFriend: true,
-                firstLrCopy: true
+                firstLrCopy: true,
+                hasInfinity: q.p_is_shiny
               }
             ]
           }
@@ -102,6 +110,23 @@ try {
     const dialog = p.locator("dialog[open].yk-catalogue-detail-modal");
     await dialog.waitFor();
     await dialog.getByText("ShinyOwner").waitFor();
+    const owner = dialog.locator(".yk-catalogue-owners li a").first();
+    const reserve = dialog.locator(".yk-reserve-owner");
+    await reserve
+      .getByText(
+        locale === "fr"
+          ? "Dans la réserve du marché noir"
+          : "In the Black Market reserve"
+      )
+      .waitFor();
+    await reserve.getByRole("img", { name: /Infinity/ }).waitFor();
+    await reserve.getByText("LR #1").waitFor();
+    assert.equal(await reserve.locator("a").count(), 0);
+    assert.match(await reserve.innerText(), /2 (exemplaires|copies)/);
+    assert.ok(await reserve.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await owner.getByRole("img", { name: /Infinity/ }).waitFor();
+    await owner.getByText("LR #1").waitFor();
+    assert.ok(await owner.evaluate(el => el.scrollWidth <= el.clientWidth));
     await dialog
       .locator("button")
       .filter({ hasText: /demande d.achat|instant buy request/i })
@@ -136,6 +161,8 @@ try {
     if (width < 761) await p.locator(".yk-sidebar-mobile-head button").click();
     await grid.locator(".yk-catalogue-card").first().click();
     await dialog.getByText("NormalOwner").waitFor();
+    assert.equal(await reserve.count(), 0);
+    assert.equal(await dialog.locator(".yk-owner-infinity").count(), 0);
     assert.equal(discovery.at(-1).p_is_shiny, false);
     assert.doesNotMatch(await dialog.innerText(), /ShinyOwner/);
     assert.deepEqual(errors, []);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
+import { setupFriends } from "./helpers/friends.mjs";
 
 const viewer = "10000000-0000-4000-8000-000000000001";
 test("friendship pages preserve SQL order, every request and player privacy", async t => {
@@ -28,6 +29,30 @@ test("friendship pages preserve SQL order, every request and player privacy", as
   ]);
   const expected = (await db.query("select public.get_friendships() as value"))
     .rows[0].value;
+  // Exercise the panel's seek cursor against the real SQL ordering.
+  const { api, calls } = setupFriends(
+    async (name, { p_cursor, p_limit }) => {
+      assert.equal(name, "get_friendships_page");
+      const result = await db.query(
+        "select public.get_friendships_page($1::jsonb,$2) as value",
+        [p_cursor, p_limit]
+      );
+      return { data: result.rows[0].value, error: null };
+    },
+    { paged: true }
+  );
+  const first = await api.getFriendsPanelPage();
+  const panel = api.groupFriendships(first.items);
+  assert.equal(panel.friends.length, 100);
+  assert.equal(calls[1].args.p_cursor.kind, 1, "skip the remaining friends");
+  for (const bucket of ["incoming", "outgoing"])
+    assert.deepEqual(Array.from(panel[bucket]), expected[bucket]);
+  const rest = await api.getFriendsPanelPage(first.nextCursor);
+  assert.equal(rest.items.length, 50);
+  assert.equal(rest.nextCursor, null);
+  const complete = api.groupFriendships([...first.items, ...rest.items]);
+  assert.deepEqual(Array.from(complete.friends), expected.friends);
+
   for (const size of [1, 100]) {
     const result = { friends: [], incoming: [], outgoing: [] };
     let cursor = null,

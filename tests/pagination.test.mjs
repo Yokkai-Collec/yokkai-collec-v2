@@ -183,3 +183,64 @@ test("arrow shortcuts work in the paginator and leave editing and modifier keys 
     "polite"
   );
 });
+
+test("wishlist pagination handles filters, size changes and removing a last page", () => {
+  const state = [];
+  let cursor = 0;
+  const jsx = (type, props) => ({ type, props });
+  const footer = {};
+  vm.runInNewContext(
+    ts.transpileModule(readFileSync("components/browse-footer.tsx", "utf8"), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX
+      }
+    }).outputText,
+    {
+      exports: footer,
+      require: name => {
+        if (name === "next-intl") return intl;
+        if (name === "react/jsx-runtime") return { jsx, jsxs: jsx };
+        if (name === "@/lib/ui/pagination") return exports;
+        if (name === "@/components/ui/pagination") return { Pagination: "nav" };
+        if (name === "react")
+          return {
+            useState(initial) {
+              const index = cursor++;
+              return [
+                (state[index] ??= initial),
+                value => {
+                  state[index] = value;
+                }
+              ];
+            }
+          };
+        assert.fail(name);
+      },
+      document: { getElementById: () => null }
+    }
+  );
+  function render(total, filter = "") {
+    cursor = 0;
+    return footer.useWishlistPagination(
+      Array.from({ length: total }, (_, i) => i + 1),
+      filter,
+      "wishlist-cards-list"
+    );
+  }
+  render(73).footer.props.onPageChange(3);
+  assert.deepEqual(render(73).visibleCards, [73]);
+  const last = render(72);
+  assert.equal(last.visibleCards[0], 37);
+  assert.equal(
+    footer.CardPagination(last.footer.props).props.summary,
+    "37–72 of 72 cards"
+  );
+  assert.equal(render(65, "manga").visibleCards[0], 1);
+  render(65, "manga").footer.props.onPageChange(2);
+  render(65, "manga").footer.props.children.props.children[1].props.onChange({
+    target: { value: "24" }
+  });
+  assert.equal(render(65, "manga").visibleCards.at(-1), 24);
+  assert.equal(footer.CardPagination(render(0).footer.props), null);
+});

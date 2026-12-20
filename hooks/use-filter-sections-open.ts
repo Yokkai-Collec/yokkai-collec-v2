@@ -33,7 +33,7 @@ export function useFilterSectionsOpen() {
   );
   const setSectionOpen = useCallback((id: string, value: boolean) => {
     const previous = read();
-    if ((previous[id] ?? false) === value) return;
+    if (previous[id] === value) return;
     current = { ...previous, [id]: value };
     try {
       window.localStorage.setItem(

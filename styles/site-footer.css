@@ -7,12 +7,12 @@
 .yk-site-footer-inner {
   display: flex;
   width: min(1240px, calc(100% - 48px));
-  min-height: 84px;
+  min-height: 4.5rem;
   margin-inline: auto;
   align-items: center;
   justify-content: space-between;
   gap: 28px;
-  padding-block: 20px;
+  padding-block: 1rem;
   color: var(--color-ink-3);
   font-size: 12px;
 }
@@ -77,6 +77,12 @@
 .yk-site-footer-discord:active {
   transform: scale(0.95);
 }
+@media (761px <= width < 1080px) {
+  .yk-site-footer-inner {
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+}
 @media (max-width: 760px) {
   .yk-site-footer-inner {
     width: min(100% - 32px, 1240px);
@@ -102,7 +108,7 @@
   }
   .yk-site-footer-nav {
     align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 0.625rem 1rem;
   }
 }

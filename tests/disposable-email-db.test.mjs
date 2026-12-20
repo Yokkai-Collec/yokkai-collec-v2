@@ -18,7 +18,17 @@ test("indexed SQL policy matches the local snapshot and enforces insertion for e
       'select domain,allowed from public.signup_email_domain_rules order by domain collate "C"'
     )
   ).rows.map(r => [r.domain, r.allowed]);
-  assert.deepEqual(records, domainRules(snapshot));
+  const local = JSON.parse(
+    readFileSync("data/disposable-email-local.json", "utf8")
+  );
+  assert.deepEqual(records, domainRules(snapshot, local));
+  for (const domain of local) {
+    const { rows } = await db.query(
+      "select public.is_disposable_email($1) as blocked",
+      ["test@sub." + domain.toUpperCase()]
+    );
+    assert.equal(rows[0].blocked, true);
+  }
   const misses = (
     await db.query(
       "select domain from public.signup_email_domain_rules where not allowed and not public.is_disposable_email('proof@'||domain)"

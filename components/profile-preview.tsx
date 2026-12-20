@@ -149,6 +149,7 @@ const previewTitles = Object.fromEntries([
 export function ProfilePreview() {
   const params = useSearchParams();
   const [titleNoticeSeen, setTitleNoticeSeen] = useState(false);
+  const failTitleRead = useRef(params.get("titleReadError") === "1");
   const [equippedTitleId, setEquippedTitleId] = useState(
     params.get("titles") === "completions" ? "full_one_piece" : "collector"
   );
@@ -261,6 +262,10 @@ export function ProfilePreview() {
     };
     return {
       markTitlesSeen: async () => {
+        if (failTitleRead.current) {
+          failTitleRead.current = false;
+          throw new Error("TITLE_SEEN_FAILED");
+        }
         setTitleNoticeSeen(true);
       },
       previewWidgets,

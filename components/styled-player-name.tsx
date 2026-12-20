@@ -111,7 +111,7 @@ export function StyledPlayerName({
     <span className="yk-styled-player-name">
       <span
         className="yk-style-name"
-        data-name-font={style.font}
+        data-name-font={style.font === "gothic" ? style.font : undefined}
         data-name-effect={style.effect}
         style={nameStyleVariables(style) as CSSProperties}
       >

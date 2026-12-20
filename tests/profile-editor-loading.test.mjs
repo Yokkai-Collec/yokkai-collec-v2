@@ -56,10 +56,11 @@ test("profile editing is loaded on demand and matches the reviewed editor body",
     body,
     /updated\.profileStyle = \{ \.\.\.profile\.profileStyle, active: true, style \};/
   );
+  assert.match(body, /<PlayerTitlePicker\s+active=\{panel === "titles"\}/);
   // Reviewed editor body, including the title catalogue, preview, banners, uploads,
   // filters, reordering, limits, errors and save guards.
   assert.equal(
     createHash("sha256").update(body).digest("hex"),
-    "3ef0fc8a713edd1b38be7c5bee76b1bba0aaa7f1137006664736663e611e8968"
+    "cee4bee7b16edfe585238d41ad54a2078e3eeb58428eedf4efee0eb0cfbd15aa"
   );
 });

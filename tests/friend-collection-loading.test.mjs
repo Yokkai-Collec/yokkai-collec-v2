@@ -169,6 +169,9 @@ function harness(adapter) {
       usePathname: () => "/profile/Alice",
       useSearchParams: () => new URLSearchParams()
     },
+    "@/components/browse-footer": {
+      useWishlistPagination: cards => ({ visibleCards: cards, footer: null })
+    },
     "@/components/ui": {
       Avatar: stub,
       Button: ({ children, ...props }) => {

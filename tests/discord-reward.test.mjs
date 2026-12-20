@@ -6,6 +6,24 @@ import vm from "node:vm";
 import ts from "typescript";
 import { NextRequest, NextResponse } from "next/server.js";
 
+test("Discord age is only disclosed after the too-young verification result", () => {
+  for (const locale of ["fr", "en"]) {
+    const messages = JSON.parse(
+      readFileSync(`messages/${locale}.json`, "utf8")
+    );
+    const { tooYoung, ...general } = messages.discordValidation;
+    const threshold = /(?:trois|three|six|3|6) (?:mois|months)/i;
+    assert.match(
+      tooYoung,
+      locale === "fr" ? /au moins trois mois/i : /at least three months/i
+    );
+    assert.doesNotMatch(tooYoung, /(?:six|6) (?:mois|months)/i);
+    assert.doesNotMatch(JSON.stringify(general), threshold);
+    assert.doesNotMatch(messages.cardErrors.discordRequired, threshold);
+    if (locale === "fr") assert.equal(general.title, "Vérifier mon compte");
+  }
+});
+
 const userId = "d1500000-0000-4000-8000-000000000001";
 const discordId = "123456789012345678";
 const env = {
@@ -358,4 +376,72 @@ test("callback rejects forged state, issuer, or a changed Yokkai session before 
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
   }
+});
+
+test("account validation uses identify alone and never claims the gift", async () => {
+  const { state, cookie } = core.beginDiscordReward(userId);
+  assert.equal(
+    core
+      .discordRewardAuthorizeUrl(config, state, true)
+      .searchParams.get("scope"),
+    "identify"
+  );
+  const calls = [];
+  const api = load("lib/discord-reward.ts", imports, {
+    fetch: async url => {
+      calls.push(url);
+      return Response.json(
+        calls.length === 1
+          ? {
+              access_token: "test-access",
+              token_type: "Bearer",
+              scope: "identify"
+            }
+          : { id: discordId }
+      );
+    }
+  });
+  let validated = 0,
+    credited = 0;
+  const route = load("app/auth/discord-reward/callback/route.ts", {
+    "next/headers": {
+      cookies: async () => ({
+        get: () => ({ value: "validate:" + cookie }),
+        set: () => {}
+      })
+    },
+    "next/server": { NextResponse },
+    "@/lib/auth/session": { getVerifiedUser: async () => ({ id: userId }) },
+    "@/lib/discord-reward": {
+      ...api,
+      creditDiscordReward: async () => {
+        credited++;
+      },
+      validateDiscordAccount: async (player, discord) => {
+        validated++;
+        assert.equal(player, userId);
+        assert.equal(discord, discordId);
+        return "verified";
+      }
+    }
+  });
+  const url = new URL("https://example.test/auth/discord-reward/callback");
+  url.search = new URLSearchParams({
+    state,
+    iss: "https://discord.com",
+    code: "test-code"
+  }).toString();
+  const response = await route.GET(new NextRequest(url));
+  assert.equal(
+    new URL(response.headers.get("location")).searchParams.get(
+      "discord-validation"
+    ),
+    "verified"
+  );
+  assert.deepEqual(calls, [
+    "https://discord.com/api/oauth2/token",
+    "https://discord.com/api/v10/users/@me"
+  ]);
+  assert.equal(validated, 1);
+  assert.equal(credited, 0);
 });

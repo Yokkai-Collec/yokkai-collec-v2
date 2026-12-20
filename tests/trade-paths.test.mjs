@@ -275,7 +275,7 @@ function componentHarness(adapter, props = {}) {
     tree = TradesPanel({ adapter, pollIntervalMs: null, ...props });
     return tree;
   }
-  function all() {
+  function all(root = tree) {
     const found = [];
     function walk(n) {
       if (!n || typeof n !== "object") return;
@@ -286,7 +286,7 @@ function componentHarness(adapter, props = {}) {
       found.push(n);
       walk(n.props?.children);
     }
-    walk(tree);
+    walk(root);
     return found;
   }
   async function settle() {
@@ -473,9 +473,9 @@ test("a committed acceptance remains accepted when refresh fails, and double con
   h.find("TradeReview").props.onAccept();
   h.render();
   const confirm = h
-    .modal("This can't be undone")
-    .props.children.at(-1)
-    .props.children.at(-1);
+    .all(h.modal("This can't be undone"))
+    .find(node => node.props?.className === "yk-trade-accept");
+  assert.ok(confirm);
   const one = confirm.props.onClick();
   const two = confirm.props.onClick();
   assert.equal(responds, 1);
@@ -551,9 +551,9 @@ test("a pre-acceptance polling response cannot restore Pending; reconciliation w
   h.find("TradeReview").props.onAccept();
   h.render();
   const confirm = h
-    .modal("This can't be undone")
-    .props.children.at(-1)
-    .props.children.at(-1);
+    .all(h.modal("This can't be undone"))
+    .find(node => node.props?.className === "yk-trade-accept");
+  assert.ok(confirm);
   const response = confirm.props.onClick();
   await h.settle();
   assert.equal(h.find("TradeReview").props.offer.status, "accepted");

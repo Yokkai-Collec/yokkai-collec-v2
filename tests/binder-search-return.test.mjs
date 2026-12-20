@@ -64,6 +64,8 @@ function collection(readOnly = false, binderKey) {
       };
     if (name === "@/hooks/use-collection-sort")
       return { useCollectionSort: () => useState("rarity") };
+    if (name === "@/components/commerce-access")
+      return { useCommerceAccess: () => "allowed", CommerceNotice: "notice" };
     if (name === "@/components/pro-access")
       return { useProAccess: () => false, ProFeatureNotice: "pro-notice" };
     if (name.startsWith("@/lib/ui/")) {
@@ -86,6 +88,8 @@ function collection(readOnly = false, binderKey) {
     if (name === "@/lib/data/wishlist")
       return { getCardDiscovery: () => assert.fail("No live data") };
     if (name === "next/link") return { default: "a" };
+    if (name === "@/components/browse-footer")
+      return load("components/browse-footer.tsx");
     if (name === "@/components/binder-album-tile")
       return load("components/binder-album-tile.tsx");
     if (name.startsWith("@/components/"))

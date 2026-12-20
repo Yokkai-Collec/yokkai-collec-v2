@@ -13,6 +13,7 @@ import { join, resolve, sep, basename } from "node:path";
 import { performance } from "node:perf_hooks";
 import { loadDisposableEmail } from "./helpers/disposable-email.mjs";
 import {
+  renderRefresh,
   validateDomainList,
   updateDomains
 } from "../scripts/update-disposable-email-domains.mjs";
@@ -66,6 +67,37 @@ test("official blocked domains cannot be evaded by case, spaces, subdomains or l
   assert.equal(isDisposableEmail("test@notyopmail.com"), false);
   assert.equal(isDisposableEmail("test@ｙｏｐｍａｉｌ.com"), true);
 });
+test("local disposable domains survive upstream removal and respect label boundaries", () => {
+  const local = JSON.parse(
+    readFileSync("data/disposable-email-local.json", "utf8")
+  );
+  const upstream = {
+    ...snapshot,
+    domains: snapshot.domains.filter(d => !local.includes(d))
+  };
+  const api = loadDisposableEmail(upstream);
+  for (const domain of local) {
+    assert.equal(api.isDisposableEmail("test@" + domain), true);
+    assert.equal(
+      api.isDisposableEmail("test@sub." + domain.toUpperCase()),
+      true
+    );
+    assert.equal(
+      api.isDisposableEmail("test@" + domain + ".example.org"),
+      false
+    );
+  }
+  const sql = renderRefresh(
+    {
+      ...upstream,
+      domains: [...upstream.domains, ...local, "expired.example"]
+    },
+    upstream
+  );
+  assert.match(sql, /expired\.example/);
+  for (const domain of local) assert.ok(!sql.includes(domain));
+});
+
 test("explicit allowlist takes priority even if upstream accidentally includes a legitimate provider", () => {
   const api = loadDisposableEmail({
     ...snapshot,
@@ -207,4 +239,14 @@ test("valid refresh generates a new minimal migration and does not rewrite appli
   assert.match(migration, /delete from public.signup_email_domain_rules/);
   assert.match(migration, /new-disposable.test/);
   assert.doesNotMatch(migration, /auth\.users|alter table|create trigger/i);
+});
+
+test("the production Docker context includes both signup blocklists", () => {
+  const rules = readFileSync(".dockerignore", "utf8").split(/\r?\n/);
+  for (const list of ["domains", "local"]) {
+    assert.ok(
+      rules.indexOf("!data/disposable-email-" + list + ".json") >
+        rules.lastIndexOf("data/*")
+    );
+  }
 });

@@ -39,6 +39,8 @@ const { cardShareImageResponse } = load("lib/server/card-share-image-route.ts");
 const pageShell = {
   "@/components/yokai-card": load("components/yokai-card.tsx", {
     require(name) {
+      if (name === "@/components/infinity-symbol")
+        return load("components/infinity-symbol.tsx", { require });
       if (name === "@/components/invocation-card-back")
         return { useInvocationCardBack: () => null };
       if (name === "@/components/card-showcase-effect")

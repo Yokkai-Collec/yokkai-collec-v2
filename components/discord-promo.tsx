@@ -33,6 +33,7 @@ const resultMessages = {
   "not-member": "notMember",
   pending: "pending",
   "discord-used": "discordUsed",
+  "discord-mismatch": "discordMismatch",
   denied: "denied",
   error: "error"
 } as const;
@@ -55,6 +56,7 @@ export function DiscordPromo({ enabled }: { enabled: boolean }) {
     let active = true;
     async function preparePromo() {
       const url = new URL(window.location.href);
+      if (url.searchParams.has("discord-validation")) return;
       try {
         const response = await fetch("/api/discord-reward", {
           cache: "no-store"

@@ -176,6 +176,7 @@ export default async function RootLayout({
       "proPromotion",
       "discordPromo",
       "discordReward",
+      "discordValidation",
       "referralReminder",
       "referralEvent",
       "socialTrades",

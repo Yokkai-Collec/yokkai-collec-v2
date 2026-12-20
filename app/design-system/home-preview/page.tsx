@@ -1,3 +1,6 @@
+import { EventsHub } from "@/components/events-hub";
+import { GtaSunsetHomeBanner } from "@/components/gta-sunset-event";
+import { DiscordValidation } from "@/components/discord-validation";
 import { useTranslations } from "next-intl";
 import { AmbientGlow } from "@/components/ambient-glow";
 import type { Metadata } from "next";
@@ -72,6 +75,16 @@ export default function HomePreview() {
       />
       <main id="main-content" className="yk-home-main">
         <HomeHero />
+        {process.env.NODE_ENV === "development" && (
+          <DiscordValidation validated={false} />
+        )}
+        {process.env.NODE_ENV === "development" && (
+          <>
+            <GtaSunsetHomeBanner edition="blackout" />
+            <GtaSunsetHomeBanner />
+            <EventsHub home />
+          </>
+        )}
         <HomePacks>
           <HomePackTimer
             initial={{

@@ -35,6 +35,8 @@ export function load(path, imports = {}) {
       if (name === "next-intl") return intl;
       if (name in imports) return imports[name];
       if (name === "@/lib/ui/card-rarity-label") return cardRarityLabels;
+      if (name === "@/components/infinity-symbol")
+        return load("components/infinity-symbol.tsx");
       if (name === "@/components/invocation-card-back")
         return { useInvocationCardBack: () => null };
       if (name === "@/components/card-showcase-effect")

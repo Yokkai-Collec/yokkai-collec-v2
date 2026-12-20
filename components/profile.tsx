@@ -1,4 +1,5 @@
 "use client";
+import { useWishlistPagination } from "@/components/browse-footer";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import { useSyncExternalStore } from "react";
 import { showcaseScrollRef } from "@/lib/ui/profile-style";
@@ -397,7 +398,7 @@ function FriendWishlist({
       ),
     [cards]
   );
-  const shown = useMemo(
+  const matchingCards = useMemo(
     () =>
       cards.filter(
         card =>
@@ -406,6 +407,11 @@ function FriendWishlist({
           (!category || card.category === category)
       ),
     [cards, query, rarity, category]
+  );
+  const { visibleCards: shown, footer } = useWishlistPagination(
+    matchingCards,
+    JSON.stringify([query, rarity, category]),
+    "friend-wishlist-cards-list"
   );
   const filtered = !!(query || rarity.length || category);
   return (
@@ -500,12 +506,16 @@ function FriendWishlist({
       >
         <p role="status" className="yk-friend-wishlist-count">
           {t("profileUi.wishlistResultCount", {
-            count: shown.length,
+            count: matchingCards.length,
             filtered: filtered ? "yes" : "no"
           })}
         </p>
         {shown.length ? (
-          <div className="yk-card-grid yk-wishlist-grid">
+          <div
+            id="friend-wishlist-cards-list"
+            tabIndex={0}
+            className="yk-card-grid yk-wishlist-grid"
+          >
             {shown.map(card => (
               <Link
                 href={`/catalog?carte=${card.id}`}
@@ -529,6 +539,7 @@ function FriendWishlist({
             <p>{t("profileUi.noCardsMatchThisSearch")}</p>
           </div>
         )}
+        {footer}
       </section>
     </div>
   );
