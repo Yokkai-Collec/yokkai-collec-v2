@@ -30,15 +30,15 @@ const golden = {
   },
   files: {
     "lib/server/card-share-image.tsx":
-      // Prestige trim and simultaneous Shiny and Infinity markers.
-      "f394a7ce9ca57d71582ca722525a297b680cc257b4e98467f392555c7857690e",
+      // Diamond uses Orbitron and the collection Prism gradient in all share formats.
+      "e2fec32648d23a38a2ff2265a62711273eb06d2523778c6d576d73628abaff61",
     "app/(auth)/signup/opengraph-image.tsx":
       "9799f4153c1026d93cb3a81996ad08e1f1a49b8b71c2eda7e35c99eb0db4fe72",
     "app/(auth)/signup/twitter-image.tsx":
       "9799f4153c1026d93cb3a81996ad08e1f1a49b8b71c2eda7e35c99eb0db4fe72",
     "lib/server/card-share-image-route.ts":
-      // Cache entries also distinguish Shiny from ordinary Infinity.
-      "f6c513e1d0c0abb3b7def31c1c3118674f43ca94b5c0fdd5f0198d3973da655c",
+      // The Prism cache key invalidates the previous solid-color Diamond render.
+      "08183f08a79efcb7c43d3fbfa552a663a5ad6c8beef24fd6b7630ab54d9687a6",
     "lib/server/image-cache.ts":
       "52e6da6d4324c4f8dfd09d53591e9031f76450be5d4455d029a91d3fde125fde",
     "app/opengraph-image.tsx":
