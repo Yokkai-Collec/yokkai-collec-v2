@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 
-test("visible frames deduplicate, page and ignore responses from before a transfer", async () => {
+function setupPrestige() {
   const jobs = [],
     calls = [];
   let invalidate, authChanged;
@@ -45,7 +45,56 @@ test("visible frames deduplicate, page and ignore responses from before a transf
     }).outputText,
     context
   );
-  const subscribe = context.exports.subscribeCardPrestige;
+  return {
+    subscribe: context.exports.subscribeCardPrestige,
+    jobs,
+    calls,
+    authChanged,
+    invalidate
+  };
+}
+
+test("cards mounted before session restoration wait for the signed-in player", async () => {
+  const { subscribe, jobs, calls, authChanged } = setupPrestige();
+  const states = [];
+  subscribe("i:copy", active => states.push(active));
+  for (const run of jobs.splice(0)) run();
+  assert.equal(calls.length, 0);
+
+  authChanged("INITIAL_SESSION", { user: { id: "player" } });
+  assert.equal(jobs.length, 1);
+  const request = jobs.shift()();
+  assert.equal(calls.length, 1);
+  calls[0].resolve({ data: ["i:copy"] });
+  await request;
+  assert.deepEqual(states, [false, true]);
+});
+
+test("guests never request frames and sign-in loads only cards still displayed", async () => {
+  const { subscribe, jobs, calls, authChanged, invalidate } = setupPrestige();
+  authChanged("INITIAL_SESSION", null);
+  subscribe("c:old", () => {})();
+  subscribe("c:visible", () => {});
+  invalidate(["collection"]);
+  for (const run of jobs.splice(0)) run();
+  assert.equal(calls.length, 0);
+
+  authChanged("SIGNED_IN", { user: { id: "player" } });
+  const request = jobs.shift()();
+  assert.equal(calls.length, 1);
+  assert.deepEqual([...calls[0].args.p_catalogue], ["visible"]);
+  calls[0].resolve({ data: [] });
+  await request;
+
+  invalidate(["collection"]);
+  authChanged("SIGNED_OUT", null);
+  for (const run of jobs.splice(0)) run();
+  assert.equal(calls.length, 1);
+});
+
+test("visible frames deduplicate, page and ignore responses from before a transfer", async () => {
+  const { subscribe, jobs, calls, authChanged, invalidate } = setupPrestige();
+  authChanged("INITIAL_SESSION", { user: { id: "player" } });
   const states = [];
   const badges = [];
   const leave = subscribe("i:copy", v => states.push(v));

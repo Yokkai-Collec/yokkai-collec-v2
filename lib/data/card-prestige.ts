@@ -11,6 +11,7 @@ const mounted = new Map<string, Entry>();
 const pending = new Set<string>();
 let scheduled = false;
 let generation = 0;
+let player: string | undefined;
 
 function schedule() {
   if (scheduled || !pending.size) return;
@@ -20,6 +21,8 @@ function schedule() {
 
 async function flush() {
   scheduled = false;
+  // Cards can mount before Supabase restores the session, or outlive sign-out.
+  if (!player) return;
   const version = generation;
   const entries = [...pending].map(key => [key, mounted.get(key)] as const);
   pending.clear();
@@ -71,11 +74,11 @@ subscribePlayerSnapshotInvalidation((scopes,reason) => {
   if (reason !== "lock" && scopes.includes("collection")) refresh();
 });
 
-let player: string | undefined;
 createClient().auth.onAuthStateChange((event,session) => {
-  if (event === "SIGNED_OUT" || player !== session?.user.id) {
-    if (event !== "INITIAL_SESSION") refresh();
-    player = session?.user.id;
+  const nextPlayer = event === "SIGNED_OUT" ? undefined : session?.user.id;
+  if (player !== nextPlayer) {
+    player = nextPlayer;
+    refresh();
   }
 });
 
