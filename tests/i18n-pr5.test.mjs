@@ -30,14 +30,15 @@ const golden = {
   },
   files: {
     "lib/server/card-share-image.tsx":
-      "61438780be6bce0d2bc1b0013a94c930a353d38c215939b259426f39bfaa8b4a",
+      // Prestige trim and simultaneous Shiny and Infinity markers.
+      "f394a7ce9ca57d71582ca722525a297b680cc257b4e98467f392555c7857690e",
     "app/(auth)/signup/opengraph-image.tsx":
       "9799f4153c1026d93cb3a81996ad08e1f1a49b8b71c2eda7e35c99eb0db4fe72",
     "app/(auth)/signup/twitter-image.tsx":
       "9799f4153c1026d93cb3a81996ad08e1f1a49b8b71c2eda7e35c99eb0db4fe72",
     "lib/server/card-share-image-route.ts":
-      // Prestige and standard cards must not reuse the same cached image.
-      "9cbe29d850557fff9d5acfbf09c1e5306b6a9547c1001bb48bd641cf2a5117ad",
+      // Cache entries also distinguish Shiny from ordinary Infinity.
+      "f6c513e1d0c0abb3b7def31c1c3118674f43ca94b5c0fdd5f0198d3973da655c",
     "lib/server/image-cache.ts":
       "52e6da6d4324c4f8dfd09d53591e9031f76450be5d4455d029a91d3fde125fde",
     "app/opengraph-image.tsx":
