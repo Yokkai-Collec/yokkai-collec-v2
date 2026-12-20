@@ -249,6 +249,40 @@ def check_market_alerts(issues, metrics):
                        f"Alertes de vente en échec — {retrying} lots en reprise, {isolated} isolés."))
 
 
+# Only completed attempts count. A successful retry clears the previous
+# failures even if another run has already started.
+CRON_FAILURES = """
+    with recent as (
+      select jobid, status, runid,
+        max(runid) filter (where status='succeeded') over (partition by jobid) as recovered
+      from cron.job_run_details
+      where start_time > now()-interval '10 min' and status in ('failed','succeeded')
+    )
+    select j.jobname, count(*) from recent r join cron.job j using(jobid)
+    where r.status='failed' and (r.recovered is null or r.runid>r.recovered)
+    group by j.jobname
+"""
+
+
+def check_shm(issues, metrics, lines):
+    code, out, _ = run(["docker", "exec", DB, "df", "-Pk", "/dev/shm"], timeout=5)
+    try:
+        fields = out.splitlines()[-1].split()
+        total, used = int(fields[-5]), int(fields[-4])
+        if code or total <= 0 or not 0 <= used <= total or fields[-1] != "/dev/shm":
+            raise ValueError
+    except (ValueError, IndexError):
+        issues.append(("db.shmUnavailable", WARN, "Mesure /dev/shm indisponible"))
+        return
+    metrics.update(shmUsedBytes=used * 1024, shmTotalBytes=total * 1024)
+    pct = used * 100 // total
+    level = CRIT if pct >= 95 else WARN if pct >= 80 else OK
+    msg = f"Mémoire partagée PostgreSQL : {pct} % de {total // 1024} Mio"
+    lines.append(f"{ICON[level]} {msg}")
+    if level:
+        issues.append(("db.shm", level, msg))
+
+
 def check_db(issues, prev, st):
     code, _, _ = run(["docker", "exec", DB, "pg_isready", "-U", "postgres"], timeout=10)
     if code != 0:
@@ -257,6 +291,7 @@ def check_db(issues, prev, st):
         return "🔴 PostgreSQL ne répond pas"
     lines = []
     m = METRICS["db"] = {"up": True}
+    check_shm(issues, m, lines)
     try:
         (used, mx), = psql("select count(*), current_setting('max_connections') from pg_stat_activity")
         used, mx = int(used), int(mx)
@@ -312,8 +347,7 @@ def check_db(issues, prev, st):
         m["sizeBytes"] = size
         lines.append(f"Taille base du jeu : {size / 1024**2:.0f} Mo")
 
-        rows = psql("select j.jobname, count(*) from cron.job_run_details d join cron.job j using(jobid) "
-                    "where d.status='failed' and d.start_time > now()-interval '10 min' group by 1")
+        rows = psql(CRON_FAILURES)
         for name, cnt in rows:
             issues.append((f"db.cron.{name}", WARN, f"Job pg_cron en échec : {name} ({cnt}× en 10 min)"))
         lines.append(f"{ICON[WARN if rows else OK]} Jobs cron en échec : {len(rows)}")

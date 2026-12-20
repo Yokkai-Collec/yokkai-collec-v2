@@ -1063,6 +1063,14 @@ export function MonitoringView({
               <Row label={t("dbStatus")} value={t("dbDown")} />
             ) : (
               <>
+                <Row
+                  label={t("sharedMemory")}
+                  value={
+                    db.shmTotalBytes && db.shmUsedBytes !== null
+                      ? `${size(db.shmUsedBytes)} / ${size(db.shmTotalBytes)} (${n(Math.floor((100 * db.shmUsedBytes) / db.shmTotalBytes))}%)`
+                      : t("unknown")
+                  }
+                />
                 <Row label={t("slotLag")} value={size(db.slotLagMax)} />
                 <Row
                   label={t("tempFiles")}

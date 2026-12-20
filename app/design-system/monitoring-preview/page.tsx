@@ -84,6 +84,8 @@ function fixture(state: string) {
                 slotLagMax: 485 * 1024 ** 2,
                 slotName: "cainophile_0mknvqyl",
                 inactiveSlots: [],
+                shmUsedBytes: (warning ? 450 : 24) * 1024 ** 2,
+                shmTotalBytes: 512 * 1024 ** 2,
                 tempBytes5m: warning ? 24 * GiB : 0.4 * GiB,
                 sizeBytes: 515 * 1024 ** 2,
                 cronFailed: [],
