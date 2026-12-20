@@ -6600,6 +6600,7 @@
       "REQUEST_NOT_FOUND": "Cette demande est introuvable.",
       "REQUEST_NOT_OWNER": "Seul l’acheteur peut annuler cette demande.",
       "REQUEST_SELF_SALE": "Tu ne peux pas vendre à toi-même.",
+      "REQUEST_UNAVAILABLE": "Cette offre n’est plus disponible. Actualise les demandes avant de réessayer.",
       "REQUEST_CLOSED": "Cette demande est déjà conclue, annulée ou expirée.",
       "CARD_NOT_OWNED": "Tu ne possèdes plus cette copie.",
       "REQUEST_WRONG_CARD": "Cet exemplaire ne correspond pas à la carte demandée. Vérifie sa rareté et sa variante.",
