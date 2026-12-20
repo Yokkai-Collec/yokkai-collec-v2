@@ -49,9 +49,9 @@ try {
       .allTextContents();
     assert.equal(categoryLabels.length, 18);
     assert.equal(new Set(categoryLabels).size, 18);
-    assert.equal(await rows.count(), 964);
-    assert.equal(await rows.locator(".yk-title-hint").count(), 964);
-    assert.equal(await list.locator("button:disabled").count(), 954);
+    assert.equal(await rows.count(), 928);
+    assert.equal(await rows.locator(".yk-title-hint").count(), 928);
+    assert.equal(await list.locator("button:disabled").count(), 918);
     assert.ok(
       await modal.evaluate(el =>
         [
@@ -72,7 +72,7 @@ try {
     assert.ok(await rows.first().isDisabled());
     await category.selectOption("events");
     await list.locator(".yk-title-empty button").click();
-    assert.equal(await rows.count(), 964);
+    assert.equal(await rows.count(), 928);
     await category.selectOption("starterTitles");
     await search.fill(locale === "fr" ? "revendeur" : "reseller");
     const starterTitle = locale === "fr" ? "Revendeur" : "Reseller";
@@ -83,7 +83,7 @@ try {
     );
     await search.fill("");
     await category.selectOption("completions");
-    assert.equal(await rows.count(), 467);
+    assert.equal(await rows.count(), 449);
     await search.fill("100% one piece");
     assert.equal(await rows.count(), 1);
     assert.match(await rows.innerText(), /100% One Piece/);
@@ -94,7 +94,21 @@ try {
     );
     await search.fill("");
     await category.selectOption("masters");
-    assert.equal(await rows.count(), 467);
+    assert.equal(await rows.count(), 449);
+    for (const [title, binder] of [
+      ["Éclair bleu", "Sonic"],
+      ["Roi du Poing de fer", "Tekken"],
+      ["Maître des Esprits héroïques", "Fate (FGO · FELE)"],
+      ["Mémoire de l’humanité", "NieR"],
+      ["Survivant d’Umbrella", "Resident Evil (1 à 6)"]
+    ]) {
+      await search.fill(title);
+      assert.equal(await rows.count(), 1, title);
+      const hint = await rows.locator(".yk-title-hint").innerText();
+      assert.ok(hint.includes(binder), hint);
+      assert.doesNotMatch(hint, /Sonic Adventure|Tekken 8/i);
+    }
+    await search.fill("");
     await filters.nth(1).click();
     assert.equal(await rows.count(), 2);
     await category.selectOption("animeManga");
@@ -107,7 +121,7 @@ try {
     assert.match(await rows.innerText(), /The Strongest Sorcerer/);
     await category.selectOption("sport");
     await list.locator(".yk-title-empty button").click();
-    assert.equal(await rows.count(), 964);
+    assert.equal(await rows.count(), 928);
     await category.selectOption("exclusive");
     assert.equal(await rows.count(), 2);
     assert.ok(await list.locator("[data-title-id=bbw_ceo]").isDisabled());

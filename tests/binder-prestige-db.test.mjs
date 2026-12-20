@@ -57,7 +57,15 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
       "select title_id from public.binder_master_titles order by title_id"
     )
   ).rows.map(r => r.title_id);
-  assert.equal(catalog.length, 467);
+  // 37 retired keys replaced by 19 canonical Master binders.
+  assert.equal(catalog.length, 449);
+  const binders = JSON.parse(
+    readFileSync(
+      new URL("../lib/ui/master-title-binders.json", import.meta.url),
+      "utf8"
+    )
+  );
+  assert.deepEqual(catalog.slice().sort(), Object.keys(binders).sort());
   for (const locale of ["en", "fr"]) {
     const names = JSON.parse(
       readFileSync(
