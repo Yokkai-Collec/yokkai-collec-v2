@@ -170,3 +170,9 @@ npm exec --package=@playwright/cli@0.1.25 -- playwright-cli -s=requests run-code
 ```
 
 Les captures sont enregistrées dans `.playwright-cli/`. Le test de concurrence exige `TEST_POSTGRES_CONTAINER` désignant le conteneur local jetable ; il vérifie l'image et crée une base dédiée sans utiliser de configuration de production.
+
+## Bannissement d’un acheteur
+
+Une suspension temporaire ou un bannissement définitif annule les demandes encore ouvertes et restitue les Karas réservés dans la transaction de sanction. Une éventuelle confiscation ultérieure voit le solde remboursé. La levée de la sanction ne réactive aucune demande.
+
+Les alertes de vente en attente sont retirées. Une notification groupée reste visible si elle contient une autre demande active. Les contrôles de disponibilité et de vente de la PR #276 restent en place pour les sélections périmées.

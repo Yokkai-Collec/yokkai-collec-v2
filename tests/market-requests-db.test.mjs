@@ -2146,7 +2146,10 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
           )
         ).items.map(r => r.id);
       assert.deepEqual(await offers(), [id]);
+      // Simulate a stale open offer to exercise the independent #276 guards.
+      await db.exec("alter table auth.users disable trigger market_buyer_ban");
       await ban(buyer, true);
+      await db.exec("alter table auth.users enable trigger market_buyer_ban");
       assert.deepEqual(await offers(), [fallback]);
       await unchanged(() => fill(seller, id, ca), /REQUEST_UNAVAILABLE/);
       await unchanged(
