@@ -62,6 +62,28 @@ test("67-for-41 trade batches achievements and preserves transfers, balances and
     ).rows[0].accepted,
     true
   );
+  // Neither player owns the whole binder after the swap. An intermediate
+  // state must not create even a zero-value receipt or an unlock.
+  assert.equal(
+    (
+      await db.query(
+        `select count(*)::int as n from public.player_title_unlocks u
+       join public.player_title_catalog c on c.id=u.title_id
+       where u.user_id in ($1,$2) and c.completion_key like 'source:%'`,
+        [alice, bob]
+      )
+    ).rows[0].n,
+    0
+  );
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int as n from public.binder_prestige_rewards where user_id in ($1,$2)",
+        [alice, bob]
+      )
+    ).rows[0].n,
+    0
+  );
   assert.deepEqual(
     (
       await db.query(

@@ -360,6 +360,10 @@ try {
           await visit.locator(".yk-player-back").click();
           await board.locator("[data-me] .yk-board-player").click();
           await visit.locator(".yk-player-feature").waitFor();
+          // On narrow screens the profile's badge can appear right under
+          // the pointer. Escape dismisses its tooltip before the profile.
+          await page.mouse.move(1, 1);
+          await visit.locator(".yl-pop").waitFor({ state: "hidden" });
           assert.match(
             await visit.locator(".yk-player-feature").innerText(),
             /Luffy/i
@@ -491,7 +495,7 @@ try {
       await page.close();
     }
   }
-  // A single rarity ends at Prestige, even with every card at Infinity.
+  // Only short K-pop groups with a required LR bypass the usual mixed-binder rule.
   for (const [mode, license, id, count, width] of [
     ["blackpink", "BLACKPINK", 3, 5, 1440],
     ["prestige-no-lr", "Prestige", 1, 2, 375]
@@ -519,11 +523,12 @@ try {
       options = dialog.locator(".yk-prestige-options button"),
       recap = panel.locator(".yk-rank-recap[open]");
     await action.waitFor();
-    assert.equal(await panel.locator("li").count(), 1);
+    const stages = mode === "blackpink" ? 3 : 1;
+    assert.equal(await panel.locator("li").count(), stages);
     if (mode === "blackpink")
       assert.match(
-        await panel.locator("li").first().textContent(),
-        /5\s?000 Karas/
+        await panel.locator("ol").textContent(),
+        /1\s?000 Karas.*1\s?500 Karas/s
       );
     await action.click();
     await dialog.waitFor();
@@ -537,7 +542,7 @@ try {
     await recap.locator(".yk-world-rank").click();
     const board = panel.locator(".yk-stage-board[open]");
     await board.locator("table").waitFor();
-    assert.equal(await board.locator(".yk-board-tabs button").count(), 1);
+    assert.equal(await board.locator(".yk-board-tabs button").count(), stages);
     assert.equal(
       await board.locator(".yk-board-content").getAttribute("data-stage"),
       "1"
@@ -545,7 +550,7 @@ try {
     await page.keyboard.press("Escape");
     await board.waitFor({ state: "hidden" });
     await recap.locator(".yk-button").click();
-    assert.equal(await action.count(), 0);
+    assert.equal(await action.count(), Number(stages === 3));
     assert.equal(await panel.locator(".yk-master-open").count(), 0);
     console.log(mode, "ok");
     await page.close();

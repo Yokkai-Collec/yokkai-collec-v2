@@ -24,7 +24,9 @@ begin
   execute definition;
   update public.event_runtime_config set enabled=true where singleton;
   insert into public.cards(source_id,nom,categorie,franchise,rarete_base,image_url,source)
-    values ('mystery-test','Mystery test','Anime','Mystery test','LR','https://example.test/card.png','test');
+    -- Isolate the auction burn from the separate 100% binder reward.
+    values ('mystery-test','Mystery test','Anime','Mystery test','LR','https://example.test/card.png','test'),
+      ('mystery-extra','Missing','Anime','Mystery test','C','https://example.test/extra.png','test');
   insert into public.auctions(is_mystery,mystery_day,starting_price,current_price,duration_minutes,ends_at)
     values(true,'2099-01-07',50,50,1440,clock_timestamp()+interval '24 hours') returning id into auction;
   update public.auctions set mystery_lr_chance=1,mystery_misses=0 where id=auction;

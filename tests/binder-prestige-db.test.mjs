@@ -93,6 +93,25 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     assert.ok(catalog.every(id => names[id]));
     assert.equal(new Set(catalog.map(id => names[id])).size, catalog.length);
   }
+  // The actual group key, rather than a title or a similar display name,
+  // enables the exception. A duplicate does not increase the required total.
+  const groupKey =
+    "source:41f413b7799b96d078d51eba37cac8af83e47c796c9231d464ec105d3e6a24d0";
+  const groupProgress = async required =>
+    (
+      await db.query(
+        "select public.binder_prestige_progress_for_cards($1,$2,$3::uuid[]) as p",
+        [a, groupKey, required]
+      )
+    ).rows[0].p;
+  const short = await groupProgress([ids.lr, ids.lr, ids.c]);
+  assert.equal(short.total, 2);
+  assert.equal(short.maxStage, 3);
+  assert.equal(short.masterTitleId, "master_blackpink");
+  assert.deepEqual(short.karas, [0, 1000, 1500]);
+  assert.equal(short.ready, false);
+  assert.equal((await groupProgress([ids.s, ids.c])).maxStage, 1);
+  assert.equal(await groupProgress([ids.c]), null);
   // Point two real rewards at isolated fixture keys, without importing production cards.
   await db.query(
     "update public.binder_master_titles set binder_key=$1 where title_id='master_one_piece'",

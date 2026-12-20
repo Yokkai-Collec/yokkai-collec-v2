@@ -1354,7 +1354,7 @@
         "open": "Comment fonctionne le Prestige ?",
         "title": "Le Prestige des classeurs",
         "intro": "Le Prestige est accessible dès 100 % si le classeur contient au moins une LR ou une SSR obligatoire. Le cadre diamant reste lié à ton compte et au classeur. Il ne se transmet pas lors d’un échange ou d’une vente.",
-        "limits": "Le Prestige Elite exige au moins une LR et une SSR obligatoires. Pour le Prestige Master, il faut aussi au moins 10 cartes obligatoires distinctes. Les doublons et les cartes bonus ne comptent pas.",
+        "limits": "En général, Elite exige une LR et une SSR, et Master demande aussi 10 cartes distinctes. Pour un groupe de K-pop de moins de 10 cartes, une LR suffit pour accéder à ces deux paliers. Seules les cartes obligatoires comptent, sans les doubles.",
         "first": {
           "title": "Prestige",
           "body": "Réunis toutes les cartes du classeur pour atteindre 100 %, puis choisis une carte qui passera en <prestige>Prestige</prestige>."
@@ -1450,6 +1450,7 @@
       "activate": "Activer {rank}",
       "master": "Une carte de ton choix passe en <diamond>Diamant</diamond>. Toutes tes cartes ont le cadre <prestige>Prestige</prestige>. Les C, R et SR portent aussi le badge <infinity>∞</infinity>.",
       "details": "Voir les conditions",
+      "requirementsKpop": "Complète ce groupe de K-pop et choisis ta carte Prestige. Passe toutes les LR obligatoires en Infinity pour atteindre Elite. Pour le Master, passe aussi les SSR obligatoires en Infinity s’il y en a.",
       "requirements": "Complète le classeur et choisis ta carte Prestige. Passe toutes les LR obligatoires en Infinity pour atteindre Elite, puis toutes les SSR obligatoires pour atteindre Master. Le Master exige au moins 10 cartes obligatoires distinctes, dont au moins une LR et une SSR.",
       "trade": "Les cadres restent liés à ton classeur. Si tu cèdes ta dernière copie d’une carte obligatoire, ils disparaissent et reviennent automatiquement à 100 %. Le destinataire garde la rareté et l’évolution de la carte.",
       "confirmChoice": "Faire passer {name} ({rarity}) en Prestige ? Ce choix est définitif.",

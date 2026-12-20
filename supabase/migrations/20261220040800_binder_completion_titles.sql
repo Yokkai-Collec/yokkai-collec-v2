@@ -52,6 +52,26 @@ $$;
 revoke all on function public.get_binder_completion_titles() from public, anon, authenticated, service_role;
 grant execute on function public.get_binder_completion_titles() to authenticated;
 
+-- Settle both halves in the same statement. Otherwise the recipient can
+-- temporarily own both lots and earn a completion title and a paid reward.
+do $trade$
+declare
+  src text:=pg_get_functiondef('public.anticheat_settle_trade(public.trade_offers,uuid)'::regprocedure);
+  previous text:=$old$update public.user_cards set user_id=p_offer.to_user,folder_id=null,is_first_owner=false,date_obtention=clock_timestamp()
+    where id=any(p_offer.offered_card_ids);
+  update public.user_cards set user_id=p_offer.from_user,folder_id=null,is_first_owner=false,date_obtention=clock_timestamp()
+    where id=any(p_offer.requested_card_ids);$old$;
+begin
+  if array_length(string_to_array(src,previous),1) is distinct from 2 then
+    raise exception 'PRESTIGE_TRADE_SETTLEMENT_DRIFT';
+  end if;
+  execute replace(src,previous,$new$update public.user_cards
+    set user_id=case when id=any(p_offer.offered_card_ids) then p_offer.to_user else p_offer.from_user end,
+        folder_id=null,is_first_owner=false,date_obtention=clock_timestamp()
+    where id=any(p_offer.offered_card_ids) or id=any(p_offer.requested_card_ids);$new$);
+end;
+$trade$;
+
 -- One check per affected owner and binder, regardless of pack size or duplicate copies.
 create function public.on_cards_check_completion_titles() returns trigger
 language plpgsql security definer set search_path = '' as $$

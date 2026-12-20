@@ -396,9 +396,9 @@ export function BinderPrestigePanel({
   const steps = [
     [state.owned, state.total],
     [state.lrInfinity, state.lr],
-    [state.ssrInfinity, state.ssr]
+    state.ssr ? [state.ssrInfinity, state.ssr] : [state.lrInfinity, state.lr]
   ];
-  const labels = [t("classic"), t("lr"), t("ssr")];
+  const labels = [t("classic"), t("lr"), t(state.ssr ? "ssr" : "lr")];
   const rewards = [
     t.rich("first", rewardTerms),
     t.rich("lrReward", rewardTerms),
@@ -729,7 +729,9 @@ export function BinderPrestigePanel({
                       ? "requirementsSingle"
                       : maxStage === 2
                         ? "requirementsElite"
-                        : "requirements"
+                        : state.total < 10
+                          ? "requirementsKpop"
+                          : "requirements"
                   )}
                 </p>
                 <p>{t("trade")}</p>

@@ -48,6 +48,10 @@ function load(file, state) {
     {
       exports,
       require: name => {
+        if (name === "@/lib/ui/completion-title")
+          return load("lib/ui/completion-title.ts");
+        if (name === "@/lib/ui/license-name")
+          return load("lib/ui/license-name.ts");
         if (name === "@/lib/ui/pro-loyalty")
           return load("lib/ui/pro-loyalty.ts");
         if (name === "next/dynamic")

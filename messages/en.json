@@ -1354,7 +1354,7 @@
         "open": "How does Prestige work?",
         "title": "Binder Prestige",
         "intro": "Prestige unlocks at 100% in binders with at least one required LR or SSR card. The diamond frame is tied to your account and binder. It does not transfer in a trade or sale.",
-        "limits": "Prestige Elite requires at least one mandatory LR and one mandatory SSR. Prestige Master also requires at least 10 distinct mandatory cards. Extra copies and bonus cards do not count.",
+        "limits": "Normally, Elite requires an LR and an SSR, and Master also requires 10 distinct cards. For K-pop groups with fewer than 10 cards, one LR is enough to access both tiers. Only required cards count, without duplicates.",
         "first": {
           "title": "Prestige",
           "body": "Collect all the cards in the binder to reach 100%, then choose one card to upgrade to <prestige>Prestige</prestige>."
@@ -1450,6 +1450,7 @@
       "activate": "Activate {rank}",
       "master": "One card of your choice becomes a <diamond>Diamond</diamond> card. All your cards have the <prestige>Prestige</prestige> frame. C, R and SR cards also have the <infinity>∞</infinity> badge.",
       "details": "View requirements",
+      "requirementsKpop": "Complete this K-pop group and choose your Prestige card. Evolve every required LR to Infinity for Elite. For Master, also evolve all required SSR cards to Infinity if there are any.",
       "requirements": "Complete the binder and choose a Prestige card. Evolve every required LR to Infinity for Elite, then every required SSR for Master. Master requires at least 10 distinct mandatory cards, including at least one LR and one SSR.",
       "trade": "Frames belong to your binder. If you give up your last copy of a required card, they disappear and return automatically at 100%. The recipient keeps the card’s rarity and evolution.",
       "confirmChoice": "Upgrade {name} ({rarity}) to Prestige? This choice is permanent.",
@@ -3828,7 +3829,7 @@
       "example": "Infinity LR with a Diamond frame",
       "standard": "Standard cards",
       "special": "Infinity and Shiny",
-      "fusion": "A Shiny Infinity LR requires three identical Shiny LRs. It is worth 180,000 points and appears in both the Shiny and Infinity counts. Its score counts only once.",
+      "fusion": "A Shiny Infinity LR requires three identical LR Shiny cards. It is worth 180,000 points and appears in both the Shiny and Infinity counts. Its score counts only once.",
       "more": "How do duplicates count?",
       "first": "First copy",
       "next": "Copies 2–5",

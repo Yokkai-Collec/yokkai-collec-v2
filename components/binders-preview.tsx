@@ -204,11 +204,14 @@ export function BindersPreview({
   const ssrCount =
     previewCards?.filter(card => card.rarity === "SSR").length ?? 1;
   const binderSize = previewCards?.length ?? (noLR ? 2 : 10);
-  const maxStage = prestigeLimit({
-    total: binderSize,
-    lr: lrCount,
-    ssr: ssrCount
-  });
+  const maxStage =
+    mode === "blackpink" && lrCount > 0 && binderSize < 10
+      ? 3
+      : prestigeLimit({
+          total: binderSize,
+          lr: lrCount,
+          ssr: ssrCount
+        });
   const skipElite = maxStage === 1;
   const ssrReady =
     !!previewCards &&
@@ -219,7 +222,11 @@ export function BindersPreview({
   function canAdvance(stage: number) {
     if (stage >= maxStage) return false;
     if (!previewCards) return true;
-    return stage === 0 || (stage === 1 && lrReady) || (stage === 2 && ssrReady);
+    return (
+      stage === 0 ||
+      (stage === 1 && lrReady) ||
+      (stage === 2 && lrReady && (!ssrCount || ssrReady))
+    );
   }
 
   const album = previewCards ? albums[2] : albums[0];
@@ -231,6 +238,8 @@ export function BindersPreview({
         : "Prestige";
   const t = useTranslations("collectionUi.prestige");
   const [previewKey, setPreviewKey] = useState(0);
+  const budgets: NonNullable<BinderPrestige["karas"]> =
+    mode === "blackpink" ? [0, 1000, 1500] : [5400, 5950, 6650];
   function demoState(stage: BinderPrestige["stage"]): BinderPrestige {
     return {
       key: album.binderKey!,
@@ -238,18 +247,20 @@ export function BindersPreview({
       ...demoRecords(stage, skipElite),
       ...(previewCards
         ? {
-            karas: (mode === "blackpink"
-              ? [5000, 0, 0]
-              : [5400, 5950, 6650]) as BinderPrestige["karas"],
+            karas: budgets,
             settled: {
-              1: mode === "blackpink" ? 5000 : 5400,
-              ...(stage >= 2 && !skipElite ? { 2: 5950 } : {}),
-              ...(stage === 3 ? { 3: 6650 } : {})
+              1: budgets[0],
+              ...(stage >= 2 && !skipElite ? { 2: budgets[1] } : {}),
+              ...(stage === 3 ? { 3: budgets[2] } : {})
             }
           }
         : {}),
       masterTitleId:
-        maxStage === 3 && previewCards ? "master_one_piece" : undefined,
+        maxStage === 3 && previewCards
+          ? mode === "blackpink"
+            ? "master_blackpink"
+            : "master_one_piece"
+          : undefined,
       stage,
       first: stage ? cards[2].id : null,
       second: null,

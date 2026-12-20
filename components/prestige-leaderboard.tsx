@@ -211,10 +211,12 @@ export function PrestigeLeaderboard({
                           >
                             {entry.name}
                           </button>
-                          <PlayerProBadge
-                            name={entry.name}
-                            cosmetics={entry.profileStyle}
-                          />
+                          {!player && (
+                            <PlayerProBadge
+                              name={entry.name}
+                              cosmetics={entry.profileStyle}
+                            />
+                          )}
                           {entry.mine && <em>{t("me")}</em>}
                         </div>
                       </td>

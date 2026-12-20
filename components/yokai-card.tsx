@@ -553,9 +553,9 @@ export function YokaiCard({
   const cosmetics = normalizeCardCosmetics(loadout);
   const blackoutPreview = id?.startsWith("blackout-") ?? false;
   const blackout = isBlackoutCard({ id, image, catalogueImage });
-  const t = useTranslations();
+  const cardText = useTranslations();
   const diamondSuffix = masterCard
-    ? " (" + t("collectionUi.prestige.masterCard") + ")"
+    ? " (" + cardText("collectionUi.prestige.masterCard") + ")"
     : "";
   const sunset = /^\/assets\/events\/gta-sunset\/(?:jason|lucia)\.png$/.test(
     catalogueImage ?? image ?? ""
@@ -565,7 +565,7 @@ export function YokaiCard({
   const masterBadge =
     (prestigeStage === 3 || masterCard) &&
     (rarity === "C" || rarity === "R" || rarity === "SR")
-      ? t("collectionUi.prestige.rank3")
+      ? cardText("collectionUi.prestige.rank3")
       : undefined;
   const holo = shiny && (rarity === "SSR" || rarity === "LR");
   const evolved =
@@ -885,7 +885,7 @@ export function YokaiCard({
             )}
             {!image && (
               <span className="yk-card-missing">
-                {t("collectionShared.artworkUnavailable")}
+                {cardText("collectionShared.artworkUnavailable")}
               </span>
             )}
             <div className="yk-card-bottom">

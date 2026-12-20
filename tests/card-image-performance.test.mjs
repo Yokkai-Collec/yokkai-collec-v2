@@ -34,7 +34,7 @@ vm.runInNewContext(
   { exports: cardCosmetics }
 );
 
-function load(input = source) {
+function load(input = source, runtime = jsxRuntime) {
   const exports = {};
   vm.runInNewContext(
     ts.transpileModule(input, {
@@ -65,7 +65,7 @@ function load(input = source) {
         if (name === "@/lib/ui/card-cosmetics") return cardCosmetics;
         if (name === "@/lib/ui/booster-opening-document") return {};
         if (name === "react") return React;
-        if (name === "react/jsx-runtime") return jsxRuntime;
+        if (name === "react/jsx-runtime") return runtime;
         if (name === "next/image")
           assert.fail(
             "Card illustrations must load their original, not next/image"
@@ -178,15 +178,16 @@ test("catalogue grid tiles load resized quality-85 variants and keep the origina
 });
 
 test("personal image failure falls back to the native catalogue source and never loops", () => {
-  const YokaiCard = load();
   let art;
-  function visit(node) {
-    if (!React.isValidElement(node)) return;
-    if (node.props.onError) art = node;
-    React.Children.forEach(node.props.children, visit);
-  }
-  visit(
-    YokaiCard({
+  const YokaiCard = load(source, {
+    ...jsxRuntime,
+    jsx(type, props, key) {
+      if (type === "img" && props.onError) art = props;
+      return jsxRuntime.jsx(type, props, key);
+    }
+  });
+  renderToStaticMarkup(
+    React.createElement(YokaiCard, {
       name: "Card",
       category: "Test",
       rarity: "SR",
@@ -195,6 +196,7 @@ test("personal image failure falls back to the native catalogue source and never
       imageSizes: "100vw"
     })
   );
+  assert.ok(art);
   let replacements = 0;
   const target = {
     src: "https://i.imgur.com/custom.png",
@@ -208,9 +210,9 @@ test("personal image failure falls back to the native catalogue source and never
     }
   };
   target.current = "https://i.imgur.com/custom.png";
-  art.props.onError({ currentTarget: target });
+  art.onError({ currentTarget: target });
   assert.equal(target.src, catalogue);
-  art.props.onError({ currentTarget: target });
+  art.onError({ currentTarget: target });
   assert.equal(replacements, 1);
 });
 

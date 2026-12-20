@@ -111,6 +111,7 @@ try {
     ]) {
       await search.fill(title);
       assert.equal(await rows.count(), 1, title);
+      await rows.first().scrollIntoViewIfNeeded();
       const hint = await rows.locator(".yk-title-hint").innerText();
       assert.ok(hint.includes(binder), hint);
       assert.doesNotMatch(hint, /Sonic Adventure|Tekken 8/i);
@@ -143,7 +144,9 @@ try {
     await category.selectOption("categoryTitles");
     assert.equal(await rows.count(), 18);
     assert.equal(await list.locator("button:disabled").count(), 17);
-    assert.match(await list.innerText(), /Dernier Boss|Final Boss/);
+    const boss = rows.filter({ hasText: /Dernier Boss|Final Boss/ }).first();
+    await boss.scrollIntoViewIfNeeded();
+    assert.match(await boss.innerText(), /Dernier Boss|Final Boss/);
     for (const [categoryKey, fr, en] of [
       ["anime_manga", "Otaku ultime", "Ultimate Otaku"],
       ["film", "Cinéphile", "Cinephile"]
@@ -151,6 +154,7 @@ try {
       const row = list.locator(
         `[data-title-id="full_category_${categoryKey}"]`
       );
+      await row.scrollIntoViewIfNeeded();
       assert.ok((await row.innerText()).includes(locale === "fr" ? fr : en));
     }
     await category.selectOption("events");

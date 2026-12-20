@@ -56,8 +56,8 @@ declare
   progress jsonb;
   needs_card boolean;
 begin
-  if player is null then raise exception 'AUTH_REQUIRED'; end if;
   perform public.assert_player_not_banned();
+  if player is null then raise exception 'AUTH_REQUIRED'; end if;
   if chosen is null or chosen !~ '^(series:[0-9a-f-]{36}|source:[0-9a-f]{64})$'
     or p_stage is null or p_stage not between 1 and 3 then raise exception 'INVALID_PRESTIGE'; end if;
   perform 1 from public.user_profiles where user_id=player for update;

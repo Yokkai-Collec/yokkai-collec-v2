@@ -67,8 +67,8 @@ create function public.set_master_card(p_binder_key text,p_card_id uuid)
 returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare player uuid:=auth.uid(); chosen text:=public.canonical_binder_key(p_binder_key);
 begin
-  if player is null then raise exception 'AUTH_REQUIRED'; end if;
   perform public.assert_player_not_banned();
+  if player is null then raise exception 'AUTH_REQUIRED'; end if;
   perform 1 from public.binder_prestige where user_id=player and binder_key=chosen
     and stage=3 and master_card is null for update;
   if not found then raise exception 'MASTER_CARD_UNAVAILABLE'; end if;

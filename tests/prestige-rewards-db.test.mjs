@@ -4,8 +4,8 @@ import test from "node:test";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
 const directory = new URL("../supabase/migrations/", import.meta.url);
-const categoriesRollout = "20261217040900_category_completion_rewards.sql";
-const rollout = "20261217041000_prestige_karas.sql";
+const categoriesRollout = "20261220040900_category_completion_rewards.sql";
+const rollout = "20261220041000_prestige_karas.sql";
 const a = "ac100000-0000-4000-8000-000000000001";
 const b = "ac100000-0000-4000-8000-000000000002";
 const c = "ac100000-0000-4000-8000-000000000003";
@@ -528,7 +528,7 @@ test("Rollout settles one historic binder, closes the others, keeps later upgrad
     [2450, 0, 0]
   );
   assert.deepEqual(prices, {
-    bp: [5000, 0, 0],
+    bp: [0, 1000, 1500],
     op: [5400, 5950, 6650],
     conan: [18000, 0, 0]
   });
@@ -561,7 +561,83 @@ test("Rollout settles one historic binder, closes the others, keeps later upgrad
     ["source:59d61dbef3d493da2c5fdea6030ca6265a62cf356a6ddabd5d7c621700c84dad"]
   );
   assert.deepEqual(gta.rows[0].amounts, [1000, 0, 0]);
-  // Small K-pop binders keep their individual budgets. K/DA has its own rate.
+  // Group budgets are halved. Only a required LR unlocks the small K-pop exception.
+  const groups = [
+    [
+      "AESPA",
+      "source:8c6bf3f361e5d70ae6e2d47abdd8fbc5b2f2741f4a34584a25b2c3a3200b9a44",
+      2100
+    ],
+    [
+      "BIGBANG",
+      "source:cb1d29fb9044a28db5d398c55620cd84815eac19f8237f9027ac37bd5041471f",
+      1600
+    ],
+    [
+      "BLACKPINK",
+      "source:41f413b7799b96d078d51eba37cac8af83e47c796c9231d464ec105d3e6a24d0",
+      2500
+    ],
+    [
+      "BTS",
+      "source:fd18c0649dbfafda037d4a17a1c250274721f3bd3580f808129d96b8b1af7355",
+      2500
+    ],
+    [
+      "EXO",
+      "source:d5ebd7f996e0a159148726310b29b71b9d1fc15a19e1ce93dd05141dfe8bb562",
+      1700
+    ],
+    [
+      "ITZY",
+      "source:3c2e65cb894ce6d25fd46258830af90f60d934a55759cab9a928f35654265109",
+      1600
+    ],
+    [
+      "LE SSERAFIM",
+      "source:cfbd0c2c235f5eb18824a196c86e1c0dbcc10affdc30bb1c0609c95039640d54",
+      1700
+    ],
+    [
+      "NEWJEANS",
+      "source:e07466837b438afafbe97468ea1f252a09c892b15409e7919caad065da45ff1e",
+      2500
+    ],
+    [
+      "STRAY KIDS",
+      "source:bb0884c7a0de1a04510d7565fc96744ba66ddb81d597577be5c3ea8f7658c43c",
+      2000
+    ],
+    [
+      "TWICE",
+      "source:a328ba6b3e02de5abca96dcfb5265dca4d2218569be8bbaf90683efc928f49c2",
+      2500
+    ]
+  ];
+  for (const [name, key, total] of groups) {
+    const {
+      rows: [result]
+    } = await db.query(
+      `select public.prestige_karas($1,8,1,0,false) amounts, public.binder_prestige_limit(9,1,0,$1) lr_only, public.binder_prestige_limit(9,0,1,$1) ssr_only, public.binder_prestige_limit(9,0,0,$1) neither, public.binder_prestige_limit(10,1,0,$1) standard`,
+      [key]
+    );
+    const { amounts, ...limits } = result;
+    assert.deepEqual(
+      limits,
+      { lr_only: 3, ssr_only: 1, neither: 0, standard: 1 },
+      name
+    );
+    assert.equal(
+      amounts.reduce((sum, n) => sum + n, 0),
+      total,
+      name
+    );
+    assert.ok(
+      amounts.every(n => n > 0),
+      name
+    );
+  }
+  // K/DA and the KPOP collection are separate from the individual groups.
   for (const [name, key, size, lr, ssr, amounts] of [
     [
       "AESPA",
@@ -569,7 +645,7 @@ test("Rollout settles one historic binder, closes the others, keeps later upgrad
       5,
       1,
       4,
-      [0, 4200, 0]
+      [0, 850, 1250]
     ],
     [
       "BIGBANG",
@@ -577,7 +653,7 @@ test("Rollout settles one historic binder, closes the others, keeps later upgrad
       4,
       0,
       1,
-      [3200, 0, 0]
+      [1600, 0, 0]
     ],
     [
       "K/DA",
@@ -586,6 +662,14 @@ test("Rollout settles one historic binder, closes the others, keeps later upgrad
       0,
       4,
       [1500, 0, 0]
+    ],
+    [
+      "KPOP",
+      "source:9d707840b06a30350b0181e6d5b8b7e21bc17618c6de4e08ebb073847ac92eaa",
+      132,
+      21,
+      18,
+      [2450, 2650, 3000]
     ],
     ["standard", "other", 6, 1, 0, [2800, 0, 0]]
   ]) {
@@ -833,7 +917,7 @@ test("traded copies pay immediately once, while completion and Master titles fol
   await db.exec(readFileSync(new URL(rollout, directory), "utf8"));
   await db.exec(
     readFileSync(
-      new URL("20261217041100_live_collection_titles.sql", directory),
+      new URL("20261220041100_live_collection_titles.sql", directory),
       "utf8"
     )
   );
