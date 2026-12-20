@@ -13,6 +13,104 @@ const copyA = "30000000-0000-4000-8000-00000000000a";
 const copyB = "30000000-0000-4000-8000-00000000000b";
 const copyC = "30000000-0000-4000-8000-00000000000c";
 
+test("admin deletion removes residual copies without writing progress for deleted owners", async t => {
+  const { db } = await replayCatalogueFixtures();
+  t.after(() => db.close());
+  const deleted = "10000000-0000-4000-8000-000000000004";
+  await db.query(
+    `insert into auth.users(id,raw_user_meta_data) values
+      ($1,'{"pseudo":"Owner"}'),($2,'{"pseudo":"Deleted"}'),($3,'{"pseudo":"Admin"}')`,
+    [owner, deleted, admin]
+  );
+  await db.query("insert into public.admin_users(user_id) values ($1)", [
+    admin
+  ]);
+  for (const id of [cardA, cardB, cardC]) {
+    await db.query(
+      `insert into public.cards(id,source_id,nom,categorie,franchise,rarete_base,image_url,source)
+       values ($1,$2,$2,'ANIME/MANGA','TEST','C','https://example.test/card.jpg','manual')`,
+      [id, "catalogue-" + id.at(-1)]
+    );
+    await db.query(
+      `insert into public.user_cards(user_id,card_id,rarity,is_locked)
+       values ($1,$3,'C',false),($2,$3,'C',false),($2,$3,'C',true)`,
+      [owner, deleted, id]
+    );
+  }
+  await db.query(
+    "insert into public.account_deletion_log(user_id) values ($1)",
+    [deleted]
+  );
+  const stock = async user =>
+    (
+      await db.query(
+        `select value::int as n from public.user_progress_counters
+     where user_id=$1 and metric='owned_unique'`,
+        [user]
+      )
+    ).rows[0].n;
+  assert.equal(await stock(owner), 3);
+  assert.equal(await stock(deleted), 3);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+    admin
+  ]);
+  const residualCopy = (
+    await db.query(
+      "select id from public.user_cards where user_id=$1 and card_id=$2 and not is_locked",
+      [deleted, cardB]
+    )
+  ).rows[0].id;
+  await db.exec("begin; set local role authenticated");
+  const single = await db.query(
+    "select public.admin_delete_card($1) as result",
+    [cardA]
+  );
+  assert.equal(single.rows[0].result.ownedCopiesRemoved, 3);
+  // The catalogue exception must end even inside the same transaction.
+  assert.equal(
+    (
+      await db.query(
+        "select nullif(current_setting('game.catalogue_removal', true), '') as flag"
+      )
+    ).rows[0].flag,
+    null
+  );
+  await db.exec("savepoint direct_removal");
+  await assert.rejects(
+    db.query("select public.admin_remove_player_card($1)", [residualCopy]),
+    /ACCOUNT_DELETED/
+  );
+  await db.exec("rollback to direct_removal; commit");
+  assert.equal(await stock(owner), 2);
+  assert.equal(await stock(deleted), 3);
+  await assert.rejects(
+    db.query(
+      "insert into public.user_cards(user_id,card_id,rarity) values ($1,$2,'C')",
+      [deleted, cardB]
+    ),
+    /ACCOUNT_DELETED/
+  );
+  await db.exec("set role authenticated");
+  const bulk = await db.query(
+    "select public.admin_delete_cards($1::uuid[]) as result",
+    [[cardB, cardC]]
+  );
+  assert.equal(bulk.rows[0].result.cardsDeleted, 2);
+  assert.equal(bulk.rows[0].result.ownedCopiesRemoved, 6);
+  await db.exec("reset role");
+  assert.equal(await stock(owner), 0);
+  assert.equal(await stock(deleted), 3);
+  assert.equal(
+    (
+      await db.query(
+        "select id from public.user_cards where card_id=any($1::uuid[])",
+        [[cardA, cardB, cardC]]
+      )
+    ).rows.length,
+    0
+  );
+});
+
 test("admin_delete_cards supprime en bloc avec les règles de admin_delete_card, tout ou rien", async t => {
   const { db } = await replayCatalogueFixtures();
   t.after(() => db.close());
