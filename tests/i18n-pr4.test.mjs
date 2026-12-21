@@ -210,6 +210,14 @@ test("all notification codes resolve in EN/FR without translating player or card
         t
       );
       assert.ok(!missing.text.includes("null"));
+      if (type === "auction_sold" || type === "auction_won")
+        assert.equal(
+          exports.notificationItem(
+            { ...input, type, cardName: null, auctionUnavailable: true },
+            t
+          ).href,
+          undefined
+        );
     }
     const closed = exports.notificationItem(
       { ...input, type: "market_request_open", requestCount: 0 },
