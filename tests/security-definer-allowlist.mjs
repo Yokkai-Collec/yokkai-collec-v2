@@ -233,7 +233,9 @@ const allowlist = {
   "public.get_collection_covers(uuid, text[])": ["authenticated"], // Walid approved: bounded cosmetic read, collection privacy and featured-folder visibility.
   "public.get_collection_cover_frames(uuid, text[])": ["authenticated"], // Walid approved: bounded frame read for the same visible collections; Pro-gated owner media only.
   "public.get_profile_featured_items(uuid)": ["authenticated"], // Walid approved: unified read with collection privacy and no private folder data.
-  "public.set_profile_featured_selection(text[], uuid[])": ["authenticated"], // Walid approved: active owner only, bounded selection, own folders, atomic update, collection favorites unchanged.
+  "public.set_profile_featured_selection(text[], uuid[], text[])": [
+    "authenticated"
+  ], // Mixed order, active owner only, bounded selection, own folders, atomic update, collection favorites unchanged.
   "public.save_license_folder(uuid, text, text, uuid[], boolean)": [
     "authenticated"
   ], // Walid approved: active owner only, validated catalogue membership, bounded cards/folders.

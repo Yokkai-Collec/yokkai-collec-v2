@@ -10,7 +10,12 @@ export async function getProfileFeaturedItems(ownerId: string): Promise<Featured
   const result = data as FeaturedSelection;
   return { ...result, items: await withCollectionCovers(result.items, item => item.kind === "folder" ? `folder:${item.id}` : item.binderKey ?? item.id, ownerId) };
 }
-export async function setProfileFeaturedSelection(binderKeys: string[], folderIds: string[]): Promise<void> {
-  const { error } = await createClient().rpc("set_profile_featured_selection", { p_binder_keys: binderKeys, p_folder_ids: folderIds });
+export type FeaturedItem = Pick<FeaturedSelection["items"][number], "id" | "kind" | "license">;
+export async function setProfileFeaturedSelection(items: FeaturedItem[]): Promise<void> {
+  const { error } = await createClient().rpc("set_profile_featured_selection", {
+    p_binder_keys: items.filter(item => item.kind === "binder").map(item => item.id),
+    p_folder_ids: items.filter(item => item.kind === "folder").map(item => item.id),
+    p_item_order: items.map(item => item.kind)
+  });
   if (error) throw error;
 }

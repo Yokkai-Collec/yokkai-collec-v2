@@ -33,6 +33,7 @@ const CatalogueCardModal = dynamic(() =>
 
 export type ProfileFavoriteAlbum = ProfileDetails["favoriteAlbums"][number] & {
   kind?: "binder" | "folder";
+  fallbackImage?: string | null;
 };
 
 const albumName = (album: ProfileFavoriteAlbum) =>
@@ -120,6 +121,7 @@ export function BinderContents({
       <header>
         <BinderCover
           image={album.image ?? undefined}
+          fallbackImage={album.fallbackImage}
           frame={album.coverFrame}
           license={albumName(album)}
         />
@@ -314,51 +316,17 @@ export function ProfileFavoriteBinders({
   ).length;
   return (
     <section className="yk-profile-surface yk-profile-favorite-binders">
-      {mixedMode ? (
-        <div className="yk-profile-featured-summary">
-          <span>
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <rect x="3" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="3" width="7" height="7" rx="1.5" />
-              <rect x="3" y="14" width="7" height="7" rx="1.5" />
-              <rect x="14" y="14" width="7" height="7" rx="1.5" />
-            </svg>
-            {t("featuredItemTotal", { count: albums.length })}
-          </span>
-        </div>
-      ) : (
+      {!mixedMode && (
         <div className="yk-profile-completion-summary">
           <strong>{completed}</strong>
           <span>
-            {t(
-              mixedMode
-                ? "completedFeaturedItems"
-                : folderMode
-                  ? "completedFolders"
-                  : "completedBinders",
-              {
-                count: completed
-              }
-            )}
+            {t(folderMode ? "completedFolders" : "completedBinders", {
+              count: completed
+            })}
             <small>
-              {t(
-                mixedMode
-                  ? "featuredItemTotal"
-                  : folderMode
-                    ? "featuredFolderTotal"
-                    : "favoriteBinderTotal",
-                {
-                  count: albums.length
-                }
-              )}
+              {t(folderMode ? "featuredFolderTotal" : "favoriteBinderTotal", {
+                count: albums.length
+              })}
             </small>
           </span>
         </div>
@@ -380,6 +348,7 @@ export function ProfileFavoriteBinders({
             >
               <BinderCover
                 image={album.image ?? undefined}
+                fallbackImage={album.fallbackImage}
                 frame={album.coverFrame}
                 license={albumName(album)}
               />
@@ -448,7 +417,7 @@ export function ProfileFavoriteBinders({
                 </small>
               </span>
               <span className="yk-profile-favorite-open" aria-hidden="true">
-                {mixedMode ? "★" : "↗"}
+                ↗
               </span>
             </button>
           </li>
