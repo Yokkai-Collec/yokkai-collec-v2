@@ -5,7 +5,7 @@ import vm from "node:vm";
 import ts from "typescript";
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
-function fixture(load) {
+function fixture(load, requiresSession = false) {
   const window = new EventTarget();
   const document = new EventTarget();
   document.hidden = false;
@@ -39,6 +39,7 @@ function fixture(load) {
   );
   const store = exports.createSocialUnreadStore({
     load,
+    requiresSession,
     subscribe: (r, s) => {
       refresh = r;
       reset = s;
@@ -50,7 +51,7 @@ function fixture(load) {
     window,
     document,
     refresh: () => refresh(),
-    reset: () => reset(),
+    reset: signedIn => reset(signedIn),
     poll: () => poll(),
     stopped: () => stopped
   };
@@ -60,6 +61,28 @@ const summary = (viewerId, count = 1) => ({
   messageCount: count,
   requestCount: 0,
   messages: []
+});
+
+test("live counts wait for auth and stay silent on guest focus, polls and invalidations", async () => {
+  let calls = 0;
+  const f = fixture(async () => summary("alice", ++calls), true);
+  const stop = f.store.subscribe(() => {});
+  f.poll();
+  f.window.dispatchEvent(new Event("focus"));
+  await tick();
+  assert.equal(calls, 0);
+  f.reset(true);
+  f.refresh();
+  await tick();
+  assert.equal(f.store.getSnapshot().messageCount, 1);
+  f.reset(false);
+  f.poll();
+  f.window.dispatchEvent(new Event("social-unread-changed"));
+  f.window.dispatchEvent(new Event("online"));
+  await tick();
+  assert.equal(calls, 1);
+  assert.equal(f.store.getSnapshot(), undefined);
+  stop();
 });
 
 test("navigation and friend rows share one feed, deduplicate concurrent triggers and unsubscribe completely", async () => {

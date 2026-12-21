@@ -89,4 +89,44 @@ test("binders display one owned personalized copy and keep missing cards plain",
     /permission denied/
   );
   await db.exec("reset role");
+
+  // A full collection can contain tens of thousands of copies. Fail if the
+  // bulk read ever reconstructs a profile card (and its Prestige) per copy.
+  await db.exec(`
+    create or replace function public.profile_card_json(c public.cards, uc public.user_cards)
+    returns jsonb language plpgsql stable security definer set search_path='' as $$
+    begin raise exception 'Unexpected per-copy profile lookup'; end;
+    $$;
+  `);
+  const viewer = randomUUID();
+  await db.query(
+    `insert into auth.users(id,raw_user_meta_data) values($1,'{"pseudo":"CollectionVisitor"}')`,
+    [viewer]
+  );
+  await db.query(
+    "update public.user_profiles set is_public=true where user_id=$1",
+    [owner]
+  );
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+    viewer
+  ]);
+  await db.exec("set role authenticated");
+  const readCollection = () =>
+    db.query("select public.get_friend_collection($1) as cards", [owner]);
+  const {
+    rows: [{ cards }]
+  } = await readCollection();
+  assert.deepEqual(cards, collection);
+  assert.equal(cards.length, 2);
+  assert.deepEqual(cards[0].cosmetics, {});
+  assert.equal(cards[1].instanceId, copy.id);
+  assert.deepEqual(cards[1].cosmetics, { finish: "infinity_lightning" });
+  assert.ok(cards.every(item => item.folderId === null));
+  await db.exec("reset role");
+  await db.query(
+    "update public.user_profiles set is_public=false where user_id=$1",
+    [owner]
+  );
+  await db.exec("set role authenticated");
+  await assert.rejects(readCollection(), /PROFILE_PRIVATE/);
 });
