@@ -840,6 +840,7 @@ export function CollectionView({
       remote?.page?.groups.map(group => ({
         ...groupCollection(group.copies, displayedCopies)[0],
         isFirstOwner: group.firstOwner,
+        firstLrCopy: group.firstLrCopy,
         copyCount: group.copyCount
       })) ?? [],
     [remote?.page, displayedCopies]
@@ -3169,6 +3170,7 @@ export function CollectionView({
                                   ? card.cosmetics
                                   : cardCosmetics?.equipped[card.instanceId]
                               }
+                              firstLrCopy={group.firstLrCopy}
                               copyInstanceIds={group.cards.map(
                                 copy => copy.instanceId
                               )}

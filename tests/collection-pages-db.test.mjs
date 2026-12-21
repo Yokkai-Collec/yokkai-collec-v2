@@ -251,6 +251,16 @@ test("collection pages match the client's filters, order, grouping and counters"
     auctionOnly: false,
     lockedOnly: false
   };
+  // Match the existing full-inventory badge even if the representative is a later copy.
+  const badges = new Map(
+    (
+      await db.query(
+        "select public.get_first_lr_copy_badges($1::uuid[]) badges",
+        [client.filter(c => c.rarity === "LR").map(c => c.instanceId)]
+      )
+    ).rows[0].badges.map(b => [b.instanceId, b.source])
+  );
+  let hiddenBadge = false;
   // Paginated public reads share the grid grouping without revealing private folders.
   const visitorPage = async (filters, offset = 0, limit = 36) =>
     (
@@ -287,6 +297,9 @@ test("collection pages match the client's filters, order, grouping and counters"
     );
     for (const [i, g] of all.entries()) {
       assert.equal(g.copyCount, expected[i].cards.length);
+      const first = expected[i].cards.find(c => badges.has(c.instanceId));
+      assert.equal(g.firstLrCopy, badges.get(first?.instanceId) ?? null);
+      if (first && !badges.has(g.copies[0].instanceId)) hiddenBadge = true;
       assert.equal(g.copies.length, 1);
       assert.equal(g.copies[0].folderId, null);
       assert.equal(
@@ -295,6 +308,7 @@ test("collection pages match the client's filters, order, grouping and counters"
       );
     }
   }
+  assert.ok(hiddenBadge, "LR #1 on a non-representative copy");
   const example = (await visitorPage({ duplicatesOnly: true })).groups[0];
   const detail = await visitCopies(example);
   assert.equal(detail.length, example.copyCount);

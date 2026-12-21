@@ -12,6 +12,7 @@ export type CollectionPageGroup = {
   copies: ServerCopy[];
   firstOwner: boolean;
   copyCount?: number;
+  firstLrCopy?: import("@/lib/data/first-lr-copies").FirstLrCopySource | null;
 };
 export type CollectionPage = {
   counts?: CollectionCounts;

@@ -90,6 +90,16 @@ begin
         'rarities',coalesce((select jsonb_object_agg(rarity,n) from (select rarity,count(*) n from inventory group by rarity) b),'{}')),
       'groups',coalesce((select jsonb_agg(jsonb_build_object('key',p.card_id::text||':'||p.rarity||':'||p.variant,
         'firstOwner',p.first_owner,'copyCount',case when special then p.specials else p.copies end,
+        -- An LR #1 can be hidden behind another copy. Return only its source,
+        -- in the same order as the grid, without transferring every instance id.
+        'firstLrCopy',case when p.rarity='LR' then (
+          select b.source from public.first_lr_copies b
+          join public.user_cards u on u.id in (b.card_instance_id,b.evolved_instance_id)
+          where b.card_id=p.card_id and u.card_id=p.card_id and u.user_id=p_friend_id
+            and public.friend_collection_variant(p.rarity,u.is_shiny,u.is_evolved)=p.variant
+            and (not special or u.is_shiny or u.is_evolved)
+          order by date_trunc('milliseconds',u.date_obtention) desc,u.id,(b.source='mint') desc limit 1
+        ) end,
         'copies',jsonb_build_array((
           select public.friend_collection_copy(u,c) from public.user_cards u join public.cards c on c.id=u.card_id
           where u.user_id=p_friend_id and u.card_id=p.card_id

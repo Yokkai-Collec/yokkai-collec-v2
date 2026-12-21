@@ -3,6 +3,7 @@ import type { CollectedCard } from "@/lib/data/cards";
 export type CollectionGroup = {
   key: string;
   copyCount?: number;
+  firstLrCopy?: import("@/lib/data/first-lr-copies").FirstLrCopySource | null;
   cards: CollectedCard[];
   representative: CollectedCard;
   firstObtainedAt: string;
