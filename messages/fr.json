@@ -5053,6 +5053,8 @@
     "historyMissingRecipients": "{count, plural, one {Identité indisponible pour # utilisation.} other {Identité indisponible pour # utilisations.}}"
   },
   "adminNavigation": {
+    "deletedAccount": "Compte supprimé",
+    "archivedPlayer": "Identité expirée ou indisponible",
     "blackout": "Aperçu Black Friday",
     "giftCodes": "Codes cadeaux",
     "label": "Navigation d’administration",
