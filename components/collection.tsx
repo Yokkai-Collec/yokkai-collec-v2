@@ -256,19 +256,21 @@ function CollectionCardMeta({
   );
 }
 
+const emptyPresentation: Record<string, CollectionPresentation> = {};
+const emptyFolders: Folder[] = [];
 export function CollectionView({
   cards,
   loading = false,
   loadError,
   onRetryLoad,
   categories,
-  presentation = {},
+  presentation = emptyPresentation,
   readOnly = false,
   previewOnly = false,
   adminRemoval = false,
   tradeHref,
   renderCardControls,
-  folders = [],
+  folders = emptyFolders,
   detailOnly = false,
   initialSelectedId = null,
   onDetailClose,
@@ -837,7 +839,8 @@ export function CollectionView({
     () =>
       remote?.page?.groups.map(group => ({
         ...groupCollection(group.copies, displayedCopies)[0],
-        isFirstOwner: group.firstOwner
+        isFirstOwner: group.firstOwner,
+        copyCount: group.copyCount
       })) ?? [],
     [remote?.page, displayedCopies]
   );
@@ -1847,7 +1850,12 @@ export function CollectionView({
         sectionId="category"
         defaultOpen
       >
-        {categories.map(item => (
+        {(pagesAdapter?.visitor
+          ? Object.keys(remote?.counts?.categories ?? {}).sort((a, b) =>
+              a.localeCompare(b, "fr")
+            )
+          : categories
+        ).map(item => (
           <button
             type="button"
             key={item}
@@ -3030,7 +3038,7 @@ export function CollectionView({
                   )}
                 </section>
               ) : (remote ? remote.error : loadError) &&
-                (ownedCopies === 0 || cosmeticFilter) ? (
+                (readOnly || ownedCopies === 0 || cosmeticFilter) ? (
                 <div
                   role="alert"
                   className="rounded-panel border border-danger/40 px-6 py-12 text-center"
@@ -3110,6 +3118,7 @@ export function CollectionView({
                 >
                   {visibleGroups.map(group => {
                     const card = group.representative;
+                    const copyCount = group.copyCount ?? group.cards.length;
                     const meta = presentation[card.instanceId];
                     const eligible = eligibleCopies(
                       group.cards,
@@ -3139,7 +3148,7 @@ export function CollectionView({
                             action: selecting ? "select" : "view",
                             name: card.name,
                             rarity: card.rarity,
-                            count: group.cards.length
+                            count: copyCount
                           })}
                           aria-pressed={selecting ? checked : undefined}
                           aria-haspopup={selecting ? undefined : "dialog"}
@@ -3168,11 +3177,17 @@ export function CollectionView({
                               animated={!readOnly}
                               imageSizes={COLLECTION_CARD_IMAGE_SIZES}
                               rarityAccessory={
-                                group.cards.length > 1 && (
-                                  <span className="yk-collection-copy-count">
-                                    ×{group.cards.length}
-                                  </span>
-                                )
+                                group.copyCount !== undefined
+                                  ? group.copyCount > 1 && (
+                                      <span className="yk-collection-copy-count">
+                                        ×{group.copyCount}
+                                      </span>
+                                    )
+                                  : group.cards.length > 1 && (
+                                      <span className="yk-collection-copy-count">
+                                        ×{group.cards.length}
+                                      </span>
+                                    )
                               }
                             />
                           </CardShell>

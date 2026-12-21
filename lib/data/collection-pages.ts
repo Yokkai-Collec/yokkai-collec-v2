@@ -11,8 +11,10 @@ export type CollectionPageGroup = {
   key: string;
   copies: ServerCopy[];
   firstOwner: boolean;
+  copyCount?: number;
 };
 export type CollectionPage = {
+  counts?: CollectionCounts;
   total: number;
   offset: number;
   groups: CollectionPageGroup[];
@@ -125,6 +127,8 @@ export async function getCollectionSelection(filters: CollectionFilters, binderK
 }
 
 export type CollectionPagesAdapter = {
+  visitor?: boolean;
+  enrichPage?: (page:CollectionPage)=>Promise<CollectionPage>;
   selection?: typeof getCollectionSelection;
   page: typeof getCollectionGroupsPage;
   counts: typeof getCollectionCounts;

@@ -251,6 +251,74 @@ test("collection pages match the client's filters, order, grouping and counters"
     auctionOnly: false,
     lockedOnly: false
   };
+  // Paginated public reads share the grid grouping without revealing private folders.
+  const visitorPage = async (filters, offset = 0, limit = 36) =>
+    (
+      await db.query(
+        "select public.get_friend_collection_page($1,$2,$3,$4) page",
+        [player, JSON.stringify(filters), offset, limit]
+      )
+    ).rows[0].page;
+  const visitCopies = async group =>
+    (
+      await db.query(
+        "select public.get_friend_collection_copies($1,$2,$3) copies",
+        [player, [group.copies[0].id], group.key]
+      )
+    ).rows[0].copies;
+  for (const scope of [
+    { sort: "rarity" },
+    { sort: "recent", duplicatesOnly: true },
+    { sort: "oldest", shinyOnly: true },
+    { sort: "name", category: ["Games"] },
+    { sort: "name", query: "saga 2" }
+  ]) {
+    const expected = groupCollection(
+      filterCollection(client, { ...empty, ...scope }, isFrozen)
+    );
+    const first = await visitorPage(scope, 0, 9);
+    assert.equal(first.total, expected.length);
+    assert.equal(first.counts.copies, client.length);
+    assert.equal(first.counts.groups, groupCollection(client).length);
+    const all = [...first.groups, ...(await visitorPage(scope, 9, 60)).groups];
+    assert.deepEqual(
+      all.map(g => g.key),
+      Array.from(expected, g => g.key)
+    );
+    for (const [i, g] of all.entries()) {
+      assert.equal(g.copyCount, expected[i].cards.length);
+      assert.equal(g.copies.length, 1);
+      assert.equal(g.copies[0].folderId, null);
+      assert.equal(
+        g.copies[0].instanceId,
+        expected[i].representative.instanceId
+      );
+    }
+  }
+  const example = (await visitorPage({ duplicatesOnly: true })).groups[0];
+  const detail = await visitCopies(example);
+  assert.equal(detail.length, example.copyCount);
+  assert.ok(detail.every(c => c.folderId === null));
+  await db.exec("reset role");
+  await db.query(
+    "update public.user_profiles set is_public=false where user_id=$1",
+    [player]
+  );
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+    other
+  ]);
+  await db.exec("set role authenticated");
+  await assert.rejects(visitorPage({}), /PROFILE_PRIVATE/);
+  await assert.rejects(visitCopies(example), /PROFILE_PRIVATE/);
+  await db.exec("reset role");
+  await db.query(
+    "update public.user_profiles set is_public=true where user_id=$1",
+    [player]
+  );
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+    player
+  ]);
+  await db.exec("set role authenticated");
   const filters = [
     {},
     { query: "a" },

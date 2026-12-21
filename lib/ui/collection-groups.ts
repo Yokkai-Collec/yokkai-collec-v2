@@ -2,6 +2,7 @@ import type { CollectedCard } from "@/lib/data/cards";
 
 export type CollectionGroup = {
   key: string;
+  copyCount?: number;
   cards: CollectedCard[];
   representative: CollectedCard;
   firstObtainedAt: string;
