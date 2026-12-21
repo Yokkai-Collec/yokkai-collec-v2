@@ -59,7 +59,12 @@ function TitleCrown() {
         fillRule="evenodd"
         d="M2 7.5 7.5 11 12 4l4.5 7L22 7.5 19.5 17h-15Zm10 3-2 2.5 2 2.5 2-2.5Z"
       />
-      <rect x="4.5" y="18.5" width="15" height="2" rx="1" />
+      <path
+        d="M5.5 19.5h13"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
       <circle cx="12" cy="4" r="1.5" />
       <circle cx="2.5" cy="7.5" r="1.25" />
       <circle cx="21.5" cy="7.5" r="1.25" />
@@ -513,7 +518,7 @@ export function Topbar({
                   ) : (
                     <ul className="yk-notification-list">
                       {shown.map(n => {
-                        const [glyph, color, iconSrc = n.proBadgeSrc] =
+                        const [glyph, color, src = n.proBadgeSrc] =
                           notificationStyle[n.kind];
                         const purchasedCard =
                           n.kind === "won" && n.requestCards?.length === 1;
@@ -527,9 +532,9 @@ export function Topbar({
                               >
                                 {n.kind === "player-title" ? (
                                   <TitleCrown />
-                                ) : iconSrc ? (
+                                ) : src ? (
                                   <Image
-                                    src={iconSrc}
+                                    src={src}
                                     width={36}
                                     height={36}
                                     alt=""
