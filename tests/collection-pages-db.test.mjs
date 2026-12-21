@@ -312,6 +312,19 @@ test("collection pages match the client's filters, order, grouping and counters"
   const example = (await visitorPage({ duplicatesOnly: true })).groups[0];
   const detail = await visitCopies(example);
   assert.equal(detail.length, example.copyCount);
+  const chosen = detail.find(
+    c => c.instanceId !== example.copies[0].instanceId
+  );
+  const preferredPage = async id =>
+    (
+      await visitorPage({ preferred: { [example.key]: id } }, 0, 60)
+    ).groups.find(g => g.key === example.key);
+  const changed = await preferredPage(chosen.instanceId);
+  assert.equal(changed.copies.length, 1);
+  assert.equal(changed.copies[0].instanceId, chosen.instanceId);
+  assert.equal(changed.copyCount, example.copyCount);
+  assert.equal(changed.firstLrCopy, example.firstLrCopy);
+  assert.deepEqual(await preferredPage(uuid("38830000", 999)), example);
   assert.ok(detail.every(c => c.folderId === null));
   await db.exec("reset role");
   await db.query(

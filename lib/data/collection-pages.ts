@@ -53,7 +53,7 @@ async function rpc<T>(name: string, args?: Record<string, unknown>) {
 
 export async function getCollectionGroupsPage(
   filters: CollectionFilters,
-  position: { after?: string | null; offset?: number; limit: number }
+  position: { after?: string | null; offset?: number; limit: number; preferred?: Record<string, string> }
 ): Promise<CollectionPage | null> {
   const page = await rpc<
     Omit<CollectionPage, "groups"> & {

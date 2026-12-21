@@ -105,7 +105,9 @@ begin
           where u.user_id=p_friend_id and u.card_id=p.card_id
             and public.friend_collection_variant(p.rarity,u.is_shiny,u.is_evolved)=p.variant
             and (not special or u.is_shiny or u.is_evolved)
-          order by (nullif(u.custom_image_url,'') is not null) desc,date_trunc('milliseconds',u.date_obtention) desc,u.id limit 1
+          -- A local preference can only reorder otherwise visible copies.
+          order by (u.id::text = (p_filters->'preferred'->>(p.card_id::text||':'||p.rarity||':'||p.variant))) desc nulls last,
+            (nullif(u.custom_image_url,'') is not null) desc,date_trunc('milliseconds',u.date_obtention) desc,u.id limit 1
         )))) from page p),'[]'))
   );
 end; $$;

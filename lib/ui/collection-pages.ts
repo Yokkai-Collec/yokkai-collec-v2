@@ -32,9 +32,10 @@ export function collectionPageReader(
     number,
     { until: number; request: Promise<CollectionPage | null> }
   >();
-  return (page: number) => {
+  return (page: number, preferred?: Record<string, string>) => {
     if (adapter.visitor)
       return adapter.page(filters, {
+        preferred,
         offset: (page - 1) * pageSize,
         limit: pageSize
       });
@@ -70,6 +71,7 @@ export function useCollectionPages(
   source: CollectionPagesSource | undefined,
   {
     filters,
+    preferred,
     page,
     pageSize,
     loadGrid,
@@ -77,6 +79,7 @@ export function useCollectionPages(
     license
   }: {
     filters: CollectionFilters;
+    preferred?: Record<string, string>;
     page: number;
     pageSize: number;
     loadGrid: boolean;
@@ -118,7 +121,8 @@ export function useCollectionPages(
     if (!readPage || !loadGrid) return;
     let active = true;
     const run = () =>
-      readPage(page).then(
+      // Read preferences on navigation. Picking a copy never reloads the grid.
+      readPage(page, preferred).then(
         next => {
           if (!active || !next) return;
           setFailure(null);
@@ -138,7 +142,8 @@ export function useCollectionPages(
               enriched => {
                 if (active) {
                   setResult({ key: pageKey, value: enriched });
-                  show(enriched);
+                  // Keep an explicit selection made during metadata loading.
+                  remember(enriched.groups.flatMap(group => group.copies));
                 }
               },
               () => {}

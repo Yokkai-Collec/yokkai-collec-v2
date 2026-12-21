@@ -37,11 +37,24 @@ export function friendPages(owner: string) {
     );
   const adapter: CollectionPagesAdapter = {
     visitor: true,
-    page: async (filters, { offset, limit }) => {
+    page: async (filters, { offset, limit, preferred }) => {
+      // Only send bounded, well-formed public copy preferences for this profile.
+      const choices = Object.entries(preferred ?? {})
+        .filter(
+          ([key, id]) =>
+            /^[0-9a-f-]{36}:(C|R|SR|SSR|LR):(normal|shiny|evolved)$/i.test(
+              key
+            ) && /^[0-9a-f-]{36}$/i.test(id)
+        )
+        .slice(-128);
       const page = await load<CollectionPage>(
         "grid",
         "get_friend_collection_page",
-        { p_filters: filters, p_offset: offset ?? 0, p_limit: limit }
+        {
+          p_filters: { ...filters, preferred: Object.fromEntries(choices) },
+          p_offset: offset ?? 0,
+          p_limit: limit
+        }
       );
 
       return page;
