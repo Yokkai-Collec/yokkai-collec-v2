@@ -41,6 +41,7 @@ export type AppNotification = {
   readAt: string | null;
   createdAt: string;
   cardName: string | null;
+  auctionUnavailable?: boolean;
   actorPseudo: string | null;
   achievementName: string | null;
   titleId?: string;
