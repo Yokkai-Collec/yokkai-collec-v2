@@ -26,7 +26,7 @@ export async function withCollectionCovers<
       return image || frame
         ? {
             ...item,
-            ...(image ? { image } : {}),
+            ...(image ? { image, fallbackImage: item.image } : {}),
             ...(frame ? { coverFrame: frame } : {})
           }
         : item;
