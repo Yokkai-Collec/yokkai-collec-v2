@@ -462,6 +462,10 @@ const allowlist = {
   ], // Catalogue fields only, no copy or player identifiers.
   "public.get_first_lr_copy_badges(uuid[])": ["authenticated"], // Public #1 distinction for requested LR instance IDs only.
   "public.get_decision_pack_status()": ["authenticated"], // Reads the current player's pack state.
+  "public.get_friend_collection_page(uuid, jsonb, integer, integer)": [
+    "authenticated"
+  ], // Recheck collection visibility for every page.
+  "public.get_friend_collection_copies(uuid, uuid[], text)": ["authenticated"], // Same viewer and owner check on detail reads.
   "public.get_friend_collection(uuid)": ["authenticated"], // Collection read enforces friendship and privacy.
   "public.get_friend_panini_album_cards_page(uuid, text, text, text, boolean, integer, integer)":
     ["authenticated"], // Panini card progress enforces the same collection privacy before reading another player.
