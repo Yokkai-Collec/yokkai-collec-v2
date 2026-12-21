@@ -430,13 +430,15 @@ const golden = {
     "7d40dec00e9e3094ee74a289d6a384f83309d229059713774318c8f9f2680e3e",
   "components/collection.tsx":
     // Prestige stage replaces the Master label on the grid and both detail cards.
-    "6fe336972db0dca6c5202cf476139265ecdb24df4359fc608dacce4396b9421f",
+    // Public groups carry the full copy count and LR #1 source on a single card.
+    "9ce334aed024a875bbc927a223079ccc8b4af23f5a05a05fdf05304e335bd116",
   "components/conversation-trade.tsx":
     "2a52f8358cd939dafe6bc0fce9429c43005751db37fd7bd64baa550ab593a549",
   "lib/data/market.ts":
     "0fc671b345532490ede7e4b3223eeff82422892d01b051927e17edadb58d273a",
   "lib/data/trades.ts":
-    "d3089872fdbf7f509b59add46232f5caeba89aaa4dcbd9aeb104ce304378779d",
+    // Conditional offer pages and partner contexts include the last server revision.
+    "a3e955bc4da53724ee99e60b45a25b0e3b77205233f7a66f6d1a948f3a501e66",
   "lib/data/friends.ts":
     "d964ae06d7dcaa994cf3f9d3dc2548edd9018b275d61975da7b34c18613d743a",
   "lib/data/friend-feed.ts":

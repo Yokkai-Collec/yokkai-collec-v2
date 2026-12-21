@@ -90,6 +90,9 @@ const ProfileFeaturedCollection = dynamic(() =>
 function warmCollectionView() {
   void import("@/components/collection").catch(() => {});
 }
+const FriendCollection = dynamic(
+  () => import("@/components/friend-collection")
+);
 const CollectionView = dynamic(
   () => import("@/components/collection").then(module => module.CollectionView),
   {
@@ -575,9 +578,6 @@ export type ProfileAdapter = {
   uploadBanner?: typeof uploadBanner;
 };
 const liveProfile: ProfileAdapter = {
-  friendCollection: id => getFriendCollection(id, false),
-  enrichFriendCollection: async cards =>
-    (await import("@/lib/data/binders")).withBinderMetadata(cards),
   profile: getProfile,
   wishlist: getWishlist,
   blocked: listBlockedUsers,
@@ -846,7 +846,7 @@ export function ProfileExperience({
     const friendId = profile.id;
     setCollectionOpen(true);
     warmCollectionView();
-    if (friendCards) return;
+    if (adapter === liveProfile || friendCards) return;
     if (collectionRequest.current?.ownerId === friendId)
       return collectionRequest.current.promise;
     setCollectionError("");
@@ -1575,12 +1575,22 @@ export function ProfileExperience({
         )}
       </Modal>
       <Modal
-        open={collectionOpen}
+        open={collectionOpen && profile.canViewCollection}
         onClose={() => setCollectionOpen(false)}
         title={t("profileUi.collectionFor", { name: profile.pseudo })}
         className="yk-friend-collection-modal yk-friend-card-grid-modal"
       >
-        {collectionError ? (
+        {adapter === liveProfile ? (
+          collectionOpen &&
+          profile.canViewCollection && (
+            <FriendCollection
+              key={profile.id}
+              owner={profile.id}
+              loadPaniniAlbums={loadFriendPaniniAlbums}
+              loadPaniniAlbumCards={loadFriendPaniniAlbumCards}
+            />
+          )
+        ) : collectionError ? (
           <div className="yk-empty-state">
             <p>
               {t(gameErrorKey(collectionError, "profileUi.profileUnavailable"))}

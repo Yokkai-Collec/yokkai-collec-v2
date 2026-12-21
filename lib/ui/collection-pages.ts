@@ -32,7 +32,13 @@ export function collectionPageReader(
     number,
     { until: number; request: Promise<CollectionPage | null> }
   >();
-  return (page: number) => {
+  return (page: number, preferred?: Record<string, string>) => {
+    if (adapter.visitor)
+      return adapter.page(filters, {
+        preferred,
+        offset: (page - 1) * pageSize,
+        limit: pageSize
+      });
     const hit = pages.get(page);
     if (hit && hit.until > Date.now()) return hit.request;
     const after = cursors.get(page);
@@ -65,6 +71,7 @@ export function useCollectionPages(
   source: CollectionPagesSource | undefined,
   {
     filters,
+    preferred,
     page,
     pageSize,
     loadGrid,
@@ -72,6 +79,7 @@ export function useCollectionPages(
     license
   }: {
     filters: CollectionFilters;
+    preferred?: Record<string, string>;
     page: number;
     pageSize: number;
     loadGrid: boolean;
@@ -112,27 +120,55 @@ export function useCollectionPages(
   useEffect(() => {
     if (!readPage || !loadGrid) return;
     let active = true;
-    readPage(page).then(
-      next => {
-        if (!active || !next) return;
-        setFailure(null);
-        setResult({ key: pageKey, value: next });
-        remember(next.groups.flatMap(group => group.copies));
-      },
-      error => {
-        if (active)
-          setFailure({
-            key: pageKey,
-            value: error instanceof Error ? error.message : "failed"
-          });
-      }
-    );
+    const run = () =>
+      // Read preferences on navigation. Picking a copy never reloads the grid.
+      readPage(page, preferred).then(
+        next => {
+          if (!active || !next) return;
+          setFailure(null);
+          setResult({ key: pageKey, value: next });
+          const show = (value: CollectionPage) => {
+            const entries = value.groups.flatMap(group => group.copies);
+            if (adapter?.visitor)
+              setSeen({
+                key: String(version),
+                value: new Map(entries.map(copy => [copy.instanceId, copy]))
+              });
+            else remember(entries);
+          };
+          show(next);
+          if (adapter?.enrichPage)
+            void adapter.enrichPage(next).then(
+              enriched => {
+                if (active) {
+                  setResult({ key: pageKey, value: enriched });
+                  // Keep an explicit selection made during metadata loading.
+                  remember(enriched.groups.flatMap(group => group.copies));
+                }
+              },
+              () => {}
+            );
+        },
+        error => {
+          if (active)
+            setFailure({
+              key: pageKey,
+              value: error instanceof Error ? error.message : "failed"
+            });
+        }
+      );
+    const timer =
+      adapter?.visitor && filters.query.trim()
+        ? setTimeout(run, 250)
+        : undefined;
+    if (timer === undefined) void run();
     return () => {
       active = false;
+      clearTimeout(timer);
     };
     // remember only depends on version, already part of query.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readPage, page, pageKey, loadGrid]);
+  }, [readPage, page, pageKey, loadGrid, adapter, filters.query]);
 
   useEffect(() => {
     if (
@@ -226,8 +262,13 @@ export function useCollectionPages(
     ? result.value
     : null;
   return {
-    page: current ?? latestForFilters,
+    page: adapter.visitor
+      ? pick(failure, pageKey, "")
+        ? null
+        : current
+      : (current ?? latestForFilters),
     counts:
+      result?.value.counts ??
       initialCounts ??
       pick(
         counts,

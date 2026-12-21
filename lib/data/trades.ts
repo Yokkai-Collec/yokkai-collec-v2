@@ -5,7 +5,7 @@ import tradeLimitsEnglish from "@/messages/trade-limits/en.json";
 import tradeLimitsFrench from "@/messages/trade-limits/fr.json";
 import type { OwnedTradeVariant } from "@/lib/ui/trade-ownership";
 import { withTradeOfferOwnership } from "@/lib/data/trade-offer-ownership";
-import { readCompactTradeContext } from "@/lib/data/trade-context";
+import { readCompactTradeContext, expandTradeContext } from "@/lib/data/trade-context";
 import {
   invalidatePlayerSnapshots,
   withLiveCardFranchises,
@@ -285,14 +285,82 @@ export const listTradeOffers = async () =>
   enrichTradeOffers(
     await call<TradeOffer[]>("list_trade_offers", undefined, true)
   );
-export async function listTradeOffersPage(
-  cursor: PageCursor = null
-): Promise<RpcPage<TradeOffer>> {
-  const page = await call<RpcPage<TradeOffer>>("list_trade_offers", undefined, {
-    cursor
-  });
-  return { ...page, items: await withTradeOfferOwnership(page.items, enrichTradeOffers(page.items)) };
+async function offerPage(page: RpcPage<TradeOffer>) {
+  return {
+    ...page,
+    items: await withTradeOfferOwnership(
+      page.items,
+      enrichTradeOffers(page.items)
+    )
+  };
 }
+
+export async function listTradeOffersPage(cursor: PageCursor = null) {
+  return offerPage(
+    await call<RpcPage<TradeOffer>>("list_trade_offers", undefined, { cursor })
+  );
+}
+
+// One cache per mounted panel. Only reuse a snapshot confirmed by the server.
+function conditionalRead<K, T>(
+  limit: number,
+  load: (
+    key: K,
+    revision: string | null
+  ) => PromiseLike<{
+    data: { revision: string; value?: unknown } | null;
+    error: { code?: string; message: string } | null;
+  }>,
+  decode: (value: unknown) => T
+) {
+  const cache = new Map<string, { revision: string; value: T }>();
+  return async (input: K) => {
+    const key = JSON.stringify(input);
+    const old = cache.get(key);
+    const { data, error } = await load(input, old?.revision ?? null);
+    if (error?.code === "PGRST202" || error?.code === "42883") return;
+    if (error) throw new Error(tradeErrorMessage(error.message));
+    if (!data?.revision) throw new Error(tradeErrorMessage(""));
+    if (old?.revision === data.revision) return old.value;
+    if (!data.value) throw new Error(tradeErrorMessage(""));
+    const value = decode(data.value);
+    cache.set(key, { revision: data.revision, value });
+    if (cache.size > limit) cache.delete(cache.keys().next().value!);
+    return value;
+  };
+}
+
+export function createTradeReads() {
+  const page = conditionalRead(
+    8,
+    (cursor: PageCursor, revision) =>
+      db().rpc("get_trade_offers_if_changed", {
+        p_cursor: cursor,
+        p_revision: revision
+      }),
+    data => data as RpcPage<TradeOffer>
+  );
+  const context = conditionalRead(
+    1,
+    (id: string, revision) =>
+      db().rpc("get_trade_context_if_changed", {
+        p_friend_id: id,
+        p_revision: revision
+      }),
+    expandTradeContext
+  );
+  return {
+    async offers(cursor: PageCursor = null) {
+      const current = await page(cursor);
+      // Live labels and ownership may change even if the offer stays the same.
+      return current ? offerPage(current) : listTradeOffersPage(cursor);
+    },
+    async context(id: string) {
+      return (await context(id)) ?? getTradeContext(id);
+    }
+  };
+}
+
 async function refreshTradeConnection() {
   if (typeof window === "undefined") return;
   await fetch("/api/security/network-observation", {

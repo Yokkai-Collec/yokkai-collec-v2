@@ -110,3 +110,59 @@ test("trade page looks up the receiving side of active offers in bounded batches
     );
   assert.equal(items[2].receivedOwnership, undefined);
 });
+
+test("conditional trade refreshes isolate panels and partners and recheck ownership", async () => {
+  const requests = [];
+  let checks = 0;
+  let denied = false;
+  const rpc = async (name, args) => {
+    requests.push(args);
+    if (denied) return { error: { message: "FRIENDS_ONLY" } };
+    if (args.p_revision) return { data: { revision: args.p_revision } };
+    if (name === "get_trade_context_if_changed")
+      return {
+        data: { revision: "ctx", value: { friend: { id: args.p_friend_id } } }
+      };
+    assert.equal(name, "get_trade_offers_if_changed");
+    return {
+      data: {
+        revision: "one",
+        value: {
+          items: [{ id: "pending", offeredCards: [], requestedCards: [] }],
+          nextCursor: null
+        }
+      }
+    };
+  };
+  const { createTradeReads } = load(
+    "lib/data/trades.ts",
+    name =>
+      ({
+        "@/utils/supabase/client": { createClient: () => ({ rpc }) },
+        "@/lib/data/trade-context": { expandTradeContext: v => v },
+        "@/lib/data/cards": { withLiveCardFranchises: async c => c },
+        "@/lib/data/trade-offer-ownership": {
+          withTradeOfferOwnership: async (_items, v) => {
+            checks++;
+            return v;
+          }
+        }
+      })[name] ?? {}
+  );
+  const reads = createTradeReads();
+  await reads.offers(null);
+  assert.equal((await reads.offers(null)).items[0].id, "pending");
+  assert.equal(checks, 2);
+  await reads.offers({ id: "next" });
+  await createTradeReads().offers(null);
+  const a = await reads.context("a");
+  assert.equal(await reads.context("a"), a);
+  assert.equal((await reads.context("b")).friend.id, "b");
+  assert.deepEqual(
+    requests.map(r => r.p_revision),
+    [null, "one", null, null, null, "ctx", null]
+  );
+  denied = true;
+  await assert.rejects(reads.context("b"));
+  await assert.rejects(reads.offers(null));
+});
