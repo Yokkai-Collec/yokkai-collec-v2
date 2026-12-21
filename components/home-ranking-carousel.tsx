@@ -49,7 +49,7 @@ export function HomeRankingCarousel({
   const t = useTranslations("homeRankingCarousel"),
     names = useTranslations("communityRanking");
   const [index, setIndex] = useState(0);
-  const [activeHeight, setActiveHeight] = useState<number>();
+  const [stopped, setStopped] = useState(false);
   const [hovered, setHovered] = useState(false),
     [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false),
@@ -67,7 +67,7 @@ export function HomeRankingCarousel({
     reducedSnapshot,
     serverSnapshot
   );
-  const isPaused = reduced,
+  const isPaused = reduced || stopped,
     kind = HOME_RANKING_KINDS[index];
   const label = (value: typeof kind) =>
     names(
@@ -155,18 +155,6 @@ export function HomeRankingCarousel({
         setPages(current => ({ ...current, [next]: { status: "error" } }))
       );
   };
-  useEffect(() => {
-    const resize = () =>
-      setActiveHeight(
-        Math.min(
-          window.innerWidth < 600 ? 560 : 420,
-          Math.max(320, window.innerHeight - 260)
-        )
-      );
-    resize();
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, []);
   return (
     <div
       onClickCapture={playerPreview.onClickCapture}
@@ -175,13 +163,6 @@ export function HomeRankingCarousel({
       role="region"
       aria-roledescription={t("carouselRole")}
       aria-label={t("label")}
-      style={
-        {
-          "--home-ranking-height": activeHeight
-            ? activeHeight + "px"
-            : undefined
-        } as CSSProperties
-      }
       data-active-ranking={kind}
       data-paused={isPaused}
       onMouseEnter={() => setHovered(true)}
@@ -204,7 +185,10 @@ export function HomeRankingCarousel({
               type="button"
               aria-pressed={index === i}
               aria-controls={`home-ranking-slide-${value}`}
-              onClick={() => setIndex(i)}
+              onClick={() => {
+                setIndex(i);
+                setStopped(true);
+              }}
             >
               <RankingIcon kind={value} />
               {label(value)}
@@ -212,17 +196,42 @@ export function HomeRankingCarousel({
           ))}
         </div>
         <div className="yk-home-ranking-actions">
-          <Link
-            href={homeRankingHref(kind)}
-            className="yk-button yk-button-primary yk-home-panel-action"
-          >
+          {!reduced && (
+            <button
+              type="button"
+              className="yk-home-ranking-motion"
+              aria-label={t(stopped ? "play" : "pause")}
+              title={t(stopped ? "play" : "pause")}
+              onClick={() => {
+                if (stopped) {
+                  // Explicit play resumes even while the control still has focus.
+                  setFocused(false);
+                  setHovered(false);
+                }
+                setStopped(!stopped);
+              }}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+                fill="currentColor"
+              >
+                <path
+                  d={stopped ? "M4 2 14 8 4 14Z" : "M3 2h3v12H3zm7 0h3v12h-3z"}
+                />
+              </svg>
+            </button>
+          )}
+          <Link href={homeRankingHref(kind)} className="yk-home-ranking-link">
             {t("viewRanking")} <span aria-hidden="true">↗</span>
           </Link>
         </div>
       </div>
       <div
         className="yk-home-ranking-viewport"
-        style={{ height: activeHeight }}
+        onMouseEnter={() => setHovered(true)}
       >
         <div
           className="yk-home-ranking-track"
@@ -236,7 +245,6 @@ export function HomeRankingCarousel({
               key={value}
               id={`home-ranking-slide-${value}`}
               className="yk-home-ranking-slide"
-              tabIndex={kind === value ? 0 : -1}
               role="group"
               aria-roledescription={t("slideRole")}
               aria-label={label(value)}

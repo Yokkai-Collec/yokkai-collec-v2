@@ -45,11 +45,6 @@ export async function HomeLeaderboard({ userId }: { userId: string }) {
               data-rank={entry.position <= 3 ? entry.position : undefined}
               className={entry.userId === userId ? "is-you" : undefined}
             >
-              <span className="yk-home-ranking-sparks" aria-hidden="true">
-                {[0, 1, 2, 3, 4, 5].map(spark => (
-                  <i key={spark} />
-                ))}
-              </span>
               <span
                 className="yk-home-ranking-rank"
                 aria-label={t("rank", { position: entry.position })}
@@ -86,7 +81,7 @@ export async function HomeLeaderboard({ userId }: { userId: string }) {
                     cosmetics={ranking.profileStyles?.[entry.userId]}
                     name={entry.pseudo}
                     image={entry.avatarUrl ?? undefined}
-                    size={64}
+                    size={entry.position === 1 ? 76 : 64}
                   />
                 </span>
                 <span>
@@ -135,7 +130,7 @@ export async function HomeLeaderboard({ userId }: { userId: string }) {
                   cosmetics={ranking.profileStyles?.[entry.userId]}
                   name={entry.pseudo}
                   image={entry.avatarUrl ?? undefined}
-                  size={36}
+                  size={40}
                 />
                 <span>
                   <strong>

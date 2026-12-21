@@ -107,7 +107,7 @@ export function HomeCommunityRanking({
           cosmetics={data.profileStyles[entry.userId]}
           name={entry.pseudo}
           image={entry.avatarUrl ?? undefined}
-          size={podium ? 64 : 36}
+          size={podium ? (entry.position === 1 ? 76 : 64) : 40}
         />
       </span>
       <span>
