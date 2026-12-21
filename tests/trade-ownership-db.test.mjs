@@ -104,12 +104,12 @@ test("trade context counts all of the viewer's variants without exposing locked 
     ).rows[0].v;
   await db.exec("set role authenticated");
   const original = await refresh(null);
-  assert.deepEqual(original.context, compact);
+  assert.deepEqual(original.value, compact);
   assert.deepEqual(await refresh(original.revision), {
     revision: original.revision
   });
   const empty = await offers(null);
-  assert.deepEqual(empty.page.items, []);
+  assert.deepEqual(empty.value.items, []);
   assert.deepEqual(await offers(empty.revision), { revision: empty.revision });
   await db.exec("reset role");
   await db.query(
@@ -117,19 +117,19 @@ test("trade context counts all of the viewer's variants without exposing locked 
     [friend, owner]
   );
   const pending = await offers(empty.revision);
-  assert.equal(pending.page.items[0].status, "pending");
+  assert.equal(pending.value.items[0].status, "pending");
   await db.query(
     "update public.trade_offers set status='cancelled' where id=$1",
-    [pending.page.items[0].id]
+    [pending.value.items[0].id]
   );
   assert.equal(
-    (await offers(pending.revision)).page.items[0].status,
+    (await offers(pending.revision)).value.items[0].status,
     "cancelled"
   );
   await db.query("update public.user_cards set is_locked=true where id=$1", [
     normal
   ]);
-  assert.equal((await refresh(original.revision)).context.other.length, 0);
+  assert.equal((await refresh(original.revision)).value.other.length, 0);
   await db.query("update public.user_cards set is_locked=false where id=$1", [
     normal
   ]);
@@ -137,7 +137,7 @@ test("trade context counts all of the viewer's variants without exposing locked 
     stranger
   ]);
   await assert.rejects(refresh(original.revision), /FRIENDS_ONLY/);
-  assert.deepEqual((await offers(pending.revision)).page.items, []);
+  assert.deepEqual((await offers(pending.revision)).value.items, []);
   const reverse = await call(friend, owner);
   assert.deepEqual(reverse.ownedVariants, [
     { id: card, rarity: "SSR", shiny: false, isEvolved: false, count: 2 }

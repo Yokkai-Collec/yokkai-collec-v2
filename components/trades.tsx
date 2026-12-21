@@ -688,10 +688,14 @@ export function TradesPanel({
   }
   const [friends, setFriends] = useState<FriendUser[]>([]);
   const [friendQuery, setFriendQuery] = useState("");
-  const visibleFriends = friends.filter(friend =>
-    friend.pseudo
-      .toLocaleLowerCase("en-US")
-      .includes(friendQuery.trim().toLocaleLowerCase("en-US"))
+  // A partial name match can cost two full inventories. Load only on selection.
+  const search = friendQuery.trim().toLocaleLowerCase("en-US");
+  const visibleFriends = useMemo(
+    () =>
+      friends.filter(friend =>
+        friend.pseudo.toLocaleLowerCase("en-US").includes(search)
+      ),
+    [friends, search]
   );
   const [offers, setOffers] = useState<TradeOffer[]>([]);
   const [tab, setTab] = useState<TradeTab>(
@@ -727,29 +731,6 @@ export function TradesPanel({
   useEffect(() => {
     loadedFriend.current = context?.friend.id;
   }, [context]);
-  const preparedContext = useRef<
-    { friendId: string; value: Promise<TradeContext> } | undefined
-  >(undefined);
-  useEffect(() => {
-    if (fixedTargetId || tab !== "compose" || friendQuery.trim().length < 2)
-      return;
-    const matches = friends.filter(friend =>
-      friend.pseudo
-        .toLocaleLowerCase("en-US")
-        .includes(friendQuery.trim().toLocaleLowerCase("en-US"))
-    );
-    if (matches.length !== 1 || matches[0].id === friendIdRef.current) return;
-    const timer = window.setTimeout(() => {
-      const value = loadContext(matches[0].id);
-      preparedContext.current = { friendId: matches[0].id, value };
-      void value.catch(() => {});
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      preparedContext.current = undefined;
-    };
-  }, [loadContext, fixedTargetId, friendQuery, friends, tab]);
-
   const offeredRef = useRef(offered);
   const requestedRef = useRef(requested);
   const submissionLock = useRef(false);
@@ -941,11 +922,7 @@ export function TradesPanel({
     resolvedFixedFriend?.input,
     t
   ]);
-  async function chooseFriend(
-    id: string,
-    parentId: string | null = null,
-    requestedCardId?: string
-  ) {
+  async function chooseFriend(id: string, parentId: string | null = null) {
     if (fixedTargetId && id !== fixedTargetId) return;
     friendIdRef.current = id;
     loadedFriend.current = undefined;
@@ -964,22 +941,9 @@ export function TradesPanel({
         () => ({
           friendId: friendIdRef.current,
           requestId: contextRequest.current
-        }),
-        preparedContext.current
+        })
       );
-      preparedContext.current = undefined;
-      if (nextContext) {
-        setContext(nextContext);
-        if (requestedCardId) {
-          if (
-            nextContext.friendCards.some(
-              card => card.instanceId === requestedCardId
-            )
-          )
-            updateRequested(new Set([requestedCardId]));
-          else setError("This card is no longer available to trade.");
-        }
-      }
+      if (nextContext) setContext(nextContext);
     } catch (e) {
       if (friendIdRef.current === id && contextRequest.current === request)
         setError(gameErrorKey(e, gameErrorKey("Couldn't load trades.")));

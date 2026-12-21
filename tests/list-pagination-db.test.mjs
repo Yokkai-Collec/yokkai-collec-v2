@@ -63,7 +63,7 @@ test("bounded trade and auction pages preserve complete player-visible lists", a
           ])
         ).rows[0].v;
       const first = await read(null, null);
-      assert.equal(first.page.items.length, 100);
+      assert.equal(first.value.items.length, 100);
       const same = await read(null, first.revision);
       assert.deepEqual(same, { revision: first.revision });
       const bytes = v => Buffer.byteLength(JSON.stringify(v));
@@ -74,9 +74,9 @@ test("bounded trade and auction pages preserve complete player-visible lists", a
           ", unchanged " +
           bytes(same)
       );
-      const second = await read(first.page.nextCursor, first.revision);
-      assert.notEqual(first.page.items[0].id, second.page.items[0].id);
-      assert.deepEqual(await read(first.page.nextCursor, second.revision), {
+      const second = await read(first.value.nextCursor, first.revision);
+      assert.notEqual(first.value.items[0].id, second.value.items[0].id);
+      assert.deepEqual(await read(first.value.nextCursor, second.revision), {
         revision: second.revision
       });
     }

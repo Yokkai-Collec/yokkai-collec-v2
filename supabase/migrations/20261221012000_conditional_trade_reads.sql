@@ -11,7 +11,7 @@ declare
   revision text:=md5(auth.uid()::text||page::text);
 begin
   if revision=p_revision then return json_build_object('revision',revision); end if;
-  return json_build_object('revision',revision,'page',page);
+  return json_build_object('revision',revision,'value',page);
 end; $$;
 
 create function public.get_trade_context_if_changed(p_friend_id uuid,p_revision text)
@@ -21,7 +21,7 @@ declare
   revision text:=md5(auth.uid()::text||p_friend_id::text||payload::text);
 begin
   if revision=p_revision then return json_build_object('revision',revision); end if;
-  return json_build_object('revision',revision,'context',payload);
+  return json_build_object('revision',revision,'value',payload);
 end; $$;
 
 revoke all on function public.get_trade_offers_if_changed(jsonb,text),

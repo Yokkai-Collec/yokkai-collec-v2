@@ -413,7 +413,8 @@ const golden = {
   "lib/data/market.ts":
     "0fc671b345532490ede7e4b3223eeff82422892d01b051927e17edadb58d273a",
   "lib/data/trades.ts":
-    "d3089872fdbf7f509b59add46232f5caeba89aaa4dcbd9aeb104ce304378779d",
+    // Conditional offer pages and partner contexts include the last server revision.
+    "a3e955bc4da53724ee99e60b45a25b0e3b77205233f7a66f6d1a948f3a501e66",
   "lib/data/friends.ts":
     "d964ae06d7dcaa994cf3f9d3dc2548edd9018b275d61975da7b34c18613d743a",
   "lib/data/friend-feed.ts":

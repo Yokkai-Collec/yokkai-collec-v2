@@ -121,13 +121,13 @@ test("conditional trade refreshes isolate panels and partners and recheck owners
     if (args.p_revision) return { data: { revision: args.p_revision } };
     if (name === "get_trade_context_if_changed")
       return {
-        data: { revision: "ctx", context: { friend: { id: args.p_friend_id } } }
+        data: { revision: "ctx", value: { friend: { id: args.p_friend_id } } }
       };
     assert.equal(name, "get_trade_offers_if_changed");
     return {
       data: {
         revision: "one",
-        page: {
+        value: {
           items: [{ id: "pending", offeredCards: [], requestedCards: [] }],
           nextCursor: null
         }
