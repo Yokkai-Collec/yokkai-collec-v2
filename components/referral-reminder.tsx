@@ -319,19 +319,20 @@ export function ReferralReminder({
         >
           <div>
             <h2 id="home-referral">{t("donTStopNow")}</h2>
-            <p>
-              <em>{t("bonusPacksOrLargerReserve")}</em>
-            </p>
+            <p>{t("bonusPacksOrLargerReserve")}</p>
           </div>
           <Button
-            className="yk-home-panel-action"
+            className="yk-home-reward-action"
             aria-haspopup="dialog"
             onClick={() => setChoicesOpen(true)}
           >
             {t("seeOptions")}
-            <span aria-hidden="true">↗</span>
+            <span aria-hidden="true">→</span>
           </Button>
-          <div className="yk-home-pack-options-art" aria-hidden="true">
+          <div
+            className="yk-home-pack-options-art yk-home-reward-art"
+            aria-hidden="true"
+          >
             <Image
               src="/assets/home-booster-box.webp"
               alt=""

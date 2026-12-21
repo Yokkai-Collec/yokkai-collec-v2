@@ -703,14 +703,6 @@
     inset 0 0 0 1px color-mix(in srgb, var(--medal) 25%, transparent),
     0 0 30px color-mix(in srgb, var(--medal) 15%, transparent);
 }
-.yk-home-ranking-slide .yk-home-ranking-avatar::before {
-  content: "";
-  position: absolute;
-  inset: -6% -29%;
-  background: linear-gradient(160deg, white, var(--medal) 40% 72%, white);
-  mask: url(/assets/ranking-laurels.svg) center/contain no-repeat;
-  pointer-events: none;
-}
 .yk-home-ranking-slide .yk-home-ranking-crown {
   top: -17px;
   width: 28px;

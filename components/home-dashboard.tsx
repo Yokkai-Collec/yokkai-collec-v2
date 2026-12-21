@@ -68,11 +68,31 @@ export function HomePanel({
   return (
     <section className="yk-home-panel" aria-labelledby={id}>
       <header className="yk-home-panel-heading">
-        <h2 id={id}>{title}</h2>
+        <h2 id={id}>
+          {id === "home-market" && (
+            <svg
+              className="yk-home-section-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m9 3 2-2 8 8-2 2-8-8Zm-7 7 2-2 8 8-2 2-8-8Zm3-1 5-5m1 11 5-5m-4 4 8 8 2-2-8-8M2 22h10" />
+            </svg>
+          )}
+          {title}
+        </h2>
         {href && (
           <Link
             href={href}
-            className="yk-button yk-button-primary yk-home-panel-action"
+            className={
+              id === "home-market"
+                ? "yk-home-section-link"
+                : "yk-button yk-button-primary yk-home-panel-action"
+            }
           >
             {link} <span aria-hidden="true">↗</span>
           </Link>
