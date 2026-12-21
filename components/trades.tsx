@@ -175,11 +175,7 @@ function createTradeOfferReader(
     const epoch = revision;
     const previous = pending?.promise;
     const promise: Promise<Page> = (async () => {
-      if (previous)
-        await previous.then(
-          () => undefined,
-          () => undefined
-        );
+      if (previous) await previous.catch(() => undefined);
       try {
         const page = await (more ? pager.more() : pager.refresh());
         if (epoch === revision) snapshot = page;
@@ -623,22 +619,19 @@ export function TradesPanel({
     [adapter]
   );
   const loadContext = reads?.context ?? adapter.context;
-  const offerPager = useMemo(
+  const offerReader = useMemo(
     () =>
-      createDemandPager(
-        reads
-          ? reads.offers
-          : async () => ({
+      createTradeOfferReader(
+        createDemandPager(
+          reads?.offers ??
+            (async () => ({
               items: await adapter.listOffers(),
               nextCursor: null
-            }),
-        offer => offer.id
+            })),
+          offer => offer.id
+        )
       ),
     [adapter, reads]
-  );
-  const offerReader = useMemo(
-    () => createTradeOfferReader(offerPager),
-    [offerPager]
   );
   const friendPager = useMemo(
     () =>
@@ -658,7 +651,7 @@ export function TradesPanel({
   const [hasMoreFriends, setHasMoreFriends] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   async function readOffers(more = false) {
-    const page = await (more ? offerReader.read(true) : offerReader.read());
+    const page = await offerReader.read(more);
     setHasMoreOffers(!!page.nextCursor);
     return page.items;
   }
@@ -834,14 +827,9 @@ export function TradesPanel({
             );
             const removed =
               nextOffered.removed.length + nextRequested.removed.length;
-            if (nextOffered.removed.length) {
-              offeredRef.current = nextOffered.selected;
-              setOffered(nextOffered.selected);
-            }
-            if (nextRequested.removed.length) {
-              requestedRef.current = nextRequested.selected;
-              setRequested(nextRequested.selected);
-            }
+            if (nextOffered.removed.length) updateOffered(nextOffered.selected);
+            if (nextRequested.removed.length)
+              updateRequested(nextRequested.selected);
             if (removed)
               setSelectionNotice({
                 key: "socialUi.selectionRemoved",
