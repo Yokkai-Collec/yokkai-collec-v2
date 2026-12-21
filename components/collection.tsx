@@ -272,7 +272,8 @@ const emptyPresentation: Record<string, CollectionPresentation> = {};
 const emptyFolders: Folder[] = [];
 export function CollectionView({
   cards,
-  viewerOwnedVariants,
+  recipientName,
+  recipientOwnedVariants,
   loading = false,
   loadError,
   onRetryLoad,
@@ -327,7 +328,8 @@ export function CollectionView({
   adminRemoval?: boolean;
   tradeHref?: (card: CollectedCard) => string;
   // Optional trade controls sit beside the standard card button, never inside it.
-  viewerOwnedVariants?: ReadonlyMap<string, number>;
+  recipientName?: string;
+  recipientOwnedVariants?: ReadonlyMap<string, number>;
   renderCardControls?: (group: CollectionGroup) => React.ReactNode;
   folders?: Folder[];
   detailOnly?: boolean;
@@ -874,14 +876,14 @@ export function CollectionView({
   // Reuse the trade badges' index and the already sorted groups before pagination.
   const shownGroups = useMemo(() => {
     if (serverPagesEnabled) return remoteGroups;
-    if (!missingOnly || !viewerOwnedVariants) return groups;
-    return groups.filter(group => !viewerOwnedVariants.get(group.key));
+    if (!missingOnly || !recipientOwnedVariants) return groups;
+    return groups.filter(group => !recipientOwnedVariants.get(group.key));
   }, [
     serverPagesEnabled,
     remoteGroups,
     groups,
     missingOnly,
-    viewerOwnedVariants
+    recipientOwnedVariants
   ]);
   const matchingGroups = remote
     ? (remote.page?.total ?? 0)
@@ -1859,7 +1861,7 @@ export function CollectionView({
         <span>{tc("shinyEvolved")}</span>
         <i />
       </button>
-      {viewerOwnedVariants && (
+      {recipientOwnedVariants && (
         <button
           type="button"
           role="switch"
@@ -1870,8 +1872,12 @@ export function CollectionView({
             setPage(1);
           }}
         >
-          <span>{tc("missingOnly")}</span>
-          <i />
+          <span className="text-left [overflow-wrap:anywhere]">
+            {recipientName
+              ? tc("missingFor", { name: recipientName })
+              : tc("missingOnly")}
+          </span>
+          <i className="shrink-0" />
         </button>
       )}
       {(viewMode !== "panini" || !!selectedLicense) && (

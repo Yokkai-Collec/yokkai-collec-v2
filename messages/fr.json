@@ -1525,6 +1525,7 @@
     "fusionConsumption": "Les {count} exemplaires sélectionnés seront consommés. Le résultat est une {rarity} INFINITY{shiny, select, true { Shiny} other {}}, avec l’image choisie et sans dossier.",
     "fusionCombine": "Fusionnez {count} exemplaires {rarity} identiques en une carte INFINITY.",
     "fusionResult": "{rarity} INFINITY{shiny, select, true { Shiny} other {}}",
+    "missingFor": "Manquantes pour {name}",
     "missingOnly": "Cartes manquantes",
     "duplicatesOnly": "Doublons uniquement",
     "binder": "Classeur",
