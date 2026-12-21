@@ -68,13 +68,14 @@ end $$;
 do $$
 declare
   original text := pg_get_functiondef('public.list_notifications(integer)'::regprocedure);
-  anchor text := $a$'cardName',coalesce(c.nom,a.card_snapshot->>'name')$a$;
+  anchor text := 'public.market_request_notification_details(n)';
 begin
   if strpos(original,anchor)=0 then raise exception 'Unexpected notification reader'; end if;
-  execute replace(original,anchor,anchor || $a$,'auctionUnavailable',
-    (n.type in ('auction_sold','auction_won') and a.status='sold'
-     and not a.is_mystery and not a.is_black_market and a.buy_request_id is null
-     and c.id is null and a.card_snapshot is null)$a$);
+  execute replace(original,anchor,anchor || $a$ || case
+    when n.type in ('auction_sold','auction_won') and a.status='sold'
+      and not a.is_mystery and not a.is_black_market and a.buy_request_id is null
+    then jsonb_build_object('auctionUnavailable',c.id is null and a.card_snapshot is null)
+    else '{}'::jsonb end$a$);
 end $$;
 
 commit;
