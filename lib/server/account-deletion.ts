@@ -7,7 +7,10 @@ import { getSupabaseConfig } from "@/utils/supabase/config";
 function serviceClient() {
   const key =
     process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new Error("ACCOUNT_DELETION_NOT_CONFIGURED");
+  if (!key) {
+    console.error("account_deletion_failed", { stage: "CONFIG" });
+    throw new Error("ACCOUNT_DELETION_NOT_CONFIGURED");
+  }
   return createClient(getSupabaseConfig().url, key, {
     auth: {
       persistSession: false,
@@ -26,10 +29,18 @@ export async function deleteAccount(
 ) {
   const admin = client ?? serviceClient();
   if (selfRequested) {
-    const { error } = await admin.rpc("begin_self_requested_account_deletion", {
-      p_user_id: userId
-    });
-    if (error) throw new Error("ACCOUNT_DELETION_START_FAILED");
+    try {
+      const { error } = await admin.rpc(
+        "begin_self_requested_account_deletion",
+        {
+          p_user_id: userId
+        }
+      );
+      if (error) throw error;
+    } catch {
+      console.error("account_deletion_failed", { stage: "SELF_REQUEST" });
+      throw new Error("ACCOUNT_DELETION_START_FAILED");
+    }
   }
   return deleteAccountCore(userId, admin, async () => {
     const { cancelDeletedAccountBilling } =

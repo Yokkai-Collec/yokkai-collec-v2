@@ -45,3 +45,24 @@ dans une variable `NEXT_PUBLIC_`). Le bouton ne peut pas supprimer de compte san
 cette configuration ; aucun secret ne doit être envoyé dans une conversation.
 Après succès, l’action déconnecte, efface les cookies Auth et redirige vers la
 page publique `/account-deleted`.
+
+## Reprendre une demande interrompue
+
+Le serveur écrit `account_deletion_failed` avec l’étape et, si disponibles, un statut HTTP et un code autorisé. Les étapes sont CONFIG, SELF_REQUEST, START, PREPARATION, BILLING_REQUIRED, BILLING, STORAGE_MANIFEST, STORAGE, AUTH et AUTH_VERIFICATION. Si la réponse Auth est perdue, une lecture qui confirme `user_not_found` suffit. Le serveur écrit alors `account_deletion_verified_after_auth_error` sans renvoyer la suppression.
+
+Après la migration `20261221180000_pending_self_deletion.sql`, rechercher les demandes éligibles dans une console SQL privée avec les droits du service. Les UUID doivent rester confidentiels.
+
+```sql
+select user_id, deleted_at
+from public.account_deletion_log
+where public.pending_self_deletion(user_id) is not null
+order by deleted_at;
+```
+
+La fonction exige une demande personnelle déjà inscrite depuis au moins 15 minutes et une identité Auth encore présente. Une sanction, une demande sans origine prouvée ou une suppression terminée ne suffit pas. Vérifier le dossier et l’absence d’opération en cours. Un seul opérateur par compte.
+
+Depuis le dépôt sur un poste d’administration privé, utiliser Node 22.15+ avec les dépendances installées, `NEXT_PUBLIC_SUPABASE_URL` du projet, sa clé privée de service et la configuration de facturation correspondante. Éviter les terminaux enregistrés et l’historique partagé.
+
+1. Lancer `node scripts/resume-account-deletion.mjs <uuid>` pour le diagnostic en lecture seule. Seul `DRY_RUN_ELIGIBLE` signale une reprise possible.
+2. Après validation, lancer `node scripts/resume-account-deletion.mjs <uuid> --apply`. Vérifier le projet et la date avant de recopier la confirmation interactive. La commande revérifie la même demande, passe par les contrôles de facturation, de stockage et de suppression Auth habituels, puis vérifie la disparition de l’identité.
+3. Attendre `REMOVAL_VERIFIED`. En cas d’erreur, vérifier l’étape et refaire le diagnostic avant toute nouvelle décision. `NO_ELIGIBLE_REQUEST` signifie qu’aucune reprise n’est permise. Ne jamais automatiser cette commande ni relancer une suppression depuis le formulaire du joueur.
