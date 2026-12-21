@@ -1525,6 +1525,7 @@
     "fusionConsumption": "{count} selected copies will be consumed. The result is {rarity} INFINITY{shiny, select, true { Shiny} other {}}, with the chosen image and no folder.",
     "fusionCombine": "Combine {count} identical {rarity} copies into one INFINITY card.",
     "fusionResult": "{rarity} INFINITY{shiny, select, true { Shiny} other {}}",
+    "missingOnly": "Missing cards only",
     "duplicatesOnly": "Duplicates only",
     "binder": "Binder",
     "couldntLoadBinders": "Couldn't load binders.",

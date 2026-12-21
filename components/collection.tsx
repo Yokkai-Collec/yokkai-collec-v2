@@ -272,6 +272,7 @@ const emptyPresentation: Record<string, CollectionPresentation> = {};
 const emptyFolders: Folder[] = [];
 export function CollectionView({
   cards,
+  viewerOwnedVariants,
   loading = false,
   loadError,
   onRetryLoad,
@@ -326,6 +327,7 @@ export function CollectionView({
   adminRemoval?: boolean;
   tradeHref?: (card: CollectedCard) => string;
   // Optional trade controls sit beside the standard card button, never inside it.
+  viewerOwnedVariants?: ReadonlyMap<string, number>;
   renderCardControls?: (group: CollectionGroup) => React.ReactNode;
   folders?: Folder[];
   detailOnly?: boolean;
@@ -494,6 +496,7 @@ export function CollectionView({
   } | null>(null);
   const [lockNotice, setLockNotice] = useState("");
   const [unlockError, setUnlockError] = useState("");
+  const [missingOnly, setMissingOnly] = useState(false);
   const [duplicatesOnly, setDuplicatesOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useCollectionSort();
@@ -868,8 +871,21 @@ export function CollectionView({
     () => groupCollection(filtered, displayedCopies),
     [filtered, displayedCopies]
   );
-  const shownGroups = remote ? remoteGroups : groups;
-  const matchingGroups = remote ? (remote.page?.total ?? 0) : groups.length;
+  // Reuse the trade badges' index and the already sorted groups before pagination.
+  const shownGroups = useMemo(() => {
+    if (serverPagesEnabled) return remoteGroups;
+    if (!missingOnly || !viewerOwnedVariants) return groups;
+    return groups.filter(group => !viewerOwnedVariants.get(group.key));
+  }, [
+    serverPagesEnabled,
+    remoteGroups,
+    groups,
+    missingOnly,
+    viewerOwnedVariants
+  ]);
+  const matchingGroups = remote
+    ? (remote.page?.total ?? 0)
+    : shownGroups.length;
   const ownedCopies = remote ? (remote.counts?.copies ?? 0) : cards.length;
 
   // Match the full sidebar with complete rows only when the default grid
@@ -1209,7 +1225,7 @@ export function CollectionView({
   const activePage = Math.min(page, pageCount);
   const visibleGroups = remote
     ? shownGroups.slice(0, pageSize)
-    : groups.slice((activePage - 1) * pageSize, activePage * pageSize);
+    : shownGroups.slice((activePage - 1) * pageSize, activePage * pageSize);
   const unlockHintRef = useRef<HTMLParagraphElement>(null);
   const unlocking = !!onUnlockCards && lockedOnly && viewMode === "grid";
   // Never carry hidden copies into an unlock after a filter change. Page changes keep the selection.
@@ -1769,10 +1785,26 @@ export function CollectionView({
     setUnlockedOnly(false);
     setRequestableOnly(false);
     setDuplicatesOnly(false);
+    setMissingOnly(false);
     setPage(1);
     setPaniniAlbumPage(1);
     setPaniniPage(1);
   };
+  // Count each local variant once instead of rescanning every copy for each sidebar item.
+  const localCounts = useMemo(() => {
+    if (serverPagesEnabled) return null;
+    const rarities = new Map<Rarity, number>();
+    const categories = new Map<string, number>();
+    const seen = new Set<string>();
+    for (const card of cards) {
+      const key = collectionGroupKey(card);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rarities.set(card.rarity, (rarities.get(card.rarity) ?? 0) + 1);
+      categories.set(card.category, (categories.get(card.category) ?? 0) + 1);
+    }
+    return { rarities, categories };
+  }, [cards, serverPagesEnabled]);
   const filters = (
     <>
       <button
@@ -1789,6 +1821,7 @@ export function CollectionView({
             requestableOnly ||
             lockedOnly ||
             unlockedOnly ||
+            missingOnly ||
             duplicatesOnly
           )
         }
@@ -1826,6 +1859,21 @@ export function CollectionView({
         <span>{tc("shinyEvolved")}</span>
         <i />
       </button>
+      {viewerOwnedVariants && (
+        <button
+          type="button"
+          role="switch"
+          className="yk-shiny-toggle"
+          aria-checked={missingOnly}
+          onClick={() => {
+            setMissingOnly(current => !current);
+            setPage(1);
+          }}
+        >
+          <span>{tc("missingOnly")}</span>
+          <i />
+        </button>
+      )}
       {(viewMode !== "panini" || !!selectedLicense) && (
         <button
           type="button"
@@ -1855,7 +1903,7 @@ export function CollectionView({
           count={r =>
             remote
               ? (remote.counts?.rarities[r] ?? 0)
-              : countGroups(cards.filter(c => c.rarity === r))
+              : (localCounts?.rarities.get(r) ?? 0)
           }
           onToggle={r => {
             setRarity(current => toggleFilterValue(current, r));
@@ -1893,7 +1941,7 @@ export function CollectionView({
             <strong>
               {remote
                 ? (remote.counts?.categories[item] ?? 0)
-                : countGroups(cards.filter(card => card.category === item))}
+                : (localCounts?.categories.get(item) ?? 0)}
             </strong>
           </button>
         ))}
