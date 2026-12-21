@@ -111,6 +111,7 @@ test("all notification codes resolve in EN/FR without translating player or card
         titles
       );
       assert.equal(earned.href, "/profile");
+      assert.equal(earned.kind, "player-title");
       assert.equal(
         earned.title,
         locale === "fr" ? "Nouveau titre débloqué" : "New title unlocked"

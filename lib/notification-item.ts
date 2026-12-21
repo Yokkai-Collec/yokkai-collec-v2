@@ -5,6 +5,10 @@ import { ranks } from "@/lib/ui/pro-loyalty";
 
 export const notificationStyle = {
   "pro-badge": ["✦", "text-accent-gold"],
+  "player-title": [
+    "",
+    "bg-violet-500/20 text-violet-200 ring-1 ring-inset ring-violet-400/25"
+  ],
   "request-refund": ["↩", "text-accent-gold bg-accent-gold/14"],
   "request-offer": ["", "yk-offer-icon"],
   wishlist: ["♥", "text-rarity-ssr bg-rarity-ssr/14"],
@@ -90,7 +94,7 @@ export function notificationItem(
           ? t("notificationNewTitleText", { title: titles(id) })
           : t("notificationNewTitleFallback"),
       href: "/profile",
-      kind: "pack"
+      kind: "player-title"
     };
   }
   if (
