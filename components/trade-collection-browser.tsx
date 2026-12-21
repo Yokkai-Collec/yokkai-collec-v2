@@ -42,11 +42,13 @@ function CollectionBrowserLoading() {
 
 export const TradeCollectionBrowser = memo(function TradeCollectionBrowser({
   cards,
-  viewerOwnedVariants,
+  recipientName,
+  recipientOwnedVariants,
   renderCardControls
 }: {
   cards: CollectedCard[];
-  viewerOwnedVariants?: ReadonlyMap<string, number>;
+  recipientName?: string;
+  recipientOwnedVariants?: ReadonlyMap<string, number>;
   renderCardControls: (group: CollectionGroup) => ReactNode;
 }) {
   const categories = useMemo(
@@ -61,7 +63,8 @@ export const TradeCollectionBrowser = memo(function TradeCollectionBrowser({
       cards={cards}
       categories={categories}
       readOnly
-      viewerOwnedVariants={viewerOwnedVariants}
+      recipientName={recipientName}
+      recipientOwnedVariants={recipientOwnedVariants}
       renderCardControls={renderCardControls}
     />
   );
@@ -195,9 +198,8 @@ export function CardPicker({
       <TradeSelection.Provider value={{ selected, onChange }}>
         <TradeCollectionBrowser
           cards={cards}
-          viewerOwnedVariants={
-            ownershipName === undefined ? ownership?.variants : undefined
-          }
+          recipientName={ownershipName}
+          recipientOwnedVariants={ownership?.variants}
           renderCardControls={renderCardControls}
         />
       </TradeSelection.Provider>
