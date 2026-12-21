@@ -56,7 +56,7 @@ begin
    values(banned,player,array[protected_copy]) returning id into pending_trade;
  perform set_config('request.jwt.claim.sub',admin::text,true);
  insert into public.anticheat_quarantines(subject_type,subject_id,status,sender_user_id,recipient_user_id,evidence_confidence,economic_severity,expires_at)
-   values('trade',gen_random_uuid(),'AWAITING_REVIEW',banned,player,'CORROBORATED','MEDIUM',now()+interval '1 hour') returning id into hold_case;
+   values('trade',pending_trade,'AWAITING_REVIEW',banned,player,'CORROBORATED','MEDIUM',now()+interval '1 hour') returning id into hold_case;
  insert into public.anticheat_trade_card_holds(card_id,quarantine_id) values(protected_copy,hold_case);
  insert into public.user_cards(user_id,card_id,rarity) values(banned,ssr,'SSR') returning id into ssr_copy;
  insert into public.user_cards(user_id,card_id,rarity) values(banned,sr,'SR'),(temporary,lr,'LR'),(player,lr,'LR');
@@ -67,10 +67,14 @@ begin
  assert (public.admin_get_black_market_recovery_queue(2147483647)->'items') @>
    jsonb_build_array(jsonb_build_object('userId',banned,'eligibleAt',stamp+interval '14 days',
      'eligible',false,'pendingLR',2,'pendingSSR',1,'blockedCount',1)), 'Wrong pending recovery counts or eligibility date';
- -- Reproduce an old offer and auction left open after the account ban.
+ -- Reproduce records created before the ban guards existed. Only these
+ -- fixture inserts bypass the new admission checks, never the recovery.
+ alter table public.trade_offers disable trigger guard_banned_trade;
+ alter table public.auctions disable trigger guard_banned_auction;
  perform set_config('request.jwt.claim.sub',player::text,true);
  insert into public.trade_offers(from_user,to_user,requested_card_ids)
    values(player,banned,array[ssr_copy]) returning id into stale_trade;
+ alter table public.trade_offers enable trigger guard_banned_trade;
  insert into public.trade_offers(from_user,to_user,offered_karas)
    values(player,buyer,1) returning id into unrelated_trade;
  perform set_config('request.jwt.claim.sub',admin::text,true);
@@ -78,6 +82,7 @@ begin
  perform public.debit_karas(buyer,120);
  insert into public.auctions(card_instance_id,seller_id,buyer_id,starting_price,current_price,duration_minutes,ends_at)
    values(copy,banned,buyer,100,120,30,clock_timestamp()+interval '30 minutes') returning id into stale_sale;
+ alter table public.auctions enable trigger guard_banned_auction;
  insert into public.bids(auction_id,bidder_id,amount) values(stale_sale,buyer,120);
  update auth.users set updated_at=clock_timestamp() where id=banned;
  assert (select banned_at=stamp from public.black_market_bans where user_id=banned), 'Unrelated Auth write resets ban clock';
