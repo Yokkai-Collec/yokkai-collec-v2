@@ -8,19 +8,22 @@ import { startVisiblePolling } from "@/lib/ui/visible-polling";
 // realtime subscriptions. Generation guards prevent late account/read results.
 export function createSocialUnreadStore(adapter: SocialUnreadAdapter) {
   let value: SocialUnread | undefined;
+  // The live feed waits for auth. Local previews can load immediately.
+  let ready = !adapter.requiresSession;
   let generation = 0;
   let running = false;
   let again = false;
   let cleanup: (() => void) | undefined;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach(listener => listener());
-  const reset = () => {
+  const reset = (signedIn = !adapter.requiresSession) => {
+    ready = signedIn;
     generation++;
     value = undefined;
     emit();
   };
   const refresh = async () => {
-    if (!listeners.size || document.hidden) return;
+    if (!ready || !listeners.size || document.hidden) return;
     if (running) {
       again = true;
       return;

@@ -129,9 +129,14 @@ test("recipient realtime subscription follows identity changes and cannot restar
     },
     { queueMicrotask }
   );
+  assert.equal(api.liveSocialUnread.requiresSession, true);
+  const sessions = [];
   const stop = api.liveSocialUnread.subscribe(
     () => refreshes++,
-    () => resets++
+    signedIn => {
+      sessions.push(signedIn);
+      resets++;
+    }
   );
   onAuth("SIGNED_IN", { user: { id: "alice" } });
   await Promise.resolve();
@@ -146,6 +151,8 @@ test("recipient realtime subscription follows identity changes and cannot restar
   await Promise.resolve();
   assert.equal(stopped, 1);
   assert.equal(resets, 2);
+  assert.equal(refreshes, 1);
+  assert.deepEqual(sessions, [true, false]);
   onAuth("SIGNED_IN", { user: { id: "bob" } });
   await Promise.resolve();
   assert.equal(started, 2);

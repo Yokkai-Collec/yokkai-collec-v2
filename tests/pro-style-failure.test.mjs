@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const reply = data => ({ ok: true, json: async () => data });
 
-function harness() {
+function harness(playerId = "player") {
   const states = [],
     listeners = new Map(),
     timeouts = new Map();
@@ -99,6 +99,8 @@ function harness() {
           return path.endsWith("benefits") ? benefits(options) : style(options);
         },
         require: id => {
+          if (id === "@/hooks/use-session-player-id")
+            return { useSessionPlayerId: () => playerId };
           if (id === "next-intl") return intl;
           if (id === "@/i18n/game-messages") return gameMessages;
           if (id === "react") return react;
@@ -292,6 +294,15 @@ for (const failure of ["http", "network", "json", "forged"]) {
     stop();
   });
 }
+
+test("guests do not request benefits or register Pro refresh listeners", async () => {
+  const h = harness(null);
+  h.start();
+  await flush();
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.listeners.size, 0);
+  assert.match(h.render(), /data-membership="null"/);
+});
 
 test("an unmounted provider ignores a late style response", async () => {
   const h = harness();

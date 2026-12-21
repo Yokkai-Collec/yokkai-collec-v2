@@ -581,7 +581,10 @@ test("membership synchronization grants only a strict server boolean and drops p
     }
   };
   const load = loader(
-    { react: fakeReact },
+    {
+      react: fakeReact,
+      "@/hooks/use-session-player-id": { useSessionPlayerId: () => "player" }
+    },
     {
       window,
       document,

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui";
 import { DISCORD_MARK_PATH } from "@/components/site-footer";
+import { useSessionPlayerId } from "@/hooks/use-session-player-id";
 
 function dismissalKey(userId: string) {
   return `yokkai-discord-reward-dismissed:${userId}`;
@@ -39,12 +40,17 @@ const resultMessages = {
 } as const;
 
 export function DiscordPromo({ enabled }: { enabled: boolean }) {
-  const t = useTranslations("discordReward");
   const pathname = usePathname();
+  const playerId = useSessionPlayerId();
+  if (!enabled || pathname !== "/" || playerId === undefined) return null;
+  return <SessionPromo key={playerId} playerId={playerId} />;
+}
+
+function SessionPromo({ playerId }: { playerId: string | null }) {
+  const t = useTranslations("discordReward");
   const router = useRouter();
   const requested = useSearchParams().get("discord-reward");
   const [visible, setVisible] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [afterJoin, setAfterJoin] = useState(false);
   const [discordAvailable, setDiscordAvailable] = useState(false);
@@ -52,11 +58,14 @@ export function DiscordPromo({ enabled }: { enabled: boolean }) {
   const [twitterClaimed, setTwitterClaimed] = useState(false);
 
   useEffect(() => {
-    if (!enabled || pathname !== "/") return;
     let active = true;
     async function preparePromo() {
       const url = new URL(window.location.href);
       if (url.searchParams.has("discord-validation")) return;
+      if (!playerId) {
+        if (requested === "claim") router.push("/login");
+        return;
+      }
       try {
         const response = await fetch("/api/discord-reward", {
           cache: "no-store"
@@ -76,8 +85,7 @@ export function DiscordPromo({ enabled }: { enabled: boolean }) {
           if (requested) setFeedback(t("unavailable"));
           return;
         }
-        if (typeof status.userId !== "string") return;
-        setUserId(status.userId);
+        if (status.userId !== playerId) return;
         setDiscordAvailable(status.discordAvailable === true);
         setDiscordClaimed(status.claimed === true);
         setTwitterClaimed(status.twitterClaimed === true);
@@ -115,15 +123,14 @@ export function DiscordPromo({ enabled }: { enabled: boolean }) {
     return () => {
       active = false;
     };
-  }, [enabled, pathname, requested, router, t]);
+  }, [playerId, requested, router, t]);
 
   function rememberDismissal() {
-    if (userId) {
-      try {
-        localStorage.setItem(dismissalKey(userId), "1");
-      } catch {
-        /* Server persistence still works. */
-      }
+    if (!playerId) return;
+    try {
+      localStorage.setItem(dismissalKey(playerId), "1");
+    } catch {
+      /* Server persistence still works. */
     }
     void persistDismissal();
   }
@@ -137,7 +144,7 @@ export function DiscordPromo({ enabled }: { enabled: boolean }) {
     setAfterJoin(!discordClaimed);
   }
 
-  if (!enabled || pathname !== "/") return null;
+  if (!playerId) return null;
   return (
     <>
       <Modal
