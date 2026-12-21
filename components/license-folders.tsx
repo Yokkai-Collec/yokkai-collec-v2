@@ -41,7 +41,8 @@ function album(folder: LicenseFolder): ProfileFavoriteAlbum {
     total: folder.total,
     owned: folder.owned,
     percent: folder.total ? Math.round((folder.owned * 100) / folder.total) : 0,
-    image: folder.image
+    image: folder.image,
+    fallbackImage: folder.fallbackImage
   };
 }
 function errorKey(error: unknown) {
@@ -69,7 +70,7 @@ export function FolderEditor({
 }: {
   binderKey: string | null;
   folder?: LicenseFolder;
-  onSaved: (id: string) => void;
+  onSaved: (id: string, name: string) => void;
   onClose: () => void;
   onSavingChange: (saving: boolean) => void;
   showFeaturedOption?: boolean;
@@ -159,7 +160,7 @@ export function FolderEditor({
         featured,
         cardIds: [...selected]
       });
-      onSaved(id);
+      onSaved(id, name.trim());
     } catch (e) {
       setError(errorKey(e));
       setBusy(false);
@@ -484,6 +485,7 @@ export function LicenseFolderManager({
                 >
                   <BinderCover
                     image={folder.image}
+                    fallbackImage={folder.fallbackImage}
                     frame={folder.coverFrame}
                     license={folder.name}
                   />

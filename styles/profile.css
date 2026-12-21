@@ -1459,16 +1459,6 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
   border-radius: 20px;
   padding: 12px 16px;
 }
-.yk-profile-hub:not([data-profile-compact]) .yk-profile-featured-collection {
-  padding: 18px 20px;
-}
-.yk-profile-hub:not([data-profile-compact]) .yk-profile-featured-heading {
-  margin-bottom: 12px;
-}
-.yk-profile-hub:not([data-profile-compact]) .yk-profile-featured-summary {
-  padding-bottom: 8px;
-  margin-bottom: 12px;
-}
 .yk-profile-hub:not([data-profile-compact])
   > .yk-profile-main
   .yk-profile-showcase
@@ -1968,7 +1958,7 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
   gap: 0;
 }
 .yk-profile-hub:not([data-profile-compact]):has(> .yk-profile-recent)
-  > .yk-profile-main {
+  > :is(.yk-profile-main, .yk-profile-featured-wide) {
   margin-top: 20px;
 }
 .yk-profile-hub:not([data-profile-compact]):has(> .yk-profile-recent)
@@ -2329,117 +2319,6 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
   .yk-profile-hub:not([data-profile-compact]):has(> .yk-profile-recent)
     > .yk-profile-featured-wide {
     grid-row: 4;
-  }
-}
-
-/* Large covers with a separate, readable caption. */
-.yk-profile-hub:not([data-profile-compact])
-  .yk-profile-featured-collection
-  .yk-profile-favorite-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 20px;
-}
-.yk-profile-hub:not([data-profile-compact])
-  .yk-profile-featured-collection
-  .yk-profile-favorite-binder {
-  display: grid;
-  grid-template-rows: 230px auto;
-  min-height: 0;
-  height: 100%;
-  border-radius: 20px;
-  background: #0b111b;
-  border-color: #c4d6f21c;
-}
-.yk-profile-hub:not([data-profile-compact])
-  .yk-profile-featured-collection
-  .yk-profile-favorite-binder::after {
-  display: none;
-}
-.yk-profile-hub:not([data-profile-compact])
-  .yk-profile-featured-collection
-  .yk-profile-favorite-binder
-  .yk-binder-cover {
-  position: relative;
-  inset: auto;
-  z-index: 0;
-  width: 100%;
-  height: 230px;
-  overflow: hidden;
-  border-radius: 0;
-  background:
-    radial-gradient(circle at 25% 20%, #c99a3b4d, transparent 32%),
-    linear-gradient(135deg, #15233b, #070c15 72%);
-}
-.yk-profile-hub:not([data-profile-compact])
-  .yk-profile-featured-collection
-  .yk-binder-cover
-  img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  transition: transform 260ms ease;
-}
-.yk-profile-hub:not([data-profile-compact])
-  .yk-profile-featured-collection
-  .yk-binder-cover-letter {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  color: #f7d676;
-  font-size: clamp(54px, 10cqi, 92px);
-  font-weight: 800;
-  text-shadow: 0 8px 30px #000a;
-}
-.yk-profile-hub:not([data-profile-compact])
-  .yk-profile-featured-collection
-  .yk-profile-favorite-copy {
-  grid-template-rows: auto auto 3px auto;
-  gap: 8px;
-  padding: 16px 18px;
-  max-width: none;
-}
-.yk-profile-hub:not([data-profile-compact])
-  .yk-profile-featured-collection
-  .yk-profile-favorite-copy
-  strong {
-  align-self: start;
-  font-size: 17px;
-  text-shadow: none;
-}
-.yk-profile-hub:not([data-profile-compact])
-  .yk-profile-featured-collection
-  .yk-profile-featured-kind {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 1;
-}
-.yk-profile-hub:not([data-profile-compact])
-  .yk-profile-featured-collection
-  .yk-profile-favorite-open {
-  z-index: 1;
-}
-@media (hover: hover) and (pointer: fine) {
-  .yk-profile-hub:not([data-profile-compact])
-    .yk-profile-featured-collection
-    .yk-profile-favorite-binder:hover
-    .yk-binder-cover
-    img {
-    transform: scale(1.035);
-  }
-}
-@media (max-width: 639px) {
-  .yk-profile-hub:not([data-profile-compact])
-    .yk-profile-featured-collection
-    .yk-profile-favorite-binder {
-    grid-template-rows: 180px auto;
-  }
-  .yk-profile-hub:not([data-profile-compact])
-    .yk-profile-featured-collection
-    .yk-profile-favorite-binder
-    .yk-binder-cover {
-    height: 180px;
   }
 }
 

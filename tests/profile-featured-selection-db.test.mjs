@@ -104,7 +104,48 @@ test("unified profile selection is atomic, owner-only, private and independent f
     result.items.filter(item => item.kind === "folder").map(item => item.id),
     [secondFolder, folder]
   );
+  assert.deepEqual(
+    result.items.map(item => item.id),
+    [secondFolder, folder, keys[1], keys[0]]
+  );
+  const saveMixed = (order, ids = [secondFolder, folder]) =>
+    as(owner, "select public.set_profile_featured_selection($1,$2,$3) v", [
+      [keys[1], keys[0]],
+      ids,
+      order
+    ]);
+  const alternating = ["binder", "folder", "binder", "folder"];
+  await saveMixed(alternating);
+  const mixedIds = [keys[1], secondFolder, keys[0], folder];
+  assert.deepEqual(
+    (await read()).items.map(item => item.id),
+    mixedIds
+  );
+  for (const invalid of [
+    [],
+    ["binder", "binder", "binder", "folder"],
+    ["folder", "binder", "folder", "other"],
+    ["binder", null, "binder", "folder"]
+  ]) {
+    await assert.rejects(saveMixed(invalid), /FEATURED_SELECTION_INVALID/);
+  }
+  await assert.rejects(
+    saveMixed(alternating, [folder, foreign]),
+    /FEATURED_SELECTION_INVALID/
+  );
+  await db.query(
+    "update public.user_profiles set is_public=true where user_id=$1",
+    [owner]
+  );
+  assert.deepEqual(
+    (await read(visitor)).items.map(item => item.id),
+    mixedIds
+  );
   await save([keys[1]], [folder]);
+  assert.deepEqual(
+    (await read()).items.map(item => item.id),
+    [folder, keys[1]]
+  );
   assert.deepEqual(
     (
       await db.query("select binder_key from public.binder_favorite_keys($1)", [

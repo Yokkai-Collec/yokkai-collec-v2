@@ -1,6 +1,6 @@
 "use client";
 import { formatLicenseName } from "@/lib/ui/license-name";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BinderCover } from "@/components/binder-cover";
 import { Button, Modal, Pagination } from "@/components/ui";
@@ -16,6 +16,7 @@ import {
 import {
   getProfileFeaturedItems,
   setProfileFeaturedSelection,
+  type FeaturedItem,
   type FeaturedSelection
 } from "@/lib/data/profile-featured";
 import {
@@ -36,8 +37,14 @@ function FeaturedPicker({
   onSaving: (saving: boolean) => void;
 }) {
   const t = useTranslations("profileFeatured");
-  const [binders, setBinders] = useState(() => [...initial.binderKeys]),
-    [folders, setFolders] = useState(() => [...initial.folderIds]);
+  const ui = useTranslations("profileUi");
+  const [selected, setSelected] = useState<FeaturedItem[]>(initial.items);
+  const orderList = useRef<HTMLOListElement>(null);
+  const [choosingPosition, setChoosingPosition] = useState<string>();
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [target, setTarget] = useState<number | null>(null);
+  const folderCount = selected.filter(item => item.kind === "folder").length;
+  const binderCount = selected.length - folderCount;
   const [tab, setTab] = useState<"binder" | "folder">("binder"),
     [query, setQuery] = useState(""),
     [page, setPage] = useState(1),
@@ -49,7 +56,11 @@ function FeaturedPicker({
   const requestKey = JSON.stringify([activeType, query, page, retry, creating]);
   const [result, setResult] = useState<{
     key: string;
-    binders?: PaniniAlbumPage;
+    binders?: Omit<PaniniAlbumPage, "items"> & {
+      items: (PaniniAlbumPage["items"][number] & {
+        fallbackImage?: string | null;
+      })[];
+    };
     folders?: LicenseFolder[];
     error?: boolean;
   }>();
@@ -88,6 +99,7 @@ function FeaturedPicker({
           key: b.binderKey ?? b.license,
           name: b.license,
           image: b.image,
+          fallbackImage: b.fallbackImage,
           coverFrame: b.coverFrame,
           owned: b.owned,
           total: b.total
@@ -96,42 +108,38 @@ function FeaturedPicker({
           key: folder.id,
           name: folder.name,
           image: folder.image,
+          fallbackImage: folder.fallbackImage,
           coverFrame: folder.coverFrame,
           owned: folder.owned,
           total: folder.total
         }));
-  const selected = tab === "binder" ? binders : folders;
+  const positions = new Map(
+    selected.flatMap((item, i) =>
+      item.kind === tab ? [[item.id, i + 1] as const] : []
+    )
+  );
   const total =
     activeType === "binder"
       ? (current?.binders?.total ?? 0)
       : matchingFolders.length;
-  function toggle(key: string) {
-    const change = (previous: string[]) =>
-      previous.includes(key)
-        ? previous.filter(value => value !== key)
-        : [...previous, key];
-    if (tab === "binder") setBinders(change);
-    else setFolders(change);
+  function remove(item: FeaturedItem) {
+    setSelected(previous => previous.filter(value => value !== item));
   }
-  function moveSelected(key: string, direction: -1 | 1) {
-    const change = (previous: string[]) => {
-      const index = previous.indexOf(key);
-      const nextIndex = index + direction;
-      if (index < 0 || nextIndex < 0 || nextIndex >= previous.length)
-        return previous;
-      const next = [...previous];
-      [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
-      return next;
-    };
-    if (tab === "binder") setBinders(change);
-    else setFolders(change);
+  function move(from: number, to: number) {
+    if (busy || from === to || to < 0 || to >= selected.length) return;
+    const updated = [...selected];
+    updated.splice(to, 0, ...updated.splice(from, 1));
+    setSelected(updated);
+    requestAnimationFrame(() =>
+      orderList.current?.children[to]?.scrollIntoView({ block: "nearest" })
+    );
   }
   async function save() {
     setBusy(true);
     onSaving(true);
     setError(false);
     try {
-      await setProfileFeaturedSelection(binders, folders);
+      await setProfileFeaturedSelection(selected);
       onSaved();
     } catch {
       setError(true);
@@ -157,10 +165,11 @@ function FeaturedPicker({
             onSaving(saving);
           }}
           onClose={returnToSelection}
-          onSaved={id => {
-            setFolders(previous =>
-              previous.includes(id) ? previous : [...previous, id]
-            );
+          onSaved={(id, name) => {
+            setSelected(previous => [
+              ...previous,
+              { id, kind: "folder", license: name }
+            ]);
             setTab("folder");
             returnToSelection();
             setRetry(n => n + 1);
@@ -170,13 +179,123 @@ function FeaturedPicker({
     );
   return (
     <div className="yk-profile-highlight-picker">
-      <div className="yk-profile-highlight-picker-scroll">
-        <p className="yk-featured-hint">
-          {t(creating ? "chooseLicenseHint" : "hint")}
-        </p>
-        {creating ? (
-          <h3>{t("chooseLicenseTitle")}</h3>
-        ) : (
+      <div className="yk-profile-highlight-columns">
+        <section
+          className="yk-profile-highlight-order"
+          aria-labelledby="featured-order-title"
+        >
+          <div className="yk-profile-highlight-order-heading">
+            <h3 id="featured-order-title">{t("orderTitle")}</h3>
+            <span aria-live="polite">
+              {t("orderCount", { count: selected.length })}
+            </span>
+          </div>
+          <p>{t(selected.length ? "orderHint" : "orderEmpty")}</p>
+          <ol ref={orderList}>
+            {selected.map((item, index) => {
+              const rowKey = item.kind + ":" + item.id;
+              const name =
+                item.kind === "folder"
+                  ? item.license
+                  : formatLicenseName(item.license);
+              return (
+                <li
+                  key={rowKey}
+                  draggable={!busy}
+                  data-dragging={dragging === index || undefined}
+                  data-drop={
+                    dragging !== null && target === index && dragging !== index
+                      ? dragging < index
+                        ? "after"
+                        : "before"
+                      : undefined
+                  }
+                  onDragStart={event => {
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", name);
+                    setDragging(index);
+                  }}
+                  onDragOver={event => {
+                    if (dragging === null) return;
+                    event.preventDefault();
+                    setTarget(index);
+                  }}
+                  onDragEnd={() => {
+                    setDragging(null);
+                    setTarget(null);
+                  }}
+                  onDrop={event => {
+                    event.preventDefault();
+                    if (dragging !== null) move(dragging, index);
+                    setDragging(null);
+                    setTarget(null);
+                  }}
+                >
+                  <span className="yk-profile-grip" aria-hidden="true" />
+                  <select
+                    aria-label={t("position", { name })}
+                    disabled={busy}
+                    value={index + 1}
+                    onPointerDown={() => setChoosingPosition(rowKey)}
+                    onFocus={() => setChoosingPosition(rowKey)}
+                    onBlur={() => setChoosingPosition(undefined)}
+                    onChange={event =>
+                      move(index, Number(event.target.value) - 1)
+                    }
+                  >
+                    {/* Only mount the full list for the active control (up to 200 rows). */}
+                    {choosingPosition === rowKey ? (
+                      selected.map((_, i) => (
+                        <option key={i} value={i + 1}>
+                          {i + 1}
+                        </option>
+                      ))
+                    ) : (
+                      <option value={index + 1}>{index + 1}</option>
+                    )}
+                  </select>
+                  <span className="yk-profile-order-label">
+                    <small data-kind={item.kind}>
+                      {ui(
+                        item.kind === "folder"
+                          ? "featuredKindFolder"
+                          : "featuredKindBinder"
+                      )}
+                    </small>
+                    {name}
+                  </span>
+                  <div>
+                    <button
+                      type="button"
+                      aria-label={t("moveUp", { name })}
+                      disabled={busy || index === 0}
+                      onClick={() => move(index, index - 1)}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("moveDown", { name })}
+                      disabled={busy || index === selected.length - 1}
+                      onClick={() => move(index, index + 1)}
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("remove", { name })}
+                      disabled={busy}
+                      onClick={() => remove(item)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+        <div className="yk-profile-highlight-picker-scroll">
           <div
             className="yk-profile-highlight-picker-tabs"
             role="group"
@@ -195,18 +314,16 @@ function FeaturedPicker({
                 }}
               >
                 {t(kind === "binder" ? "bindersTab" : "foldersTab", {
-                  count: kind === "binder" ? binders.length : folders.length
+                  count: kind === "binder" ? binderCount : folderCount
                 })}
               </Button>
             ))}
           </div>
-        )}
-        {!creating && (
-          <div className="yk-profile-highlight-create-actions">
+          {tab === "folder" && (
             <Button
               variant="secondary"
               className="yk-profile-create-folder"
-              disabled={busy || folders.length >= 100}
+              disabled={busy || folderCount >= 100}
               onClick={() => {
                 setCreating(true);
                 setQuery("");
@@ -215,185 +332,125 @@ function FeaturedPicker({
             >
               {t("createFolder")}
             </Button>
-          </div>
-        )}
-        <section
-          className="yk-profile-highlight-order"
-          aria-labelledby="featured-order-title"
-        >
-          <div className="yk-profile-highlight-order-heading">
-            <div>
-              <h3 id="featured-order-title">{t("orderTitle")}</h3>
-              <p>
-                {t(tab === "binder" ? "bindersOrderHint" : "foldersOrderHint")}
-              </p>
-            </div>
-            {selected.length > 0 && (
-              <span>{t("orderCount", { count: selected.length })}</span>
-            )}
-          </div>
-          {selected.length ? (
-            <ol>
-              {selected.map((key, index) => {
-                const item =
-                  options.find(option => option.key === key) ??
-                  initial.items.find(
-                    value =>
-                      value.id === key &&
-                      value.kind === (tab === "binder" ? "binder" : "folder")
-                  );
-                const rawName =
-                  item && "license" in item
-                    ? item.license
-                    : (item?.name ?? key);
-                const name =
-                  tab === "binder" ? formatLicenseName(rawName) : rawName;
-                return (
-                  <li key={key}>
-                    <span className="yk-profile-highlight-order-position">
-                      {index + 1}
-                    </span>
-                    <span title={name}>{name}</span>
-                    <div>
-                      <button
-                        type="button"
-                        aria-label={t("moveUp", { name })}
-                        disabled={busy || index === 0}
-                        onClick={() => moveSelected(key, -1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={t("moveDown", { name })}
-                        disabled={busy || index === selected.length - 1}
-                        onClick={() => moveSelected(key, 1)}
-                      >
-                        ↓
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : (
-            <p className="yk-profile-highlight-order-empty">
-              {t("orderEmpty")}
-            </p>
           )}
-        </section>
-        <input
-          type="search"
-          aria-label={t(creating ? "searchLicense" : "search")}
-          placeholder={t(creating ? "searchLicense" : "search")}
-          value={query}
-          disabled={busy}
-          onChange={e => {
-            setQuery(e.target.value);
-            setPage(1);
-          }}
-        />
-        {!creating && (
+          <input
+            type="search"
+            aria-label={t("search")}
+            placeholder={t("search")}
+            value={query}
+            disabled={busy}
+            onChange={e => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+          />
           <div className="yk-profile-highlight-picker-tools">
             <span>{t("limit")}</span>
             <button
-              disabled={busy || !selected.length}
-              onClick={() => {
-                if (tab === "binder") setBinders([]);
-                else setFolders([]);
-              }}
+              type="button"
+              disabled={busy || !positions.size}
+              onClick={() =>
+                setSelected(previous =>
+                  previous.filter(item => item.kind !== tab)
+                )
+              }
             >
               {t("clearTab")}
             </button>
           </div>
-        )}
-        {error && <p role="alert">{t("saveError")}</p>}
-        {!current ? (
-          <p role="status">{t("loading")}</p>
-        ) : current.error ? (
-          <div role="alert">
-            <p>{t("loadError")}</p>
-            <Button variant="secondary" onClick={() => setRetry(n => n + 1)}>
-              {t("retry")}
-            </Button>
-          </div>
-        ) : (
-          <>
-            {!options.length && (
-              <p>{t(activeType === "folder" ? "noFolders" : "noBinders")}</p>
+          <div className="yk-profile-highlight-results">
+            {!current ? (
+              <p role="status">{t("loading")}</p>
+            ) : current.error ? (
+              <div role="alert">
+                <p>{t("loadError")}</p>
+                <Button
+                  variant="secondary"
+                  onClick={() => setRetry(n => n + 1)}
+                >
+                  {t("retry")}
+                </Button>
+              </div>
+            ) : (
+              <>
+                {!options.length && (
+                  <p>
+                    {t(activeType === "folder" ? "noFolders" : "noBinders")}
+                  </p>
+                )}
+                <ul className="yk-profile-highlight-picker-grid">
+                  {options.map(option => (
+                    <li key={option.key}>
+                      <button
+                        type="button"
+                        aria-pressed={positions.has(option.key)}
+                        className="yk-profile-highlight-picker-option"
+                        disabled={
+                          busy ||
+                          (!positions.has(option.key) && positions.size >= 100)
+                        }
+                        onClick={() => {
+                          const position = positions.get(option.key);
+                          if (position) remove(selected[position - 1]);
+                          else
+                            setSelected(previous => [
+                              ...previous,
+                              {
+                                id: option.key,
+                                license: option.name,
+                                kind: tab
+                              }
+                            ]);
+                        }}
+                      >
+                        <BinderCover
+                          image={option.image}
+                          fallbackImage={option.fallbackImage}
+                          frame={option.coverFrame}
+                          license={option.name}
+                        />
+                        <span>
+                          <strong>
+                            {tab === "binder"
+                              ? formatLicenseName(option.name)
+                              : option.name}
+                          </strong>
+                          <small>
+                            {t("progress", {
+                              owned: option.owned,
+                              total: option.total
+                            })}
+                          </small>
+                        </span>
+                        <span aria-hidden="true">
+                          {positions.get(option.key) ?? "+"}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <Pagination
+                  page={page}
+                  pageCount={Math.max(1, Math.ceil(total / 24))}
+                  onPageChange={setPage}
+                />
+              </>
             )}
-            <ul className="yk-profile-highlight-picker-grid">
-              {options.map(option => (
-                <li key={option.key}>
-                  <button
-                    type="button"
-                    aria-pressed={
-                      creating ? undefined : selected.includes(option.key)
-                    }
-                    className="yk-profile-highlight-picker-option"
-                    disabled={
-                      busy ||
-                      (!creating &&
-                        !selected.includes(option.key) &&
-                        selected.length >= 100)
-                    }
-                    onClick={() => {
-                      toggle(option.key);
-                    }}
-                  >
-                    <BinderCover
-                      image={option.image}
-                      frame={option.coverFrame}
-                      license={option.name}
-                    />
-                    <span>
-                      <strong>
-                        {tab === "binder"
-                          ? formatLicenseName(option.name)
-                          : option.name}
-                      </strong>
-                      <small>
-                        {t("progress", {
-                          owned: option.owned,
-                          total: option.total
-                        })}
-                      </small>
-                    </span>
-                    <span aria-hidden="true">
-                      {creating
-                        ? "→"
-                        : selected.includes(option.key)
-                          ? selected.indexOf(option.key) + 1
-                          : "+"}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <Pagination
-              page={page}
-              pageCount={Math.max(1, Math.ceil(total / 24))}
-              onPageChange={setPage}
-            />
-          </>
-        )}
+          </div>
+        </div>
       </div>
       <footer className="yk-profile-highlight-picker-footer">
-        <span role="status">
-          {t("selected", { count: binders.length + folders.length })}
-        </span>
-        <Button
-          variant="secondary"
-          disabled={busy}
-          onClick={creating ? returnToSelection : onClose}
-        >
-          {t(creating ? "backSelection" : "cancel")}
-        </Button>
-        {!creating && (
-          <Button disabled={busy} onClick={() => void save()}>
-            {t(busy ? "saving" : "save")}
-          </Button>
+        {error ? (
+          <span role="alert">{t("saveError")}</span>
+        ) : (
+          <span>{t("hint")}</span>
         )}
+        <Button variant="secondary" disabled={busy} onClick={onClose}>
+          {t("cancel")}
+        </Button>
+        <Button disabled={busy} onClick={() => void save()}>
+          {t(busy ? "saving" : "save")}
+        </Button>
       </footer>
     </div>
   );
@@ -470,7 +527,14 @@ export function ProfileFeaturedCollection({
       <header className="yk-profile-section-heading yk-profile-featured-heading">
         <div>
           <h2>{t("title")}</h2>
-          <p>{t("subtitle")}</p>
+          {current?.data && (
+            <p>
+              {t("subtitle", {
+                binders: current.data.binderKeys.length,
+                folders: current.data.folderIds.length
+              })}
+            </p>
+          )}
         </div>
         {isMe && (
           <div className="yk-profile-featured-actions">
@@ -493,6 +557,20 @@ export function ProfileFeaturedCollection({
                 setSaved(false);
               }}
             >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+                <circle cx="8.5" cy="7" r="2.5" />
+                <circle cx="15.5" cy="17" r="2.5" />
+              </svg>
               {t("customize")}
             </Button>
           </div>
