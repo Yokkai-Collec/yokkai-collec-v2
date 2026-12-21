@@ -864,6 +864,35 @@ test("Prestige keeps one real variant and separates global ranks from viewer vis
     await one("select public.set_master_card($1,$2) v", [key, id]);
   }
   await login(a);
+  // Page projection must survive catalogue invalidation and an inventory change
+  // without keeping any cached entitlement for a card that left the collection.
+  const projected = () =>
+    one(
+      "select public.prestige_page_ids($1,array(select id from public.cards where source='test')) v",
+      [a]
+    );
+  const allIds = (await q("select id from public.cards where source='test'"))
+    .map(c => c.id)
+    .sort();
+  assert.deepEqual((await projected()).sort(), allIds);
+  await db.exec("begin");
+  await db.exec(
+    "update public.catalogue_links_cache_state set version=version+1 where singleton; delete from public.catalogue_binder_links_cache"
+  );
+  assert.deepEqual((await projected()).sort(), allIds);
+  await q("delete from public.user_cards where user_id=$1 and card_id=$2", [
+    a,
+    id
+  ]);
+  assert.deepEqual(await projected(), []);
+  await db.exec("rollback");
+  await db.exec("begin");
+  await q("delete from public.user_cards where user_id=$1 and card_id=$2", [
+    a,
+    id
+  ]);
+  assert.deepEqual(await projected(), []);
+  await db.exec("rollback");
   const flags = async () => {
     const { shiny, isEvolved, image } = (await page()).prestige.firstCard;
     return [shiny, isEvolved, image];

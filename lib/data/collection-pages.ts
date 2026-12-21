@@ -11,8 +11,11 @@ export type CollectionPageGroup = {
   key: string;
   copies: ServerCopy[];
   firstOwner: boolean;
+  copyCount?: number;
+  firstLrCopy?: import("@/lib/data/first-lr-copies").FirstLrCopySource | null;
 };
 export type CollectionPage = {
+  counts?: CollectionCounts;
   total: number;
   offset: number;
   groups: CollectionPageGroup[];
@@ -50,7 +53,7 @@ async function rpc<T>(name: string, args?: Record<string, unknown>) {
 
 export async function getCollectionGroupsPage(
   filters: CollectionFilters,
-  position: { after?: string | null; offset?: number; limit: number }
+  position: { after?: string | null; offset?: number; limit: number; preferred?: Record<string, string> }
 ): Promise<CollectionPage | null> {
   const page = await rpc<
     Omit<CollectionPage, "groups"> & {
@@ -125,6 +128,8 @@ export async function getCollectionSelection(filters: CollectionFilters, binderK
 }
 
 export type CollectionPagesAdapter = {
+  visitor?: boolean;
+  enrichPage?: (page:CollectionPage)=>Promise<CollectionPage>;
   selection?: typeof getCollectionSelection;
   page: typeof getCollectionGroupsPage;
   counts: typeof getCollectionCounts;

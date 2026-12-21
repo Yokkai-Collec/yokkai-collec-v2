@@ -251,6 +251,101 @@ test("collection pages match the client's filters, order, grouping and counters"
     auctionOnly: false,
     lockedOnly: false
   };
+  // Match the existing full-inventory badge even if the representative is a later copy.
+  const badges = new Map(
+    (
+      await db.query(
+        "select public.get_first_lr_copy_badges($1::uuid[]) badges",
+        [client.filter(c => c.rarity === "LR").map(c => c.instanceId)]
+      )
+    ).rows[0].badges.map(b => [b.instanceId, b.source])
+  );
+  let hiddenBadge = false;
+  // Paginated public reads share the grid grouping without revealing private folders.
+  const visitorPage = async (filters, offset = 0, limit = 36) =>
+    (
+      await db.query(
+        "select public.get_friend_collection_page($1,$2,$3,$4) page",
+        [player, JSON.stringify(filters), offset, limit]
+      )
+    ).rows[0].page;
+  const visitCopies = async group =>
+    (
+      await db.query(
+        "select public.get_friend_collection_copies($1,$2,$3) copies",
+        [player, [group.copies[0].id], group.key]
+      )
+    ).rows[0].copies;
+  for (const scope of [
+    { sort: "rarity" },
+    { sort: "recent", duplicatesOnly: true },
+    { sort: "oldest", shinyOnly: true },
+    { sort: "name", category: ["Games"] },
+    { sort: "name", query: "saga 2" }
+  ]) {
+    const expected = groupCollection(
+      filterCollection(client, { ...empty, ...scope }, isFrozen)
+    );
+    const first = await visitorPage(scope, 0, 9);
+    assert.equal(first.total, expected.length);
+    assert.equal(first.counts.copies, client.length);
+    assert.equal(first.counts.groups, groupCollection(client).length);
+    const all = [...first.groups, ...(await visitorPage(scope, 9, 60)).groups];
+    assert.deepEqual(
+      all.map(g => g.key),
+      Array.from(expected, g => g.key)
+    );
+    for (const [i, g] of all.entries()) {
+      assert.equal(g.copyCount, expected[i].cards.length);
+      const first = expected[i].cards.find(c => badges.has(c.instanceId));
+      assert.equal(g.firstLrCopy, badges.get(first?.instanceId) ?? null);
+      if (first && !badges.has(g.copies[0].instanceId)) hiddenBadge = true;
+      assert.equal(g.copies.length, 1);
+      assert.equal(g.copies[0].folderId, null);
+      assert.equal(
+        g.copies[0].instanceId,
+        expected[i].representative.instanceId
+      );
+    }
+  }
+  assert.ok(hiddenBadge, "LR #1 on a non-representative copy");
+  const example = (await visitorPage({ duplicatesOnly: true })).groups[0];
+  const detail = await visitCopies(example);
+  assert.equal(detail.length, example.copyCount);
+  const chosen = detail.find(
+    c => c.instanceId !== example.copies[0].instanceId
+  );
+  const preferredPage = async id =>
+    (
+      await visitorPage({ preferred: { [example.key]: id } }, 0, 60)
+    ).groups.find(g => g.key === example.key);
+  const changed = await preferredPage(chosen.instanceId);
+  assert.equal(changed.copies.length, 1);
+  assert.equal(changed.copies[0].instanceId, chosen.instanceId);
+  assert.equal(changed.copyCount, example.copyCount);
+  assert.equal(changed.firstLrCopy, example.firstLrCopy);
+  assert.deepEqual(await preferredPage(uuid("38830000", 999)), example);
+  assert.ok(detail.every(c => c.folderId === null));
+  await db.exec("reset role");
+  await db.query(
+    "update public.user_profiles set is_public=false where user_id=$1",
+    [player]
+  );
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+    other
+  ]);
+  await db.exec("set role authenticated");
+  await assert.rejects(visitorPage({}), /PROFILE_PRIVATE/);
+  await assert.rejects(visitCopies(example), /PROFILE_PRIVATE/);
+  await db.exec("reset role");
+  await db.query(
+    "update public.user_profiles set is_public=true where user_id=$1",
+    [player]
+  );
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+    player
+  ]);
+  await db.exec("set role authenticated");
   const filters = [
     {},
     { query: "a" },
@@ -455,6 +550,20 @@ test("collection pages match the client's filters, order, grouping and counters"
       .map(copy => copy.instanceId)
       .sort()
   );
+  await db.exec("reset role");
+  const before = (
+    await db.query(
+      `
+    select jsonb_agg(r.copy order by r.copy->>'id',
+      date_trunc('milliseconds',(r.copy->>'obtainedAt')::timestamptz) desc,
+      r.copy->>'instanceId' collate "C") copies
+    from public.collection_ranked_copies($1,'',null,null,false,null,false,false,'rarity') r
+    where (r.copy->>'id')::uuid=any($2::uuid[])`,
+      [player, cards.slice(0, 12)]
+    )
+  ).rows[0].copies;
+  await db.exec("set role authenticated");
+  assert.deepEqual(owned, before);
   for (const license of ["saga 2", "saga 3", "GAMES", "Comics", "nothing"])
     assert.equal(
       (
