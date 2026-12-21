@@ -46,6 +46,27 @@ const RequestCardPreviews = dynamic(
   () => import("@/components/request-card-previews")
 );
 
+function TitleCrown() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      fill="currentColor"
+    >
+      <path
+        fillRule="evenodd"
+        d="M2 7.5 7.5 11 12 4l4.5 7L22 7.5 19.5 17h-15Zm10 3-2 2.5 2 2.5 2-2.5Z"
+      />
+      <rect x="4.5" y="18.5" width="15" height="2" rx="1" />
+      <circle cx="12" cy="4" r="1.5" />
+      <circle cx="2.5" cy="7.5" r="1.25" />
+      <circle cx="21.5" cy="7.5" r="1.25" />
+    </svg>
+  );
+}
+
 export function useNotificationItems(notifications?: AppNotification[]) {
   const t = useTranslations("topbar");
   const tAchievements = useTranslations("achievementUi");
@@ -503,7 +524,9 @@ export function Topbar({
                               <span
                                 className={`flex size-9 shrink-0 items-center justify-center rounded-input ${color}`}
                               >
-                                {n.proBadgeSrc ? (
+                                {n.kind === "player-title" ? (
+                                  <TitleCrown />
+                                ) : n.proBadgeSrc ? (
                                   <Image
                                     src={n.proBadgeSrc}
                                     width={36}
