@@ -17,46 +17,65 @@ export const BINDER_METADATA_TTL_MS = 5 * 60_000;
 const binderMetadata = new Map<string, { binders: CardBinder[]; expires: number }>();
 const readBatch = (batch:string[]) => readRequest(signal =>
   createClient().rpc("get_card_binder_metadata", {p_card_ids:batch}).abortSignal(signal));
-const pendingBatches = new Map<string,ReturnType<typeof readBatch>>();
+// Share each pending card even when two visible grids overlap only partly.
+const pendingCards = new Map<string, Promise<void>>();
 
-function sharedBatch(batch:string[]) {
-  const key=JSON.stringify(batch.slice().sort());
-  const pending=pendingBatches.get(key);
-  if(pending) return pending;
-  const request=readBatch(batch).finally(()=>pendingBatches.delete(key));
-  pendingBatches.set(key,request);
-  return request;
+async function ensureMetadata(ids: string[]) {
+  const waiting = new Set<Promise<void>>();
+  const missing: string[] = [];
+  const now = Date.now();
+  for (const id of ids) {
+    if ((binderMetadata.get(id)?.expires ?? 0) > now) continue;
+    const pending = pendingCards.get(id);
+    if (pending) waiting.add(pending);
+    else missing.push(id);
+  }
+  if (missing.length) {
+    const request = readBatch(missing)
+      .then(({ data, error }) => {
+        if (error) throw error;
+        const rows = new Map(
+          ((data ?? []) as { card_id: string; binders: CardBinder[] }[]).map(
+            row => [row.card_id, row.binders]
+          )
+        );
+        const expires = Date.now() + BINDER_METADATA_TTL_MS;
+        for (const id of missing)
+          binderMetadata.set(id, { binders: rows.get(id) ?? [], expires });
+      })
+      .finally(() => {
+        for (const id of missing) pendingCards.delete(id);
+      });
+    for (const id of missing) pendingCards.set(id, request);
+    waiting.add(request);
+  }
+  await Promise.all(waiting);
 }
 
-export async function withBinderMetadata<T extends { id: string }>(cards: T[], includeLegacy = false): Promise<(T & { binders?: CardBinder[] })[]> {
-  if ((!stableBindersEnabled() && !includeLegacy) || !cards.length) return cards;
+export async function withBinderMetadata<T extends { id: string }>(
+  cards: T[],
+  includeLegacy = false
+): Promise<(T & { binders?: CardBinder[] })[]> {
+  if ((!stableBindersEnabled() && !includeLegacy) || !cards.length)
+    return cards;
   const now = Date.now();
   if (binderMetadata.size > 5000)
-    for (const [id, entry] of binderMetadata) if (entry.expires <= now) binderMetadata.delete(id);
-  const byId = new Map<string, CardBinder[]>();
-  const ids: string[] = [];
-  for (const id of new Set(cards.map(card => card.id))) {
-    const cached = binderMetadata.get(id);
-    if (cached && cached.expires > now) byId.set(id, cached.binders);
-    else ids.push(id);
-  }
+    for (const [id, entry] of binderMetadata)
+      if (entry.expires <= now) binderMetadata.delete(id);
+  const ids = [...new Set(cards.map(card => card.id))].filter(
+    id => (binderMetadata.get(id)?.expires ?? 0) <= now
+  );
   try {
-    for (let i = 0; i < ids.length; i += 500) {
-      const batch = ids.slice(i, i + 500);
-      const { data, error } = await sharedBatch(batch);
-      // Binders only enrich the cards: a failed lookup must never hide the collection.
-      if (error) { console.warn("Binder metadata unavailable", error); return cards; }
-      for (const row of (data ?? []) as { card_id: string; binders: CardBinder[] }[]) byId.set(row.card_id, row.binders);
-      // Cards without any binder are cached too, as an empty list.
-      const expires = Date.now() + BINDER_METADATA_TTL_MS;
-      for (const id of batch) binderMetadata.set(id, { binders: byId.get(id) ?? [], expires });
-    }
+    for (let i = 0; i < ids.length; i += 500)
+      await ensureMetadata(ids.slice(i, i + 500));
   } catch (error) {
-    // readRequest rejects on network/deadline errors rather than returning error.
     console.warn("Binder metadata unavailable", error);
     return cards;
   }
-  return cards.map(card => ({ ...card, binders: byId.get(card.id) ?? [] }));
+  return cards.map(card => ({
+    ...card,
+    binders: binderMetadata.get(card.id)?.binders ?? []
+  }));
 }
 
 export async function resolveBinderFavorite(license: string, binderKeys: string[]): Promise<void> {

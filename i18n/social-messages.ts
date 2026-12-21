@@ -30,14 +30,6 @@ const englishMessages = new Map<string, string>(
       "socialUi.youOrYourFriendNoLongerHaveEnough",
     "Couldn't process this trade. Please try again.":
       "socialUi.couldnTProcessThisTradePleaseTryAgain",
-    "Sign in again to view your messages.":
-      "socialUi.signInAgainToViewYourMessages",
-    "This conversation is no longer available.":
-      "socialUi.thisConversationIsNoLongerAvailable",
-    "This message couldn't be sent. Close the conversation and try again.":
-      "socialUi.thisMessageCouldnTBeSentCloseThe",
-    "Messages are temporarily unavailable. Please try again.":
-      "socialUi.messagesAreTemporarilyUnavailablePleaseTryAgain",
     "Couldn't send this request.": "socialUi.couldnTSendThisRequest",
     "Sign in again to load your feed.": "socialUi.signInAgainToLoadYourFeed",
     "This feed page is no longer available. Refresh your feed and try again.":
@@ -70,18 +62,12 @@ const englishMessages = new Map<string, string>(
     "Couldn't send this offer. Please try again.":
       "socialUi.couldnTSendThisOfferPleaseTryAgain",
     "Couldn't cancel this offer.": "socialUi.couldnTCancelThisOffer",
-    "Couldn't load messages. Please try again.":
-      "socialUi.couldnTLoadMessagesPleaseTryAgain",
-    "Couldn't load older messages.": "socialUi.couldnTLoadOlderMessages",
-    "Couldn't send the message. Your draft has been kept.":
-      "socialUi.couldnTSendTheMessageYourDraftHas",
     "Too many trade offers. Please try again later.": "socialUi.tradeRateLimit",
     "You have 20 pending offers. Cancel or resolve an offer before sending another.":
       "socialUi.tradePendingLimit",
     "You already have 5 pending offers for this player. Resolve one before sending another.":
       "socialUi.tradePairLimit",
     "Couldn't load this auction.": "socialUi.marketUnavailable",
-    "Couldn't update your watchlist.": "socialUi.watchlistFailed",
     "Couldn't load your balance. Please try again later.":
       "socialUi.balanceUnavailable",
     "Couldn't load your collection. Please try again later.":
@@ -95,10 +81,6 @@ const englishMessages = new Map<string, string>(
     "A selected card is now locked.": "socialUi.tradeCardLocked",
     "You're already friends or have a pending request with this player.":
       "socialUi.friendshipExists",
-    "Write a message between 1 and 2,000 characters.": "socialUi.messageLength",
-    "Choose a GIF from the GIPHY picker.": "socialUi.messageGif",
-    "Please wait a moment before sending another message.":
-      "socialUi.messageCooldown",
     "Couldn't load your feed. Please try again.": "socialUi.feedLoadFailed",
     "Couldn't load the leaderboard. Please try again.":
       "socialUi.leaderboardRequestFailed",
@@ -110,7 +92,22 @@ const englishMessages = new Map<string, string>(
   })
 );
 
-const keys = new Set([...codes.values(), ...englishMessages.values()]);
+const keys = new Set([
+  ...codes.values(),
+  ...englishMessages.values(),
+  // The shared resolver already handles these English errors. Keep saved Social keys valid.
+  "socialUi.signInAgainToViewYourMessages",
+  "socialUi.thisConversationIsNoLongerAvailable",
+  "socialUi.thisMessageCouldnTBeSentCloseThe",
+  "socialUi.messagesAreTemporarilyUnavailablePleaseTryAgain",
+  "socialUi.couldnTLoadMessagesPleaseTryAgain",
+  "socialUi.couldnTLoadOlderMessages",
+  "socialUi.couldnTSendTheMessageYourDraftHas",
+  "socialUi.watchlistFailed",
+  "socialUi.messageLength",
+  "socialUi.messageGif",
+  "socialUi.messageCooldown"
+]);
 export function socialErrorKey(
   error: unknown,
   fallback = "cardErrors.couldntReachGameDataPleaseTryAgainIn"

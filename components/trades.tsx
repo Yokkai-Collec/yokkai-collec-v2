@@ -42,7 +42,7 @@ import {
   getTradeContext,
   hasNewAcceptedTrade,
   listTradeOffers,
-  listTradeOffersPage,
+  createTradeReads,
   loadTradeContextIfCurrent,
   respondTradeOfferWithStatus,
   resolveTradeReview,
@@ -175,11 +175,7 @@ function createTradeOfferReader(
     const epoch = revision;
     const previous = pending?.promise;
     const promise: Promise<Page> = (async () => {
-      if (previous)
-        await previous.then(
-          () => undefined,
-          () => undefined
-        );
+      if (previous) await previous.catch(() => undefined);
       try {
         const page = await (more ? pager.more() : pager.refresh());
         if (epoch === revision) snapshot = page;
@@ -618,22 +614,24 @@ export function TradesPanel({
     (resolvedFixedFriend?.input === fixedFriendId
       ? resolvedFixedFriend.id
       : fixedFriendId);
-  const offerPager = useMemo(
-    () =>
-      createDemandPager(
-        adapter === defaultAdapter
-          ? listTradeOffersPage
-          : async () => ({
-              items: await adapter.listOffers(),
-              nextCursor: null
-            }),
-        offer => offer.id
-      ),
+  const reads = useMemo(
+    () => (adapter === defaultAdapter ? createTradeReads() : null),
     [adapter]
   );
+  const loadContext = reads?.context ?? adapter.context;
   const offerReader = useMemo(
-    () => createTradeOfferReader(offerPager),
-    [offerPager]
+    () =>
+      createTradeOfferReader(
+        createDemandPager(
+          reads?.offers ??
+            (async () => ({
+              items: await adapter.listOffers(),
+              nextCursor: null
+            })),
+          offer => offer.id
+        )
+      ),
+    [adapter, reads]
   );
   const friendPager = useMemo(
     () =>
@@ -653,7 +651,7 @@ export function TradesPanel({
   const [hasMoreFriends, setHasMoreFriends] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   async function readOffers(more = false) {
-    const page = await (more ? offerReader.read(true) : offerReader.read());
+    const page = await offerReader.read(more);
     setHasMoreOffers(!!page.nextCursor);
     return page.items;
   }
@@ -683,10 +681,14 @@ export function TradesPanel({
   }
   const [friends, setFriends] = useState<FriendUser[]>([]);
   const [friendQuery, setFriendQuery] = useState("");
-  const visibleFriends = friends.filter(friend =>
-    friend.pseudo
-      .toLocaleLowerCase("en-US")
-      .includes(friendQuery.trim().toLocaleLowerCase("en-US"))
+  // A partial name match can cost two full inventories. Load only on selection.
+  const search = friendQuery.trim().toLocaleLowerCase("en-US");
+  const visibleFriends = useMemo(
+    () =>
+      friends.filter(friend =>
+        friend.pseudo.toLocaleLowerCase("en-US").includes(search)
+      ),
+    [friends, search]
   );
   const [offers, setOffers] = useState<TradeOffer[]>([]);
   const [tab, setTab] = useState<TradeTab>(
@@ -722,29 +724,6 @@ export function TradesPanel({
   useEffect(() => {
     loadedFriend.current = context?.friend.id;
   }, [context]);
-  const preparedContext = useRef<
-    { friendId: string; value: Promise<TradeContext> } | undefined
-  >(undefined);
-  useEffect(() => {
-    if (fixedTargetId || tab !== "compose" || friendQuery.trim().length < 2)
-      return;
-    const matches = friends.filter(friend =>
-      friend.pseudo
-        .toLocaleLowerCase("en-US")
-        .includes(friendQuery.trim().toLocaleLowerCase("en-US"))
-    );
-    if (matches.length !== 1 || matches[0].id === friendIdRef.current) return;
-    const timer = window.setTimeout(() => {
-      const value = adapter.context(matches[0].id);
-      preparedContext.current = { friendId: matches[0].id, value };
-      void value.catch(() => {});
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      preparedContext.current = undefined;
-    };
-  }, [adapter, fixedTargetId, friendQuery, friends, tab]);
-
   const offeredRef = useRef(offered);
   const requestedRef = useRef(requested);
   const submissionLock = useRef(false);
@@ -829,7 +808,7 @@ export function TradesPanel({
         // A background refresh must not overtake the initial collection load.
         if (selectedFriend && loadedFriend.current === selectedFriend) {
           const nextContext = await loadTradeContextIfCurrent(
-            adapter.context,
+            loadContext,
             selectedFriend,
             request,
             () => ({
@@ -848,14 +827,9 @@ export function TradesPanel({
             );
             const removed =
               nextOffered.removed.length + nextRequested.removed.length;
-            if (nextOffered.removed.length) {
-              offeredRef.current = nextOffered.selected;
-              setOffered(nextOffered.selected);
-            }
-            if (nextRequested.removed.length) {
-              requestedRef.current = nextRequested.selected;
-              setRequested(nextRequested.selected);
-            }
+            if (nextOffered.removed.length) updateOffered(nextOffered.selected);
+            if (nextRequested.removed.length)
+              updateRequested(nextRequested.selected);
             if (removed)
               setSelectionNotice({
                 key: "socialUi.selectionRemoved",
@@ -878,7 +852,7 @@ export function TradesPanel({
       active = false;
       stop?.();
     };
-  }, [adapter, pollIntervalMs, offerReader, friendPager, fixedFriendId]);
+  }, [loadContext, pollIntervalMs, offerReader, friendPager, fixedFriendId]);
   useEffect(() => {
     if (!initialOfferId) return;
     if (
@@ -936,11 +910,7 @@ export function TradesPanel({
     resolvedFixedFriend?.input,
     t
   ]);
-  async function chooseFriend(
-    id: string,
-    parentId: string | null = null,
-    requestedCardId?: string
-  ) {
+  async function chooseFriend(id: string, parentId: string | null = null) {
     if (fixedTargetId && id !== fixedTargetId) return;
     friendIdRef.current = id;
     loadedFriend.current = undefined;
@@ -953,28 +923,15 @@ export function TradesPanel({
     const request = ++contextRequest.current;
     try {
       const nextContext = await loadTradeContextIfCurrent(
-        adapter.context,
+        loadContext,
         id,
         request,
         () => ({
           friendId: friendIdRef.current,
           requestId: contextRequest.current
-        }),
-        preparedContext.current
+        })
       );
-      preparedContext.current = undefined;
-      if (nextContext) {
-        setContext(nextContext);
-        if (requestedCardId) {
-          if (
-            nextContext.friendCards.some(
-              card => card.instanceId === requestedCardId
-            )
-          )
-            updateRequested(new Set([requestedCardId]));
-          else setError("This card is no longer available to trade.");
-        }
-      }
+      if (nextContext) setContext(nextContext);
     } catch (e) {
       if (friendIdRef.current === id && contextRequest.current === request)
         setError(gameErrorKey(e, gameErrorKey("Couldn't load trades.")));
@@ -1004,7 +961,7 @@ export function TradesPanel({
     friendIdRef.current = "";
     const request = ++contextRequest.current;
     try {
-      const nextContext = await adapter.context(offer.fromUser);
+      const nextContext = await loadContext(offer.fromUser);
       if (contextRequest.current !== request) return;
       if (
         !offer.fromUser ||
@@ -1088,7 +1045,7 @@ export function TradesPanel({
       if (initialOfferId) return;
       const request = ++contextRequest.current;
       const nextContext = await loadTradeContextIfCurrent(
-        adapter.context,
+        loadContext,
         friend.id,
         request,
         () => ({
@@ -1118,7 +1075,7 @@ export function TradesPanel({
       active = false;
     };
   }, [
-    adapter,
+    loadContext,
     friendPager,
     initialFriendId,
     initialRequestedCardId,

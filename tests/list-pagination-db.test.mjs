@@ -52,6 +52,36 @@ test("bounded trade and auction pages preserve complete player-visible lists", a
     alice
   ]);
 
+  await t.test(
+    "unchanged trade pages return only the viewer revision",
+    async () => {
+      const read = async (cursor, revision) =>
+        (
+          await db.query("select public.get_trade_offers_if_changed($1,$2) v", [
+            cursor,
+            revision
+          ])
+        ).rows[0].v;
+      const first = await read(null, null);
+      assert.equal(first.value.items.length, 100);
+      const same = await read(null, first.revision);
+      assert.deepEqual(same, { revision: first.revision });
+      const bytes = v => Buffer.byteLength(JSON.stringify(v));
+      assert.ok(bytes(same) < 100);
+      t.diagnostic(
+        "Trade page bytes, first read " +
+          bytes(first) +
+          ", unchanged " +
+          bytes(same)
+      );
+      const second = await read(first.value.nextCursor, first.revision);
+      assert.notEqual(first.value.items[0].id, second.value.items[0].id);
+      assert.deepEqual(await read(first.value.nextCursor, second.revision), {
+        revision: second.revision
+      });
+    }
+  );
+
   async function pages(name, size = 100) {
     let cursor = null;
     const items = [];
