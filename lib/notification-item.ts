@@ -18,7 +18,11 @@ export const notificationStyle = {
   "trade-accepted": ["✓", "text-success bg-success/14"],
   "trade-declined": ["×", "text-danger bg-danger/14"],
   "trade-cancelled": ["−", "text-ink-2 bg-veil"],
-  "mystery-auction": ["", "bg-sky-500/10"],
+  "mystery-auction": [
+    "",
+    "bg-sky-500/10",
+    "/assets/events/mystery-notification.svg"
+  ],
   won: ["✓", "text-success bg-success/14"],
   sold: ["◆", "text-accent-gold bg-accent-gold/14"],
   mention: ["@", "text-accent-neon bg-accent-neon/14"],

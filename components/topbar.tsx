@@ -513,11 +513,8 @@ export function Topbar({
                   ) : (
                     <ul className="yk-notification-list">
                       {shown.map(n => {
-                        const [glyph, color] = notificationStyle[n.kind];
-                        const iconSrc =
-                          n.kind === "mystery-auction"
-                            ? "/assets/events/mystery-notification.svg"
-                            : n.proBadgeSrc;
+                        const [glyph, color, iconSrc = n.proBadgeSrc] =
+                          notificationStyle[n.kind];
                         const purchasedCard =
                           n.kind === "won" && n.requestCards?.length === 1;
                         const content = (

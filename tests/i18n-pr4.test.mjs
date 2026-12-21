@@ -180,6 +180,10 @@ test("all notification codes resolve in EN/FR without translating player or card
       assert.ok(!item.text.includes("notifications."));
       if (type.startsWith("mystery_auction_")) {
         assert.equal(item.kind, "mystery-auction");
+        assert.equal(
+          exports.notificationStyle[item.kind][2],
+          "/assets/events/mystery-notification.svg"
+        );
         assert.equal(item.href, "/market/ref");
         assert.equal(
           item.text.includes(input.cardName),
