@@ -118,6 +118,7 @@ export const serverOnly = {
   "public.validate_discord_commerce(uuid, text)": ["service_role"], // Verified OAuth callback only. No rewards or client-supplied identity.
   "public.claim_discord_reward(uuid, text)": ["service_role"], // Server-verified Discord membership only; atomic fixed five-pack credit, permanent unique receipts per player and Discord identity. No player execution.
   "public.set_card_custom_image_for_player(uuid, uuid, text)": ["service_role"], // /api/collection/custom-image only: verified session player, 8 MB weight check, same host/ownership/Pro/ban rules. PhyesGG approved.
+  "public.pending_self_deletion(uuid)": ["service_role"], // Operator checks one interrupted self-request without direct access to private evidence.
   "public.begin_self_requested_account_deletion(uuid)": ["service_role"], // Server-only provenance after recent authentication and explicit self-deletion confirmation; same deletion fence, no browser access. Walid approved.
   "public.record_anticheat_network_observation(uuid, text)": ["service_role"], // Trusted same-origin route only; verified session plus Cloudflare-produced versioned HMAC, never a raw IP. Walid approved.
   "public.record_anticheat_device_observation(uuid, text)": ["service_role"], // Trusted same-origin route only; verified session plus a seven-day first-party random token hash. Walid approved.

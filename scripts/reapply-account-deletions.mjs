@@ -82,7 +82,7 @@ export async function exportJournal(admin, url) {
   return journal;
 }
 
-async function cancelRestoredAccountBilling(userId, admin) {
+export async function cancelRestoredAccountBilling(userId, admin) {
   const { loadRestorationBilling } = await import("./restoration-billing.mjs");
   const cancel = await loadRestorationBilling();
   await cancel(userId);
