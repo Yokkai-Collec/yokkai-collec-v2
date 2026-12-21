@@ -46,6 +46,10 @@ export async function readCompactTradeContext(
     return { error: error.message ?? "" } as const;
   }
 
+  return { context: expandTradeContext(data) };
+}
+
+export function expandTradeContext(data: unknown): TradeContext {
   const compact = data as CompactContext;
   const catalogue = compact.catalogue.map(
     ([id, name, category, anime, rarity, image]) => ({
@@ -59,7 +63,14 @@ export async function readCompactTradeContext(
       liveFranchise: true
     })
   );
-  const expand = ([instanceId, position, flags, obtainedAt, customImageUrl, folderId]: Copy): CollectedCard => ({
+  const expand = ([
+    instanceId,
+    position,
+    flags,
+    obtainedAt,
+    customImageUrl,
+    folderId
+  ]: Copy): CollectedCard => ({
     ...catalogue[position],
     instanceId,
     obtainedAt,
@@ -72,25 +83,25 @@ export async function readCompactTradeContext(
     ...((flags & 8) !== 0 ? { christmasEffectDisabled: true } : {})
   });
   return {
-    context: {
-      friend: compact.friend,
-      balance: compact.balance,
-      ownCards: compact.own.map(expand),
-      friendCards: compact.other.map(expand),
-      friendOwnedVariants: compact.friendOwned?.map(([position, flags, count]) => ({
+    friend: compact.friend,
+    balance: compact.balance,
+    ownCards: compact.own.map(expand),
+    friendCards: compact.other.map(expand),
+    friendOwnedVariants: compact.friendOwned?.map(
+      ([position, flags, count]) => ({
         id: catalogue[position].id,
         rarity: catalogue[position].rarity,
         shiny: (flags & 1) !== 0,
         isEvolved: (flags & 2) !== 0,
         count
-      })),
-      ownedVariants: compact.owned.map(([position, flags, count]) => ({
-        id: catalogue[position].id,
-        rarity: catalogue[position].rarity,
-        shiny: (flags & 1) !== 0,
-        isEvolved: (flags & 2) !== 0,
-        count
-      }))
-    } satisfies TradeContext
-  } as const;
+      })
+    ),
+    ownedVariants: compact.owned.map(([position, flags, count]) => ({
+      id: catalogue[position].id,
+      rarity: catalogue[position].rarity,
+      shiny: (flags & 1) !== 0,
+      isEvolved: (flags & 2) !== 0,
+      count
+    }))
+  };
 }

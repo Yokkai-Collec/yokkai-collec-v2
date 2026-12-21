@@ -42,7 +42,7 @@ import {
   getTradeContext,
   hasNewAcceptedTrade,
   listTradeOffers,
-  listTradeOffersPage,
+  createTradeReads,
   loadTradeContextIfCurrent,
   respondTradeOfferWithStatus,
   resolveTradeReview,
@@ -618,18 +618,23 @@ export function TradesPanel({
     (resolvedFixedFriend?.input === fixedFriendId
       ? resolvedFixedFriend.id
       : fixedFriendId);
+  const reads = useMemo(
+    () => (adapter === defaultAdapter ? createTradeReads() : null),
+    [adapter]
+  );
+  const loadContext = reads?.context ?? adapter.context;
   const offerPager = useMemo(
     () =>
       createDemandPager(
-        adapter === defaultAdapter
-          ? listTradeOffersPage
+        reads
+          ? reads.offers
           : async () => ({
               items: await adapter.listOffers(),
               nextCursor: null
             }),
         offer => offer.id
       ),
-    [adapter]
+    [adapter, reads]
   );
   const offerReader = useMemo(
     () => createTradeOfferReader(offerPager),
@@ -735,7 +740,7 @@ export function TradesPanel({
     );
     if (matches.length !== 1 || matches[0].id === friendIdRef.current) return;
     const timer = window.setTimeout(() => {
-      const value = adapter.context(matches[0].id);
+      const value = loadContext(matches[0].id);
       preparedContext.current = { friendId: matches[0].id, value };
       void value.catch(() => {});
     }, 250);
@@ -743,7 +748,7 @@ export function TradesPanel({
       window.clearTimeout(timer);
       preparedContext.current = undefined;
     };
-  }, [adapter, fixedTargetId, friendQuery, friends, tab]);
+  }, [loadContext, fixedTargetId, friendQuery, friends, tab]);
 
   const offeredRef = useRef(offered);
   const requestedRef = useRef(requested);
@@ -829,7 +834,7 @@ export function TradesPanel({
         // A background refresh must not overtake the initial collection load.
         if (selectedFriend && loadedFriend.current === selectedFriend) {
           const nextContext = await loadTradeContextIfCurrent(
-            adapter.context,
+            loadContext,
             selectedFriend,
             request,
             () => ({
@@ -878,7 +883,7 @@ export function TradesPanel({
       active = false;
       stop?.();
     };
-  }, [adapter, pollIntervalMs, offerReader, friendPager, fixedFriendId]);
+  }, [loadContext, pollIntervalMs, offerReader, friendPager, fixedFriendId]);
   useEffect(() => {
     if (!initialOfferId) return;
     if (
@@ -953,7 +958,7 @@ export function TradesPanel({
     const request = ++contextRequest.current;
     try {
       const nextContext = await loadTradeContextIfCurrent(
-        adapter.context,
+        loadContext,
         id,
         request,
         () => ({
@@ -1004,7 +1009,7 @@ export function TradesPanel({
     friendIdRef.current = "";
     const request = ++contextRequest.current;
     try {
-      const nextContext = await adapter.context(offer.fromUser);
+      const nextContext = await loadContext(offer.fromUser);
       if (contextRequest.current !== request) return;
       if (
         !offer.fromUser ||
@@ -1088,7 +1093,7 @@ export function TradesPanel({
       if (initialOfferId) return;
       const request = ++contextRequest.current;
       const nextContext = await loadTradeContextIfCurrent(
-        adapter.context,
+        loadContext,
         friend.id,
         request,
         () => ({
@@ -1118,7 +1123,7 @@ export function TradesPanel({
       active = false;
     };
   }, [
-    adapter,
+    loadContext,
     friendPager,
     initialFriendId,
     initialRequestedCardId,

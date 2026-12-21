@@ -147,6 +147,18 @@ test("binder metadata is cached per card: only missing or expired cards are requ
     ["d"]
   ]);
 
+  const before = requests.length;
+  const [left, right] = await Promise.all([
+    withBinderMetadata([{ id: "left" }, { id: "middle" }]),
+    withBinderMetadata([{ id: "middle" }, { id: "right" }])
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(requests.slice(before))), [
+    ["left", "middle"],
+    ["right"]
+  ]);
+  assert.deepEqual(keys(left), [["source:left"], ["source:middle"]]);
+  assert.deepEqual(keys(right), [["source:middle"], ["source:right"]]);
+
   // Expired entries are requested again.
   now += BINDER_METADATA_TTL_MS + 1;
   await withBinderMetadata([{ id: "a" }]);
