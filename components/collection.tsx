@@ -256,19 +256,33 @@ function CollectionCardMeta({
   );
 }
 
+function savedCopies(displayStorageKey: string): Record<string, string> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(displayStorageKey) ?? "{}");
+    if (saved && typeof saved === "object" && !Array.isArray(saved))
+      return Object.fromEntries(
+        Object.entries(saved).filter(([, id]) => typeof id === "string")
+      ) as Record<string, string>;
+  } catch {
+    /* No storage during SSR or in restricted browsers. */
+  }
+  return {};
+}
+const emptyPresentation: Record<string, CollectionPresentation> = {};
+const emptyFolders: Folder[] = [];
 export function CollectionView({
   cards,
   loading = false,
   loadError,
   onRetryLoad,
   categories,
-  presentation = {},
+  presentation = emptyPresentation,
   readOnly = false,
   previewOnly = false,
   adminRemoval = false,
   tradeHref,
   renderCardControls,
-  folders = [],
+  folders = emptyFolders,
   detailOnly = false,
   initialSelectedId = null,
   onDetailClose,
@@ -385,41 +399,17 @@ export function CollectionView({
     });
   const pathname = usePathname();
   const displayStorageKey = `yokkai:collection-display:${pathname ?? "/collection"}`;
+  const visitor = pages?.adapter.visitor;
   const [displayedCopies, setDisplayedCopies] = useState<
     Record<string, string>
-  >({});
+  >(() => (visitor ? savedCopies(displayStorageKey) : {}));
   useEffect(() => {
-    const frame = window.setTimeout(() => {
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(displayStorageKey) ?? "{}"
-        );
-        if (saved && typeof saved === "object" && !Array.isArray(saved))
-          setDisplayedCopies(
-            Object.fromEntries(
-              Object.entries(saved).filter(([, id]) => typeof id === "string")
-            ) as Record<string, string>
-          );
-      } catch {
-        /* Storage may be unavailable; selection still works for this visit. */
-      }
-    });
+    if (visitor) return;
+    const frame = window.setTimeout(() =>
+      setDisplayedCopies(savedCopies(displayStorageKey))
+    );
     return () => window.clearTimeout(frame);
-  }, [displayStorageKey]);
-  function viewCopy(card: CollectedCard) {
-    setCustomizing(false);
-    setCosmeticPreview(undefined);
-    setSelectedId(card.instanceId);
-    setPinned(card);
-    const next = {
-      ...displayedCopies,
-      [collectionGroupKey(card)]: card.instanceId
-    };
-    setDisplayedCopies(next);
-    try {
-      localStorage.setItem(displayStorageKey, JSON.stringify(next));
-    } catch {}
-  }
+  }, [displayStorageKey, visitor]);
   const proAccess = useProAccess();
   const localPreview = previewOnly && process.env.NODE_ENV === "development";
   const prestigePreview = localPreview && !!previewPrestige;
@@ -711,6 +701,7 @@ export function CollectionView({
   const bulkBusy =
     selectAllBusy || bulkLockBusy || bulkFolderBusy || bulkDiscardBusy;
   const remote = useCollectionPages(activePages, {
+    preferred: pages?.adapter.visitor ? displayedCopies : undefined,
     filters: {
       query,
       category,
@@ -733,6 +724,24 @@ export function CollectionView({
         : [],
     license: viewMode === "panini" ? selectedLicense : null
   });
+  function viewCopy(card: CollectedCard, explicit = false) {
+    setCustomizing(false);
+    setCosmeticPreview(undefined);
+    setSelectedId(card.instanceId);
+    setPinned(card);
+    const key = collectionGroupKey(card);
+    if (visitor) {
+      if (!explicit) return;
+      remote?.rememberCopies([card as ServerCopy]);
+    }
+    const next = { ...displayedCopies };
+    delete next[key];
+    next[key] = card.instanceId;
+    setDisplayedCopies(next);
+    try {
+      localStorage.setItem(displayStorageKey, JSON.stringify(next));
+    } catch {}
+  }
   const knownCopies = remote?.known;
   const serverPagesEnabled = !!remote;
   const seenCards = useMemo(() => {
@@ -835,11 +844,25 @@ export function CollectionView({
   // Server groups keep the whole group's first-owner history.
   const remoteGroups = useMemo(
     () =>
-      remote?.page?.groups.map(group => ({
-        ...groupCollection(group.copies, displayedCopies)[0],
-        isFirstOwner: group.firstOwner
-      })) ?? [],
-    [remote?.page, displayedCopies]
+      remote?.page?.groups.map(group => {
+        const base = groupCollection(group.copies, displayedCopies)[0];
+        const chosen = pagesAdapter?.visitor
+          ? knownCopies?.get(displayedCopies[group.key])
+          : undefined;
+        return {
+          ...base,
+          representative:
+            chosen &&
+            collectionGroupKey(chosen) === group.key &&
+            (!shinyOnly || chosen.shiny || chosen.isEvolved)
+              ? chosen
+              : base.representative,
+          isFirstOwner: group.firstOwner,
+          firstLrCopy: group.firstLrCopy,
+          copyCount: group.copyCount
+        };
+      }) ?? [],
+    [remote?.page, displayedCopies, pagesAdapter, knownCopies, shinyOnly]
   );
   const groups = useMemo(
     () => groupCollection(filtered, displayedCopies),
@@ -1847,7 +1870,12 @@ export function CollectionView({
         sectionId="category"
         defaultOpen
       >
-        {categories.map(item => (
+        {(pagesAdapter?.visitor
+          ? Object.keys(remote?.counts?.categories ?? {}).sort((a, b) =>
+              a.localeCompare(b, "fr")
+            )
+          : categories
+        ).map(item => (
           <button
             type="button"
             key={item}
@@ -3030,7 +3058,7 @@ export function CollectionView({
                   )}
                 </section>
               ) : (remote ? remote.error : loadError) &&
-                (ownedCopies === 0 || cosmeticFilter) ? (
+                (readOnly || ownedCopies === 0 || cosmeticFilter) ? (
                 <div
                   role="alert"
                   className="rounded-panel border border-danger/40 px-6 py-12 text-center"
@@ -3110,6 +3138,7 @@ export function CollectionView({
                 >
                   {visibleGroups.map(group => {
                     const card = group.representative;
+                    const copyCount = group.copyCount ?? group.cards.length;
                     const meta = presentation[card.instanceId];
                     const eligible = eligibleCopies(
                       group.cards,
@@ -3139,7 +3168,7 @@ export function CollectionView({
                             action: selecting ? "select" : "view",
                             name: card.name,
                             rarity: card.rarity,
-                            count: group.cards.length
+                            count: copyCount
                           })}
                           aria-pressed={selecting ? checked : undefined}
                           aria-haspopup={selecting ? undefined : "dialog"}
@@ -3160,6 +3189,7 @@ export function CollectionView({
                                   ? card.cosmetics
                                   : cardCosmetics?.equipped[card.instanceId]
                               }
+                              firstLrCopy={group.firstLrCopy}
                               copyInstanceIds={group.cards.map(
                                 copy => copy.instanceId
                               )}
@@ -3168,11 +3198,17 @@ export function CollectionView({
                               animated={!readOnly}
                               imageSizes={COLLECTION_CARD_IMAGE_SIZES}
                               rarityAccessory={
-                                group.cards.length > 1 && (
-                                  <span className="yk-collection-copy-count">
-                                    ×{group.cards.length}
-                                  </span>
-                                )
+                                group.copyCount !== undefined
+                                  ? group.copyCount > 1 && (
+                                      <span className="yk-collection-copy-count">
+                                        ×{group.copyCount}
+                                      </span>
+                                    )
+                                  : group.cards.length > 1 && (
+                                      <span className="yk-collection-copy-count">
+                                        ×{group.cards.length}
+                                      </span>
+                                    )
                               }
                             />
                           </CardShell>
@@ -3600,7 +3636,7 @@ export function CollectionView({
                               : String(card.shiny)
                         })}
                         aria-pressed={card.instanceId === selected.instanceId}
-                        onClick={() => viewCopy(card)}
+                        onClick={() => viewCopy(card, true)}
                       >
                         <span>
                           {index + 1}
