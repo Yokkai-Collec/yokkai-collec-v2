@@ -373,7 +373,10 @@ export function notificationItem(
       text: t("notificationWonText", {
         cardName: notification.cardName ?? t("notificationCardFallback")
       }),
-      href: `/market/${notification.referenceId}`,
+      href:
+        !notification.auctionUnavailable && notification.referenceId
+          ? `/market/${notification.referenceId}`
+          : undefined,
       kind: "won"
     };
   if (notification.type === "auction_sold")
@@ -381,10 +384,19 @@ export function notificationItem(
       ...common,
       title: t("notificationSoldTitle"),
       text: t("notificationSoldText", {
-        cardName: notification.cardName ?? t("notificationCharacterFallback"),
+        cardName:
+          notification.cardName ??
+          t(
+            notification.auctionUnavailable
+              ? "notificationCardFallback"
+              : "notificationCharacterFallback"
+          ),
         karaAmount: notification.karaAmount ?? 0
       }),
-      href: `/market/${notification.referenceId}`,
+      href:
+        !notification.auctionUnavailable && notification.referenceId
+          ? `/market/${notification.referenceId}`
+          : undefined,
       kind: "sold"
     };
   if (notification.type === "auction_chat_mention")
