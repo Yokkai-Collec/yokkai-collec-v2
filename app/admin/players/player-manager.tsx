@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState, type ReactNode } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui";
@@ -24,6 +25,7 @@ export type AdminPlayer = {
   lastSeenAt: string | null;
   cardsCount: number;
   karasBalance: number;
+  deletedAt?: string | null;
   isBanned: boolean;
   isAdmin: boolean;
 };
@@ -126,6 +128,35 @@ function BanControl({ player }: { player: AdminPlayer }) {
   );
 }
 
+function DeletedPlayer({ player }: { player: AdminPlayer }) {
+  const t = useTranslations("adminNavigation");
+  const format = useFormatter();
+  if (!player.deletedAt) return null;
+  return (
+    <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-center gap-2">
+        <strong>{player.pseudo || t("archivedPlayer")}</strong>
+        <span className="rounded-full border border-slate-400/30 bg-slate-400/10 px-2 py-1 text-xs font-bold text-slate-200">
+          {t("deletedAccount")}
+        </span>
+      </div>
+      {player.email && <p className="text-sm text-slate-400">{player.email}</p>}
+      <time
+        className="block text-xs text-slate-400"
+        dateTime={player.deletedAt}
+      >
+        {format.dateTime(new Date(player.deletedAt), {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "UTC"
+        })}{" "}
+        UTC
+      </time>
+      <code className="block text-xs text-slate-400">{player.userId}</code>
+    </div>
+  );
+}
+
 export function PlayerDetailPanel({
   selected
 }: {
@@ -177,6 +208,12 @@ export function PlayerDetailPanel({
       ),
     [collection]
   );
+  if (selected?.deletedAt)
+    return (
+      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+        <DeletedPlayer player={selected} />
+      </section>
+    );
   async function removeCard(instanceId: string) {
     setCollectionError("");
     const result = await removePlayerCardAction(instanceId);
@@ -329,37 +366,43 @@ export function PlayerManager({
         </div>
         {players.length ? (
           <div className="divide-y divide-white/10">
-            {players.map(player => (
-              <article
-                className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-                key={player.userId}
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <strong>{player.pseudo}</strong>
-                    {player.isBanned && (
-                      <span className="rounded-full bg-red-500/15 px-2 py-1 text-[11px] font-bold text-red-300">
-                        Banned
-                      </span>
-                    )}
-                  </div>
-                  <p className="truncate text-sm text-slate-400">
-                    {player.email}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {player.cardsCount} card
-                    {player.cardsCount === 1 ? "" : "s"} ·{" "}
-                    {player.karasBalance.toLocaleString("en-US")} Karas
-                  </p>
-                </div>
-                <Link
-                  className="yk-button yk-button-secondary"
-                  href={`/admin/players?player=${player.userId}`}
+            {players.map(player =>
+              player.deletedAt ? (
+                <article key={player.userId} className="p-4">
+                  <DeletedPlayer player={player} />
+                </article>
+              ) : (
+                <article
+                  className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                  key={player.userId}
                 >
-                  View player
-                </Link>
-              </article>
-            ))}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong>{player.pseudo}</strong>
+                      {player.isBanned && (
+                        <span className="rounded-full bg-red-500/15 px-2 py-1 text-[11px] font-bold text-red-300">
+                          Banned
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-sm text-slate-400">
+                      {player.email}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {player.cardsCount} card
+                      {player.cardsCount === 1 ? "" : "s"} ·{" "}
+                      {player.karasBalance.toLocaleString("en-US")} Karas
+                    </p>
+                  </div>
+                  <Link
+                    className="yk-button yk-button-secondary"
+                    href={`/admin/players?player=${player.userId}`}
+                  >
+                    View player
+                  </Link>
+                </article>
+              )
+            )}
           </div>
         ) : (
           <p className="p-8 text-center text-slate-400">No players found.</p>

@@ -5097,6 +5097,8 @@
     "historyMissingRecipients": "{count, plural, one {Recipient unavailable for # redemption.} other {Recipients unavailable for # redemptions.}}"
   },
   "adminNavigation": {
+    "deletedAccount": "Deleted account",
+    "archivedPlayer": "Identity expired or unavailable",
     "blackout": "Black Friday preview",
     "giftCodes": "Gift codes",
     "label": "Admin navigation",
