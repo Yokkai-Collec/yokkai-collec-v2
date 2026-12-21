@@ -24,7 +24,7 @@ export const bootstrapSQL = `
         $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
       create schema storage;
       create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-      create table storage.objects(bucket_id text, name text, owner_id text);
+      create table storage.objects(bucket_id text, name text, owner_id text, owner uuid);
       create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$;
       grant usage on schema public, auth, storage to anon, authenticated, service_role;
       -- Record cron declarations only; never run scheduled jobs in disposable tests.
