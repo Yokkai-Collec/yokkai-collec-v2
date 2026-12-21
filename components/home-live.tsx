@@ -432,11 +432,29 @@ export function HomeMarket({
               </CardShell>
               <div className="yk-home-auction-meta">
                 <Karas amount={auction.amount} />
+                <small>{t("bidCount", { count: auction.bids })}</small>
                 <span
                   role="timer"
                   aria-live="off"
                   aria-label={t("timeRemaining")}
+                  data-ending={
+                    now !== null && Date.parse(auction.endsAt) - now <= 300000
+                  }
                 >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
                   {now === null
                     ? t("endingSoon")
                     : Date.parse(auction.endsAt) <= now
@@ -448,9 +466,55 @@ export function HomeMarket({
           ))}
         </div>
       ) : (
-        <p className="yk-home-empty">
-          {t("noActiveAuctionsYetCheckBackForYourNextGreat")}
-        </p>
+        <div className="yk-home-market-empty">
+          <svg
+            width="100"
+            height="72"
+            viewBox="0 0 100 72"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <g strokeOpacity=".55" fill="#222334">
+              <rect
+                x="14"
+                y="16"
+                width="36"
+                height="49"
+                rx="5"
+                transform="rotate(-17 32 40)"
+              />
+              <rect
+                x="50"
+                y="16"
+                width="36"
+                height="49"
+                rx="5"
+                transform="rotate(17 68 40)"
+              />
+            </g>
+            <rect x="30" y="5" width="40" height="56" rx="6" fill="#292632" />
+            <rect
+              x="34"
+              y="9"
+              width="32"
+              height="48"
+              rx="3"
+              strokeOpacity=".35"
+            />
+            <path
+              d="M50 20q2 11 11 13-9 2-11 13-2-11-11-13 9-2 11-13Z"
+              fill="currentColor"
+            />
+            <path d="M86 3v10m-5-5h10M6 17v6m-3-3h6" strokeLinecap="round" />
+          </svg>
+          <div>
+            <h3>{t("noActiveAuctions")}</h3>
+            <p>{t("auctionHint")}</p>
+          </div>
+        </div>
       )}
     </>
   );
