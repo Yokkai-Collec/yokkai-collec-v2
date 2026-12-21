@@ -26,6 +26,17 @@ begin
     end if;
     return manifest;
   end;$new$,1),
+    -- Preserve the empty auction page for a deleted viewer or seller before
+    -- get_profile can reject a deleted seller.
+    ('public.get_profile_active_auctions(uuid,jsonb,integer)',
+     $old$base := public.get_profile(p_owner_id::text);
+  if not (base->>'canViewCollection')::boolean
+    or exists(select 1 from public.account_deletion_log where user_id in(viewer,p_owner_id))$old$,
+     $new$if exists(select 1 from public.account_deletion_log where user_id in(viewer,p_owner_id)) then
+    return jsonb_build_object('items','[]'::jsonb,'nextCursor',null);
+  end if;
+  base := public.get_profile(p_owner_id::text);
+  if not (base->>'canViewCollection')::boolean$new$,1),
     ('public.billing_base_get_profile(text)', 'if not found then raise exception ''PROFILE_NOT_FOUND''',
      'if not found or exists(select from public.account_deletion_log where user_id=target.user_id) then raise exception ''PROFILE_NOT_FOUND''',1),
     ('public.get_public_profile(uuid)','where p.user_id=p_user_id;',
