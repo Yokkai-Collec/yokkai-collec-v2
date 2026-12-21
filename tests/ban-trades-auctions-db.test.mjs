@@ -6,7 +6,7 @@ import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
 test("ban backfill closes both trade directions; temporary and permanent bans release only live commitments", async t => {
   const directory = new URL("../supabase/migrations/", import.meta.url);
-  const migration = "20261220230000_cancel_banned_trades_auctions.sql";
+  const migration = "20261221001400_cancel_banned_trades_auctions.sql";
   const { db } = await replayMigrations({
     migrations: readdirSync(directory)
       .filter(n => n.endsWith(".sql") && n < migration)
