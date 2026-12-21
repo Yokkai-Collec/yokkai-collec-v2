@@ -550,6 +550,20 @@ test("collection pages match the client's filters, order, grouping and counters"
       .map(copy => copy.instanceId)
       .sort()
   );
+  await db.exec("reset role");
+  const before = (
+    await db.query(
+      `
+    select jsonb_agg(r.copy order by r.copy->>'id',
+      date_trunc('milliseconds',(r.copy->>'obtainedAt')::timestamptz) desc,
+      r.copy->>'instanceId' collate "C") copies
+    from public.collection_ranked_copies($1,'',null,null,false,null,false,false,'rarity') r
+    where (r.copy->>'id')::uuid=any($2::uuid[])`,
+      [player, cards.slice(0, 12)]
+    )
+  ).rows[0].copies;
+  await db.exec("set role authenticated");
+  assert.deepEqual(owned, before);
   for (const license of ["saga 2", "saga 3", "GAMES", "Comics", "nothing"])
     assert.equal(
       (
