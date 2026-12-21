@@ -55,6 +55,8 @@ vm.runInNewContext(
 test("all notification codes resolve in EN/FR without translating player or card data", () => {
   const types = [
     "player_title_unlocked",
+    "mystery_auction_started",
+    "mystery_auction_result",
     "market_request_outbid",
     "market_request_open",
     "market_request_locked",
@@ -176,6 +178,18 @@ test("all notification codes resolve in EN/FR without translating player or card
       assert.equal(item.read, false);
       assert.ok(item.title && item.text);
       assert.ok(!item.text.includes("notifications."));
+      if (type.startsWith("mystery_auction_")) {
+        assert.equal(item.kind, "mystery-auction");
+        assert.equal(
+          exports.notificationStyle[item.kind][2],
+          "/assets/events/mystery-notification.svg"
+        );
+        assert.equal(item.href, "/market/ref");
+        assert.equal(
+          item.text.includes(input.cardName),
+          type === "mystery_auction_result"
+        );
+      }
       if (
         type.startsWith("trade_") ||
         [

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#237dff" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#0b244b"/>
+    </radialGradient>
+    <linearGradient id="card" x2="0.5" y2="1">
+      <stop stop-color="#255cb9"/>
+      <stop offset=".58" stop-color="#0b2150"/>
+      <stop offset="1" stop-color="#123e89"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="1" y2="1">
+      <stop stop-color="#edfcff"/>
+      <stop offset=".48" stop-color="#65baff"/>
+      <stop offset="1" stop-color="#c5f6ff"/>
+    </linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="35" height="35" rx="7.5" fill="url(#halo)" stroke="#2763a5"/>
+  <ellipse cx="18" cy="21" rx="16" ry="5" transform="rotate(-22 18 21)" fill="none" stroke="#50adff"/>
+  <g transform="rotate(12 18 18)">
+    <rect x="9.5" y="6" width="17" height="24" rx="3" fill="url(#card)" stroke="url(#rim)" stroke-width="1.6"/>
+    <path d="M14.4 14.3C14.8 9.7 22 10 21.6 14.5c-.2 2.8-3.6 2.5-3.6 5" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="18" cy="23.6" r="1.5" fill="white"/>
+  </g>
+  <path d="M27 2q.6 5.2 5.5 5.5Q27.6 8 27 13q-.6-5-5.5-5.5Q26.4 7 27 2Z" fill="#efffff"/>
+</svg>
