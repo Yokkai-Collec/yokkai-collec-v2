@@ -18,7 +18,7 @@ export const notificationStyle = {
   "trade-accepted": ["✓", "text-success bg-success/14"],
   "trade-declined": ["×", "text-danger bg-danger/14"],
   "trade-cancelled": ["−", "text-ink-2 bg-veil"],
-  pack: ["✦", "text-accent-gold bg-accent-gold/14"],
+  "mystery-auction": ["", "bg-sky-500/10"],
   won: ["✓", "text-success bg-success/14"],
   sold: ["◆", "text-accent-gold bg-accent-gold/14"],
   mention: ["@", "text-accent-neon bg-accent-neon/14"],
@@ -275,7 +275,7 @@ export function notificationItem(
               cardName: notification.cardName ?? t("notificationCardFallback")
             }),
       href: `/market/${notification.referenceId}`,
-      kind: "pack"
+      kind: "mystery-auction"
     };
   if (notification.type === "outbid")
     return {

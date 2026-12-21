@@ -514,6 +514,10 @@ export function Topbar({
                     <ul className="yk-notification-list">
                       {shown.map(n => {
                         const [glyph, color] = notificationStyle[n.kind];
+                        const iconSrc =
+                          n.kind === "mystery-auction"
+                            ? "/assets/events/mystery-notification.svg"
+                            : n.proBadgeSrc;
                         const purchasedCard =
                           n.kind === "won" && n.requestCards?.length === 1;
                         const content = (
@@ -526,9 +530,9 @@ export function Topbar({
                               >
                                 {n.kind === "player-title" ? (
                                   <TitleCrown />
-                                ) : n.proBadgeSrc ? (
+                                ) : iconSrc ? (
                                   <Image
-                                    src={n.proBadgeSrc}
+                                    src={iconSrc}
                                     width={36}
                                     height={36}
                                     alt=""
