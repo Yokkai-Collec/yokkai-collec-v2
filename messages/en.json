@@ -4504,9 +4504,9 @@
     "subset": "LR Shiny is included in the LR rate. Percentages show the base odds for each revealed card.",
     "oddsHelp": "What are the odds of a Shiny LR?",
     "fusion": "Infinity fusions",
-    "fusionNote": "Fusion consumes the selected copies. Choose identical cards that have not already evolved. LR INFINITY Shiny requires three identical Shiny LR cards. Standard and Shiny LRs can’t be mixed.",
+    "fusionNote": "Fusion consumes the selected copies. Choose identical cards that have not already evolved. LR INFINITY Shiny requires three identical Shiny LR cards. Standard and Shiny LR cards can’t be mixed.",
     "prestigeIntro": "Complete a binder with at least one required LR or SSR. Available stages vary by binder. Activate them in order without consuming your cards.",
-    "prestigeNote": "Prestige and Diamond choices are permanent. No Shiny is required. Shiny LRs, including Infinity versions, can’t become Diamond cards. If your binder falls below 100%, Prestige pauses until you complete it again."
+    "prestigeNote": "Prestige and Diamond choices are permanent. No Shiny is required. Shiny LR cards, including Infinity versions, can’t become Diamond cards. If your binder falls below 100%, Prestige pauses until you complete it again."
   },
   "legalUi": {
     "discordRewardData": "For account verification, we check the age of your Discord account and keep its ID until your Yokkai account is deleted to prevent duplicate links. Discord gift: when you claim the gift, we check your Discord identity and membership of the Yokkai server, then record your Yokkai account ID, Discord account ID and claim date. Discord access tokens are used only during verification and are not stored. A temporary cookie protects this verification for ten minutes. Closing the invitation saves a preference on your account until account deletion, with a browser copy, so it never opens automatically again.",

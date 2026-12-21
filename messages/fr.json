@@ -4504,7 +4504,7 @@
     "subset": "La ligne LR Shiny est incluse dans le taux LR. Les pourcentages indiquent les taux de base pour chaque carte révélée.",
     "oddsHelp": "Quelles chances de tirer une LR Shiny ?",
     "fusion": "Fusions Infinity",
-    "fusionNote": "La fusion consomme les exemplaires sélectionnés. Choisis des cartes identiques qui n’ont pas déjà évolué. Une LR INFINITY Shiny nécessite trois LR Shiny identiques. Impossible de les mélanger avec des LR normales.",
+    "fusionNote": "La fusion consomme les exemplaires sélectionnés. Choisis des cartes identiques qui n’ont pas déjà évolué. Une LR INFINITY Shiny nécessite trois LR Shiny identiques. Tu ne peux pas mélanger les LR normales et Shiny.",
     "prestigeIntro": "Termine à 100 % un classeur contenant au moins une LR ou une SSR obligatoire. Les paliers disponibles dépendent du classeur et s’activent dans l’ordre, sans consommer tes cartes.",
     "prestigeNote": "Les choix Prestige et Diamant sont définitifs. Aucune Shiny n’est requise. Les LR Shiny, même Infinity, ne peuvent pas devenir Diamant. Si ton classeur repasse sous les 100 %, son Prestige est suspendu jusqu’à ce que tu le complètes à nouveau."
   },

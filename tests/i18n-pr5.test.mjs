@@ -59,7 +59,7 @@ const golden = {
     privacy: "da816e9489240ea6fcb0c09f86151966fa03de070a8775de78cc3fb03b933c0e", // Includes Discord account verification and the separate community gifts.
     rules: "b1761a324e5ef39ad5f07185c6b522fd3a37f907b873798bfaf0c37821ce88db",
     info: "1d7bf6055317e611be61bb98a73aeb54df3c6f4fdf9f136bed4ea230cee17429",
-    rarities: "8d470667668c05e6aa9bbbb27036d17edf9389cb4b487603ff723fdffd147142"
+    rarities: "914dc539ca0af9704b6e4112eea24909a124e5de5942d4a39569039e1e41deac"
   }
 };
 function protectedParts(file, source) {
