@@ -100,12 +100,12 @@ begin
   assert gift_state->7->'reward' @> '{"kind":"cosmetic","quantity":1,"cosmeticId":"showcase_love_lr"}'::jsonb;
   assert gift_state->9->'reward' @> '{"kind":"karas","quantity":1000}'::jsonb;
   assert gift_state->10->'reward' @> '{"kind":"back","quantity":1,"cosmeticId":"astral_atlas"}'::jsonb;
-  assert gift_state->12->'reward' @> '{"kind":"cosmetic","quantity":1,"cosmeticId":"violet_dusk"}'::jsonb;
-  assert gift_state->13->'reward' @> '{"kind":"cosmetic","quantity":1,"cosmeticId":"christmas_frame_lr"}'::jsonb;
+  assert gift_state->12->'reward' @> '{"kind":"karas","quantity":2000}'::jsonb;
+  assert gift_state->13->'reward' @> '{"kind":"regular_ssr","quantity":1}'::jsonb;
   foreach gift_day in array array[3,4,5,6,8,10,11,13,14] loop
     perform public.christmas_event_action('gift',gift_day,gen_random_uuid());
   end loop;
-  assert (select karas_balance=21500 from public.user_profiles where user_id=alice);
+  assert (select karas_balance=23500 from public.user_profiles where user_id=alice);
   assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+10;
   assert (select packs_remaining=0 and granted_kind='cosmetic' from public.christmas_advent_claims
     where user_id=alice and day=8);
@@ -113,10 +113,26 @@ begin
   assert (select count(*)=1 from public.christmas_packs
     where user_id=alice and kind='christmas' and advent_gift and opened_cards is null);
   assert (public.get_christmas_event()->>'packPurchaseLimit')::integer=3;
-  assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
-    where user_id=alice and cosmetic_id='violet_dusk');
-  assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
-    where user_id=alice and cosmetic_id='christmas_frame_lr');
+  assert not exists(select from public.card_cosmetic_purchases
+    where user_id=alice and cosmetic_id in ('violet_dusk','christmas_frame_lr'));
+  assert public.get_christmas_event()->'treeSsrPacks'='[1]'::jsonb;
+  begin
+    perform public.open_tree_ssr_pack(2);
+    assert false, 'Advent cannot grant the double SSR pack';
+  exception when raise_exception then assert sqlerrm='PACK_NOT_READY', sqlerrm;
+  end;
+  result := public.open_tree_ssr_pack(1);
+  assert jsonb_array_length(result)=5 and result->0->>'rarity'='SSR';
+  assert (select count(*)=5 from jsonb_array_elements(result) r
+    join public.cards c on c.id=(r->>'id')::uuid where not c.event_only);
+  perform public.christmas_event_action('gift',14,gen_random_uuid());
+  assert public.get_christmas_event()->'treeSsrPacks'='[]'::jsonb;
+  assert (select count(*)=1 from public.regular_pack_openings where opened_by=alice and source='christmas_advent');
+  begin
+    perform public.open_tree_ssr_pack(1);
+    assert false, 'Advent SSR pack opened twice';
+  exception when raise_exception then assert sqlerrm='PACK_NOT_READY', sqlerrm;
+  end;
   assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
     where user_id=alice and cosmetic_id='showcase_love_lr');
   assert (select quantity=1 and price_paid=0 from public.card_cosmetic_purchases
@@ -172,7 +188,7 @@ begin
   perform public.christmas_event_action('buy',0,req);
   -- The Gold Pack may independently complete a catalogue binder. Keep the
   -- exact Advent balance and the one-and-only purchase debit under test.
-  assert (select karas_balance=21350+coalesce((select sum(amount) from public.binder_prestige_rewards where user_id=alice),0) from public.user_profiles where user_id=alice);
+  assert (select karas_balance=23350+coalesce((select sum(amount) from public.binder_prestige_rewards where user_id=alice),0) from public.user_profiles where user_id=alice);
   select id into strict purchased_pack from public.christmas_packs
   where user_id=alice and kind='christmas' and free_day is null and not advent_gift;
   -- Set the random seed for the hit path and verify the full persisted opening.
@@ -326,11 +342,11 @@ begin
   perform public.christmas_event_action('donate',6000,gen_random_uuid());
   assert (select tree_goal=250000 and tree_total=10250 and tree_donated_total=10250
     from public.christmas_event where singleton);
-  assert (select karas_balance=11100+coalesce((select sum(amount) from public.binder_prestige_rewards where user_id=alice),0) from public.user_profiles where user_id=alice);
+  assert (select karas_balance=13100+coalesce((select sum(amount) from public.binder_prestige_rewards where user_id=alice),0) from public.user_profiles where user_id=alice);
   -- Bonus openings use the regular entry points and consume a credit once.
   assert jsonb_array_length(public.open_regular_pack())=5;
   assert (public.get_regular_pack_status()->>'bonus')::integer=regular_bonus+9;
-  assert (select count(*)=2 from public.regular_pack_openings where opened_by=alice and source='christmas_advent');
+  assert (select count(*)=3 from public.regular_pack_openings where opened_by=alice and source='christmas_advent');
   result := public.open_decision_pack();
   assert jsonb_array_length(result)=5 and result=public.open_decision_pack();
   assert (public.get_decision_pack_status()->>'remaining')::integer=decision_remaining+1;
@@ -415,6 +431,16 @@ begin
   assert not exists (select from jsonb_array_elements(public.get_christmas_event()->'packs') p where p->>'kind'='tree');
   assert (public.get_regular_pack_status()->>'bonus')::integer = 2;
   assert public.get_christmas_event()->'treeSsrPacks' = '[1,2]'::jsonb;
+  begin
+    perform public.christmas_event_action('gift',14,gen_random_uuid());
+    assert public.get_christmas_event()->'treeSsrPacks'='[1,1,2]'::jsonb;
+    perform public.open_tree_ssr_pack(1);
+    assert public.get_christmas_event()->'treeSsrPacks'='[1,2]'::jsonb;
+    perform public.open_tree_ssr_pack(1);
+    assert public.get_christmas_event()->'treeSsrPacks'='[2]'::jsonb;
+    raise sqlstate 'PT400';
+  exception when sqlstate 'PT400' then null;
+  end;
   begin
     perform public.open_regular_pack();
     assert public.get_christmas_event()->'treeSsrPacks' = '[1,2]'::jsonb;

@@ -56,7 +56,7 @@ export function useChristmasRoster(enabled: boolean) {
 
 export type ChristmasReward =
   | {
-      kind: "regular" | "decision" | "advent" | "christmas" | "karas" | "regular_lr";
+      kind: "regular" | "decision" | "advent" | "christmas" | "karas" | "regular_lr" | "regular_ssr";
       quantity: number;
       cosmeticId: null;
     }
