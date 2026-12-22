@@ -27,6 +27,7 @@ import {
   christmasBackUrl,
   christmasPacksUrl,
   goldPackUrl,
+  treeSsrPackHash,
   verifyChristmasDiscordUrl,
   useChristmasEvent,
   type ChristmasReward
@@ -35,6 +36,7 @@ import {
   CHRISTMAS_BOOSTER_FILTER,
   CHRISTMAS_BOOSTER_IMAGE,
   GOLD_BOOSTER_IMAGE,
+  TREE_SSR_BOOSTER_IMAGE,
   invocationBackImage
 } from "@/lib/ui/booster-opening-document";
 import "@/styles/blackout-shop.css";
@@ -92,7 +94,9 @@ function AdventRewardArt({
       ? "/assets/chrome-decision-booster-v1.png"
       : reward.kind === "regular_lr"
         ? GOLD_BOOSTER_IMAGE
-        : CHRISTMAS_BOOSTER_IMAGE;
+        : reward.kind === "regular_ssr"
+          ? TREE_SSR_BOOSTER_IMAGE
+          : CHRISTMAS_BOOSTER_IMAGE;
   return (
     <div
       className="yk-advent-reward-packs"
@@ -237,6 +241,7 @@ export function ChristmasEvent({
     if (reward.kind === "christmas")
       return t("rewardChristmas", { count: reward.quantity });
     if (reward.kind === "regular_lr") return t("rewardRegularLr");
+    if (reward.kind === "regular_ssr") return t("rewardRegularSsr");
     if (reward.kind === "karas")
       return t("walletAmount", { amount: number(reward.quantity) });
     return t(reward.kind === "regular" ? "rewardRegular" : "rewardDecision", {
@@ -616,6 +621,15 @@ export function ChristmasEvent({
                         : "packAdded"
                 )}
               </small>
+              {displayReward.kind === "regular_ssr" &&
+                event?.treeSsrPacks?.includes(1) && (
+                  <Link
+                    className="yk-christmas-text-link"
+                    href={`/boosters#${treeSsrPackHash}`}
+                  >
+                    {t("goToSsrPack")} <span aria-hidden="true">→</span>
+                  </Link>
+                )}
               {displayReward.kind === "regular_lr" && !!event?.goldPacks && (
                 <Link className="yk-christmas-text-link" href={goldPackUrl}>
                   {t("goToGoldPack")} <span aria-hidden="true">→</span>

@@ -114,6 +114,8 @@
     "rewardAdvent": "Pack de Noël avec LR garantie",
     "rewardChristmas": "{count, plural, one {# pack de Noël} other {# packs de Noël}}",
     "rewardRegularLr": "1 Gold Pack avec une LR classique garantie",
+    "rewardRegularSsr": "1 pack de 5 cartes avec une SSR classique garantie",
+    "goToSsrPack": "Voir mon pack SSR",
     "treeSsrPackTitle": "Pack du sapin",
     "switchTreeSsrPack": "Afficher le pack du sapin",
     "treeSsrPackSelection": "Choisir la garantie SSR",

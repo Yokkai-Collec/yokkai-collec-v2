@@ -114,6 +114,8 @@
     "switchGoldPack": "Show Gold Pack",
     "goToGoldPack": "See my Gold Pack",
     "rewardRegularLr": "1 Gold Pack with a guaranteed LR from the standard catalogue",
+    "rewardRegularSsr": "1 pack of 5 cards with a guaranteed SSR from the standard catalogue",
+    "goToSsrPack": "View my SSR pack",
     "treeSsrPackTitle": "Tree Booster",
     "switchTreeSsrPack": "Show the Tree Booster",
     "treeSsrPackSelection": "Choose an SSR guarantee",

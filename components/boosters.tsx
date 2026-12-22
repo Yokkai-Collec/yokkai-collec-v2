@@ -1693,7 +1693,8 @@ export function Boosters({
   const goldCount = christmas.event?.goldPacks ?? 0;
   const treeSsrPacks = christmas.event?.treeSsrPacks ?? [];
   const treeSsrChoiceName = useId();
-  const showTreeSsrChoices = treeSsrPacks.length > 1;
+  const treeSsrChoices = Array.from(new Set(treeSsrPacks));
+  const showTreeSsrChoices = treeSsrChoices.length > 1;
   const [preferredTreeSsrCount, setPreferredTreeSsrCount] = useState<TreeSsrCount>(1);
   const treeSsrCount = treeSsrPacks.includes(preferredTreeSsrCount)
     ? preferredTreeSsrCount
@@ -2116,7 +2117,7 @@ export function Boosters({
                   {treeSsrPanel && showTreeSsrChoices && (
                     <fieldset className="yk-tree-ssr-choices" disabled={busy}>
                       <legend className="sr-only">{tChristmas("treeSsrPackSelection")}</legend>
-                      {treeSsrPacks.map(count => (
+                      {treeSsrChoices.map(count => (
                         <label key={count}>
                           <input
                             type="radio"
