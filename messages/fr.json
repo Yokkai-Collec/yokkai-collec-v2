@@ -6353,7 +6353,7 @@
       "owned": "{count, plural, one {# exemplaire possédé} other {# exemplaires possédés}}",
       "pageOf": "{page} / {total}",
       "obtained": "Carte obtenue le {date}",
-      "title": "Le Deal",
+      "title": "Passer un deal avec le marchand noir",
       "rule": "Cède 3 LR ou 3 SSR pour obtenir une carte aléatoire de même rareté. Les personnages que tu cèdes sont exclus du tirage. Tu peux recevoir un doublon.",
       "protected": "Les cartes verrouillées, mises aux enchères ou engagées dans un échange sont protégées.",
       "description": "3 cartes <grade>{rarity}</grade> contre 1 <grade>{rarity}</grade> aléatoire",

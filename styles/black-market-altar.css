@@ -404,6 +404,17 @@ body:has(.yk-altar) .yk-referral-reminder {
     --altar-columns: 6;
   }
 }
+/* Keep the controls aligned on a short final page without padding tall phone grids. */
+@media (min-width: 900px) {
+  .yk-altar-grid[data-paged] {
+    grid-template-rows: repeat(3, 1fr);
+  }
+  @container altar-inventory (min-width: 43rem) {
+    .yk-altar-grid[data-paged] {
+      grid-template-rows: repeat(2, 1fr);
+    }
+  }
+}
 .yk-deal-item {
   min-width: 0;
 }
@@ -494,6 +505,17 @@ body:has(.yk-altar) .yk-referral-reminder {
 }
 .yk-altar-pages {
   font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.yk-altar-pages[aria-busy="true"] button {
+  cursor: progress;
+}
+.yk-altar-pages [role="status"] {
+  transition: opacity 120ms;
+}
+.yk-altar-pages[aria-busy="true"] [role="status"] {
+  transition-delay: 150ms;
+  opacity: 0.55;
 }
 /* The altar lives in a scrolling grid, unlike the packs screen. */
 .yk-altar .yk-invocation.yk-lr-file-modal[open] {

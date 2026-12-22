@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type CSSProperties,
@@ -512,47 +513,55 @@ function InventoryPage({
   const { search, category, license, order, duplicates } = filters;
   const [group, setGroup] = useState<Group>();
   const [data, setData] = useState<Page>();
+  // Keep the visible page and its draft intact until the next read succeeds.
+  const [requested, setRequested] = useState<number>();
+  const target = requested ?? page;
+  const delay = requested === undefined && search ? 240 : 0;
+  const commitPage = useEffectEvent((next: number) => {
+    if (next !== page) onPage(next);
+  });
   const [failure, setFailure] = useState<"closed" | "loadFailed">();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    const timer = window.setTimeout(
-      async () => {
-        try {
-          const { data: result, error } = await createClient()
-            .rpc("list_black_market_sacrifices", {
-              p_rarity: tier,
-              p_search: search.trim(),
-              p_category: category,
-              p_license: license,
-              p_order: order,
-              p_duplicates: duplicates,
-              p_offset: page * 12
-            })
-            .abortSignal(controller.signal);
-          if (!active) return;
-          if (error || !result)
-            setFailure(
-              error?.message === "BLACK_MARKET_NOT_OPEN"
-                ? "closed"
-                : "loadFailed"
-            );
-          else {
-            const pageData = result as Page;
-            setData(pageData);
-            onOptions({
-              categories: pageData.categories,
-              licenses: pageData.licenses,
-              total: pageData.total
-            });
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data: result, error } = await createClient()
+          .rpc("list_black_market_sacrifices", {
+            p_rarity: tier,
+            p_search: search.trim(),
+            p_category: category,
+            p_license: license,
+            p_order: order,
+            p_duplicates: duplicates,
+            p_offset: target * 12
+          })
+          .abortSignal(controller.signal);
+        if (!active) return;
+        if (error || !result)
+          setFailure(
+            error?.message === "BLACK_MARKET_NOT_OPEN" ? "closed" : "loadFailed"
+          );
+        else {
+          const pageData = result as Page;
+          const last = Math.max(0, Math.ceil(pageData.total / 12) - 1);
+          if (target > last) {
+            setRequested(last);
+            return;
           }
-        } catch {
-          if (active) setFailure("loadFailed");
+          setData(pageData);
+          commitPage(target);
+          onOptions({
+            categories: pageData.categories,
+            licenses: pageData.licenses,
+            total: pageData.total
+          });
         }
-      },
-      search ? 240 : 0
-    );
+      } catch {
+        if (active) setFailure("loadFailed");
+      }
+    }, delay);
     return () => {
       active = false;
       controller.abort();
@@ -565,26 +574,33 @@ function InventoryPage({
     license,
     order,
     duplicates,
-    page,
+    target,
+    delay,
     attempt,
     onOptions
   ]);
-  if (failure)
-    return (
-      <div role="alert">
-        <p>{t(failure)}</p>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setFailure(undefined);
-            setAttempt(n => n + 1);
-          }}
-        >
-          {t("retry")}
-        </Button>
-      </div>
-    );
-  if (!data) return <p role="status">{t("loading")}</p>;
+  const loading = target !== page && !failure;
+  const retry = failure && (
+    <div role="alert">
+      <p>{t(failure)}</p>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          setFailure(undefined);
+          setAttempt(n => n + 1);
+        }}
+      >
+        {t("retry")}
+      </Button>
+    </div>
+  );
+  if (!data) return retry ?? <p role="status">{t("loading")}</p>;
+  function navigate(next: number) {
+    if (loading) return;
+    if (next === requested) setAttempt(n => n + 1);
+    setFailure(undefined);
+    setRequested(next);
+  }
   return (
     <>
       {data.cards.length === 0 ? (
@@ -594,7 +610,12 @@ function InventoryPage({
             : t("empty", { rarity: tier })}
         </p>
       ) : (
-        <div className="yk-altar-grid">
+        <div
+          className="yk-altar-grid"
+          aria-busy={loading}
+          inert={loading}
+          data-paged={data.total > 12 || undefined}
+        >
           {data.cards.map(card => {
             const picks = selected.filter(c => c.id === card.id);
             const preview = picks[0] ?? asCopy(card, card.instances[0]);
@@ -678,15 +699,16 @@ function InventoryPage({
         />
       )}
       {(page > 0 || data.hasMore) && (
-        <div className="yk-altar-pages">
+        <div className="yk-altar-pages" aria-busy={loading}>
           <Button
             variant="secondary"
             disabled={!page}
-            onClick={() => onPage(page - 1)}
+            aria-disabled={!page || loading}
+            onClick={() => navigate(page - 1)}
           >
             {t("previous")}
           </Button>
-          <span>
+          <span role="status">
             {t("pageOf", {
               page: page + 1,
               total: Math.max(page + 1, Math.ceil(data.total / 12))
@@ -695,12 +717,14 @@ function InventoryPage({
           <Button
             variant="secondary"
             disabled={!data.hasMore}
-            onClick={() => onPage(page + 1)}
+            aria-disabled={!data.hasMore || loading}
+            onClick={() => navigate(page + 1)}
           >
             {t("next")}
           </Button>
         </div>
       )}
+      {retry}
     </>
   );
 }
@@ -968,7 +992,6 @@ function DealContent({
     | undefined
   >(changed ? "selectionUpdated" : undefined);
   const stage = useRef<HTMLElement>(null);
-  const inventory = useRef<HTMLElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
   const lock = useRef(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -1138,11 +1161,7 @@ function DealContent({
           {failure && <p role="alert">{t(failure)}</p>}
         </div>
       </section>
-      <section
-        ref={inventory}
-        className="yk-altar-inventory"
-        aria-labelledby="altar-inventory"
-      >
+      <section className="yk-altar-inventory" aria-labelledby="altar-inventory">
         {selected.length > 0 && (
           <MobileSelection
             toolbar={toolbar}
@@ -1298,17 +1317,14 @@ function DealContent({
           <p>{t("protected")}</p>
         </details>
         <InventoryPage
-          key={JSON.stringify([tier, filters, page, revision])}
+          key={JSON.stringify([tier, filters, revision])}
           tier={tier}
           filters={filters}
           onOptions={setOptions}
           page={page}
           selected={selected}
           onApply={applySelection}
-          onPage={next => {
-            updateDraft({ page: next });
-            inventory.current?.scrollIntoView({ block: "start" });
-          }}
+          onPage={next => updateDraft({ page: next })}
         />
       </section>
       {historyOpen && <History onClose={() => setHistoryOpen(false)} />}
