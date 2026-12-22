@@ -149,6 +149,11 @@ test("large tall screens expand the Packs selection without changing laptop brea
     "min(80vw, 2400px)"
   );
   assert.equal(value(".yk-pack-grid", "max-width"), "min(70vw, 2000px)");
+  assert.equal(
+    value(".yk-pack-grid .yk-pack-panel .yk-pack-body > .yk-button", "width"),
+    "clamp(280px, 17em, 340px)",
+    "both buttons scale with the countdown font on large screens"
+  );
   assert.match(
     value(".yk-pack-grid .yk-pack-panel .yk-pack-art-stage", "height"),
     /clamp\([^)]+52dvh/
