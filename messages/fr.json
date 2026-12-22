@@ -5983,6 +5983,11 @@
     }
   },
   "missionUi": {
+    "allDone": "Les deux jauges sont pleines. Les missions restantes sont facultatives.",
+    "expand": "Voir les {count, number} missions",
+    "collapse": "Réduire la liste",
+    "claimTier": "Réclamer {amount, number} Karas à {points, number} points",
+    "full": "Objectif atteint",
     "title": "Missions",
     "eyebrow": "Ta prochaine récompense",
     "intro": "Choisis tes missions. Atteins 100 points dans chaque jauge sans devoir tout terminer.",

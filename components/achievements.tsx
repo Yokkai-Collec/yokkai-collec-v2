@@ -8,6 +8,7 @@ import {
   claimAchievementUpgrade,
   getAchievementCatalogue
 } from "@/lib/data/achievement-catalogue";
+import { GoalIcon } from "@/components/goal-icon";
 import { MissionsPanel } from "@/components/missions";
 import { Topbar } from "@/components/topbar";
 import { Button, Karas, StatusPill, Toast } from "@/components/ui";
@@ -63,10 +64,19 @@ export function AchievementCard({
       id={item.id}
       hidden={collapsed}
       className={`yk-achievement-card is-${state}`}
+      data-section={item.section}
     >
       <header>
         <span className="yk-achievement-icon" aria-hidden="true">
-          {state === "claimed" ? "✓" : state === "completed" ? "✦" : "◇"}
+          <GoalIcon
+            kind={
+              hidden
+                ? "secret"
+                : state === "claimed"
+                  ? "check"
+                  : (item.section ?? "trophy")
+            }
+          />
         </span>
         <div>
           {item.family && item.conditionCategory && (
@@ -126,7 +136,6 @@ export function AchievementCard({
         ) : item.locked ? (
           <StatusPill tone="info">{t("proLocked")}</StatusPill>
         ) : state === "completed" ? (
-          // The highlighted card itself is the claim control.
           <button
             type="button"
             className="yk-claim-area"
@@ -137,8 +146,15 @@ export function AchievementCard({
                 : t("claim", { amount: fmt.number(item.karasReward) })
             }
             onClick={() => void onClaim(item)}
-          />
-        ) : state === "claimed" ? null : (
+          >
+            <span>
+              <GoalIcon kind="gift" />
+              {busy ? t("claiming") : t("ready")}
+            </span>
+          </button>
+        ) : state === "claimed" ? (
+          <span className="yk-received">{t("claimed")}</span>
+        ) : (
           <span className="yk-achievement-pending">
             {t("remaining", {
               amount: fmt.number(
@@ -216,6 +232,48 @@ function AchievementFamily({
   );
 }
 
+const claimable = (item: Achievement) =>
+  Boolean(
+    item.upgradeReward || (item.completedAt && !item.claimedAt && !item.locked)
+  );
+
+export function AchievementHeader({ items }: { items: Achievement[] }) {
+  const t = useTranslations("achievementUi");
+  const fmt = useFormatter();
+  const unlocked = items.filter(item => item.completedAt).length;
+  const percent = items.length
+    ? Math.round((unlocked / items.length) * 100)
+    : 0;
+  return (
+    <header className="yk-goals-heading">
+      <div>
+        <p className="eyebrow">{t("journey")}</p>
+        <h1 className="yk-title">{t("pageTitle")}</h1>
+      </div>
+      {items.length > 0 && (
+        <a className="yk-goals-summary" href="#achievements">
+          <span>
+            <strong>
+              {fmt.number(unlocked)} / {fmt.number(items.length)}
+            </strong>{" "}
+            {t("unlocked")}
+          </span>
+          <span className="yk-goals-meter">{percent}%</span>
+          <GoalIcon kind="down" />
+          <span className="yk-achievement-global-track" aria-hidden="true">
+            <i
+              style={
+                {
+                  "--achievement-progress": percent + "%"
+                } as React.CSSProperties
+              }
+            />
+          </span>
+        </a>
+      )}
+    </header>
+  );
+}
 export function AchievementsGallery({
   items,
   busyId,
@@ -228,8 +286,10 @@ export function AchievementsGallery({
   onClaim: (item: Achievement) => Promise<void> | void;
 }) {
   const t = useTranslations("achievementUi");
-  const fmt = useFormatter();
   const [section, setSection] = useState("all");
+  const ready = items.filter(claimable).length;
+  const readyOnly = section === "ready" && ready > 0;
+  const activeSection = section === "ready" && !ready ? "all" : section;
   const sections = [
     ...new Set(
       items
@@ -239,18 +299,14 @@ export function AchievementsGallery({
   ];
   const groups = new Map<string, Achievement[]>();
   for (const item of items) {
-    if (section !== "all" && item.section !== section) continue;
+    if (!readyOnly && activeSection !== "all" && item.section !== activeSection)
+      continue;
     const key =
       item.family && item.family !== "secret"
         ? `${item.family}:${item.conditionCategory ?? ""}`
         : item.id;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
-  const claimable = (item: Achievement) =>
-    Boolean(
-      item.upgradeReward ||
-      (item.completedAt && !item.claimedAt && !item.locked)
-    );
   // Rewards to claim first, fully claimed families last.
   const rank = (item: Achievement) =>
     claimable(item) ? 0 : item.completedAt ? 2 : 1;
@@ -260,49 +316,39 @@ export function AchievementsGallery({
         (a, b) => a.conditionValue - b.conditionValue
       );
       const next =
-        ordered.find(
-          item => item.upgradeReward || (item.completedAt && !item.claimedAt)
-        ) ??
+        ordered.find(claimable) ??
+        ordered.find(item => item.completedAt && !item.claimedAt) ??
         ordered.find(item => !item.completedAt) ??
         ordered[ordered.length - 1];
       return { key, next, tiers: ordered };
     })
+    .filter(({ next }) => !readyOnly || claimable(next))
     .sort((a, b) => rank(a.next) - rank(b.next));
-  const ready = items.filter(claimable).length;
-  const unlocked = items.filter(item => item.completedAt).length;
-  const percent = items.length ? (unlocked / items.length) * 100 : 0;
+
   return (
     <>
-      <section className="yk-achievement-summary">
-        <div>
-          <p className="eyebrow">{t("overall")}</p>
-          <p>
-            <strong>
-              {fmt.number(unlocked)}/{fmt.number(items.length)}
-            </strong>{" "}
-            {t("unlocked")}
-          </p>
-          {ready > 0 && (
-            <StatusPill tone="gold">
-              {t("readyCount", { count: ready })}
-            </StatusPill>
-          )}
-        </div>
-        <div className="yk-achievement-global-track">
-          <i
-            style={
-              { "--achievement-progress": `${percent}%` } as React.CSSProperties
-            }
-          />
-        </div>
-        <span>{Math.round(percent)}%</span>
-      </section>
+      <div className="yk-gallery-heading" id="achievements">
+        <h2>
+          <GoalIcon kind="trophy" />
+          {t("achievements")}
+        </h2>
+        {ready > 0 && (
+          <button
+            type="button"
+            aria-pressed={readyOnly}
+            onClick={() => setSection(readyOnly ? "all" : "ready")}
+          >
+            <GoalIcon kind="gift" />
+            {t("readyCount", { count: ready })}
+          </button>
+        )}
+      </div>
       <div className="yk-achievement-filters" aria-label={t("achievements")}>
         {["all", ...sections].map(value => (
           <Button
             key={value}
             variant="secondary"
-            aria-pressed={section === value}
+            aria-pressed={activeSection === value}
             onClick={() => setSection(value)}
           >
             {t(value === "all" ? "allSections" : `section${value}`)}
@@ -312,10 +358,10 @@ export function AchievementsGallery({
       <section aria-label={t("achievements")} className="yk-achievement-grid">
         {families.map(({ key, next, tiers }) => (
           <AchievementFamily
-            key={key}
+            key={activeSection + ":" + key}
             next={next}
             tiers={tiers}
-            focusedId={focusedId}
+            focusedId={readyOnly ? undefined : focusedId}
             busyId={busyId}
             onClaim={onClaim}
           />
@@ -423,16 +469,9 @@ export function AchievementsPage({ account }: { account?: ReactNode }) {
         name={name}
         karas={balance}
       />
-      <main id="main-content" className="mx-auto w-full max-w-6xl px-6 py-10">
-        <p className="eyebrow">{t("journey")}</p>
-        <h1 className="yk-title mt-3">{t("pageTitle")}</h1>
-        <p className="mt-4 max-w-xl text-sm leading-6 text-ink-2">
-          {t("intro")}
-        </p>
+      <main id="main-content" className="yk-goals-page">
+        <AchievementHeader items={items} />
         <MissionsPanel />
-        <h2 id="achievements" className="yk-title mt-10">
-          {t("achievements")}
-        </h2>
         {error && (
           <p role="alert" className="yk-social-alert mt-6">
             {rootT(error)}

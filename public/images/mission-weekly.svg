@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 150" fill="#0e1331">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#151543"/><stop offset=".48" stop-color="#5856ba"/><stop offset=".82" stop-color="#d99cff"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#9cdcff"/><stop offset="1" stop-color="#3c64f9" stop-opacity="0"/></radialGradient>
+<path id="pine" d="M0 0l-2 7 1-1-3 6 2-1-4 6 3-1-5 7 6-2-1 6h6l-1-6 6 2-5-7 3 1-4-6 2 1-3-6 1 1z"/>
+<g id="wood"><use href="#pine" transform="translate(0 6) scale(.8)"/><use href="#pine" x="7"/><use href="#pine" transform="translate(14 10) scale(.7)"/><use href="#pine" transform="translate(19 3) scale(.95)"/></g>
+<path id="roof" d="M-25 0Q-14 1 0-11Q14 1 25 0L16 4H-16zM-12 3h24v7h-24z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h460v150H0z"/>
+<circle cx="335" cy="58" r="115" fill="url(#glow)"/>
+<path fill="#eefaff" d="M340 16a28 28 0 1 0 24 40 25 25 0 0 1-24-40"/>
+<path fill="#fff" d="M357 17l1 5 5 1-5 1-1 5-1-5-5-1 5-1zM287 37l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM405 9l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM209 5l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>
+<path stroke="#e9ddff" stroke-linecap="round" stroke-dasharray=".1 17 .1 9 .1 35" d="m153 20 294-11M244 51l183-26M125 49l185-21m46 24 104-31M162 18l241 43"/>
+<path fill="#ffd7fb" opacity=".4" d="M87 73l192-9 68-1-39 4zm239-15 101-9-26 5z"/>
+<path fill="#5551a5" d="m0 80 110-57 43 23 25-8 22 14 39-9 41 22 12-4 53 24 32-19 20 6 63-28v106H0z"/>
+<path fill="#37357c" d="m0 102 125-27 21 5 33-27 17 10 21 4 29-19 11 1 21-14 12 4 36 32 37 15 15-8 28-2 54-22v96H0z"/>
+<path fill="#c6adff" d="m246 48 11 1 21-14 12 4 36 32-32-21 7 10-17-15-1 6-5-12-10 12 1-5-17 9z"/>
+<path fill="#e0baff" opacity=".45" d="m209 91 179-10 32 3-151 10zm84-15 133-3-27 4z"/>
+<path fill="#24235b" d="m0 67 95 5 72-29 63 36 25-4 42 17 39 5 28 2 26-9 70-22v82H0z"/>
+<g transform="translate(393 49) rotate(-4)"><path d="M-34-4Q0 1 34-4L30 3Q0 7-30 3zM-29 13h58v4h-58zM-20 1h5l-2 53h-7zM20 1h-5l2 53h7zM-3 3h6v12h-6z"/><path fill="none" stroke="#151333" stroke-width="1.5" d="M-20 18Q0 29 20 18M-9 22v5m9-4v7m9-8v5"/></g>
+<use href="#wood" transform="translate(417 53) scale(1.6)"/><use href="#wood" x="400" y="74"/><use href="#wood" transform="translate(343 91) scale(.64)"/><use href="#wood" x="218" y="71"/><use href="#wood" transform="translate(248 87) scale(.7)"/>
+<path d="M0 62 175 70l39 15 16 1 35 15 12 1 32 11 30-7 23-11 38 1 19-9 19-1 22-13v77H0z"/>
+<use href="#pine" transform="translate(457 5) scale(3.9)"/>
+</svg>

@@ -115,6 +115,7 @@ export function Topbar({
   view,
   account,
   name: providedName,
+  preview = false,
   karas,
   infoError,
   onRetryInfo,
@@ -152,6 +153,7 @@ export function Topbar({
     | "events";
   account?: ReactNode;
   name?: string;
+  preview?: boolean;
   collection?: CollectedCard[];
   karas?: number;
   infoError?: string;
@@ -173,7 +175,7 @@ export function Topbar({
   const t = useTranslations("topbar");
   const tTitles = useTranslations("playerTitles");
   const sound = useSfx();
-  const secondaryReady = useBoostersLoadPriority() >= 2;
+  const secondaryReady = useBoostersLoadPriority() >= 2 && !preview;
   const isAdmin = useIsAdmin(secondaryReady);
   const [panel, setPanel] = useState<"notifications" | "account" | null>(null);
   const [refundId, setRefundId] = useState<string>();
