@@ -35,12 +35,16 @@ const franchises = [
   "Moonlit Shrine"
 ];
 
-export function BoostersPreview() {
+export function BoostersPreview({
+  initialDecisionUsed = false
+}: {
+  initialDecisionUsed?: boolean;
+}) {
   const [draw, setDraw] = useState<RevealCard[]>([]);
   const [drawKind, setDrawKind] = useState<BoosterKind>("regular");
   const [revealed, setRevealed] = useState(0);
   const [reserve, setReserve] = useState(5);
-  const [decisionUsed, setDecisionUsed] = useState(false);
+  const [decisionUsed, setDecisionUsed] = useState(initialDecisionUsed);
   const [decisionReturn] = useState(() => new Date().setHours(24, 0, 0, 0));
   return (
     <Boosters

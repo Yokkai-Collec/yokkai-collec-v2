@@ -1269,6 +1269,31 @@ function PackCarouselSlide({ active, children }: { active: boolean; children: Re
 const christmasBatchSizes = [1, 5, 10] as const;
 const christmasGaugeMaximum = Math.max(...christmasBatchSizes);
 
+function DecisionChoiceArt() {
+  return (
+    <svg className="yk-decision-choice" viewBox="0 0 220 78" aria-hidden="true">
+      {[-2, 2, -1, 1, 0].map(position => (
+        <g
+          key={position}
+          transform={`translate(${110 + position * 31} ${32 + Math.abs(position) * 7}) rotate(${position * 8})`}
+          className={position === 0 ? "yk-decision-selected" : undefined}
+        >
+          <rect x="-18" y="-25" width="36" height="50" rx="5" fill="var(--color-pack-button-end)" stroke="currentColor" />
+          <rect x="-15" y="-22" width="30" height="44" rx="3" fill="currentColor" fillOpacity=".1" stroke="currentColor" strokeOpacity=".5" />
+          <path d="M0-18 12 0 0 18-12 0Z" fill="currentColor" fillOpacity=".12" stroke="currentColor" strokeOpacity=".6" />
+          <path d="M0-11Q1-1 8 0 1 1 0 11-1 1-8 0-1-1 0-11Z" fill="currentColor" />
+          {position === 0 && (
+            <g transform="translate(0 24)">
+              <circle r="9" fill="currentColor" stroke="var(--color-pack-button-end)" strokeWidth="2" />
+              <path d="m-3.5 0 2.4 2.4 4.8-5" fill="none" stroke="var(--color-pack-button-end)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          )}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function PackReserveGauge({
   value,
   maximum,
@@ -1425,6 +1450,8 @@ export function Boosters({
     : 0;
   const decisionMaximum = decisionStatus?.maximum;
   const decisionRemaining = decisionStatus?.remaining;
+  const choicePending = Boolean(decisionStatus?.pending.length);
+  const canDecide = choicePending || Boolean(decisionStatus?.available);
   const decisionReserve =
     decisionMaximum && decisionMaximum > 0 && decisionRemaining !== undefined
       ? { maximum: decisionMaximum, value: decisionRemaining }
@@ -2429,10 +2456,7 @@ export function Boosters({
           {lrPity && renderPity(lrPity, false)}
           <article
             className="yk-pack-panel yk-decision-panel"
-            data-unavailable={
-              !decisionStatus ||
-              (!decisionStatus.available && decisionStatus.pending.length === 0)
-            }
+            data-unavailable={!canDecide}
           >
             <div className="yk-pack-art-stage">
               <span className="yk-pack-aura" aria-hidden="true" />
@@ -2460,25 +2484,18 @@ export function Boosters({
                     variant="decision"
                   />
                 )}
-                <p>{tp("dailyKeep1Of5")}</p>
-                <p className="yk-pack-timing" suppressHydrationWarning>
-                  {!decisionStatus ? (
-                    decisionError ? (
-                      tp("unavailable")
-                    ) : (
-                      tp("loading")
-                    )
-                  ) : decisionStatus.pending.length ? (
-                    tp("choicePending")
-                  ) : decisionStatus.available ? (
-                    <span className="text-success">{tp("availableNow")}</span>
-                  ) : (
-                    tp("availableIn", { time: decisionCountdown })
-                  )}
-                </p>
-                {decisionReserve && (
+                <DecisionChoiceArt />
+                <p className="yk-decision-caption">{tp("dailyKeep1Of5")}</p>
+                {canDecide && (
                   <p className="yk-pack-timing" suppressHydrationWarning>
-                    {tp("decisionResetIn", { time: decisionCountdown })}
+                    {choicePending ? (
+                      tp("choicePending")
+                    ) : (
+                      <span className="text-success">{tp("availableNow")}</span>
+                    )}
+                    {decisionReserve && (
+                      <> · {tp("decisionResetIn", { time: decisionCountdown })}</>
+                    )}
                   </p>
                 )}
               </div>
@@ -2493,20 +2510,23 @@ export function Boosters({
                 </p>
               )}
               <Button
-                disabled={
-                  !decisionStatus ||
-                  (!decisionStatus.available &&
-                    decisionStatus.pending.length === 0) ||
-                  busy
-                }
+                disabled={!canDecide || busy}
                 onClick={event => start("decision", event.currentTarget)}
                 className="w-full"
               >
-                {decisionStatus?.pending.length
-                  ? tp("resumeMyChoice")
-                  : decisionStatus?.available
-                    ? tp("open")
-                    : tp("availableIn", { time: decisionCountdown })}
+                {!decisionStatus ? (
+                  tp(decisionError ? "unavailable" : "loading")
+                ) : canDecide ? (
+                  tp(choicePending ? "resumeMyChoice" : "open")
+                ) : (
+                  <span className="yk-decision-countdown" role="timer" suppressHydrationWarning>
+                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 6.5V12l3.5 2" />
+                    </svg>
+                    {tp("availableIn", { time: decisionCountdown })}
+                  </span>
+                )}
               </Button>
             </div>
           </article>
