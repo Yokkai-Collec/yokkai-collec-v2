@@ -23,6 +23,20 @@
 - Côté navigateur, une réponse `ACCOUNT_BANNED` déconnecte le joueur et le renvoie
   vers `/login?account=banned`.
 
+## Visibilité des profils
+
+Après plus de 336 heures de bannissement permanent continu, le profil est
+introuvable par pseudo ou identifiant. Il disparaît des recherches, des listes
+d’amis et des invitations. Les liens directs vers la collection et la sélection
+du profil respectent aussi ce masquage. La gestion des joueurs reste accessible
+aux administrateurs.
+
+`public.is_long_banned(uuid)` utilise la date de début déjà enregistrée dans
+`public.black_market_bans`, même si le marché noir est désactivé. Les suspensions
+temporaires de 48 heures ne déclenchent pas ce masquage. La vérification se fait
+à chaque lecture, sans tâche planifiée ni suppression des amitiés. Une levée de
+ban efface la date et un nouveau ban démarre un nouveau délai.
+
 ## Coupe-circuit (si une RPC casse en prod après application)
 
 Il faut redéfinir **les deux fonctions** : la version sans paramètre seule ne
