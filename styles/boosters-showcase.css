@@ -340,6 +340,35 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+.yk-pack-grid .yk-decision-choice {
+  width: min(100%, 12rem);
+  margin-block: 4px;
+  color: color-mix(in srgb, var(--color-pack-accent) 70%, var(--color-veil));
+}
+.yk-pack-grid .yk-decision-selected {
+  color: color-mix(in srgb, var(--color-rarity-ssr) 76%, white);
+}
+.yk-pack-grid .yk-decision-caption {
+  color: var(--color-pack-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.yk-pack-grid .yk-decision-panel .yk-pack-timing {
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
+}
+.yk-pack-grid .yk-decision-countdown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-pack-ink);
+}
+.yk-pack-grid .yk-decision-countdown svg {
+  flex: none;
+  color: color-mix(in srgb, var(--color-rarity-ssr) 65%, white);
+}
 .yk-pack-grid .yk-pack-panel .yk-pack-status .text-success {
   color: var(--color-pack-success);
 }

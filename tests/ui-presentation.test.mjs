@@ -4149,12 +4149,14 @@ test("Decision Packs show server quota and the existing countdown without a brow
       )
     );
     assert.ok(decision.includes(`>${remaining}/${maximum}</strong>`));
-    assert.ok(decision.includes("Resets in 10:00:00"));
-    assert.ok(
-      decision.includes(
-        remaining > 0 ? "Available now" : "Available in 10:00:00"
-      )
-    );
+    assert.equal(decision.match(/10:00:00/g)?.length, 1);
+    if (remaining > 0) {
+      assert.ok(decision.includes("Available now"));
+      assert.ok(decision.includes("Resets in 10:00:00"));
+    } else {
+      assert.ok(decision.includes("Available in 10:00:00"));
+      assert.doesNotMatch(decision, /Resets in/);
+    }
     assert.doesNotMatch(decision, /Available (?:today|tomorrow) at/);
   }
 });

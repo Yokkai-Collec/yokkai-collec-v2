@@ -7,7 +7,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }
 };
 
-export default function BoostersPreviewPage() {
+export default async function BoostersPreviewPage({
+  searchParams
+}: {
+  searchParams: Promise<{ used?: string }>;
+}) {
+  const { used } = await searchParams;
   return (
     <div className="yk-boosters-page flex min-h-dvh w-full flex-col">
       <Topbar view="packs" name="Kitsune" karas={4920} notifications={[]} />
@@ -18,7 +23,7 @@ export default function BoostersPreviewPage() {
             New Yokkai, new stories, always something to discover.
           </p>
         </header>
-        <BoostersPreview />
+        <BoostersPreview initialDecisionUsed={used === "1"} />
       </main>
       <footer className="mx-auto mt-6 flex w-full max-w-6xl flex-wrap justify-between gap-3 border-t border-veil px-6 py-6 text-xs text-ink-3">
         <span>Yokkai Collec’ · v0.2</span>
