@@ -421,4 +421,88 @@ test("Decision RPCs enforce shared daily Basic/Pro quotas without stacking or ti
       );
     }
   );
+
+  await t.test(
+    "Decision pity counts offers once and protects natural SSR and LR rolls",
+    async () => {
+      const user = await seedPlayer(db, 7);
+      const other = await seedPlayer(db, 8);
+      const pity = async id => (await status(db, id)).ssrPity;
+      assert.deepEqual(await pity(user), { opened: 0, target: 14 });
+      await assert.rejects(
+        rpc(db, user, "select * from public.decision_pack_ssr_pity"),
+        /permission denied/
+      );
+      await assert.rejects(
+        rpc(
+          db,
+          user,
+          "insert into public.decision_pack_ssr_pity values ($1,13)",
+          [user]
+        ),
+        /permission denied/
+      );
+      const [{ definition }] = (
+        await db.query(
+          "select pg_get_functiondef('public.open_decision_pack()'::regprocedure) definition"
+        )
+      ).rows;
+      assert.match(definition, /roll:=random\(\);/);
+      await db.exec(
+        definition.replace(
+          "roll:=random();",
+          "roll:=(string_to_array(current_setting('test.decision_rolls'),',')::double precision[])[position];"
+        )
+      );
+      const rolls = values =>
+        db.query("select set_config('test.decision_rolls',$1,false)", [values]);
+      const nextDay = id =>
+        db.query(
+          "update public.decision_packs set created_at=created_at-interval '1 day' where user_id=$1",
+          [id]
+        );
+      await rolls("0,0,0,0,0");
+      await setPro(db, other, true);
+      for (const [id, dailyQuota] of [
+        [user, 1],
+        [other, 2]
+      ]) {
+        for (let i = 1; i <= 14; i++) {
+          const pack = await open(db, id);
+          assert.deepEqual(
+            pack.map(c => c.rarity),
+            ["SR", "SR", "SR", "SR", i === 14 ? "SSR" : "SR"]
+          );
+          assert.deepEqual(await open(db, id), pack);
+          assert.deepEqual(await pity(id), { opened: i % 14, target: 14 });
+          assert.equal((await pity(id === user ? other : user)).opened, 0);
+          await keep(db, id, pack); // Keep the first SR even when an SSR was offered.
+          if (i % dailyQuota === 0) {
+            await assert.rejects(open(db, id), /DECISION_PACK_NOT_READY/);
+            await nextDay(id);
+          }
+          assert.equal((await pity(id)).opened, i % 14);
+        }
+      }
+      for (const [values, expected] of [
+        // The RPC sorts by rarity, even if the first roll was the SSR.
+        ["0.98,0,0,0,0", ["SR", "SR", "SR", "SR", "SSR"]],
+        ["0,0,0,0,0.999", ["SR", "SR", "SR", "SR", "LR"]]
+      ]) {
+        await db.query(
+          "update public.decision_pack_ssr_pity set misses=13 where user_id=$1",
+          [user]
+        );
+        await rolls(values);
+        const pack = await open(db, user);
+        assert.deepEqual(
+          pack.map(c => c.rarity),
+          expected
+        );
+        assert.equal((await pity(user)).opened, 0);
+        await keep(db, user, pack);
+        await nextDay(user);
+      }
+    }
+  );
 });

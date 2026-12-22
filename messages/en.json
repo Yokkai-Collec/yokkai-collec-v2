@@ -1156,6 +1156,9 @@
   },
   "packs": {
     "lrPityTitle": "Guaranteed LR",
+    "ssrPityTitle": "Guaranteed SSR or better",
+    "ssrPityProgress": "{opened, number} / {total, number} packs without an SSR or LR",
+    "ssrPityRule": "After {count, number} Decision Packs without an SSR or LR, the next pack guarantees an SSR or better. Your chances of pulling an LR stay the same. The counter resets as soon as an SSR or LR appears, even if you don't keep it.",
     "lrPityNextPack": "In the next pack",
     "lrPityRemaining": "{count, number} packs remaining",
     "lrPityProgress": "{opened, number} / {total, number} packs without an LR",

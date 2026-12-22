@@ -1156,6 +1156,9 @@
   },
   "packs": {
     "lrPityTitle": "LR garantie",
+    "ssrPityTitle": "SSR minimum garantie",
+    "ssrPityProgress": "{opened, number} / {total, number} packs sans SSR ni LR",
+    "ssrPityRule": "Après {count, number} Decision Packs sans SSR ni LR, le suivant garantit une carte de rareté SSR minimum. Les chances de tirer une LR restent les mêmes. Le compteur repart à zéro dès qu’une SSR ou une LR apparaît, même si tu ne la gardes pas.",
     "lrPityNextPack": "Au prochain pack",
     "lrPityRemaining": "{count, number} packs restants",
     "lrPityProgress": "{opened, number} / {total, number} packs sans LR",

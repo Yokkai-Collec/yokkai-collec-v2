@@ -98,6 +98,7 @@ export type PackStatus = {
   lrPity?: { opened: number; target: number };
 };
 export type DecisionPackStatus = {
+  ssrPity?: { opened: number; target: number };
   available: boolean; nextPackAt: number; pending: (CollectedCard & { discarded?: boolean })[];
   // Optional while older deployments and isolated previews still return timers.
   remaining?: number; maximum?: number; resetAt?: number; resetTimeZone?: "Europe/Paris";
@@ -548,7 +549,7 @@ export async function getDecisionPackStatus(includeCardDetails = true): Promise<
   await assertPlayer(id, true);
   return { available: status.available,
     nextPackAt: Date.now() + status.nextPackAt - status.serverNow, pending,
-    remaining: status.remaining, maximum: status.maximum,
+    remaining: status.remaining, maximum: status.maximum, ssrPity: status.ssrPity,
     resetAt: status.resetAt, resetTimeZone: status.resetTimeZone };
 }
 async function prepareOwnedPack(cards: CollectedCard[]): Promise<CollectedCard[]> {
