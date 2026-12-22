@@ -16,6 +16,39 @@ function transpileComponent(path) {
   }).outputText;
 }
 
+test("only live Black Market listings accelerate when any lot enters its final three minutes", () => {
+  const exports = {};
+  vm.runInNewContext(transpileComponent("components/black-market.tsx"), {
+    exports,
+    require: name => (name === "next/dynamic" ? { default: () => null } : {})
+  });
+  const delay = (remaining, listings = true) =>
+    exports.blackMarketRefreshDelay(
+      {
+        endsAt: new Date(900_000).toISOString(),
+        auctions: [900_000, remaining].map(ms => ({
+          endsAt: new Date(ms).toISOString()
+        }))
+      },
+      0,
+      listings
+    );
+  assert.equal(delay(210_000), 15_000);
+  assert.equal(delay(182_000), 2000);
+  assert.equal(delay(180_000), 3000);
+  assert.equal(delay(120_000, false), 15_000);
+  assert.equal(delay(500), 700);
+  assert.equal(delay(-1000), 15_000);
+  assert.equal(
+    exports.blackMarketRefreshDelay(
+      { startsAt: new Date(1500).toISOString(), auctions: [] },
+      0,
+      true
+    ),
+    1700
+  );
+});
+
 test("the events hub lists the real event, filters its status, and keeps results separate from the next edition", () => {
   const source = transpileComponent("components/events-hub.tsx");
   const blackMarketSource = transpileComponent("components/black-market.tsx");
@@ -144,6 +177,8 @@ test("the events hub lists the real event, filters its status, and keeps results
           return {
             Karas: ({ amount }) => jsx.jsx("span", { children: amount })
           };
+        if (name.endsWith("/deal-session"))
+          return { clearDealSession: () => {} };
         if (name.endsWith("/pack-countdown"))
           return { packCountdown: () => "01:00:00" };
         if (name.endsWith(".css")) return {};
@@ -239,6 +274,16 @@ test("the events hub lists the real event, filters its status, and keeps results
     assert.doesNotMatch(render(), /href="\/black-market"/);
     filter = "live";
     assert.match(render(), /href="\/black-market"/);
+    const full = blackMarket.event;
+    blackMarket.event = {
+      timingOnly: true,
+      auctions: [],
+      startsAt: "1970-01-01T00:00:00Z",
+      endsAt: "2099-01-07T20:00:00Z"
+    };
+    assert.match(home(), /href="\/black-market"/);
+    assert.match(render(), /href="\/black-market"/);
+    blackMarket.event = full;
     blackMarket.event.auctions = [];
     assert.doesNotMatch(home(), /href="\/black-market"/);
     assert.doesNotMatch(render(), /href="\/black-market"/);
@@ -251,6 +296,14 @@ test("the events hub lists the real event, filters its status, and keeps results
     assert.match(render(), /href="\/black-market"/);
     assert.match(render(), /01:00:00/);
     assert.doesNotMatch(home(), /href="\/black-market"/);
+    const opens = Date.parse(blackMarket.event.startsAt);
+    blackMarket.now = opens - 48 * 3600_000 - 1;
+    assert.doesNotMatch(home(), /yk-home-market-preview/);
+    blackMarket.now++;
+    assert.match(home(), /yk-home-market-preview/);
+    assert.match(home(), /href="\/black-market"/);
+    assert.ok(home().includes(messages.blackMarket.discoverLots));
+    blackMarket.now = 1;
     blackMarket.event = null;
     assert.match(render(), /href="\/black-market"/);
     assert.match(render(), /aria-pressed="true"[^>]*>[^<]+<span>1<\/span>/);

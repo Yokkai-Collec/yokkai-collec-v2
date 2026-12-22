@@ -113,7 +113,7 @@ async function call<T>(
     if (error.message?.startsWith("DISCORD_COMMERCE_")) throw new Error(error.message);
     if (error.message === "ECONOMIC_MAINTENANCE") throw new Error(error.message, { cause: { i18nKey: "cardErrors.economicMaintenance" } });
     const details = "details" in error ? error.details : undefined;
-    if (error.message === "BLACK_MARKET_BID_TOO_LOW" || error.message === "BLACK_MARKET_NOT_OPEN")
+    if (error.message === "BLACK_MARKET_BID_TOO_LOW" || error.message === "BLACK_MARKET_NOT_OPEN" || error.message === "BLACK_MARKET_ALREADY_LEADING")
       throw new Error(error.message);
     if (error.message === "AUCTION_LIMIT_REACHED")
       throw new Error(

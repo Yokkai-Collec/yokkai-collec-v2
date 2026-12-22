@@ -646,7 +646,7 @@ test("sales actions point to account settings and never create a second or simul
   );
   for (const file of [
     "components/profile.tsx",
-    "components/community-views.tsx",
+    "components/auction-chat-panel.tsx",
     "components/profile-wall.tsx"
   ])
     assert.match(readFileSync(resolve(root, file), "utf8"), /StyledPlayerName/);

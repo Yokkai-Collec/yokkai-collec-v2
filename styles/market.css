@@ -1563,6 +1563,16 @@ html:has(.yk-market) {
   color: var(--color-ink-3);
   font-size: 12px;
 }
+.yk-black-market-steps {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--color-ink-2);
+}
+.yk-black-market-steps strong {
+  color: var(--color-karas);
+  font-variant-numeric: tabular-nums;
+}
 .yk-bid-quick {
   width: 100%;
   min-height: 52px;

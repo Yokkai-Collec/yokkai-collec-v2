@@ -10,8 +10,9 @@ declare
  player uuid:='30000000-0000-4000-8000-000000000005';
  buyer uuid:='30000000-0000-4000-8000-000000000006';
  lr uuid; ssr uuid; sr uuid; copy uuid; ssr_copy uuid; sale uuid; unsold uuid; before_count bigint; stamp timestamptz;
- day date:='2099-01-10'; opens timestamptz; closes timestamptz;
- bid_definition text; detail_definition text; feed_definition text;
+ day date:='2099-01-11'; opens timestamptz; closes timestamptz;
+ bid_definition text; detail_definition text; feed_definition text; scheduler_definition text;
+ edit_definition text; replacement uuid; selected_copies uuid[]; selected_prices integer[];
  reminder_definition text; activity_definition text; event_notice_count integer;
  protected_copy uuid; hold_case uuid; pending_trade uuid;
  stale_trade uuid; unrelated_trade uuid; stale_sale uuid;
@@ -142,16 +143,25 @@ begin
  begin perform public.admin_schedule_black_market_edition(current_date-1,array[copy]); raise exception 'Past date accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_INVALID_DAY',sqlerrm; end;
  insert into public.wishlists(user_id,card_id) values(buyer,lr);
- perform public.admin_schedule_black_market_edition(day-1,array[copy]);
+ begin perform public.admin_schedule_black_market_edition(day-1,array[copy]); raise exception 'Saturday accepted';
+ exception when raise_exception then assert sqlerrm='BLACK_MARKET_INVALID_DAY',sqlerrm; end;
+ perform public.admin_schedule_black_market_edition(day-7,array[copy]);
+ scheduler_definition:=pg_get_functiondef('public.prepare_black_market_sunday()'::regprocedure);
+ select starts_at into strict opens from public.black_market_editions where opening_day=day-7;
+ execute replace(scheduler_definition,'statement_timestamp()',quote_literal(opens-interval '48 hours')||'::timestamptz');
+ perform public.prepare_black_market_sunday();
+ assert (select count(*)=1 and bool_and(black_market_stock_id=copy) from public.auctions
+   where black_market_day=day-7),'Auto-selection changed a partial admin selection at reveal';
+ execute scheduler_definition;
  perform public.admin_schedule_black_market_edition(day,array[copy,ssr_copy]);
  assert (select starting_price=500 and current_price=500 from public.auctions
    where black_market_stock_id=ssr_copy and black_market_day=day),'Wrong default SSR opening price';
  perform public.admin_schedule_black_market_edition(day,array[ssr_copy,copy],array[700,1000]);
- begin perform public.admin_schedule_black_market_edition(day+1,array[ssr_copy,copy],array[700]); raise exception 'Mismatched price list accepted';
+ begin perform public.admin_schedule_black_market_edition(day+7,array[ssr_copy,copy],array[700]); raise exception 'Mismatched price list accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_INVALID_STARTING_PRICE',sqlerrm; end;
- begin perform public.admin_schedule_black_market_edition(day+1,array[ssr_copy,copy],array[9,1000]); raise exception 'Starting price below minimum accepted';
+ begin perform public.admin_schedule_black_market_edition(day+7,array[ssr_copy,copy],array[9,1000]); raise exception 'Starting price below minimum accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_INVALID_STARTING_PRICE',sqlerrm; end;
- begin perform public.admin_schedule_black_market_edition(day+1,array[ssr_copy,copy],array[null,1000]); raise exception 'Missing starting price accepted';
+ begin perform public.admin_schedule_black_market_edition(day+7,array[ssr_copy,copy],array[null,1000]); raise exception 'Missing starting price accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_INVALID_STARTING_PRICE',sqlerrm; end;
  assert (select opening_day=day from public.black_market_editions),'Invalid prices changed edition';
  perform public.admin_schedule_black_market_edition(day,array[copy,ssr_copy]);
@@ -169,10 +179,14 @@ begin
      'instanceId',copy,'image','https://example.test/card.png','category','ANIME',
      'anime','Test','rarity','LR','shiny',true,'isEvolved',false
    )),'Admin stock does not include the original card art and variant';
- begin perform public.admin_schedule_black_market_edition(day+1,array[copy,protected_copy]); raise exception 'Invalid stock accepted';
+ begin perform public.admin_schedule_black_market_edition(day+7,array[copy,protected_copy]); raise exception 'Invalid stock accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_CARD_UNAVAILABLE',sqlerrm; end;
  select starts_at,ends_at into strict opens,closes from public.black_market_editions where opening_day=day;
- assert opens='2099-01-10 11:00:00+00' and closes='2099-01-10 23:00:00+00', 'Not noon to midnight in Paris';
+ assert opens='2099-01-11 09:00:00+00' and closes='2099-01-11 21:00:00+00', 'Not 10 to 22 in Paris';
+ assert public.black_market_next_sunday('2026-12-22 12:00+00')='2026-12-27';
+ assert public.black_market_next_sunday('2026-12-27 09:00+00')='2027-01-03';
+ assert public.black_market_next_sunday('2027-03-28 07:59:59+00')='2027-03-28';
+ assert public.black_market_next_sunday('2027-03-28 08:00+00')='2027-04-04';
  assert not exists(select 1 from public.notifications where user_id=buyer and type='wishlist_card_on_auction'),'Wishlist revealed reserved lot';
  select id into strict sale from public.auctions where black_market_stock_id=copy and black_market_day=day;
  select id into strict unsold from public.auctions where black_market_stock_id=ssr_copy and black_market_day=day;
@@ -181,6 +195,10 @@ begin
  assert (select starting_price=700 and current_price=700 and duration_minutes=720 from public.auctions where id=unsold),'Wrong custom SSR opening price';
  perform set_config('request.jwt.claim.sub',buyer::text,true);
  assert public.get_black_market_event()->'auctions'='[]'::jsonb,'Upcoming lots exposed';
+ feed_definition:=pg_get_functiondef('public.get_black_market_event()'::regprocedure);
+ execute replace(feed_definition,'statement_timestamp()',quote_literal(opens-interval '48 hours 1 second')||'::timestamptz');
+ assert public.get_black_market_event()->'upcomingCards'='[]'::jsonb,'Premature preview';
+ execute replace(feed_definition,'statement_timestamp()',quote_literal(opens-interval '48 hours')||'::timestamptz');
  assert jsonb_array_length(public.get_black_market_event()->'upcomingCards')=2,'Missing upcoming cards';
  assert (public.get_black_market_event()->'upcomingCards') @> jsonb_build_array(jsonb_build_object('id',lr,'rarity','LR')),'Missing selected LR preview';
  assert (public.get_black_market_event()->'upcomingCards') @> '[{"rarity":"SSR"}]'::jsonb,'Missing selected SSR preview';
@@ -195,6 +213,7 @@ begin
        and preview.card->>'firstLrCopy' in ('legacy','mint')) is not true
  ),'Upcoming cards exposed auction or ownership fields';
  assert (public.get_black_market_event()->>'startsAt')::timestamptz=opens,'Opening countdown missing';
+ execute feed_definition;
  begin perform public.set_black_market_reminder(sr,true); raise exception 'Unscheduled reminder accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_CARD_UNAVAILABLE',sqlerrm; end;
  perform public.set_black_market_reminder(lr,true);
@@ -212,7 +231,7 @@ begin
  exception when raise_exception then assert sqlerrm='AUCTION_NOT_FOUND',sqlerrm; end;
  begin perform public.place_bid(sale,1000); raise exception 'Early offer accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_NOT_OPEN',sqlerrm; end;
- begin perform public.admin_schedule_black_market_edition(day+1,array[copy]); raise exception 'Non-admin scheduled';
+ begin perform public.admin_schedule_black_market_edition(day+7,array[copy]); raise exception 'Non-admin scheduled';
  exception when raise_exception then assert sqlerrm='ADMIN_REQUIRED',sqlerrm; end;
  begin perform public.admin_get_black_market_stock(); raise exception 'Non-admin read stock';
  exception when raise_exception then assert sqlerrm='ADMIN_REQUIRED',sqlerrm; end;
@@ -250,7 +269,7 @@ begin
  assert public.list_auctions_page()->'items'='[]'::jsonb,'Event in paged market';
  begin perform public.admin_configure_black_market(true); raise exception 'Non-admin configured';
  exception when raise_exception then assert sqlerrm='ADMIN_REQUIRED',sqlerrm; end;
- begin perform public.admin_schedule_black_market_edition(day+1,array[ssr_copy],array[700]); raise exception 'Non-admin scheduled custom prices';
+ begin perform public.admin_schedule_black_market_edition(day+7,array[ssr_copy],array[700]); raise exception 'Non-admin scheduled custom prices';
  exception when raise_exception then assert sqlerrm='ADMIN_REQUIRED',sqlerrm; end;
  update public.user_profiles set karas_balance=5000 where user_id in(player,buyer,admin);
  assert public.get_auction(sale)->>'bidIncrement'='1000','LR step missing';
@@ -259,26 +278,40 @@ begin
  assert public.get_auction(sale)->>'lateBidIncrement'='2000','Initial late LR step missing';
  begin perform public.place_bid(sale,999); raise exception 'Underpriced first bid accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_BID_TOO_LOW',sqlerrm; end;
+ insert into public.auction_watchers(auction_id,user_id) values(sale,buyer);
+ perform public.send_black_market_reminders();
+ assert not exists(select from public.notifications where type='black_market_ending'),'Premature ending notice';
+ perform set_config('request.jwt.claim.sub',player::text,true);
  perform public.place_bid(sale,1000);
+ assert public.get_black_market_event()->'auctions' @> jsonb_build_array(jsonb_build_object('id',sale,'bids',1,'hasBid',true)), 'Missing personal bid in summary';
+ assert not exists(select from jsonb_array_elements(public.get_black_market_event()->'auctions') lot where lot ? 'history' or lot ? 'balance'), 'Summary leaked details';
+ begin perform public.place_bid(sale,2000); raise exception 'Leading player raised their own bid';
+ exception when raise_exception then assert sqlerrm='BLACK_MARKET_ALREADY_LEADING',sqlerrm; end;
+ assert (select karas_balance=4000 from public.user_profiles where user_id=player),'Self raise took funds';
+ perform set_config('request.jwt.claim.sub',buyer::text,true);
  begin perform public.place_bid(sale,1999); raise exception 'LR raise below 1000 accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_BID_TOO_LOW',sqlerrm; end;
  perform public.place_bid(sale,2000);
  assert (select ends_at=closes from public.auctions where id=sale),'Bid before final three minutes extended the lot';
  execute replace(bid_definition,'clock_timestamp()',quote_literal(closes-interval '3 minutes')||'::timestamptz');
+ perform set_config('request.jwt.claim.sub',player::text,true);
  begin perform public.place_bid(unsold,699); raise exception 'Bid below custom opening price accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_BID_TOO_LOW',sqlerrm; end;
  perform public.place_bid(unsold,700);
  assert (select ends_at=closes+interval '1 minute' from public.auctions where id=unsold),'Late first bid at the opening price did not extend the lot';
  assert public.get_auction(unsold)->>'lateBidIncrement'='1000','Opening bid consumed the first SSR late raise';
+ perform set_config('request.jwt.claim.sub',buyer::text,true);
  begin perform public.place_bid(unsold,1199); raise exception 'SSR raise below 500 accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_BID_TOO_LOW',sqlerrm; end;
  perform public.place_bid(unsold,1200);
  assert (select ends_at=closes+interval '1 minute' from public.auctions where id=unsold),'Once more than three minutes remain, the regular bid does not extend the lot';
  execute replace(bid_definition,'clock_timestamp()',quote_literal(closes-interval '2 minutes')||'::timestamptz');
+ perform set_config('request.jwt.claim.sub',player::text,true);
  begin perform public.place_bid(unsold,2199); raise exception 'Late SSR raise below 1000 accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_BID_TOO_LOW',sqlerrm; end;
  perform public.place_bid(unsold,2200);
  assert (select ends_at=closes+interval '2 minutes' from public.auctions where id=unsold),'Late SSR raise did not extend the lot';
+ perform set_config('request.jwt.claim.sub',buyer::text,true);
  perform public.place_bid(unsold,2700);
  assert public.get_auction(unsold)->>'lateBidIncrement'='1500','Regular bid changed the next late SSR increment';
  assert (select ends_at=closes+interval '2 minutes' from public.auctions where id=unsold),'Regular SSR raise extended the lot';
@@ -287,6 +320,9 @@ begin
  perform set_config('request.jwt.claim.sub',player::text,true);
  begin perform public.place_bid(sale,3999); raise exception 'Late LR raise below 2000 accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_BID_TOO_LOW',sqlerrm; end;
+ execute replace(reminder_definition,'statement_timestamp()',quote_literal(closes-interval '3 minutes')||'::timestamptz');
+ perform public.send_black_market_reminders();
+ assert exists(select from public.notifications where type='black_market_ending' and reference_id=sale and user_id=buyer),'Missing three-minute alert before any extension';
  perform public.place_bid(sale,4000);
  assert (select ends_at=closes+interval '1 minute' from public.auctions where id=sale),'Late LR raise did not extend the lot';
  assert (select ends_at=closes from public.auctions where id=unsold),'Late LR raise extended another lot';
@@ -295,22 +331,33 @@ begin
  execute replace(feed_definition,'statement_timestamp()',quote_literal(closes)||'::timestamptz');
  execute replace(activity_definition,'statement_timestamp()',quote_literal(closes)||'::timestamptz');
  assert (public.get_black_market_event()->>'endsAt')::timestamptz=closes+interval '1 minute','Live edition did not show the latest deadline';
- assert jsonb_array_length(public.get_black_market_event()->'auctions')=1,'After midnight only the extended lot is open';
+ assert jsonb_array_length(public.get_black_market_event()->'auctions')=1,'After 22:00 only the extended lot is open';
  assert public.get_black_market_activity()->'lastEdition'->>'openingDay' is distinct from day::text,'Extended edition moved to results early';
- begin perform public.place_bid(unsold,500); raise exception 'Bid on unextended lot at midnight accepted';
+ begin perform public.place_bid(unsold,500); raise exception 'Bid on unextended lot at 22:00 accepted';
  exception when raise_exception then assert sqlerrm='AUCTION_CLOSED',sqlerrm; end;
+ perform set_config('request.jwt.claim.sub',buyer::text,true);
  begin perform public.place_bid(sale,6999); raise exception 'Second late LR raise below 3000 accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_BID_TOO_LOW',sqlerrm; end;
  begin perform public.place_bid(sale,7000); raise exception 'Unaffordable late raise accepted';
  exception when raise_exception then assert sqlerrm='INSUFFICIENT_KARAS',sqlerrm; end;
  assert public.get_auction(sale)->>'lateBidIncrement'='3000','Rejected offers advanced the late LR increment';
- update public.user_profiles set karas_balance=8000 where user_id=player;
+ assert (select count(*)=1 from public.notifications where type='black_market_ending' and reference_id=sale and user_id=buyer),'Ending notice missing';
+ assert public.list_notifications(30) @> jsonb_build_array(jsonb_build_object('type','black_market_ending','referenceId',sale,'cardName','RECOVERED LR')),'Ending notice card missing';
+ update public.user_profiles set karas_balance=8000 where user_id in (player,buyer);
  perform public.place_bid(sale,7000);
- assert (select ends_at=closes+interval '2 minutes' from public.auctions where id=sale),'Valid bid after midnight did not extend the lot';
+ assert (select ends_at=closes+interval '2 minutes' from public.auctions where id=sale),'Valid bid after 22:00 did not extend the lot';
  assert public.get_auction(sale)->>'lateBidIncrement'='4000','Third late LR increment did not advance to 4000';
+ perform set_config('request.jwt.claim.sub',player::text,true);
  begin perform public.place_bid(sale,10999); raise exception 'Third late LR raise below 4000 accepted';
  exception when raise_exception then assert sqlerrm='BLACK_MARKET_BID_TOO_LOW',sqlerrm; end;
  perform public.place_bid(sale,11000);
+ begin perform public.place_bid(sale,16000); raise exception 'Late self raise accepted';
+ exception when raise_exception then assert sqlerrm='BLACK_MARKET_ALREADY_LEADING',sqlerrm; end;
+ execute replace(reminder_definition,'statement_timestamp()',quote_literal(closes)||'::timestamptz');
+ perform public.send_black_market_reminders();
+ assert (select count(*)=1 from public.notifications where type='black_market_ending' and reference_id=sale),'Extension duplicated alert or notified non-watcher';
+ execute replace(pg_get_functiondef('public.get_black_market_history(date)'::regprocedure),'statement_timestamp()',quote_literal(closes)||'::timestamptz');
+ assert public.get_black_market_history()->'editions'='[]'::jsonb,'Extended auction in sales history';
  assert public.get_auction(sale)->>'lateBidIncrement'='5000','Fourth late LR increment did not advance to 5000';
  closes:=closes+interval '3 minutes';
  execute replace(bid_definition,'clock_timestamp()',quote_literal(closes)||'::timestamptz');
@@ -322,6 +369,9 @@ begin
  execute replace(pg_get_functiondef('public.settle_expired_auctions()'::regprocedure),'clock_timestamp()',quote_literal(closes)||'::timestamptz');
  perform public.settle_expired_auctions();
  assert (select status='sold' from public.auctions where id=sale),'Lot not sold';
+ assert public.get_black_market_history() @> jsonb_build_object('record',jsonb_build_object('id',sale,'amount',11000),
+   'editions',jsonb_build_array(jsonb_build_object('openingDay',day,'total',11000,'sold',1,'record',jsonb_build_object('id',sale)))),'History total or sale record incorrect';
+ assert public.get_black_market_history(day)->'editions'='[]'::jsonb,'Cursor repeated an edition';
  assert (select user_id=player from public.user_cards where id=copy),'Original instance not awarded';
  assert (select is_shiny from public.user_cards where id=copy),'Winner lost shiny variant';
  assert public.get_first_lr_copy_badges(array[copy]) =
@@ -399,5 +449,72 @@ begin
  assert jsonb_array_length(stock_items)=202, 'Admin stock must include every available copy';
  assert stock_items @> jsonb_build_array(jsonb_build_object('instanceId',protected_copy)),
    'An available card beyond the first 200 results is missing from admin stock';
+ -- No reservations before the reveal. Repeated runs must keep the original lots.
+ opens:=((day+7)+time '10:00') at time zone 'Europe/Paris';
+ execute replace(scheduler_definition,'statement_timestamp()',quote_literal(opens-interval '48 hours 1 second')||'::timestamptz');
+ perform public.prepare_black_market_sunday();
+ assert not exists(select from public.black_market_editions where opening_day=day+7),'Early automatic edition';
+ execute replace(scheduler_definition,'statement_timestamp()',quote_literal(opens-interval '48 hours')||'::timestamptz');
+ perform public.prepare_black_market_sunday();
+ assert (select automatic_selection from public.black_market_editions where opening_day=day+7),'No automatic edition at reveal';
+ select count(*) into event_notice_count from public.auctions where black_market_day=day+7;
+ assert event_notice_count=3,'Expected one lot per distinct available card';
+ assert exists(select from public.auctions where black_market_day=day+7 and black_market_stock_id=ssr_copy),'Unsold SSR not reused';
+ execute replace(scheduler_definition,'statement_timestamp()',quote_literal(opens-interval '12 hours')||'::timestamptz');
+ perform public.prepare_black_market_sunday();
+ assert (select count(*)=event_notice_count from public.auctions where black_market_day=day+7),'Duplicate weekly lots';
+ -- Replenish LR first: it must never take a slot reserved for SSR.
+ for slot in select unnest(array['LR','SSR']::public.card_rarity[]) as tier loop
+   with extra as (
+     insert into public.cards(source_id,nom,categorie,franchise,rarete_base,image_url,source)
+     select 'sun-'||slot.tier::text||n,'Sunday '||n,'Anime','Test',slot.tier,'https://example.test/card.png','test'
+     from generate_series(1,14) n returning id
+   )
+   insert into public.black_market_stock(card_instance_id,source_user_id,card_id,rarity,is_shiny,is_evolved)
+   select gen_random_uuid(),banned,id,slot.tier,false,false from extra;
+   perform public.prepare_black_market_sunday();
+   assert (select count(*)=10 from public.auctions where black_market_day=day+7 and card_snapshot->>'rarity'=slot.tier::text),'Invalid tier quota';
+ end loop;
+ perform public.prepare_black_market_sunday();
+ assert (select count(*)=20 and count(distinct s.card_id)=20 from public.auctions a
+   join public.black_market_stock s on s.card_instance_id=a.black_market_stock_id
+   where a.black_market_day=day+7),'Weekly edition must have 20 distinct lots';
+
+ -- Reopen the automatic draw as an admin, switch one LR, and keep the other 19.
+ stamp:=opens-interval '1 second';
+ execute replace(pg_get_functiondef('public.admin_get_black_market_stock()'::regprocedure),
+   'statement_timestamp()',quote_literal(stamp)||'::timestamptz');
+ edit_definition:=pg_get_functiondef('public.admin_schedule_black_market_edition(date,uuid[],integer[])'::regprocedure);
+ execute replace(edit_definition,'clock_timestamp()',quote_literal(stamp)||'::timestamptz');
+ stock_items:=public.admin_get_black_market_stock();
+ assert stock_items->>'automaticSelection'='true' and jsonb_array_length(stock_items->'selectedIds')=20,
+   'Admin cannot reopen automatic selection';
+ select s.card_instance_id into strict replacement from public.black_market_stock s
+   where s.rarity='LR' and s.card_id is not null and not exists(
+     select from public.auctions a where a.black_market_stock_id=s.card_instance_id and a.status='active')
+   order by s.card_instance_id limit 1;
+ select array_agg(black_market_stock_id order by starting_price desc,id),
+        array_agg(starting_price order by starting_price desc,id)
+   into selected_copies,selected_prices from public.auctions where black_market_day=day+7;
+ copy:=selected_copies[1];
+ selected_copies[1]:=replacement;
+ selected_prices[2]:=1750;
+ perform public.admin_schedule_black_market_edition(day+7,selected_copies,selected_prices);
+ perform public.prepare_black_market_sunday();
+ assert public.admin_get_black_market_stock()->>'automaticSelection'='false','Saved edition remained automatic';
+ assert (select count(*)=20 and bool_and(black_market_stock_id=any(selected_copies)) from public.auctions
+   where black_market_day=day+7),'Unexpected lots after manual replacement';
+ assert exists(select from public.auctions where black_market_day=day+7 and black_market_stock_id=replacement and starting_price=1000),
+   'Replacement missing from auction';
+ assert exists(select from public.auctions where black_market_day=day+7 and black_market_stock_id=selected_copies[2] and starting_price=1750),
+   'Edited price not preserved';
+ assert public.admin_get_black_market_stock()->'items' @> jsonb_build_array(jsonb_build_object('instanceId',copy)),
+   'Removed lot did not return to available stock';
+ execute replace(feed_definition,'statement_timestamp()',quote_literal(stamp)||'::timestamptz');
+ assert public.get_black_market_event()->'upcomingCards' @> jsonb_build_array(jsonb_build_object('id',
+   (select card_id from public.black_market_stock where card_instance_id=replacement))),'Preview not updated';
+ execute replace(edit_definition,'clock_timestamp()',quote_literal(opens)||'::timestamptz');
+ begin perform public.admin_schedule_black_market_edition(day+7,array[copy]); raise exception 'Edit accepted at opening';
+ exception when raise_exception then assert sqlerrm='BLACK_MARKET_INVALID_DAY',sqlerrm; end;
 end $$;
 rollback;

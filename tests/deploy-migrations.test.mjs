@@ -515,6 +515,10 @@ test("drift detects changed, missing and extra cron jobs", async t => {
         "0 18,19 * * *",
         "select public.recover_due_black_market_cards() where extract(hour from statement_timestamp() at time zone 'Europe/Paris') = 20;"
       ]
+    ],
+    [
+      "black-market-sundays@postgres",
+      ["*/10 * * * *", "select public.prepare_black_market_sunday();"]
     ]
   ]);
   assert.deepEqual(

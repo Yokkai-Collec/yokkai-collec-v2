@@ -3,6 +3,7 @@ import { authMessageKey } from "@/i18n/auth-messages";
 import { useTranslations } from "next-intl";
 
 import { useActionState } from "react";
+import { clearDealSession } from "@/lib/ui/deal-session";
 import { signOut } from "@/app/auth/actions";
 import type { AuthState } from "@/lib/auth/forms";
 import { disablePushSubscription } from "@/lib/data/push-subscriptions";
@@ -18,6 +19,7 @@ export function SignOutButton() {
       } catch {
         return { error: "Couldn't sign out. Please try again." };
       }
+      clearDealSession();
       return signOut();
     },
     {}

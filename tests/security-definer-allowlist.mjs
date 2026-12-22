@@ -197,7 +197,14 @@ const allowlist = {
   "public.get_christmas_tree_shop_gift_offers()": ["authenticated"], // Lists items eligible for the caller's earned shop gift.
   "public.claim_christmas_tree_shop_gift(text)": ["authenticated"], // Credits one selected item to the eligible caller.
   "public.christmas_tree_milestone_notices(integer[])": ["authenticated"], // Reads and acknowledges the caller's reached milestones.
+  "public.get_black_market_timing()": ["authenticated"], // Public deadlines without lots.
+  "public.restore_black_market_deal(uuid[])": ["authenticated"], // Eligible copies owned by the caller only.
   "public.get_black_market_event()": ["authenticated"], // Authenticated public event DTO; no source identities or recovery records.
+  "public.get_my_black_market_sacrifices(integer)": ["authenticated"], // Only the caller's own receipts.
+  "public.list_black_market_sacrifices(text, text, integer, text, text, text, boolean)":
+    ["authenticated"], // Own eligible copies during a live edition.
+  "public.sacrifice_black_market_cards(uuid[], boolean)": ["authenticated"], // Exactly three locked and revalidated copies of a single rarity.
+  "public.get_black_market_history(date)": ["authenticated"], // Settled totals and public record sales only.
   "public.get_black_market_activity()": ["authenticated"], // Public final sale prices and winner profile visuals, plus own wins and pending reminders.
   "public.set_black_market_reminder(uuid, boolean)": ["authenticated"], // Changes only the current user's reminders for scheduled cards.
   "public.get_referral_event()": ["authenticated"], // Own progression and pending pseudos only; read-only, cannot award tiers.

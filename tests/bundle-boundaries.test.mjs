@@ -64,6 +64,7 @@ test("community screens only load the market listings controller when needed", (
 test("auction stages and outcomes are loaded only when needed", () => {
   const files = eagerFiles("components/community-views.tsx");
   for (const file of [
+    "components/auction-chat-panel.tsx",
     "components/auction-outcome.tsx",
     "components/mystery-auction-history.tsx",
     "components/mystery-auction-stage.tsx"

@@ -47,6 +47,10 @@ function fixture({ blocked = false, stored = null } = {}) {
       setItem(_, next) {
         if (blocked) throw Error("blocked");
         value = next;
+      },
+      removeItem() {
+        if (blocked) throw Error("blocked");
+        value = null;
       }
     },
     requestAnimationFrame(fn) {
@@ -141,6 +145,35 @@ test("auction return preserves filters, history tab and loaded prefix; storage f
   }
   const f = fixture({ stored: JSON.stringify(saved()) });
   assert.equal(f.exports.readMarketReturn().anchorId, "auction-150");
+});
+
+test("black market returns restore variants only for the same player and edition", () => {
+  for (const blocked of [true, false]) {
+    const {
+      rememberBlackMarketReturn: save,
+      readBlackMarketReturn: read,
+      clearBlackMarketReturn: clear
+    } = fixture({ blocked }).exports;
+    const state = {
+      ...saved(),
+      section: "browse",
+      viewerId: "player",
+      editionId: "day",
+      personal: true,
+      last: false,
+      variants: ["shiny", "firstCopy"]
+    };
+    save(state);
+    assert.deepEqual(JSON.parse(JSON.stringify(read("player", "day"))), state);
+    assert.equal(read("other", "day"), null);
+    assert.equal(read("player", "next"), null);
+    clear(state);
+    assert.equal(read("player", "day"), null);
+    save({ ...state, variants: ["invalid"] });
+    assert.equal(read("player", "day"), null);
+    save({ ...state, savedAt: Date.now() - 31 * 60_000 });
+    assert.equal(read("player", "day"), null);
+  }
 });
 
 test("navigation snapshots change on return, not while leaving a still-visible cached list", () => {

@@ -64,8 +64,9 @@ export default async function Preview({
           <BlackMarketAdmin
             previewStock={{
               enabled: true,
-              minDay: "2026-11-18",
-              scheduledDay: "2026-11-19",
+              minDay: "2026-12-27",
+              scheduledDay: "2026-12-27",
+              automaticSelection: true,
               selectedIds: event.auctions
                 .slice(0, 2)
                 .map(auction => auction.id),

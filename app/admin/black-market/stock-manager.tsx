@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
+import { Modal } from "@/components/ui";
 import type { BlackMarketIdleStatus } from "@/components/black-market";
 import {
   GRID_CARD_IMAGE_SIZES,
@@ -30,6 +31,7 @@ type Stock = {
   idleStatus?: BlackMarketIdleStatus;
   minDay: string;
   scheduledDay: string | null;
+  automaticSelection?: boolean;
   selectedIds: string[];
   items: StockItem[];
   recoveryRuns?: {
@@ -65,6 +67,75 @@ function validPrice(value: string) {
   return Number.isInteger(price) && price >= minPrice && price <= maxPrice;
 }
 
+function ReplaceLot({
+  current,
+  options,
+  onChoose,
+  onClose
+}: {
+  current: StockItem;
+  options: StockItem[];
+  onChoose: (card: StockItem) => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations("blackMarket");
+  const [query, setQuery] = useState("");
+  const matches = options.filter(card =>
+    matchesCardSearch(query, [card.name, card.anime, card.category])
+  );
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t("replaceLotFor", { name: current.name })}
+      className="yk-black-market-replace-modal"
+    >
+      <p className="text-sm text-ink-2">
+        {t("replaceLotHint", { rarity: current.rarity })}
+      </p>
+      <input
+        type="search"
+        className="mt-4 w-full rounded-lg border border-white/20 p-3"
+        aria-label={t("searchStock")}
+        placeholder={t("searchStock")}
+        value={query}
+        onChange={event => setQuery(event.target.value)}
+      />
+      {matches.length ? (
+        <ul className="yk-black-market-edition-stock">
+          {matches.map(card => (
+            <li key={card.instanceId}>
+              <button
+                type="button"
+                className="yk-black-market-replacement"
+                aria-label={t("stockOption", {
+                  name: card.name,
+                  rarity: card.rarity,
+                  id: card.instanceId.slice(-6)
+                })}
+                onClick={() => onChoose(card)}
+              >
+                <YokaiCard
+                  {...card}
+                  animated={false}
+                  imageSizes={GRID_CARD_IMAGE_SIZES}
+                />
+                <span>{card.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p role="status" className="mt-3">
+          {options.length
+            ? t("noStockMatch")
+            : t("noReplacement", { rarity: current.rarity })}
+        </p>
+      )}
+    </Modal>
+  );
+}
+
 export function BlackMarketAdmin({ previewStock }: { previewStock?: Stock }) {
   const t = useTranslations("blackMarket");
   const tm = useTranslations("market");
@@ -75,6 +146,7 @@ export function BlackMarketAdmin({ previewStock }: { previewStock?: Stock }) {
     useState<BlackMarketIdleStatus>();
   const [day, setDay] = useState(previewStock?.scheduledDay ?? "");
   const [prices, setPrices] = useState(() => savedPrices(previewStock));
+  const [replacing, setReplacing] = useState<StockItem>();
   const [query, setQuery] = useState("");
   const [rarity, setRarity] = useState("");
   const [category, setCategory] = useState("");
@@ -82,6 +154,10 @@ export function BlackMarketAdmin({ previewStock }: { previewStock?: Stock }) {
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
   const selected = Object.keys(prices);
+  const lrCount =
+    stock?.items.filter(
+      item => item.rarity === "LR" && Object.hasOwn(prices, item.instanceId)
+    ).length ?? 0;
   const invalidPrice = Object.values(prices).some(value => !validPrice(value));
   const idleStatus = stock?.idleStatus ?? "upcoming";
   const editedIdleStatus = selectedIdleStatus ?? idleStatus;
@@ -95,7 +171,7 @@ export function BlackMarketAdmin({ previewStock }: { previewStock?: Stock }) {
         if (error) throw error;
         const next = data as Stock;
         setStock(next);
-        setDay(next.scheduledDay ?? "");
+        setDay(next.scheduledDay ?? next.minDay);
         setPrices(savedPrices(next));
       })
       .catch(() => {
@@ -108,6 +184,18 @@ export function BlackMarketAdmin({ previewStock }: { previewStock?: Stock }) {
       active = false;
     };
   }, [t, previewStock]);
+
+  function replaceLot(card: StockItem) {
+    if (!replacing) return;
+    const next = { ...prices, [card.instanceId]: prices[replacing.instanceId] };
+    delete next[replacing.instanceId];
+    setPrices(next);
+    setReplacing(undefined);
+    setQuery("");
+    setCategory("");
+    setFailed(false);
+    setMessage("");
+  }
 
   async function saveIdleStatus(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -235,6 +323,11 @@ export function BlackMarketAdmin({ previewStock }: { previewStock?: Stock }) {
             <header>
               <h2>{t("nextEdition")}</h2>
               <p>{t("editionHours")}</p>
+              {stock.automaticSelection && (
+                <p className="yk-black-market-auto-note">
+                  {t("automaticSelection")}
+                </p>
+              )}
             </header>
             <div className="yk-black-market-edition-rules">
               <p>{t("rarityBidRule", { rarity: "LR", amount: 1000 })}</p>
@@ -247,6 +340,7 @@ export function BlackMarketAdmin({ previewStock }: { previewStock?: Stock }) {
                 type="date"
                 required
                 min={stock.minDay}
+                step={7}
                 value={day}
                 onChange={event => setDay(event.target.value)}
                 disabled={busy}
@@ -392,6 +486,19 @@ export function BlackMarketAdmin({ previewStock }: { previewStock?: Stock }) {
                                 />
                               </label>
                             )}
+                            {checked && (
+                              <button
+                                type="button"
+                                className="yk-black-market-replace"
+                                aria-haspopup="dialog"
+                                aria-label={t("replaceLotFor", {
+                                  name: card.name
+                                })}
+                                onClick={() => setReplacing(item)}
+                              >
+                                {t("replaceLot")}
+                              </button>
+                            )}
                           </li>
                         );
                       })}
@@ -408,6 +515,20 @@ export function BlackMarketAdmin({ previewStock }: { previewStock?: Stock }) {
             <div className="yk-black-market-edition-actions">
               <p role="status">
                 {t("selectedLots", { count: selected.length })}
+                <span className="block font-bold">
+                  {lrCount} LR · {selected.length - lrCount} SSR
+                </span>
+                {stock.scheduledDay &&
+                  (selected.length !== stock.selectedIds.length ||
+                    stock.items.some(
+                      item =>
+                        stock.selectedIds.includes(item.instanceId) &&
+                        prices[item.instanceId] !== defaultPrice(item)
+                    )) && (
+                    <span className="block text-sm">
+                      {t("unsavedSelection")}
+                    </span>
+                  )}
               </p>
               <button
                 disabled={
@@ -423,6 +544,18 @@ export function BlackMarketAdmin({ previewStock }: { previewStock?: Stock }) {
               </button>
             </div>
           </form>
+          {replacing && (
+            <ReplaceLot
+              current={replacing}
+              options={stock.items.filter(
+                item =>
+                  item.rarity === replacing.rarity &&
+                  !Object.hasOwn(prices, item.instanceId)
+              )}
+              onChoose={replaceLot}
+              onClose={() => setReplacing(undefined)}
+            />
+          )}
           {!previewStock && <RecoveryQueue enabled={stock.enabled} />}
           <section
             className="yk-black-market-recovery-log"

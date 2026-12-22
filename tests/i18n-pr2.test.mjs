@@ -58,6 +58,7 @@ test("every static translation call in the PR 2 components resolves in both cata
     "boosters",
     "collection",
     "community-views",
+    "auction-chat-panel",
     "game",
     "catalogue-card-modal",
     "collection-loading",

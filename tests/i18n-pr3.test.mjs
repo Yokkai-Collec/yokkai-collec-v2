@@ -40,6 +40,7 @@ const files = [
   "gif-picker",
   "friends",
   "community-views",
+  "auction-chat-panel",
   "decorative-badge"
 ].map(name => `components/${name}.tsx`);
 const valueAt = (object, key) =>
@@ -194,7 +195,8 @@ const golden = {
   "components/profile-sales.tsx":
     "d4802b94528dcf8295ab4c9b894711105fdf5244371df3ca7617e643fbb1a406",
   "components/community-views.tsx":
-    "41141cd0932aa96e1d88ce7731a13b51ab4ee62d6dc6eefe77c5923fc61658a4",
+    // Black market tiles use responsive images, a live label and no eager link prefetch.
+    "eb4efabefbb23c16cbaee50e06df263e0de2a38c8e354790d760a00e668727eb",
   "components/profile-style-fields.tsx":
     "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   // The profile showcase editor reads equipped card cosmetics.
