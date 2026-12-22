@@ -6353,7 +6353,7 @@
       "owned": "{count, plural, one {# copy owned} other {# copies owned}}",
       "pageOf": "{page} / {total}",
       "obtained": "Obtained {date}",
-      "title": "Make a deal with the Black Market merchant",
+      "title": "Black Market Merchant",
       "rule": "Give up 3 LR or 3 SSR cards to get one random card of the same rarity. Characters you give up are excluded from the draw. You may get a duplicate.",
       "protected": "Locked cards and cards in auctions or trades are protected.",
       "description": "3 <grade>{rarity}</grade> cards for 1 random <grade>{rarity}</grade>",
