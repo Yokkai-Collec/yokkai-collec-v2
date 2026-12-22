@@ -208,6 +208,7 @@ body:has(.yk-altar) .yk-referral-reminder {
   color: var(--color-danger-ink);
 }
 .yk-altar-actions .yk-altar-submit {
+  --deal-light: linear-gradient(105deg, #ffffff70, transparent 80%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -220,17 +221,21 @@ body:has(.yk-altar) .yk-referral-reminder {
   font-weight: 750;
   color: #1e1634;
   border: 1px solid #eeeaff96;
-  background: linear-gradient(105deg, #efe9ff, #c8b3ff);
+  background: var(--deal-light) #c8b3ff;
   transition:
+    background-color 160ms ease,
     border-color 140ms ease,
     box-shadow 140ms ease,
     transform 100ms ease;
 }
 .yk-altar-actions .yk-altar-submit:enabled:is(:hover, :focus-visible) {
   color: #1e1634;
-  background: linear-gradient(105deg, #f6f1ff, #dacaff);
-  border-color: #f9f5ff;
-  box-shadow: 0 3px 14px #b58aff30;
+  background: var(--deal-light) var(--altar-warm);
+  border-color: color-mix(in srgb, var(--altar-warm), white 55%);
+  box-shadow:
+    inset 0 -3px 0 #30133426,
+    0 5px 20px color-mix(in srgb, var(--altar-warm) 24%, transparent);
+  transform: scale(1.015);
 }
 .yk-altar-actions .yk-altar-submit:enabled:focus-visible {
   outline: 2px solid #d5bdff;
@@ -238,9 +243,10 @@ body:has(.yk-altar) .yk-referral-reminder {
 }
 .yk-altar-actions .yk-altar-submit:enabled:active {
   color: #1e1634;
-  background: linear-gradient(105deg, #e1d5ff, #bba2fa);
-  box-shadow: none;
-  transform: translateY(1px);
+  background: var(--altar-warm);
+  box-shadow: inset 0 3px 4px #30133440;
+  transform: none;
+  transition-duration: 50ms;
 }
 .yk-altar-actions .yk-altar-submit:disabled {
   background: #1b192a;
