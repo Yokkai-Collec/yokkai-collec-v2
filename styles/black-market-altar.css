@@ -221,9 +221,26 @@ body:has(.yk-altar) .yk-referral-reminder {
   color: #1e1634;
   border: 1px solid #eeeaff96;
   background: linear-gradient(105deg, #efe9ff, #c8b3ff);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 100ms ease;
 }
-.yk-altar-actions .yk-altar-submit:not(:disabled):hover {
-  filter: brightness(1.08);
+.yk-altar-actions .yk-altar-submit:enabled:is(:hover, :focus-visible) {
+  color: #1e1634;
+  background: linear-gradient(105deg, #f6f1ff, #dacaff);
+  border-color: #f9f5ff;
+  box-shadow: 0 3px 14px #b58aff30;
+}
+.yk-altar-actions .yk-altar-submit:enabled:focus-visible {
+  outline: 2px solid #d5bdff;
+  outline-offset: 3px;
+}
+.yk-altar-actions .yk-altar-submit:enabled:active {
+  color: #1e1634;
+  background: linear-gradient(105deg, #e1d5ff, #bba2fa);
+  box-shadow: none;
+  transform: translateY(1px);
 }
 .yk-altar-actions .yk-altar-submit:disabled {
   background: #1b192a;
@@ -1018,6 +1035,10 @@ body:has(.yk-altar) .yk-referral-reminder {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .yk-altar-actions .yk-altar-submit:enabled {
+    transition: none;
+    transform: none;
+  }
   .yk-deal[data-dealing] .yk-deal-slot,
   .yk-deal-slot .yk-card-shell,
   .yk-deal-mystery,

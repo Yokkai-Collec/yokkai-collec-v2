@@ -767,5 +767,8 @@
   "public.black_market_reminders": {
     "sections": ["black_market_reminders"],
     "note": "The player's own pending reminder settings."
+  },
+  "public.black_market_sacrifices": {
+    "excluded": "Private deal receipts contain historical snapshots of the cards given and received. Players can review their own receipts in My deals. The collection export includes currently owned rewards. Receipts cascade on account deletion."
   }
 }
