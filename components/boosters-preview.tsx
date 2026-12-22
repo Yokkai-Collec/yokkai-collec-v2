@@ -57,7 +57,12 @@ export function BoostersPreview() {
             }
           : undefined
       }
-      status={{ available: reserve, maximum: 5, nextPackAt: 4_102_444_800_000 }}
+      status={{
+        available: reserve,
+        maximum: 5,
+        nextPackAt: 4_102_444_800_000,
+        lrPity: { opened: 273, target: 450 }
+      }}
       countdown="42:00"
       // Demo probabilities only; the live page gets these from the server.
       dropRates={[
@@ -74,6 +79,7 @@ export function BoostersPreview() {
       ]}
       shinyRate={0.5}
       decisionStatus={{
+        ssrPity: { opened: decisionUsed ? 0 : 13, target: 14 },
         available: !decisionUsed,
         pending: [],
         nextPackAt: decisionReturn,

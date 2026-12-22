@@ -466,6 +466,9 @@
   "public.decision_pack_choices": {
     "sections": ["decision_pack_choices"]
   },
+  "public.decision_pack_ssr_pity": {
+    "excluded": "Derived streak of Decision Packs offering only SR cards. Players can read their own counter in the pack status. It is deleted with the account and available for manual data access requests."
+  },
   "public.deleted_banner_checks": {
     "excluded": "File technique de vérification des bannières, remplie et vidée dans la même transaction par des triggers privés ; aucune ligne durable après COMMIT, aucun historique ni contenu joueur."
   },
