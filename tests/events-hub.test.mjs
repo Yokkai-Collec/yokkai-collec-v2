@@ -296,6 +296,14 @@ test("the events hub lists the real event, filters its status, and keeps results
     assert.match(render(), /href="\/black-market"/);
     assert.match(render(), /01:00:00/);
     assert.doesNotMatch(home(), /href="\/black-market"/);
+    const opens = Date.parse(blackMarket.event.startsAt);
+    blackMarket.now = opens - 48 * 3600_000 - 1;
+    assert.doesNotMatch(home(), /yk-home-market-preview/);
+    blackMarket.now++;
+    assert.match(home(), /yk-home-market-preview/);
+    assert.match(home(), /href="\/black-market"/);
+    assert.ok(home().includes(messages.blackMarket.discoverLots));
+    blackMarket.now = 1;
     blackMarket.event = null;
     assert.match(render(), /href="\/black-market"/);
     assert.match(render(), /aria-pressed="true"[^>]*>[^<]+<span>1<\/span>/);

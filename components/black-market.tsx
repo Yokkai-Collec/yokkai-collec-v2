@@ -53,6 +53,8 @@ export function blackMarketRefreshDelay(
   listings: boolean
 ) {
   let delay = 15_000;
+  const untilReveal = Date.parse(event?.startsAt ?? "") - now - 48 * 3600_000;
+  if (untilReveal > 0) delay = Math.min(delay, untilReveal + 200);
   for (const date of [event?.startsAt, event?.endsAt]) {
     const remaining = Date.parse(date ?? "") - now;
     if (remaining > 0) delay = Math.min(delay, remaining + 200);

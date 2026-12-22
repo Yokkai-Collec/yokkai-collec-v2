@@ -1,3 +1,90 @@
+.yk-home-market-preview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #ad94ee77;
+  border-radius: 1.15rem;
+  background:
+    linear-gradient(90deg, #100c21 1%, #16112be6 29%, #100c2120 70%, #100c2177),
+    url("/assets/events/black-market-vault.webp") right center / auto 175%
+      no-repeat,
+    #100c21;
+  transition: border-color 160ms ease;
+}
+.yk-home-market-info {
+  display: grid;
+  gap: 0.55rem;
+  color: #f6f3ff;
+}
+.yk-home-market-info strong {
+  font-size: clamp(1.75rem, 3.4vw, 2.65rem);
+  line-height: 1.05;
+  font-weight: 850;
+  letter-spacing: -0.05em;
+}
+.yk-home-market-date {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #d7c6ff;
+}
+.yk-home-market-time,
+.yk-home-market-action {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.yk-home-market-time > svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+.yk-home-market-time [role="timer"] {
+  font-weight: 800;
+  color: #8ef1ff;
+  font-variant-numeric: tabular-nums;
+}
+.yk-home-market-action {
+  background: #e4d8ff;
+  color: #1c1335;
+  border-radius: 0.7rem;
+  padding: 0.65rem 1rem;
+  min-height: 2.75rem;
+  font-weight: 750;
+}
+.yk-home-market-action > span {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.yk-home-market-preview:is(:hover, :focus-visible) {
+  border-color: #dac2ff;
+}
+.yk-home-market-preview:is(:hover, :focus-visible) .yk-home-market-action {
+  background: #8ef1ff;
+}
+@media (max-width: 640px) {
+  body:has(#black-market-preview-title) .yk-referral-reminder {
+    display: none;
+  }
+  .yk-home-market-preview {
+    flex-direction: column;
+    align-items: flex-start;
+    background-position:
+      center,
+      72% center;
+    background-size:
+      cover,
+      auto 130%;
+    text-shadow: 0 1px 5px #090617;
+  }
+  .yk-home-market-action {
+    text-shadow: none;
+  }
+}
 .yk-black-market {
   --black-market-cyan: #8ef1ff;
   --black-market-violet: #b29aff;
@@ -294,8 +381,10 @@ body:has(.yk-black-market .yk-market-sidebar.yk-sidebar-open)
   }
 }
 .yk-black-market-reminder {
+  width: calc(100% - 0.75rem);
   margin: 0.6rem 0.375rem 0.375rem;
-  padding-inline: 0.75rem;
+  padding-inline: 0.25rem;
+  font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
 .yk-black-market-reminder > svg {
@@ -765,6 +854,52 @@ a.yk-black-market-result-winner:hover {
   margin-top: 0.5rem;
   color: var(--color-ink-2);
   line-height: 1.5;
+}
+.yk-black-market-edition header .yk-black-market-auto-note {
+  color: #decfff;
+  font-weight: 600;
+}
+.yk-black-market-admin .yk-black-market-replace {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding-inline: 0.15rem;
+  color: #e8ddff;
+  background: #352859;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.yk-black-market-replace-modal .yk-black-market-edition-stock {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr));
+  max-height: 48dvh;
+}
+@media (max-width: 420px) {
+  .yk-modal.yk-black-market-replace-modal {
+    padding: 1rem;
+  }
+  .yk-black-market-replace-modal .yk-black-market-edition-stock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+}
+.yk-black-market-replacement {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  color: #f0ebff;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.yk-black-market-admin .yk-black-market-replace:is(:hover, :focus-visible),
+.yk-black-market-replacement:is(:hover, :focus-visible) {
+  border-color: #cbb6ff;
+  background: #503c81;
 }
 .yk-black-market-idle-settings > p {
   flex-basis: 100%;

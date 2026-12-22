@@ -591,7 +591,6 @@ export default function BlackMarketListings({
                     <YokaiCard
                       {...card}
                       animated={false}
-                      className="yk-panini-missing-card"
                       imageSizes={GRID_CARD_IMAGE_SIZES}
                     />
                   </CardShell>
@@ -670,7 +669,7 @@ export default function BlackMarketListings({
     <main
       id="main-content"
       className="yk-black-market"
-      data-market-closed={!open || undefined}
+      data-market-closed={(!open && !upcoming) || undefined}
     >
       <div className="yk-card-browse-page yk-black-market-content mx-auto">
         <header className="yk-black-market-hero">
