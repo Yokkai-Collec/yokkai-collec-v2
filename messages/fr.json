@@ -296,7 +296,7 @@
     "title": "Packs et enchères",
     "packTitle": "Une LR garantie",
     "packRule": "Après {withoutLr, number} Regular Packs d’affilée sans LR, le {guaranteed, number}ᵉ contient une LR garantie.",
-    "packReset": "Chaque LR obtenue dans un Regular Pack remet le compteur à zéro. Suis ta progression sous le Regular Pack.",
+    "packReset": "Une LR dans un Regular Pack remet le compteur à zéro. Ouvrir un Gold Pack ne change pas ta progression.",
     "marketTitle": "Plus d’enchères actives",
     "marketRule": "Tu peux mettre plus de cartes en vente en même temps.",
     "marketLimit": "De {previous, number} à {current, number} mises en vente simultanées",

@@ -44,7 +44,7 @@ export function PacksMarketAnnouncement({
       <div className="yk-packs-market-topics">
         <section className="yk-packs-market-topic" data-topic="packs">
           <h3>{t("packTitle")}</h3>
-          <p>{t("packRule", { withoutLr: 499, guaranteed: 500 })}</p>
+          <p>{t("packRule", { withoutLr: 449, guaranteed: 450 })}</p>
           <p className="yk-packs-market-detail">{t("packReset")}</p>
         </section>
         <section className="yk-packs-market-topic" data-topic="market">

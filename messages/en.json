@@ -296,7 +296,7 @@
     "title": "Packs and auctions",
     "packTitle": "A guaranteed LR",
     "packRule": "After {withoutLr, number} Regular Packs in a row without an LR, your {guaranteed, number}th pack is guaranteed to contain an LR.",
-    "packReset": "Any LR pulled from a Regular Pack resets the counter. Track your progress below the Regular Pack.",
+    "packReset": "An LR in a Regular Pack resets the counter. Opening a Gold Pack leaves your progress unchanged.",
     "marketTitle": "More active auctions",
     "marketRule": "You can list more cards at the same time.",
     "marketLimit": "From {previous, number} to {current, number} simultaneous listings",
