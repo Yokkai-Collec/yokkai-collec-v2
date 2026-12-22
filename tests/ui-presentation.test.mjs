@@ -1324,7 +1324,7 @@ test("le bouton de retrait de la wishlist utilise le style danger rouge", () => 
 
 test("le chat d’enchère est visible mais réservé au vendeur et aux utilisateurs ayant misé", () => {
   const source = readFileSync(
-    path.join(root, "components/community-views.tsx"),
+    path.join(root, "components/auction-chat-panel.tsx"),
     "utf8"
   );
   const market = readFileSync(path.join(root, "lib/data/market.ts"), "utf8");

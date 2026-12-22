@@ -10,12 +10,11 @@ import { intl, gameMessages } from "./helpers/i18n.mjs";
 // Run the actual component and its keyboard handlers without a backend or timers.
 function chatHarness() {
   const source = readFileSync(
-    new URL("../components/community-views.tsx", import.meta.url),
+    new URL("../components/auction-chat-panel.tsx", import.meta.url),
     "utf8"
   );
   const component = source.slice(
-    source.indexOf("export function AuctionChatPanel"),
-    source.indexOf("export function AuctionView")
+    source.indexOf("export function AuctionChatPanel")
   );
   const participants = ["Alice", "Bob", "Charlie"].map(pseudo => ({
     userId: pseudo,

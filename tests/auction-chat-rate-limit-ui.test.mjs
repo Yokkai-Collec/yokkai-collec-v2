@@ -31,7 +31,7 @@ function marketWith(error) {
   });
   return target.exports;
 }
-const source = read("components/community-views.tsx");
+const source = read("components/auction-chat-panel.tsx");
 const ast = ts.createSourceFile(
   "chat.tsx",
   source,
@@ -110,7 +110,13 @@ function panel(adapter, componentSource = component) {
     useState,
     useRef,
     useEffect,
-    useMemo: fn => fn(),
+    useMemo: (fn, deps) => {
+      const key = index++;
+      const previous = slots[key];
+      if (!previous || deps.some((dep, i) => dep !== previous.deps[i]))
+        slots[key] = { deps, value: fn() };
+      return slots[key].value;
+    },
     useCallback: fn => fn(),
     liveAuctionChat: adapter,
     StyledPlayerAvatar: "avatar",
@@ -200,6 +206,23 @@ function panel(adapter, componentSource = component) {
   };
 }
 const chat = { canPost: true, participants: [], messages: [] };
+
+test("auction chat shows the English fallback on initial failure and on a failed poll after recovery", async () => {
+  let reads = 0;
+  const ui = panel({
+    get: async () => {
+      if (++reads === 2) return chat;
+      return Promise.reject(null);
+    }
+  });
+  await ui.flush();
+  assert.equal(ui.alert().props.children, "Chat unavailable.");
+  await ui.advance(3000);
+  assert.equal(ui.alert(), undefined);
+  await ui.advance(3000);
+  assert.equal(ui.alert().props.children, "Chat unavailable.");
+  assert.equal(reads, 3);
+});
 
 test("CHAT_RATE_LIMITED : détails RPC, brouillon, décompte et polling réel du composant", async () => {
   const market = marketWith({ message: "CHAT_RATE_LIMITED", details: "42" });
