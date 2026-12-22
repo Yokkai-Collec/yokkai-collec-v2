@@ -380,6 +380,56 @@ test("les routes consommatrices de MarketView ont exactement un h1 sans saut de 
   );
 });
 
+test("Black Market locks the leader and previews the uncapped late increment", () => {
+  const { AuctionView, presentAuction } = load(
+    "components/community-views.tsx"
+  );
+  const now = Date.parse("2026-10-10T12:00:00Z");
+  const raw = {
+    id: "test-lot",
+    card,
+    sellerId: null,
+    buyerId: "rival",
+    status: "active",
+    isBlackMarket: true,
+    bids: 1,
+    amount: 9000,
+    balance: 50000,
+    bidIncrement: 1000,
+    lateBidIncrement: 7000,
+    endsAt: new Date(now + 180000).toISOString()
+  };
+  const late = presentAuction(raw, "me", now);
+  assert.equal(late.nextBid, 16000);
+  assert.equal(late.nextLateIncrement, 8000);
+  const extended = render(AuctionView, {
+    auction: { ...late, extended: true, extensionMinutes: 1 },
+    async onBid() {}
+  });
+  assert.match(extended, /\+1 minute/);
+  assert.match(extended, /yk-bid-quick/);
+  const leader = presentAuction(raw, "rival", now);
+  assert.equal(leader.nextBid, undefined);
+  assert.doesNotMatch(
+    render(AuctionView, { auction: leader, async onBid() {} }),
+    /yk-bid-quick|id="bid"/
+  );
+  const early = presentAuction(raw, "me", now - 1000);
+  assert.equal(early.nextBid, 10000);
+  assert.equal(early.nextLateIncrement, 7000);
+  const opening = presentAuction(
+    { ...raw, buyerId: null, startingPrice: 1100, lateBidIncrement: 2000 },
+    "me",
+    now
+  );
+  assert.equal(opening.nextBid, 1100);
+  assert.equal(opening.nextLateIncrement, 2000);
+  assert.equal(
+    presentAuction({ ...raw, isBlackMarket: false }, "rival", now).nextBid,
+    9010
+  );
+});
+
 test("deleted avatars and auction participants render safely without profile links", () => {
   const { Avatar } = load("components/ui/index.tsx");
   assert.match(render(Avatar, { name: null }), /aria-label="Deleted player"/);
@@ -3002,13 +3052,13 @@ test("Phase 6 : liste du marché, suivi et Mes enchères", () => {
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /personal=\{!cardPreview\?navigation\?\.\(section,true\):undefined\}/
+      /personal=\{bidFilter\?\(?<button[^>]+aria-pressed=\{bidFilter\.active\}onClick=\{\(\)=>bidFilter\.onChange\(!bidFilter\.active\)\}.*?tb\("myBids"\).*?:!cardPreview\?\(?navigation\?\.\(section,true\)\)?:undefined\}/
     )
   );
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /sortOptions=\{section==="browse"&&!cardPreview\?\(?\["end","asc","desc","popular"\]/
+      /sortOptions=\{section==="browse"&&!cardPreview\?blackMarket==="auctions"\?\["asc","desc","popular"\]:\["end","asc","desc","popular"\]/
     )
   );
   const sharedFilters = readFileSync(
@@ -3179,10 +3229,6 @@ test("la recherche multi-termes partage une sémantique ET entre Collection, Cat
   assert.equal(
     matchesCardSearch("one piece naruto", ["Monkey D. Luffy", "One Piece"]),
     false
-  );
-  const collection = readFileSync(
-    path.join(root, "components/collection.tsx"),
-    "utf8"
   );
   const community = readFileSync(
     path.join(root, "components/community-views.tsx"),

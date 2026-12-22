@@ -26,6 +26,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Suspense,
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -37,6 +38,7 @@ import {
 } from "react";
 import { animation } from "@/lib/ui/animations";
 import {
+  remaining,
   buildAuctionLists,
   presentAuction
 } from "@/lib/ui/auction-presentation";
@@ -59,11 +61,12 @@ import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import { getProfileEditorCollection } from "@/lib/data/profile";
 import { useNotificationItems, Topbar } from "@/components/topbar";
 import { Avatar, Button, Karas, Modal, StatusPill } from "@/components/ui";
-import { YokaiCard } from "@/components/yokai-card";
+import { YokaiCard, GRID_CARD_IMAGE_SIZES } from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
 import { MarketFilterPanel } from "@/components/market-filter-panel";
 import { CardReportButton } from "@/components/card-report-button";
 import { GifPicker, type GifChoice } from "@/components/gif-picker";
+import { useMarketClock } from "@/lib/ui/market-clock";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
 import {
   marketLabelKeys as labelKeys,
@@ -427,6 +430,7 @@ export type AuctionPresentation = {
   amount: number;
   remaining: string;
   remainingSeconds: number;
+  bidSyncing?: boolean;
   seller: string;
   sellerId?: string | null;
   sellerAvatarUrl?: string | null;
@@ -443,6 +447,8 @@ export type AuctionPresentation = {
   nextBid?: number;
   minimumBid?: number;
   bidIncrement?: number;
+  nextLateIncrement?: number;
+  extensionMinutes?: number;
   progress?: number;
   antiSnipeMessage?: string;
   extended?: boolean;
@@ -539,6 +545,30 @@ function WatchButton({
     </button>
   );
 }
+function LotClock({
+  end,
+  initial,
+  labelId,
+  label
+}: {
+  end: string;
+  initial: string;
+  labelId: string;
+  label: string;
+}) {
+  const now = useMarketClock();
+  const left = now ? remaining(end, now) : undefined;
+  const text = left?.text ?? initial;
+  return (
+    <span className={"yk-market-timer " + urgencyClass(left?.seconds ?? 0)}>
+      <HourglassIcon />
+      {text}
+      <span className="sr-only" id={labelId}>
+        {label.replace("{clock}", text)}
+      </span>
+    </span>
+  );
+}
 function AuctionTile({ auction: a }: { auction: AuctionPresentation }) {
   const tm = useTranslations("market");
   const tb = useTranslations("blackMarket");
@@ -552,6 +582,8 @@ function AuctionTile({ auction: a }: { auction: AuctionPresentation }) {
       ? a.status
       : undefined;
   const ended = formatEndDate(a.endsAt, locale);
+  const showBids = a.isBlackMarket && !a.finished;
+  const labelId = showBids && a.endsAt ? "lot-label-" + a.id : undefined;
   const label = tm("viewAuction", {
     name: a.mysteryHidden ? tm("mysteryTitle") : a.card.name,
     details:
@@ -565,10 +597,16 @@ function AuctionTile({ auction: a }: { auction: AuctionPresentation }) {
             })
           : outcome === "unsold"
             ? tm("unsoldDetails", { date: ended })
-            : tm(a.finished ? "endedDetails" : "liveDetails", {
-                amount: formatKaras(a.amount),
-                remaining: a.remaining
-              })
+            : showBids
+              ? tb("liveDetails", {
+                  amount: formatKaras(a.amount),
+                  remaining: labelId ? "{clock}" : a.remaining,
+                  count: a.bids
+                })
+              : tm(a.finished ? "endedDetails" : "liveDetails", {
+                  amount: formatKaras(a.amount),
+                  remaining: a.remaining
+                })
   });
   if (a.mysteryHidden) return <MysteryAuctionTile auction={a} label={label} />;
   return (
@@ -582,20 +620,34 @@ function AuctionTile({ auction: a }: { auction: AuctionPresentation }) {
         <Link
           href={`/market/${a.id}`}
           className="yk-market-tile-link"
-          aria-label={label}
+          aria-label={labelId ? undefined : label}
+          aria-labelledby={labelId}
+          prefetch={a.isBlackMarket ? false : undefined}
         >
-          <YokaiCard {...a.card} imageSizes="100vw" />
+          <YokaiCard
+            {...a.card}
+            imageSizes={a.isBlackMarket ? GRID_CARD_IMAGE_SIZES : "100vw"}
+          />
         </Link>
       </CardShell>
       <Link
         href={`/market/${a.id}`}
         className="yk-market-tile-link"
         tabIndex={-1}
-        aria-label={label}
+        prefetch={a.isBlackMarket ? false : undefined}
+        aria-labelledby={labelId}
+        aria-label={labelId ? undefined : label}
       >
         <div className="yk-market-tile-meta">
           {a.isMystery ? (
             <span className="yk-market-seller">{tm("mysteryTitle")}</span>
+          ) : showBids ? (
+            <span
+              className="yk-black-market-bids"
+              data-has-bids={a.bids > 0 || undefined}
+            >
+              {tb("bidCount", { count: a.bids })}
+            </span>
           ) : outcome ? (
             <span className="yk-market-outcome truncate">
               {outcome === "won"
@@ -636,12 +688,21 @@ function AuctionTile({ auction: a }: { auction: AuctionPresentation }) {
             className="yk-market-tile-line"
             data-large-price={a.amount >= 1_000_000 ? "" : undefined}
           >
-            <span
-              className={`yk-market-timer ${outcome ? "yk-market-ended-date" : a.finished ? "" : urgencyClass(a.remainingSeconds)}`}
-            >
-              <HourglassIcon />
-              {outcome ? ended : a.finished ? tm("ended") : a.remaining}
-            </span>
+            {labelId && a.endsAt ? (
+              <LotClock
+                end={a.endsAt}
+                initial={a.remaining}
+                labelId={labelId}
+                label={label}
+              />
+            ) : (
+              <span
+                className={`yk-market-timer ${outcome ? "yk-market-ended-date" : a.finished ? "" : urgencyClass(a.remainingSeconds)}`}
+              >
+                <HourglassIcon />
+                {outcome ? ended : a.finished ? tm("ended") : a.remaining}
+              </span>
+            )}
             {outcome !== "unsold" && (
               <Karas amount={a.amount} className="yk-market-price" />
             )}
@@ -656,6 +717,7 @@ function AuctionTile({ auction: a }: { auction: AuctionPresentation }) {
     </li>
   );
 }
+const MemoAuctionTile = memo(AuctionTile);
 
 const marketEmptyStates = marketEmptyStateKeys;
 type MineTab = keyof typeof marketEmptyStates;
@@ -695,10 +757,11 @@ export function MarketView({
   initialSection = "browse",
   navigation,
   browseOnly = false,
-  browseHeading,
+  browseActions,
+  bidFilter,
   browseEmpty,
   cardPreview,
-  sharedDeadline = false,
+  blackMarket,
   rarityOptions,
   pageHeading,
   lists,
@@ -714,13 +777,14 @@ export function MarketView({
   initialSection?: "browse" | "mine";
   navigation?: (section: "browse" | "mine", filters?: boolean) => ReactNode;
   browseOnly?: boolean;
-  browseHeading?: ReactNode;
+  browseActions?: ReactNode;
+  bidFilter?: { active: boolean; onChange: (active: boolean) => void };
   browseEmpty?: ReactNode;
   cardPreview?: {
     cards: readonly Card[];
     render: (matches: (card: Card) => boolean) => ReactNode;
   };
-  sharedDeadline?: boolean;
+  blackMarket?: "auctions" | "results" | "upcoming";
   rarityOptions?: readonly Rarity[];
   pageHeading?: ReactNode;
   lists?: Record<"active" | "mine" | "won" | "sold", AuctionPresentation[]>;
@@ -749,10 +813,18 @@ export function MarketView({
     initialNavigation?.rarity ?? []
   );
   const [marketSort, setMarketSort] = useMarketSort();
-  const [editionSort, setEditionSort] = useState<MarketSort>("popular");
-  const sort = sharedDeadline ? editionSort : marketSort;
-  const setSort = sharedDeadline ? setEditionSort : setMarketSort;
-  const defaultSort = sharedDeadline ? "popular" : "end";
+  const tb = useTranslations("blackMarket");
+  const [editionSort, setEditionSort] = useState<MarketSort>(
+    initialNavigation?.sort === "end"
+      ? "popular"
+      : (initialNavigation?.sort ?? "popular")
+  );
+  const sort = blackMarket ? editionSort : marketSort;
+  const setSort = blackMarket ? setEditionSort : setMarketSort;
+  const defaultSort = blackMarket ? "popular" : "end";
+  // A scheduled edition deliberately hides most variants until it opens.
+  const showVariants = blackMarket === "auctions" || blackMarket === "results";
+  const [variants, setVariants] = useState(initialNavigation?.variants ?? []);
   const [category, setCategory] = useState(initialNavigation?.category ?? "");
   const marketRoot = useRef<HTMLElement>(null);
   const scrollRestored = useRef(false);
@@ -779,7 +851,11 @@ export function MarketView({
     );
     return () => window.clearTimeout(timer);
   }, [query, rarity, category, sort, section, mineTab, onQueryChange]);
-  const matches = (a: { card: Card }) =>
+  const matches = (a: { card: AuctionData["card"] }) =>
+    (!showVariants ||
+      variants.every(key =>
+        key === "shiny" ? a.card.shiny : a.card.firstLrCopy
+      )) &&
     matchesCardSearch(query, [a.card.name, a.card.anime]) &&
     (!rarity.length || rarity.includes(a.card.rarity)) &&
     (!category || a.card.category === category);
@@ -802,7 +878,12 @@ export function MarketView({
           )
       )
     ].sort();
-  const filtered = !!(query || rarity.length || category);
+  const filtered = !!(
+    query ||
+    rarity.length ||
+    category ||
+    (showVariants && variants.length)
+  );
   const browse = lists?.active
     .filter(matches)
     .sort((a, b) => compareMarketAuctions(a, b, sort));
@@ -822,7 +903,7 @@ export function MarketView({
   };
   const mineCount = mineCounts?.all;
   const shown = section === "browse" ? browse : mine;
-  const scrollReady = shown !== undefined;
+  const scrollReady = shown !== undefined || blackMarket === "results";
   useLayoutEffect(() => {
     if (
       !initialNavigation ||
@@ -886,18 +967,19 @@ export function MarketView({
           <path d="M4 6h16M7 12h10M10 18h4" />
         </svg>
         {tm("filters")}
-        {filtered ? <span>•</span> : null}
+        {filtered || bidFilter?.active ? <span>•</span> : null}
       </button>
       {!cardPreview &&
         (browseOnly ? (
-          (browseHeading ?? (
+          <>
             <h2 className="yk-black-market-auctions-heading">
               {tm(labelKeys.Auctions)}
               {shown && (
                 <span aria-hidden="true">{format.number(shown.length)}</span>
               )}
             </h2>
-          ))
+            {browseActions}
+          </>
         ) : (
           <>
             {navigation?.(section) ?? (
@@ -973,6 +1055,7 @@ export function MarketView({
           rarity,
           category,
           sort,
+          ...(showVariants ? { variants } : {}),
           limit: marketLimit,
           scrollY: window.scrollY,
           anchorId: tile.dataset.marketAuction!,
@@ -1017,6 +1100,7 @@ export function MarketView({
           resetDisabled={
             !(
               filtered ||
+              bidFilter?.active ||
               (!cardPreview &&
                 (section === "browse"
                   ? sort !== defaultSort
@@ -1026,6 +1110,8 @@ export function MarketView({
           onReset={() => {
             setQuery("");
             setRarity([]);
+            setVariants([]);
+            bidFilter?.onChange(false);
             setCategory("");
             setSort(defaultSort);
             setMineTab("all");
@@ -1038,17 +1124,49 @@ export function MarketView({
           categories={categories}
           category={category}
           setCategory={setCategory}
-          personal={!cardPreview ? navigation?.(section, true) : undefined}
+          personal={
+            bidFilter ? (
+              <button
+                type="button"
+                className="yk-filter-option"
+                aria-pressed={bidFilter.active}
+                onClick={() => bidFilter.onChange(!bidFilter.active)}
+              >
+                <span className="yk-filter-check" />
+                <span>{tb("myBids")}</span>
+              </button>
+            ) : !cardPreview ? (
+              navigation?.(section, true)
+            ) : undefined
+          }
           sort={sort}
           sortOptions={
             section === "browse" && !cardPreview
-              ? (["end", "asc", "desc", "popular"] as const).filter(
-                  key => !sharedDeadline || key !== "end"
-                )
+              ? blackMarket === "auctions"
+                ? ["asc", "desc", "popular"]
+                : ["end", "asc", "desc", "popular"]
               : undefined
           }
           setSort={setSort}
         >
+          {showVariants && (
+            <FilterGroup title={tb("variants")}>
+              {(["shiny", "firstCopy"] as const).map(key => (
+                <button
+                  key={key}
+                  type="button"
+                  className="yk-filter-option"
+                  aria-pressed={variants.includes(key)}
+                  onClick={() =>
+                    setVariants(current => toggleFilterValue(current, key))
+                  }
+                >
+                  <span className="yk-filter-check" />
+                  <span>{tb(key)}</span>
+                </button>
+              ))}
+            </FilterGroup>
+          )}
           {section === "mine" && (
             <CatalogueFilterSection title="Status">
               {mineTabs.map(([key, label]) => (
@@ -1086,7 +1204,7 @@ export function MarketView({
                 aria-label={tm("activeLabel")}
               >
                 {browse.map(a => (
-                  <AuctionTile key={a.id} auction={a} />
+                  <MemoAuctionTile key={a.id} auction={a} />
                 ))}
               </ul>
             )
@@ -1144,7 +1262,7 @@ export function MarketView({
                 })}
               >
                 {mine.map(a => (
-                  <AuctionTile key={a.id} auction={a} />
+                  <MemoAuctionTile key={a.id} auction={a} />
                 ))}
               </ul>
             </>
@@ -1270,42 +1388,43 @@ export function AuctionChatPanel({
   ];
   const mentionIndex =
     mentionSelection?.options === mentionOptions ? mentionSelection.index : 0;
-  const load = useCallback(async () => {
-    try {
-      setChat(await adapter.get(auctionId));
-      setError("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Chat unavailable.");
-    }
-  }, [auctionId, adapter]);
+  const chatRead = useRef(0);
+  const readingChat = useRef(false);
+  const load = useMemo(
+    () => async () => {
+      if (readingChat.current || document.hidden) return;
+      const read = ++chatRead.current;
+      readingChat.current = true;
+      try {
+        const value = await adapter.get(auctionId);
+        if (read !== chatRead.current) return;
+        setChat(value);
+        setError("");
+      } catch (e) {
+        if (read === chatRead.current)
+          setError(e instanceof Error ? e.message : "Chat unavailable.");
+      } finally {
+        if (read === chatRead.current) readingChat.current = false;
+      }
+    },
+    [auctionId, adapter]
+  );
+  useEffect(
+    () => () => {
+      ++chatRead.current;
+      readingChat.current = false;
+    },
+    [load]
+  );
   useEffect(() => {
-    let active = true;
-    const refresh = () => {
-      void adapter.get(auctionId).then(
-        value => {
-          if (active) {
-            setChat(value);
-            setError("");
-          }
-        },
-        reason => {
-          if (active)
-            setError(
-              reason instanceof Error ? reason.message : "Chat unavailable."
-            );
-        }
-      );
-    };
+    const refresh = () => void load();
     const frame = window.requestAnimationFrame(refresh);
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
-    }, 3000);
+    const timer = window.setInterval(refresh, finished ? 30000 : 3000);
     return () => {
-      active = false;
       window.cancelAnimationFrame(frame);
       window.clearInterval(timer);
     };
-  }, [auctionId, refreshKey, adapter]);
+  }, [load, finished, refreshKey]);
   useEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
@@ -1405,6 +1524,8 @@ export function AuctionChatPanel({
     setSendError("");
     try {
       const sent = await adapter.send(auctionId, message, gif?.url);
+      ++chatRead.current;
+      readingChat.current = false;
       setChat(current =>
         current
           ? {
@@ -1701,13 +1822,7 @@ export function AuctionView({
       await onBid(amount);
       setOffer("");
     } catch (e) {
-      if (e instanceof Error && e.message === "BLACK_MARKET_BID_TOO_LOW") {
-        setError(t("blackMarket.bidChanged"));
-      } else if (e instanceof Error && e.message === "BLACK_MARKET_NOT_OPEN") {
-        setError(t("blackMarket.auctionClosed"));
-      } else {
-        setError(e instanceof Error ? e.message : "Couldn't place this bid.");
-      }
+      setError(e instanceof Error ? e.message : "Couldn't place this bid.");
     } finally {
       setPending(false);
     }
@@ -1888,7 +2003,7 @@ export function AuctionView({
                 amount={auction.amount}
                 className="yk-auction-price yk-karas-gold"
               />
-              {!auction.isMystery && (
+              {!auction.isMystery && !auction.isBlackMarket && (
                 <p className="mt-1 text-xs text-ink-3">
                   {t("profileUi.bidCount", { count: auction.bids })}
                 </p>
@@ -1912,16 +2027,35 @@ export function AuctionView({
             <MysteryAuctionLeader winner={auction.winner} />
           )}
           {auction.extended && !auction.finished && (
-            <p role="status" className="yk-auction-extension">
+            <p
+              key={auction.endsAt}
+              role="status"
+              className="yk-auction-extension"
+            >
               <HourglassIcon />
-              {t("profileUi.auctionExtended")}
+              {auction.isBlackMarket
+                ? t("blackMarket.extended", {
+                    count: auction.extensionMinutes ?? 1
+                  })
+                : t("profileUi.auctionExtended")}
             </p>
           )}
           {auction.isBlackMarket && !auction.finished && (
-            <p className="yk-auction-hint">
-              <HourglassIcon />
-              {t("blackMarket.lateBids")}
-            </p>
+            <div className="yk-black-market-steps">
+              {auction.nextLateIncrement && (
+                <strong>
+                  {auction.remainingSeconds <= 180 && auction.bidIncrement
+                    ? t("blackMarket.lateSteps", {
+                        current: auction.bidIncrement,
+                        next: auction.nextLateIncrement
+                      })
+                    : t("blackMarket.nextLateStep", {
+                        amount: auction.nextLateIncrement
+                      })}
+                </strong>
+              )}
+              <p>{t("blackMarket.extensionRule")}</p>
+            </div>
           )}
           {!auction.extended &&
             auction.antiSnipeMessage &&
@@ -1939,6 +2073,10 @@ export function AuctionView({
             ) : !auction.isMystery ? (
               <AuctionOutcome auction={auction} />
             ) : null
+          ) : auction.isBlackMarket && auction.status === "leading" ? (
+            <p role="status" className="yk-auction-hint">
+              {t("blackMarket.leadingNotice")}
+            </p>
           ) : auction.nextBid == null ? (
             <>
               <p className="yk-auction-hint">
@@ -2060,9 +2198,24 @@ export function AuctionView({
               </p>
             </CommerceGate>
           )}
+          {auction.bidSyncing && (
+            <p role="status" className="yk-auction-hint">
+              {t("blackMarket.bidSyncing")}
+            </p>
+          )}
           {error && (
             <p role="alert" className="yk-auction-alert">
-              {t(gameErrorKey(error, "profileUi.profileUnavailable"))}
+              {error === "BLACK_MARKET_BID_TOO_LOW"
+                ? t("blackMarket.bidChanged") +
+                  (auction.nextBid != null
+                    ? " " +
+                      t("blackMarket.minimumBid", { amount: auction.nextBid })
+                    : "")
+                : error === "BLACK_MARKET_ALREADY_LEADING"
+                  ? t("blackMarket.leadingNotice")
+                  : error === "BLACK_MARKET_NOT_OPEN"
+                    ? t("blackMarket.auctionClosed")
+                    : t(gameErrorKey(error))}
             </p>
           )}
         </section>
@@ -2988,8 +3141,13 @@ export function CommunityView({
   const [karas, setKaras] = useState<number>();
   const [viewer, setViewer] = useState<string>();
   const [auction, setAuction] = useState<AuctionDetail>();
+  const [bidSyncing, setBidSyncing] = useState(false);
+  const auctionRead = useRef(0);
+  const mutation = useRef(false);
+  const settled =
+    auction?.id === auctionId && !!auction && auction.status !== "active";
   const [, setClock] = useState(0);
-  const [extended, setExtended] = useState(false);
+  const [extensionMinutes, setExtensionMinutes] = useState(0);
   const lastEndsAt = useRef<{ id: string; endsAt: string } | undefined>(
     undefined
   );
@@ -3007,6 +3165,7 @@ export function CommunityView({
     auctionRef.current = next;
     if (scopes.length) invalidatePlayerSnapshots(scopes);
     lastEndsAt.current = { id: next.id, endsAt: next.endsAt };
+    setBidSyncing(false);
     setAuction(next);
     setKaras(next.balance);
     if (
@@ -3014,20 +3173,32 @@ export function CommunityView({
       next.status === "active" &&
       Date.parse(next.endsAt) > Date.parse(previous.endsAt)
     ) {
-      setExtended(true);
+      setExtensionMinutes(
+        Math.max(
+          1,
+          Math.round(
+            (Date.parse(next.endsAt) - Date.parse(previous.endsAt)) / 60000
+          )
+        )
+      );
       window.clearTimeout(extensionTimer.current);
       extensionTimer.current = window.setTimeout(
-        () => setExtended(false),
+        () => setExtensionMinutes(0),
         animation.market.extensionNotice
       );
+    } else if (previous?.id !== next.id) {
+      window.clearTimeout(extensionTimer.current);
+      setExtensionMinutes(0);
     }
   }, []);
   useEffect(() => () => window.clearTimeout(extensionTimer.current), []);
   useEffect(() => {
     if (screen !== "market" && screen !== "auction") return;
-    const timer = window.setInterval(() => setClock(value => value + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, [screen]);
+    if (screen === "auction" && settled) return;
+    return startVisiblePolling(resumed => {
+      if (!resumed) setClock(value => value + 1);
+    }, 1000);
+  }, [screen, settled]);
   useEffect(() => {
     let active = true;
     void getGameInfo().then(
@@ -3053,33 +3224,36 @@ export function CommunityView({
             setError("Couldn't load your collection. Please try again later.");
         }
       );
-    if (screen === "auction" && auctionId)
+    if (screen === "auction" && auctionId) {
+      const read = ++auctionRead.current;
       void getAuction(auctionId).then(
         data => {
-          if (active) receiveAuction(data);
+          if (active && read === auctionRead.current) receiveAuction(data);
         },
         e => {
-          if (active)
+          if (active && read === auctionRead.current)
             setError(
               e instanceof Error ? e.message : "Couldn't load this auction."
             );
         }
       );
+    }
     return () => {
       active = false;
     };
   }, [screen, isMe, playerId, auctionId, receiveAuction]);
   useEffect(() => {
-    if (screen !== "auction") return;
+    if (screen !== "auction" || settled) return;
     let active = true;
     let loading = false;
     const refresh = async () => {
       if (loading || document.visibilityState === "hidden") return;
       loading = true;
       try {
-        if (auctionId) {
+        if (auctionId && !mutation.current) {
+          const read = ++auctionRead.current;
           const next = await getAuction(auctionId);
-          if (active) receiveAuction(next);
+          if (active && read === auctionRead.current) receiveAuction(next);
         }
       } catch (error) {
         if (process.env.NODE_ENV !== "production")
@@ -3099,7 +3273,7 @@ export function CommunityView({
       active = false;
       stop();
     };
-  }, [screen, auctionId, receiveAuction]);
+  }, [screen, auctionId, receiveAuction, settled]);
   useEffect(() => {
     let active = true;
     const unsubscribe = subscribePlayerSnapshotInvalidation(scopes => {
@@ -3126,11 +3300,14 @@ export function CommunityView({
   const feed = useNotificationFeed(true, undefined, true);
   async function refreshAuction() {
     if (!auctionId) return;
-    receiveAuction(await getAuction(auctionId));
+    const read = ++auctionRead.current;
+    const updated = await getAuction(auctionId);
+    if (read === auctionRead.current) receiveAuction(updated);
   }
   async function watchAuction() {
     if (!auction) return;
     try {
+      ++auctionRead.current;
       await toggleWatch(auction.id);
       await refreshAuction();
     } catch (e) {
@@ -3291,13 +3468,52 @@ export function CommunityView({
           {screen === "auction" && (
             <AuctionView
               auction={
-                auction && { ...presentAuction(auction, viewer), extended }
+                auction && {
+                  ...presentAuction(auction, viewer),
+                  bidSyncing,
+                  extended: extensionMinutes > 0,
+                  extensionMinutes
+                }
               }
               onBid={
                 auctionId
                   ? async amount => {
-                      await placeBid(auctionId, amount);
-                      await refreshAuction();
+                      // A read started before the write cannot supersede its receipt.
+                      mutation.current = true;
+                      ++auctionRead.current;
+                      try {
+                        let receipt;
+                        try {
+                          receipt = await placeBid(auctionId, amount);
+                        } catch (error) {
+                          // Preserve the actual rejection if the follow-up read also fails.
+                          await refreshAuction().catch(() => undefined);
+                          throw error;
+                        }
+                        const current = auctionRef.current;
+                        if (current?.id !== auctionId) return;
+                        ++auctionRead.current;
+                        if (current.isBlackMarket && receipt) {
+                          receiveAuction({
+                            ...current,
+                            amount: receipt.currentPrice,
+                            endsAt: receipt.endsAt,
+                            balance: receipt.balance,
+                            buyerId: viewer,
+                            hasBid: true,
+                            bids: current.bids + 1
+                          });
+                        }
+                        // A failed read cannot turn an accepted bid into a failed bid.
+                        try {
+                          await refreshAuction();
+                        } catch {
+                          if (auctionRef.current?.id === auctionId)
+                            setBidSyncing(true);
+                        }
+                      } finally {
+                        mutation.current = false;
+                      }
                     }
                   : undefined
               }
