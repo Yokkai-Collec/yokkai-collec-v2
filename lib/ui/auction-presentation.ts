@@ -21,10 +21,11 @@ export function presentAuction(
   const finished = raw.status !== "active" || left.seconds === 0;
   const detail = raw as AuctionDetail;
   const baseBid = raw.isBlackMarket ? detail.bidIncrement : undefined;
-  const bidIncrement =
-    baseBid && left.seconds <= 180
-      ? (detail.lateBidIncrement ?? baseBid * 2)
-      : baseBid;
+  const lateIncrement = baseBid
+    ? (detail.lateBidIncrement ?? baseBid * 2)
+    : undefined;
+  const late = left.seconds <= 180;
+  const bidIncrement = late ? lateIncrement : baseBid;
   const minimumBid =
     baseBid && !raw.buyerId
       ? (detail.startingPrice ?? baseBid)
@@ -82,7 +83,17 @@ export function presentAuction(
         : undefined,
     winner: detail.winner ?? undefined,
     balance: detail.balance,
-    nextBid: !finished && raw.sellerId !== viewer ? minimumBid : undefined,
+    nextBid:
+      !finished &&
+      raw.sellerId !== viewer &&
+      !(raw.isBlackMarket && status === "leading")
+        ? minimumBid
+        : undefined,
+    // A late opening offer extends the deadline without advancing the step.
+    nextLateIncrement:
+      baseBid && lateIncrement
+        ? lateIncrement + (late && raw.buyerId ? baseBid : 0)
+        : undefined,
     minimumBid,
     bidIncrement: raw.buyerId ? (bidIncrement ?? undefined) : undefined,
     wishlist: raw.watched,

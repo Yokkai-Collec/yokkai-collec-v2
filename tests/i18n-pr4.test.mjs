@@ -301,6 +301,7 @@ const files = [
   "components/collection-leaderboard.tsx",
   "components/referral-leaderboard.tsx",
   "components/community-views.tsx",
+  "components/auction-chat-panel.tsx",
   "components/friends.tsx",
   "components/trades.tsx",
   "components/conversation-trade.tsx",
@@ -425,7 +426,8 @@ test("social ICU counts and interpolated player names resolve in both languages"
 const golden = {
   "components/community-views.tsx":
     // The optional catalogue card renderer adds a conditional; default card/RPC signatures only change indentation.
-    "405356b4f38f1b0082c40276c24d5a4edd422c202feee3aa99d95d49590223b3",
+    // Black market tiles use responsive images, a live label and no eager link prefetch.
+    "4d37d08bc93d4f38e9189cefbdebd0e65df6ad028d7cbd7e0ff5eed620e78237",
   "components/trades.tsx":
     "7d40dec00e9e3094ee74a289d6a384f83309d229059713774318c8f9f2680e3e",
   "components/collection.tsx":

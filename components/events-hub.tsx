@@ -42,6 +42,7 @@ import "@/styles/events.css";
 
 export function EventsHub({ home = false }: { home?: boolean }) {
   const t = useTranslations("events"),
+    marketText = useTranslations("blackMarket"),
     tm = useTranslations("mysteryAuction"),
     tr = useTranslations("referralEvent");
   const { event: christmasEvent } = useChristmasEvent(christmasPreview);
@@ -120,6 +121,13 @@ export function EventsHub({ home = false }: { home?: boolean }) {
       Number(christmasStatus === "upcoming")
   };
   if (home) {
+    const reveal =
+      blackMarketTiming?.status === "upcoming" &&
+      blackMarketTiming.deadline &&
+      blackMarket.now != null &&
+      Date.parse(blackMarketTiming.deadline) - blackMarket.now <= 48 * 3600_000
+        ? blackMarketTiming.deadline
+        : undefined;
     const homeEvents = [
       ...(blackMarketLive
         ? [
@@ -160,6 +168,28 @@ export function EventsHub({ home = false }: { home?: boolean }) {
     ];
     return (
       <>
+        {reveal && (
+          <Link
+            href="/black-market"
+            className="yk-home-market-preview"
+            data-event="black-market"
+          >
+            <span className="yk-home-market-info">
+              <span className="yk-home-market-date">
+                {marketText("sundayHours")}
+              </span>
+              <strong>{marketText("title")}</strong>
+              <span className="yk-home-market-time">
+                <EventBannerClockIcon />
+                {marketText("opensIn")}
+                <EventBannerCountdown end={reveal} now={blackMarket.now} />
+              </span>
+            </span>
+            <span className="yk-home-market-action">
+              {marketText("discoverLots")} <span aria-hidden="true">→</span>
+            </span>
+          </Link>
+        )}
         {christmasStatus === "live" && (
           <ChristmasHomeBanner deadline={schedule.endsAt} now={now} />
         )}

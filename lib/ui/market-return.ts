@@ -7,6 +7,7 @@ export type MarketReturn = {
   query: string;
   rarity: Rarity[];
   category: string;
+  variants?: ("shiny" | "firstCopy")[];
   sort: "end" | "asc" | "desc" | "popular";
   limit: number;
   scrollY: number;
@@ -76,7 +77,10 @@ export function readMarketReturn(): MarketReturn | null {
   } catch {
     // Keep navigation working when storage is unavailable.
   }
-  const value = memory;
+  return validReturn(memory);
+}
+
+function validReturn(value: MarketReturn | null) {
   if (
     !value ||
     !["browse", "mine"].includes(value.section) ||
@@ -88,6 +92,11 @@ export function readMarketReturn(): MarketReturn | null {
     !value.rarity.every(rarity =>
       ["C", "R", "SR", "SSR", "LR"].includes(rarity)
     ) ||
+    (value.variants !== undefined &&
+      (!Array.isArray(value.variants) ||
+        !value.variants.every(
+          variant => variant === "shiny" || variant === "firstCopy"
+        ))) ||
     !Number.isInteger(value.limit) ||
     value.limit < 100 ||
     value.limit > 1000 ||
@@ -98,6 +107,62 @@ export function readMarketReturn(): MarketReturn | null {
     !Number.isFinite(value.savedAt) ||
     Date.now() - value.savedAt < 0 ||
     Date.now() - value.savedAt > 30 * 60_000
+  )
+    return null;
+  return value;
+}
+
+type BlackMarketReturn = MarketReturn & {
+  viewerId: string;
+  editionId: string;
+  last: boolean;
+  personal: boolean;
+};
+
+const blackMarketKey = "yokkai:black-market:return:v1";
+let blackMarketMemory: BlackMarketReturn | null = null;
+
+export function rememberBlackMarketReturn(value: BlackMarketReturn) {
+  blackMarketMemory = value;
+  try {
+    window.sessionStorage.setItem(blackMarketKey, JSON.stringify(value));
+  } catch {
+    // Navigation still works in this tab when storage is disabled.
+  }
+}
+
+// Consume on mount, so a reset or a later visit from Events starts clean.
+export function clearBlackMarketReturn(value: BlackMarketReturn) {
+  if (
+    readBlackMarketReturn(value.viewerId, value.editionId)?.savedAt !==
+    value.savedAt
+  )
+    return;
+  blackMarketMemory = null;
+  try {
+    window.sessionStorage.removeItem(blackMarketKey);
+  } catch {
+    // Nothing else to clear when storage is disabled.
+  }
+}
+
+export function readBlackMarketReturn(viewerId?: string, editionId?: string) {
+  if (!viewerId || !editionId || typeof window === "undefined") return null;
+  let value = blackMarketMemory;
+  try {
+    const stored = window.sessionStorage.getItem(blackMarketKey);
+    value = stored ? JSON.parse(stored) : null;
+  } catch {
+    // Fall back to the last navigation in memory.
+  }
+  if (
+    !value ||
+    value.viewerId !== viewerId ||
+    value.editionId !== editionId ||
+    value.section !== "browse" ||
+    typeof value.last !== "boolean" ||
+    typeof value.personal !== "boolean" ||
+    !validReturn(value)
   )
     return null;
   return value;

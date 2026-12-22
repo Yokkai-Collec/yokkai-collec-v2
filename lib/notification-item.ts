@@ -483,6 +483,16 @@ export function notificationItem(
       kind: "mission"
     };
   }
+  if (notification.type === "black_market_ending")
+    return {
+      ...common,
+      title: t("notificationBlackMarketEndingTitle"),
+      text: t("notificationBlackMarketEndingText", {
+        cardName: notification.cardName ?? t("notificationWishlistCardFallback")
+      }),
+      href: `/market/${notification.referenceId}`,
+      kind: "wishlist"
+    };
   if (notification.type === "black_market_card_open")
     return {
       ...common,

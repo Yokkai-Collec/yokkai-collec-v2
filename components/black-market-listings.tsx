@@ -1,7 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { createClient } from "@/utils/supabase/client";
+import { useMarketClock } from "@/lib/ui/market-clock";
+import { useEffect, useMemo, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { MarketView, presentAuction } from "@/components/community-views";
 import {
@@ -11,13 +14,39 @@ import {
 import { CardShell } from "@/components/card-shell";
 import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
 import { GRID_CARD_IMAGE_SIZES, YokaiCard } from "@/components/yokai-card";
-import { Button, Karas, NotificationBellIcon } from "@/components/ui";
+import { Button, Karas, Modal, NotificationBellIcon } from "@/components/ui";
 import type {
   BlackMarketActivity,
   BlackMarketEvent
 } from "@/components/black-market";
+import type { DealDraft } from "@/components/black-market-altar";
 import type { Card } from "@/lib/data/cards";
-import type { AuctionDetail } from "@/lib/data/market";
+import type { AuctionData } from "@/lib/data/market";
+import {
+  clearBlackMarketReturn,
+  readBlackMarketReturn,
+  rememberBlackMarketReturn
+} from "@/lib/ui/market-return";
+
+const DealPanel = dynamic(() => import("@/components/black-market-altar"));
+
+const DealHistory = dynamic(() =>
+  import("@/components/black-market-altar").then(module => module.History)
+);
+function MarketCountdown({
+  end,
+  initial,
+  live
+}: {
+  end: string;
+  initial?: number;
+  live: boolean;
+}) {
+  const now = useMarketClock();
+  return (
+    <EventBannerCountdown end={end} now={live ? (now ?? initial) : initial} />
+  );
+}
 
 function BidScope({
   personal,
@@ -28,7 +57,7 @@ function BidScope({
   personal: boolean;
   onChange: (value: boolean) => void;
   allLabel: string;
-  personalLabel?: string;
+  personalLabel: string;
 }) {
   const t = useTranslations("blackMarket");
   return (
@@ -51,9 +80,124 @@ function BidScope({
         aria-pressed={personal}
         onClick={() => onChange(true)}
       >
-        {personalLabel ?? t("myBids")}
+        {personalLabel}
       </button>
     </div>
+  );
+}
+
+type RecordSale = {
+  id: string;
+  name: string;
+  amount: number;
+  openingDay: string;
+};
+type EditionHistory = {
+  record: RecordSale | null;
+  editions: {
+    openingDay: string;
+    total: number;
+    sold: number;
+    record: RecordSale | null;
+  }[];
+  hasMore: boolean;
+};
+
+function EditionArchive() {
+  const t = useTranslations("blackMarket");
+  const format = useFormatter();
+  const [open, setOpen] = useState(false);
+  const [history, setHistory] = useState<EditionHistory>();
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function loadPage() {
+    if (loading) return;
+    setLoading(true);
+    setFailed(false);
+    try {
+      const { data, error } = await createClient().rpc(
+        "get_black_market_history",
+        {
+          p_before: history?.editions.at(-1)?.openingDay ?? null
+        }
+      );
+      if (error || !data) throw error;
+      const page = data as EditionHistory;
+      setHistory({
+        ...page,
+        editions: [...(history?.editions ?? []), ...page.editions]
+      });
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+  function date(day: string) {
+    return (
+      <time dateTime={day}>
+        {format.dateTime(new Date(`${day}T12:00:00Z`), {
+          dateStyle: "long",
+          timeZone: "Europe/Paris"
+        })}
+      </time>
+    );
+  }
+  function saleLink(sale: RecordSale) {
+    return (
+      <Link href={`/market/${sale.id}`} prefetch={false}>
+        <strong>{sale.name}</strong>
+        <Karas amount={sale.amount} />
+      </Link>
+    );
+  }
+  return (
+    <>
+      <Button
+        variant="secondary"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+          if (!history) void loadPage();
+        }}
+      >
+        {t("history")}
+      </Button>
+      <Modal open={open} onClose={() => setOpen(false)} title={t("history")}>
+        <div className="yk-black-market-archive">
+          {history?.record && (
+            <div className="yk-archive-record">
+              <h3>{t("allTimeRecord")}</h3>
+              {saleLink(history.record)}
+              {date(history.record.openingDay)}
+            </div>
+          )}
+          {history?.editions.map(edition => (
+            <section key={edition.openingDay}>
+              <h3>{date(edition.openingDay)}</h3>
+              <div>
+                <span>{t("soldCount", { count: edition.sold })}</span>
+                <Karas amount={edition.total} />
+              </div>
+              {edition.record && (
+                <>
+                  <p>{t("editionRecord")}</p>
+                  {saleLink(edition.record)}
+                </>
+              )}
+            </section>
+          ))}
+          {history && !history.editions.length && <p>{t("emptyHistory")}</p>}
+          {loading && <p role="status">{t("historyLoading")}</p>}
+          {failed && <p role="alert">{t("activityUnavailable")}</p>}
+          {!loading && (failed || history?.hasMore) && (
+            <Button variant="secondary" onClick={() => void loadPage()}>
+              {t(failed ? "historyRetry" : "olderEditions")}
+            </Button>
+          )}
+        </div>
+      </Modal>
+    </>
   );
 }
 
@@ -98,7 +242,22 @@ function LastEdition({
           personalLabel={t("myWonCards")}
         />
       </header>
-      {edition.settling && <p role="status">{t("resultsSettling")}</p>}
+      <div className="yk-edition-total">
+        {edition.settling ? (
+          <p role="status">{t("resultsSettling")}</p>
+        ) : (
+          <span>
+            {t("totalSpent")}{" "}
+            <Karas
+              amount={edition.lots.reduce(
+                (sum, lot) => sum + (lot.sold ? lot.amount : 0),
+                0
+              )}
+            />
+          </span>
+        )}
+        <EditionArchive key={String(edition.settling)} />
+      </div>
       {!matchingLots.length && !edition.settling && (
         <p>
           {lots.length
@@ -115,7 +274,11 @@ function LastEdition({
           data-single={singleResult || undefined}
         >
           {matchingLots.map(lot => (
-            <li key={lot.id} className="yk-market-tile">
+            <li
+              key={lot.id}
+              className="yk-market-tile"
+              data-market-auction={lot.id}
+            >
               <Link
                 href={`/market/${lot.id}`}
                 className="yk-black-market-result-link"
@@ -174,7 +337,57 @@ function LastEdition({
   );
 }
 
+type HelpTopic = "auctions" | "altar" | "results" | "preview";
+function MarketHelp({
+  topic,
+  onClose
+}: {
+  topic: HelpTopic;
+  onClose: () => void;
+}) {
+  const t = useTranslations("blackMarket");
+  const title = {
+    auctions: t("auctionTab"),
+    altar: t("altar.title"),
+    results: t("lastResults"),
+    preview: t("nextEdition")
+  };
+  return (
+    <Modal open onClose={onClose} title={title[topic]}>
+      <div className="yk-black-market-rules">
+        {topic === "altar" && (
+          <>
+            <p>{t("altar.rule")}</p>
+            <p>{t("altar.pickRule")}</p>
+            <p>{t("altar.protected")}</p>
+            <p>{t("altar.shortOdds")}</p>
+          </>
+        )}
+        {topic === "auctions" && (
+          <>
+            <p>{t("rules")}</p>
+            <p>{t("leadingRule")}</p>
+            <h3>{t("minimumRaise")}</h3>
+            <p>{t("increments", { ssr: 500, lr: 1000 })}</p>
+            <h3>{t("lastMinutes")}</h3>
+            <p>{t("lateBids")}</p>
+            <p className="yk-black-market-example">
+              {t("example", { first: 2000, next: 3000 })}
+            </p>
+          </>
+        )}
+        {topic === "results" && <p>{t("resultsHelp")}</p>}
+        {topic === "preview" && <p>{t("previewHelp")}</p>}
+      </div>
+    </Modal>
+  );
+}
+
 export default function BlackMarketListings({
+  editionId,
+  onCompact,
+  dealClosed,
+  onHoldDeal,
   auctions,
   upcomingCards,
   open,
@@ -187,7 +400,11 @@ export default function BlackMarketListings({
   deadline,
   upcoming
 }: {
-  auctions?: AuctionDetail[];
+  editionId?: string;
+  onCompact: (compact: boolean) => void;
+  dealClosed: boolean;
+  onHoldDeal: (hold: boolean, failed?: boolean) => void;
+  auctions?: AuctionData[];
   upcomingCards?: BlackMarketEvent["upcomingCards"];
   open: boolean;
   now?: number;
@@ -200,31 +417,80 @@ export default function BlackMarketListings({
   upcoming: boolean;
 }) {
   const t = useTranslations("blackMarket");
-  const tm = useTranslations("market");
   const catalogue = useTranslations("catalogueUi");
-  const [selectedEdition, setSelectedEdition] = useState<"current" | "last">(
-    "current"
-  );
-  const [myBids, setMyBids] = useState(false);
-  const [myWonCards, setMyWonCards] = useState(false);
+  const [saved] = useState(() => readBlackMarketReturn(viewerId, editionId));
+  useEffect(() => {
+    if (saved) clearBlackMarketReturn(saved);
+  }, [saved]);
+  const [section, setSection] = useState<"current" | "altar">("current");
+  const [showHistory, setShowHistory] = useState(false);
+  const [dealDraft, setDealDraft] = useState<DealDraft>();
+  const [viewResults, setViewResults] = useState(!!saved?.last);
+  const [myBids, setMyBids] = useState(!!saved?.personal && !saved.last);
+  const [myWonCards, setMyWonCards] = useState(!!saved?.personal && saved.last);
+  const [help, setHelp] = useState<HelpTopic>();
   const [pendingReminder, setPendingReminder] = useState<string>();
   const [reminderFailed, setReminderFailed] = useState(false);
   const lastEdition = activity?.lastEdition;
   const hasCurrentEdition = open || upcoming;
-  const hasEditionTabs = hasCurrentEdition && !!lastEdition;
+  const showAltar = open && section === "altar";
   const showLastEdition =
-    !!lastEdition && (!hasCurrentEdition || selectedEdition === "last");
-  const showAuctions = open && !showLastEdition;
-  const editionTab = showLastEdition ? "last" : "current";
+    !!lastEdition && !showAltar && (!hasCurrentEdition || viewResults);
+  const showAuctions = open && !showLastEdition && !showAltar;
+  const editionTab = showAltar ? "altar" : "current";
   const editionTabs = [
-    { id: "current", label: t(open ? "currentEdition" : "nextEdition") },
-    { id: "last", label: t("lastResults") }
+    { id: "current", label: t("auctionTab"), topic: "auctions" },
+    { id: "altar", label: t("altar.title"), topic: "altar" }
   ] as const;
-  const active = showAuctions
-    ? auctions
-        ?.map(auction => presentAuction(auction, viewerId, now))
-        .filter(auction => !auction.finished)
-    : undefined;
+  const hasEditionTabs = open;
+  useEffect(() => {
+    onCompact(showAltar || (open && showLastEdition));
+  }, [showAltar, showLastEdition, open, onCompact]);
+  function helpButton(topic: HelpTopic, label: string) {
+    return (
+      <button
+        type="button"
+        className="yk-black-market-rules-button"
+        aria-label={t("showRules", { section: label })}
+        aria-haspopup="dialog"
+        onClick={() => setHelp(topic)}
+      >
+        <svg
+          aria-hidden="true"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <circle cx="12" cy="12" r="11" fill="currentColor" />
+          <circle cx="12" cy="7.5" r="1.45" fill="var(--info-ink)" />
+          <path
+            d="M12 11.5v5"
+            stroke="var(--info-ink)"
+            strokeWidth="2.55"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+    );
+  }
+  // Preserve tile references between feed changes. Deadline ticks only remove
+  // expired lots. The per-lot clocks update independently of this grid.
+  const previewTime = onReminderChange ? undefined : now;
+  const tiles = useMemo(
+    () =>
+      showAuctions
+        ? auctions?.map(auction =>
+            presentAuction(auction, viewerId, previewTime)
+          )
+        : undefined,
+    [showAuctions, auctions, viewerId, previewTime]
+  );
+  const active = tiles?.filter(
+    tile =>
+      !tile.finished &&
+      (!tile.endsAt || now === undefined || Date.parse(tile.endsAt) > now)
+  );
   const visibleAuctions = myBids
     ? active?.filter(
         auction => auction.status === "leading" || auction.status === "outbid"
@@ -248,28 +514,67 @@ export default function BlackMarketListings({
       setPendingReminder(undefined);
     }
   }
+  const editionSwitch = hasCurrentEdition && lastEdition && (
+    <button
+      type="button"
+      className="yk-black-market-results-link"
+      onClick={() => setViewResults(!showLastEdition)}
+    >
+      {showLastEdition ? (
+        <span aria-hidden="true">←</span>
+      ) : (
+        <svg
+          aria-hidden="true"
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M3 4v5h5M3 9a9 9 0 1 1 .6 7M12 7v5l3 2" />
+        </svg>
+      )}
+      {t(
+        showLastEdition
+          ? upcoming
+            ? "nextEdition"
+            : "currentEdition"
+          : "lastResults"
+      )}
+    </button>
+  );
   function renderClosedCards(matchesCard: (card: Card) => boolean) {
     if (showLastEdition && lastEdition) {
       return (
-        <LastEdition
-          edition={lastEdition}
-          personal={myWonCards}
-          onScopeChange={setMyWonCards}
-          matchesCard={matchesCard}
-        />
+        <>
+          <div className="yk-black-market-results-nav">
+            {editionSwitch}
+            {helpButton("results", t("lastResults"))}
+          </div>
+          <LastEdition
+            edition={lastEdition}
+            personal={myWonCards}
+            onScopeChange={setMyWonCards}
+            matchesCard={matchesCard}
+          />
+        </>
       );
     }
     const matchingUpcoming = previewCards.filter(matchesCard);
     return (
       <section aria-labelledby="black-market-preview-title">
-        <h2
-          id="black-market-preview-title"
-          className={
-            hasEditionTabs ? "sr-only" : "yk-black-market-preview-title"
-          }
-        >
-          {t("upcomingCards")}
-        </h2>
+        <div className="yk-black-market-results-nav">
+          <h2
+            id="black-market-preview-title"
+            className="yk-black-market-preview-title"
+          >
+            {t("upcomingCards")}
+          </h2>
+          {editionSwitch}
+        </div>
         {reminderFailed && (
           <p role="alert" className="yk-black-market-section-notice">
             {t("reminderError")}
@@ -286,7 +591,6 @@ export default function BlackMarketListings({
                     <YokaiCard
                       {...card}
                       animated={false}
-                      className="yk-panini-missing-card"
                       imageSizes={GRID_CARD_IMAGE_SIZES}
                     />
                   </CardShell>
@@ -328,18 +632,29 @@ export default function BlackMarketListings({
   const market = (
     <MarketView
       browseOnly
-      sharedDeadline
+      blackMarket={
+        showAuctions ? "auctions" : showLastEdition ? "results" : "upcoming"
+      }
+      initialNavigation={saved && saved.last === showLastEdition ? saved : null}
+      onRememberNavigation={navigation => {
+        if (viewerId && editionId) {
+          rememberBlackMarketReturn({
+            ...navigation,
+            viewerId,
+            editionId,
+            last: showLastEdition,
+            personal: showLastEdition ? myWonCards : myBids
+          });
+        }
+      }}
       cardPreview={
         showAuctions
           ? undefined
           : { cards: previewCards, render: renderClosedCards }
       }
-      browseHeading={
-        <BidScope
-          personal={myBids}
-          onChange={setMyBids}
-          allLabel={tm("labelBrowse")}
-        />
+      browseActions={editionSwitch}
+      bidFilter={
+        showAuctions ? { active: myBids, onChange: setMyBids } : undefined
       }
       browseEmpty={myBids ? t("noMyBids") : undefined}
       rarityOptions={["LR", "SSR"]}
@@ -354,24 +669,107 @@ export default function BlackMarketListings({
     <main
       id="main-content"
       className="yk-black-market"
-      data-market-closed={!open || undefined}
+      data-market-closed={(!open && !upcoming) || undefined}
     >
       <div className="yk-card-browse-page yk-black-market-content mx-auto">
-        <Link href="/events" className="yk-black-market-back">
-          <span aria-hidden="true">←</span> {t("back")}
-        </Link>
         <header className="yk-black-market-hero">
+          <Link href="/events" className="yk-black-market-back">
+            <span aria-hidden="true">←</span> {t("back")}
+          </Link>
           <h1>{t("title")}</h1>
-          <p className="yk-black-market-intro">{t("tagline")}</p>
           {deadline && (
             <div className="yk-black-market-edition-clock">
               <EventBannerClockIcon />
               <span>{t(upcoming ? "opensIn" : "endsIn")}</span>
-              <EventBannerCountdown end={deadline} now={now} />
+              <MarketCountdown
+                end={deadline}
+                initial={now}
+                live={!!onReminderChange}
+              />
+            </div>
+          )}
+          {hasEditionTabs ? (
+            <div
+              className="yk-black-market-edition-tabs"
+              role="tablist"
+              aria-label={t("editionTabs")}
+              onKeyDown={event => {
+                if (
+                  !(event.target instanceof HTMLElement) ||
+                  event.target.getAttribute("role") !== "tab" ||
+                  !["ArrowLeft", "ArrowRight", "Home", "End"].includes(
+                    event.key
+                  )
+                )
+                  return;
+                event.preventDefault();
+                const current = editionTabs.findIndex(
+                  tab => tab.id === editionTab
+                );
+                const length = editionTabs.length;
+                const step = event.key === "ArrowRight" ? 1 : -1;
+                const next =
+                  editionTabs[
+                    event.key === "Home"
+                      ? 0
+                      : event.key === "End"
+                        ? length - 1
+                        : (current + step + length) % length
+                  ].id;
+                setSection(next);
+                event.currentTarget
+                  .querySelector<HTMLButtonElement>(
+                    `#black-market-edition-tab-${next}`
+                  )
+                  ?.focus();
+              }}
+            >
+              {editionTabs.map(({ id, label, topic }) => (
+                <div
+                  key={id}
+                  role="presentation"
+                  className="yk-black-market-segment"
+                  data-active={editionTab === id || undefined}
+                >
+                  <button
+                    id={`black-market-edition-tab-${id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={editionTab === id}
+                    aria-controls={`black-market-edition-panel-${id}`}
+                    tabIndex={editionTab === id ? 0 : -1}
+                    onClick={() => setSection(id)}
+                  >
+                    {label}
+                  </button>
+                  {helpButton(topic, label)}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="yk-black-market-standalone">
+              {upcoming ? t("nextEdition") : t("auctionTab")}
+              {upcoming
+                ? helpButton("preview", t("nextEdition"))
+                : helpButton("auctions", t("auctionTab"))}
             </div>
           )}
         </header>
+        {help && <MarketHelp topic={help} onClose={() => setHelp(undefined)} />}
         <div className="yk-black-market-board">
+          {!open && viewerId && (
+            <div className="mb-3 flex justify-end">
+              <button
+                type="button"
+                className="yk-black-market-results-link"
+                aria-haspopup="dialog"
+                onClick={() => setShowHistory(true)}
+              >
+                {t("altar.history")}
+              </button>
+            </div>
+          )}
+          {showHistory && <DealHistory onClose={() => setShowHistory(false)} />}
           {notice && (
             <p role="status" className="mb-4 text-sm text-ink-2">
               {notice}
@@ -384,50 +782,6 @@ export default function BlackMarketListings({
           )}
           {hasEditionTabs ? (
             <>
-              <div
-                className="yk-tabs yk-black-market-edition-tabs"
-                role="tablist"
-                aria-label={t("editionTabs")}
-                onKeyDown={event => {
-                  if (
-                    !["ArrowLeft", "ArrowRight", "Home", "End"].includes(
-                      event.key
-                    )
-                  )
-                    return;
-                  event.preventDefault();
-                  const next =
-                    event.key === "Home"
-                      ? "current"
-                      : event.key === "End"
-                        ? "last"
-                        : editionTab === "current"
-                          ? "last"
-                          : "current";
-                  setSelectedEdition(next);
-                  event.currentTarget
-                    .querySelector<HTMLButtonElement>(
-                      `#black-market-edition-tab-${next}`
-                    )
-                    ?.focus();
-                }}
-              >
-                {editionTabs.map(({ id, label }) => (
-                  <button
-                    key={id}
-                    id={`black-market-edition-tab-${id}`}
-                    type="button"
-                    role="tab"
-                    className="yk-tab"
-                    aria-selected={editionTab === id}
-                    aria-controls={`black-market-edition-panel-${id}`}
-                    tabIndex={editionTab === id ? 0 : -1}
-                    onClick={() => setSelectedEdition(id)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
               {editionTabs.map(({ id }) => (
                 <div
                   key={id}
@@ -436,7 +790,22 @@ export default function BlackMarketListings({
                   aria-labelledby={`black-market-edition-tab-${id}`}
                   hidden={editionTab !== id}
                 >
-                  {editionTab === id && market}
+                  {editionTab === id &&
+                    (id === "altar" ? (
+                      <DealPanel
+                        draft={dealDraft}
+                        onDraftChange={setDealDraft}
+                        session={
+                          viewerId && editionId
+                            ? JSON.stringify([viewerId, editionId])
+                            : undefined
+                        }
+                        closed={dealClosed}
+                        onHold={onHoldDeal}
+                      />
+                    ) : (
+                      market
+                    ))}
                 </div>
               ))}
             </>

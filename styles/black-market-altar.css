@@ -1,0 +1,1058 @@
+body:has(.yk-altar) .yk-referral-reminder {
+  display: none;
+}
+.yk-altar {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: clamp(1rem, 2vw, 2rem);
+  margin-bottom: 6rem;
+}
+.yk-altar,
+.yk-altar-modal {
+  --altar-accent: #d3bbff;
+  --altar-edge: #b7a0ed40;
+  --altar-warm: #ffda84;
+}
+.yk-altar [data-tier="SSR"],
+.yk-altar[data-tier="SSR"] {
+  --altar-warm: #ff8aca;
+}
+.yk-altar h2 {
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  font-weight: 750;
+  line-height: 1.3;
+}
+.yk-altar-stage,
+.yk-altar-inventory {
+  min-width: 0;
+  scroll-margin-top: 6rem;
+  padding: clamp(0.875rem, 1.8vw, 1.6rem);
+  border-radius: 1.2rem;
+  border: 1px solid var(--altar-edge);
+  background: #0b0c19e0;
+}
+.yk-altar-stage {
+  position: sticky;
+  top: 5.5rem;
+  padding: 0;
+  text-align: center;
+  isolation: isolate;
+  overflow: hidden;
+  container: deal / inline-size;
+  border-color: #494064;
+  background:
+    radial-gradient(ellipse at 50% 49%, #45317970, transparent 70%),
+    linear-gradient(#151125, #090a14 90%);
+}
+.yk-deal-intro {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: clamp(1.3rem, 5cqi, 2rem) 0.8rem 0;
+}
+.yk-deal-intro h2 {
+  font-size: clamp(1.08rem, 5.15cqi, 1.8rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.yk-deal-intro strong {
+  color: var(--altar-warm);
+}
+.yk-deal-intro p {
+  font-size: clamp(0.75rem, 2.5cqi, 0.875rem);
+  font-weight: 500;
+  color: #c5bfdc;
+  text-wrap: balance;
+}
+.yk-altar-odds {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.yk-altar-odds svg {
+  color: #9ff5ff;
+  filter: drop-shadow(0 0 5px #84ddff80);
+  flex-shrink: 0;
+}
+.yk-deal {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  aspect-ratio: 1.87;
+  width: min(100%, 38rem);
+  margin: 0.5rem auto 0;
+}
+.yk-deal-slot {
+  position: absolute;
+  display: grid;
+  width: 26.8%;
+  aspect-ratio: 5/7;
+  top: 15%;
+  border-radius: 2.15cqw;
+  background: #070812;
+  box-shadow: 0 12px 24px #0007;
+}
+.yk-deal-slot:nth-child(1) {
+  left: 8.5%;
+  transform: rotate(-8deg) translateY(3%);
+}
+.yk-deal-slot:nth-child(2) {
+  top: 10%;
+  left: 36.6%;
+  z-index: 2;
+}
+.yk-deal-slot:nth-child(3) {
+  left: 64.7%;
+  transform: rotate(8deg) translateY(3%);
+}
+.yk-deal-slot:focus-within {
+  z-index: 3;
+}
+.yk-deal-card {
+  display: grid;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-items: center;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.yk-deal-back,
+.yk-deal-mystery {
+  background: #100e20 url("/assets/card-backs/violet-mist.webp") center / 100%
+    100% no-repeat;
+}
+.yk-deal-back {
+  border-radius: inherit;
+  filter: saturate(0.75) brightness(0.86);
+  box-shadow: 0 0 4cqw #7454ff30;
+}
+.yk-deal-slot:not(:nth-child(2)) .yk-deal-back {
+  filter: saturate(0.65) brightness(0.67);
+}
+.yk-deal:has(.yk-deal-card) .yk-deal-back {
+  filter: saturate(0.35) brightness(0.5);
+}
+.yk-deal-slot .yk-card-shell {
+  animation: deal-place 0.25s ease-out both;
+}
+.yk-deal-card .yk-card-shell {
+  filter: drop-shadow(0 10px 15px #0008);
+}
+.yk-deal-card > span {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  aspect-ratio: 1;
+  font-size: 1.05rem;
+  background: #11121bec;
+  color: white;
+  border-radius: 50%;
+  border: 1px solid #ffffff75;
+}
+.yk-deal-card:hover > span {
+  background: #9e2646;
+}
+.yk-deal-card:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.yk-altar-actions {
+  display: grid;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 clamp(0.9rem, 5cqi, 1.75rem) clamp(1rem, 5cqi, 1.75rem);
+}
+.yk-deal-progress {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  min-height: 3.1rem;
+  font-size: clamp(0.82rem, 3cqi, 0.94rem);
+  font-weight: 600;
+  color: #d7d1e8;
+}
+.yk-deal-progress > span {
+  display: flex;
+  width: 7rem;
+  gap: 0.35rem;
+}
+.yk-deal-progress > span > span {
+  height: 0.25rem;
+  flex: 1;
+  background: #38354d;
+  border-radius: 0.25rem;
+}
+.yk-deal-progress [data-active] {
+  background: var(--altar-warm);
+}
+.yk-altar-actions p,
+.yk-altar-inventory p,
+.yk-altar-inventory details {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--color-ink-2);
+}
+.yk-altar-actions p[role="alert"],
+.yk-altar-inventory .yk-altar-last,
+.yk-altar-last {
+  color: var(--color-danger-ink);
+}
+.yk-altar-actions .yk-altar-submit {
+  --deal-light: linear-gradient(105deg, #ffffff70, transparent 80%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.95rem;
+  width: 100%;
+  min-height: 3.1rem;
+  border-radius: 0.7rem;
+  box-shadow: none;
+  font-size: 0.94rem;
+  font-weight: 750;
+  color: #1e1634;
+  border: 1px solid #eeeaff96;
+  background: var(--deal-light) #c8b3ff;
+  transition:
+    background-color 160ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 100ms ease;
+}
+.yk-altar-actions .yk-altar-submit:enabled:is(:hover, :focus-visible) {
+  color: #1e1634;
+  background: var(--deal-light) var(--altar-warm);
+  border-color: color-mix(in srgb, var(--altar-warm), white 55%);
+  box-shadow:
+    inset 0 -3px 0 #30133426,
+    0 5px 20px color-mix(in srgb, var(--altar-warm) 24%, transparent);
+  transform: scale(1.015);
+}
+.yk-altar-actions .yk-altar-submit:enabled:focus-visible {
+  outline: 2px solid #d5bdff;
+  outline-offset: 3px;
+}
+.yk-altar-actions .yk-altar-submit:enabled:active {
+  color: #1e1634;
+  background: var(--altar-warm);
+  box-shadow: inset 0 3px 4px #30133440;
+  transform: none;
+  transition-duration: 50ms;
+}
+.yk-altar-actions .yk-altar-submit:disabled {
+  background: #1b192a;
+  box-shadow: none;
+  color: #a29eb6;
+  opacity: 1;
+  border-color: #37334b;
+}
+.yk-altar-inventory {
+  display: grid;
+  gap: 1rem;
+  container: altar-inventory / inline-size;
+}
+.yk-altar-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+}
+.yk-altar-pages,
+.yk-altar-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+.yk-altar-toolbar .yk-tab {
+  min-height: 2.5rem;
+  min-width: 3.75rem;
+}
+.yk-altar-toolbar .yk-tab[aria-pressed="true"] {
+  color: var(--altar-warm);
+}
+.yk-altar-filters {
+  display: grid;
+  min-width: 0;
+  gap: 0.6rem;
+}
+.yk-altar-pair {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.yk-altar-pair:first-child {
+  grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 34%);
+}
+.yk-altar-pair .auth-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  height: auto;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.845rem;
+  text-overflow: ellipsis;
+  color-scheme: dark;
+}
+.yk-altar-pair select {
+  cursor: pointer;
+}
+.yk-altar-search {
+  position: relative;
+}
+.yk-altar-search svg {
+  color: var(--color-ink-3);
+  position: absolute;
+  top: 50%;
+  left: 0.85rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.yk-altar-search input.auth-input {
+  padding-left: 2.35rem;
+}
+.yk-altar-filter-options,
+.yk-altar-filter-options label,
+.yk-altar-card-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 0.815rem;
+}
+.yk-altar-filter-options label,
+.yk-altar-filter-options button {
+  min-height: 2rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.yk-altar-filter-options input {
+  accent-color: var(--altar-accent);
+  width: 1rem;
+  height: 1rem;
+}
+.yk-altar-filter-options button {
+  color: var(--altar-accent);
+}
+.yk-altar-filter-options button:disabled {
+  color: var(--color-ink-3);
+  cursor: default;
+}
+.yk-altar-card-info {
+  min-width: 0;
+  gap: 0.25rem;
+  justify-content: center;
+}
+.yk-altar-count {
+  padding: 0.08rem 0.36rem;
+  font-size: 0.71rem;
+  border-radius: 0.4rem;
+  color: var(--altar-accent);
+  background: #b39aff19;
+  font-weight: 750;
+}
+@media (max-width: 600px) {
+  .yk-altar-pair,
+  .yk-altar-pair:first-child {
+    gap: 0.42rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .yk-altar-pair .auth-input {
+    font-size: 0.75rem;
+    padding-inline: 0.38rem;
+  }
+  .yk-altar-search svg {
+    left: 0.45rem;
+  }
+  .yk-altar-search input.auth-input {
+    padding-left: 1.75rem;
+  }
+  .yk-altar-filter-options,
+  .yk-altar-filter-options label {
+    font-size: 0.75rem;
+    gap: 0.32rem;
+  }
+  .yk-altar-filter-options button {
+    min-height: 2.5rem;
+  }
+}
+.yk-altar-inventory details {
+  margin-top: -0.35rem;
+}
+.yk-altar-inventory summary {
+  color: var(--altar-accent);
+}
+.yk-altar-inventory details p {
+  margin-top: 0.4rem;
+}
+.yk-altar-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--altar-columns, 2), minmax(0, 1fr));
+  gap: 1rem clamp(0.6rem, 1.6cqi, 0.85rem);
+  margin-top: 0.4rem;
+}
+@container altar-inventory (min-width: 19rem) {
+  .yk-altar-grid {
+    --altar-columns: 3;
+  }
+}
+@media (min-width: 900px) {
+  .yk-altar-grid {
+    --altar-columns: 4;
+  }
+}
+@container altar-inventory (min-width: 26rem) {
+  .yk-altar-grid {
+    --altar-columns: 4;
+  }
+}
+@container altar-inventory (min-width: 34rem) {
+  .yk-altar-grid {
+    --altar-columns: 5;
+  }
+}
+@container altar-inventory (min-width: 43rem) {
+  .yk-altar-grid {
+    --altar-columns: 6;
+  }
+}
+/* Keep the controls aligned on a short final page without padding tall phone grids. */
+@media (min-width: 900px) {
+  .yk-altar-grid[data-paged] {
+    grid-template-rows: repeat(3, 1fr);
+  }
+  @container altar-inventory (min-width: 43rem) {
+    .yk-altar-grid[data-paged] {
+      grid-template-rows: repeat(2, 1fr);
+    }
+  }
+}
+.yk-deal-item {
+  min-width: 0;
+}
+.yk-deal-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+.yk-deal-quick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 50%;
+  color: #e4d7ff;
+  background: #221d36;
+  border: 1px solid #625486;
+  cursor: pointer;
+}
+.yk-deal-quick:is(:hover, :focus-visible):enabled {
+  background: #d8c6ff;
+  color: #140d28;
+}
+.yk-deal-quick:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.yk-deal-clear {
+  justify-self: center;
+  min-height: 2.5rem;
+  padding-inline: 0.5rem;
+  color: #c7bddb;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.yk-deal-clear:hover {
+  color: white;
+}
+.yk-altar-modal .yk-deal-manual {
+  font-size: 0.81rem;
+  color: #ffdb91;
+}
+.yk-altar-card {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  border-radius: 0.75rem;
+  align-content: start;
+}
+.yk-altar-card:disabled {
+  opacity: 0.54;
+}
+.yk-altar-card:is([aria-pressed="true"], :focus) .yk-card-shell {
+  outline: 2px solid #e6d3ff;
+  outline-offset: 3px;
+  border-radius: 0.68rem;
+}
+.yk-altar-card[aria-pressed="true"] .yk-card-shell {
+  filter: brightness(0.67);
+}
+.yk-altar-caption {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 0.78rem;
+  color: var(--color-ink-2);
+}
+.yk-altar-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: #180e2d;
+  background: #eedfff;
+  box-shadow: 0 0 25px #7f47ff;
+  border-radius: 2rem;
+  font-weight: 800;
+  padding: 0.25rem 0.7rem;
+  white-space: nowrap;
+}
+.yk-altar-pages {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.yk-altar-pages[aria-busy="true"] button {
+  cursor: progress;
+}
+.yk-altar-pages [role="status"] {
+  transition: opacity 120ms;
+}
+.yk-altar-pages[aria-busy="true"] [role="status"] {
+  transition-delay: 150ms;
+  opacity: 0.55;
+}
+/* The altar lives in a scrolling grid, unlike the packs screen. */
+.yk-altar .yk-invocation.yk-lr-file-modal[open] {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: var(--desktop-layout-width);
+  height: var(--desktop-layout-height);
+  max-width: none;
+  max-height: none;
+  animation: none;
+}
+.yk-altar .yk-invocation.yk-lr-file-modal[open]::backdrop {
+  background: #080710;
+}
+.yk-modal.yk-altar-modal {
+  width: min(32rem, calc(100% - 1.5rem));
+  padding: clamp(1rem, 4vw, 1.75rem);
+  background: radial-gradient(ellipse at 50% 20%, #2b1d49, #0a0915 78%);
+  border: 1px solid #b794e652;
+}
+.yk-altar-review {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.2rem;
+}
+.yk-altar-review time {
+  display: block;
+  color: var(--color-ink-2);
+  font-size: 0.72rem;
+  text-align: center;
+}
+.yk-altar-review strong {
+  display: block;
+  margin-top: 0.7rem;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  text-align: center;
+}
+.yk-altar-modal p {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  margin-top: 0.6rem;
+}
+.yk-altar-confirm {
+  margin-top: 1.4rem;
+  justify-content: flex-end;
+}
+.yk-altar-prize {
+  width: min(55%, 33vh);
+  margin: 1.6rem auto;
+  animation: altar-reveal 0.32s both;
+}
+.yk-altar-reward {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 1.2rem;
+  animation: altar-reveal 0.3s both;
+}
+.yk-altar-history {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  color: #cbb6fa;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.yk-altar-history:hover {
+  color: white;
+}
+@container altar-inventory (max-width: 29rem) {
+  .yk-altar-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+  }
+  .yk-altar-history {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .yk-altar-toolbar .yk-tabs {
+    grid-column: 1/-1;
+  }
+  .yk-altar-toolbar .yk-tab {
+    flex: 1;
+  }
+}
+@container deal (max-width: 21rem) {
+  .yk-deal-intro {
+    padding-inline: 0.5rem;
+  }
+  .yk-altar-odds svg {
+    width: 1rem;
+  }
+}
+.yk-altar-quantity,
+.yk-altar-quantity > div:last-child,
+.yk-altar-instances label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.yk-altar-quantity {
+  justify-content: space-between;
+  margin: 1.25rem 0;
+}
+.yk-altar-quantity p {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8rem;
+}
+.yk-altar-quantity > div:last-child {
+  border: 1px solid var(--altar-edge);
+  border-radius: 0.85rem;
+  background: #0b0a18;
+  gap: 0.25rem;
+}
+.yk-altar-quantity button {
+  width: 2.65rem;
+  height: 2.65rem;
+  font-size: 1.35rem;
+  cursor: pointer;
+  color: var(--altar-accent);
+}
+.yk-altar-quantity button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.yk-altar-quantity output {
+  min-width: 1.3rem;
+  text-align: center;
+  font-weight: 800;
+}
+.yk-altar-instances {
+  display: grid;
+  gap: 0.35rem;
+  max-height: min(32dvh, 17rem);
+  overflow: auto;
+  margin: 0.8rem 0;
+}
+.yk-altar-instances label {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--altar-edge);
+  border-radius: 0.7rem;
+  background: #0b0a18;
+  cursor: pointer;
+}
+.yk-altar-instances label:has(:checked) {
+  background: #302049;
+  border-color: var(--altar-accent);
+}
+.yk-altar-instances label:has(:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+.yk-altar-instances input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--altar-accent);
+  flex-shrink: 0;
+}
+.yk-altar-instances time {
+  font-size: 0.85rem;
+  color: inherit;
+}
+.yk-altar-traits {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+.yk-altar-traits b,
+.yk-altar-first,
+.yk-altar-badge {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.36rem;
+  border-radius: 0.42rem;
+  background: #37294e;
+  color: var(--altar-accent);
+  font-weight: 750;
+  white-space: nowrap;
+}
+.yk-altar-traits b,
+.yk-altar-first {
+  color: #ffd986;
+  background: #483719;
+}
+.yk-altar-caution {
+  color: #ffdc91;
+}
+.yk-altar-confirm {
+  flex-wrap: wrap;
+}
+.yk-altar-badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 2rem;
+}
+.yk-altar-badge[data-new="true"] {
+  background: #08382f;
+  color: #70ffcd;
+}
+.yk-modal.yk-altar-ledger {
+  width: min(43rem, calc(100% - 1.5rem));
+  background: linear-gradient(160deg, #19162b, #0b0c17 60%);
+  container-type: inline-size;
+}
+.yk-altar-receipt {
+  padding: 1rem 0 1.25rem;
+  overflow-wrap: anywhere;
+}
+.yk-altar-receipt + .yk-altar-receipt {
+  border-top: 1px solid var(--altar-edge);
+}
+.yk-altar-receipt time {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--color-ink-2);
+  margin-bottom: 0.6rem;
+}
+.yk-receipt-exchange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1.5rem minmax(0, 1.25fr);
+  align-items: center;
+  gap: 1.2rem;
+}
+.yk-receipt-exchange > svg {
+  color: #a7a3bc;
+  width: 1.5rem;
+}
+.yk-receipt-exchange h3 {
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.yk-receipt-given h3 {
+  color: #ffa9b4;
+}
+.yk-receipt-given li {
+  position: relative;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: #e2dfec;
+}
+.yk-receipt-given li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.8em;
+  width: 0.55rem;
+  height: 2px;
+  background: #ffa9b4;
+}
+.yk-receipt-received {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  gap: 0.9rem;
+}
+.yk-receipt-received h3 {
+  color: #7be8c5;
+}
+.yk-receipt-received strong {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+@container (max-width: 33rem) {
+  .yk-receipt-exchange {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+  .yk-receipt-exchange > svg {
+    display: none;
+  }
+  .yk-receipt-received {
+    grid-template-columns: minmax(0, 1fr) 4.5rem;
+    padding: 0.8rem;
+    border-radius: 0.65rem;
+    background: #7be8c50a;
+    border: 1px solid #7be8c52b;
+  }
+}
+@media (max-width: 520px) {
+  .yk-altar-card-info {
+    flex-wrap: wrap;
+  }
+  .yk-altar-card-info .yk-altar-caption {
+    display: none;
+  }
+  .yk-altar-quantity strong {
+    font-size: 0.9rem;
+  }
+  .yk-altar-confirm button {
+    flex: 1 0 auto;
+  }
+}
+
+.yk-deal[data-dealing] .yk-deal-slot {
+  animation: deal-gather var(--deal-duration) both;
+}
+.yk-deal-mystery {
+  position: absolute;
+  z-index: 4;
+  top: 15%;
+  height: 70%;
+  left: 50%;
+  aspect-ratio: 5/7;
+  border-radius: 1.55cqw;
+  border: 0.35cqw solid var(--altar-warm);
+  box-shadow: 0 0 7cqw #b39fffaf;
+  animation: deal-draw var(--deal-duration) both;
+}
+@keyframes deal-place {
+  from {
+    opacity: 0;
+    transform: translateY(-8%) scale(1.12);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes deal-gather {
+  0%,
+  10% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 1;
+    left: 36.6%;
+    top: 15%;
+    transform: none;
+  }
+  46%,
+  100% {
+    opacity: 0;
+    left: 36.6%;
+    top: 15%;
+    transform: scaleX(0);
+  }
+}
+@keyframes deal-draw {
+  0%,
+  46% {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(0);
+  }
+  57%,
+  76% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translate(-50%, -6%) scale(1.3);
+    filter: brightness(1.7);
+  }
+}
+@keyframes altar-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.yk-deal-strip {
+  display: none;
+}
+@media (max-width: 899px) {
+  .yk-altar-toolbar,
+  .yk-deal-strip {
+    grid-area: 1 / 1;
+  }
+  .yk-deal-strip {
+    position: sticky;
+    align-self: start;
+    margin-inline: -0.45rem;
+    margin-block-end: -4rem;
+    top: var(--topbar-height);
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    background: #151327fa;
+    box-shadow: 0 6px 15px #0007;
+    border: 1px solid #594d77;
+    border-radius: 0.8rem;
+  }
+  .yk-deal-thumbs {
+    display: flex;
+    gap: 0.55rem;
+  }
+  .yk-deal-thumbs button {
+    position: relative;
+    width: clamp(1.95rem, 9vw, 2.4rem);
+    cursor: pointer;
+  }
+  .yk-deal-thumbs .yk-card-content {
+    display: none;
+  }
+  .yk-deal-thumbs button > span {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.25rem;
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    color: white;
+    background: #151321;
+    border: 1px solid #998ab7;
+    font-size: 0.8rem;
+    line-height: 1;
+  }
+  .yk-deal-review {
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: #e7dbff;
+    min-height: 2.75rem;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .yk-deal-strip .yk-deal-clear {
+    padding-inline: 0.25rem;
+  }
+  .yk-altar-inventory:has(.yk-deal-strip) :is(button, input, select) {
+    scroll-margin-top: calc(var(--topbar-height) + 5.5rem);
+  }
+  .yk-deal-quick {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+  .yk-deal-meta {
+    gap: 0.2rem;
+    min-height: 2.35rem;
+  }
+  .yk-deal-meta .yk-altar-card-info {
+    gap: 0.15rem;
+  }
+  .yk-deal-meta :is(.yk-altar-first, .yk-altar-count) {
+    padding-inline: 0.25rem;
+  }
+  .yk-altar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .yk-altar-stage {
+    position: relative;
+    top: 0;
+  }
+  .yk-altar-stage .yk-deal {
+    width: min(100%, 28rem);
+  }
+  .yk-altar-toolbar p {
+    max-width: 23ch;
+  }
+  .yk-altar-inventory {
+    gap: 0.85rem;
+  }
+}
+@media (max-width: 365px) {
+  .yk-deal-strip {
+    padding-inline: 0.45rem;
+    gap: 0.25rem;
+  }
+  .yk-deal-thumbs {
+    gap: 0.4rem;
+  }
+  .yk-deal-review,
+  .yk-deal-strip .yk-deal-clear {
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 600px) {
+  .yk-altar-caption {
+    font-size: 0.68rem;
+  }
+  .yk-altar-toolbar .yk-tab {
+    min-width: 2.8rem;
+    padding: 0.45rem;
+  }
+  .yk-altar-pages button {
+    padding-inline: 0.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yk-altar-actions .yk-altar-submit:enabled {
+    transition: none;
+    transform: none;
+  }
+  .yk-deal[data-dealing] .yk-deal-slot,
+  .yk-deal-slot .yk-card-shell,
+  .yk-deal-mystery,
+  .yk-altar-prize,
+  .yk-altar-reward {
+    animation: none;
+  }
+  .yk-deal-mystery {
+    display: none;
+  }
+}

@@ -4,9 +4,15 @@ import test from "node:test";
 
 test("player chat load and polling fallbacks are English", () => {
   const source = readFileSync(
-    new URL("../components/community-views.tsx", import.meta.url),
+    new URL("../components/auction-chat-panel.tsx", import.meta.url),
     "utf8"
   );
   assert.doesNotMatch(source, /Chat indisponible\./);
-  assert.equal(source.match(/: "Chat unavailable\."/g)?.length, 2);
+  assert.match(
+    source,
+    /setError\(e instanceof Error \? e\.message : "Chat unavailable\."\)/
+  );
+  assert.match(source, /const refresh = \(\) => void load\(\)/);
+  assert.match(source, /window\.requestAnimationFrame\(refresh\)/);
+  assert.match(source, /window\.setInterval\(refresh,/);
 });
