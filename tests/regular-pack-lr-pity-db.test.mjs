@@ -80,13 +80,13 @@ test("Regular Pack LR pity is authoritative, per player and per pack", async t =
   await t.test(
     "existing players start at zero and cannot modify or read the private counter directly",
     async () => {
-      assert.deepEqual((await status()).lrPity, { opened: 0, target: 500 });
+      assert.deepEqual((await status()).lrPity, { opened: 0, target: 450 });
       await assert.rejects(
         rpc("select * from public.regular_pack_lr_pity"),
         /permission denied/
       );
       await assert.rejects(
-        rpc("insert into public.regular_pack_lr_pity values ($1,499)", [
+        rpc("insert into public.regular_pack_lr_pity values ($1,449)", [
           player
         ]),
         /permission denied/
@@ -95,11 +95,11 @@ test("Regular Pack LR pity is authoritative, per player and per pack", async t =
   );
 
   await t.test(
-    "only the 500th consecutive miss upgrades a card from the normal LR pool",
+    "only the 450th consecutive miss upgrades a card from the normal LR pool",
     async () => {
-      await preparePacks(498);
+      await preparePacks(448);
       assert.deepEqual(names(await open()), Array(5).fill("PITY-C"));
-      assert.equal(await streak(), 499);
+      assert.equal(await streak(), 449);
       const pack = await open();
       assert.deepEqual(names(pack), [
         "PITY-C",
@@ -128,12 +128,12 @@ test("Regular Pack LR pity is authoritative, per player and per pack", async t =
           ["PITY-LR", "PITY-C", "PITY-C", "PITY-C", "PITY-C"]
         ],
         [
-          499,
+          449,
           "0.9999,0.1,0.1,0.1,0.1",
           ["PITY-LR", "PITY-C", "PITY-C", "PITY-C", "PITY-C"]
         ],
         [
-          499,
+          449,
           "0.1,0.1,0.1,0.1,0.9999",
           ["PITY-C", "PITY-C", "PITY-C", "PITY-C", "PITY-LR"]
         ]
@@ -150,7 +150,7 @@ test("Regular Pack LR pity is authoritative, per player and per pack", async t =
     "each pack in a batch progresses independently across the threshold",
     async () => {
       for (const count of [5, 10]) {
-        await preparePacks(497, count - 5);
+        await preparePacks(447, count - 5);
         const cards = await openBatch(count);
         assert.equal(cards.length, count * 5);
         assert.deepEqual(
@@ -187,7 +187,7 @@ test("Regular Pack LR pity is authoritative, per player and per pack", async t =
         "delete from public.player_title_unlocks where user_id=$1 and title_id like '%unlucky'",
         [player]
       );
-      await preparePacks(499);
+      await preparePacks(449);
       await rarityRolls("0.9999,0.1,0.1,0.1,0.1");
       await open();
       assert.deepEqual(await unlocked(), []);
@@ -199,7 +199,7 @@ test("Regular Pack LR pity is authoritative, per player and per pack", async t =
         ["super_unlucky", "unlucky", "very_unlucky"]
       ];
       for (const titles of expected) {
-        await preparePacks(499);
+        await preparePacks(449);
         await open();
         assert.deepEqual(await unlocked(), titles);
       }
@@ -210,17 +210,61 @@ test("Regular Pack LR pity is authoritative, per player and per pack", async t =
     }
   );
 
+  await t.test(
+    "Gold Packs preserve ordinary and legacy streaks, even with an extra natural LR",
+    async () => {
+      const progress = async () =>
+        (
+          await db.query(
+            "select packs_without_lr, (select value from public.user_progress_counters where user_id=$1 and metric='pity_reached') as hits from public.regular_pack_lr_pity where user_id=$1",
+            [player]
+          )
+        ).rows[0];
+      for (const opened of [120, 449, 450, 478, 499]) {
+        await preparePacks(opened);
+        await db.query(
+          "insert into public.christmas_advent_claims(user_id,day,granted_kind,packs_remaining) values($1,15,'regular_lr',1) on conflict(user_id,day) do update set packs_remaining=1",
+          [player]
+        );
+        const before = await progress();
+        assert.equal(before.packs_without_lr, opened);
+        await rarityRolls("0.1,0.9999,0.1,0.1,0.1");
+        const gold = await rpc("select public.open_gold_pack() value");
+        assert.deepEqual(names(gold), [
+          "PITY-LR",
+          "PITY-LR",
+          "PITY-C",
+          "PITY-C",
+          "PITY-C"
+        ]);
+        assert.deepEqual(await progress(), before);
+        assert.deepEqual((await status()).lrPity, {
+          opened: Math.min(opened, 449),
+          target: 450
+        });
+        await rarityRolls(commonRolls);
+        const pack = await open();
+        assert.equal(pack[4].rarity, opened >= 449 ? "LR" : "C");
+        assert.equal(await streak(), opened >= 449 ? 0 : opened + 1);
+        assert.equal(
+          Number((await progress()).hits),
+          Number(before.hits) + (opened >= 449 ? 1 : 0)
+        );
+      }
+    }
+  );
+
   await t.test("Decision openings leave the Regular streak alone", async () => {
-    await preparePacks(499);
+    await preparePacks(449);
     const cards = await rpc("select public.open_decision_pack() value");
     assert.equal(cards.length, 5);
-    assert.equal(await streak(), 499);
+    assert.equal(await streak(), 449);
   });
 
   await t.test(
     "a failed batch rolls back even the guaranteed drop and its reset",
     async () => {
-      await preparePacks(499);
+      await preparePacks(449);
       await db.exec(`
       create function public.pity_test_reject_second_pack() returns trigger
       language plpgsql as $test$
@@ -246,7 +290,7 @@ test("Regular Pack LR pity is authoritative, per player and per pack", async t =
       await assert.rejects(openBatch(5), /PITY_TEST_SECOND_PACK_FAILED/);
       const after = await status();
       assert.equal(after.available, before.available);
-      assert.equal(after.lrPity.opened, 499);
+      assert.equal(after.lrPity.opened, 449);
       assert.equal(await countOwned(), cardCount);
     }
   );

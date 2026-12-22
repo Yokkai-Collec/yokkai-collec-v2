@@ -150,6 +150,14 @@
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+.yk-pack-lr-pity[data-decision] {
+  --color-rarity-lr: var(--color-rarity-ssr);
+  --color-accent-gold: color-mix(in srgb, var(--color-rarity-ssr) 65%, white);
+}
+.yk-pack-lr-pity[data-decision][data-next="true"] {
+  box-shadow: 0 0 14px
+    color-mix(in srgb, var(--color-rarity-ssr) 20%, transparent);
+}
 .yk-pack-lr-pity-header {
   display: flex;
   flex-wrap: wrap;
@@ -611,6 +619,9 @@
   .yk-pack-grid > .yk-pack-lr-pity {
     grid-row: 2;
     width: min(calc(100% - 32px), 280px);
+  }
+  .yk-pack-grid > .yk-pack-lr-pity[data-decision] {
+    grid-column: 2;
   }
   .yk-pack-grid:has(> .yk-pack-lr-pity) .yk-pack-body {
     flex: 1;

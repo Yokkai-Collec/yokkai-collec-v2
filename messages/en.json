@@ -296,7 +296,7 @@
     "title": "Packs and auctions",
     "packTitle": "A guaranteed LR",
     "packRule": "After {withoutLr, number} Regular Packs in a row without an LR, your {guaranteed, number}th pack is guaranteed to contain an LR.",
-    "packReset": "Any LR pulled from a Regular Pack resets the counter. Track your progress below the Regular Pack.",
+    "packReset": "An LR in a Regular Pack resets the counter. Opening a Gold Pack leaves your progress unchanged.",
     "marketTitle": "More active auctions",
     "marketRule": "You can list more cards at the same time.",
     "marketLimit": "From {previous, number} to {current, number} simultaneous listings",
@@ -1156,6 +1156,9 @@
   },
   "packs": {
     "lrPityTitle": "Guaranteed LR",
+    "ssrPityTitle": "Guaranteed SSR or better",
+    "ssrPityProgress": "{opened, number} / {total, number} packs without an SSR or LR",
+    "ssrPityRule": "After {count, number} Decision Packs without an SSR or LR, the next pack guarantees an SSR or better. Your chances of pulling an LR stay the same. The counter resets as soon as an SSR or LR appears, even if you don't keep it.",
     "lrPityNextPack": "In the next pack",
     "lrPityRemaining": "{count, number} packs remaining",
     "lrPityProgress": "{opened, number} / {total, number} packs without an LR",
