@@ -1430,7 +1430,39 @@ export function Boosters({
       ? { maximum: decisionMaximum, value: decisionRemaining }
       : null;
   const lrPity = status?.lrPity;
-  const pityRemaining = lrPity ? lrPity.target - lrPity.opened : 0;
+  const ssrPity = decisionStatus?.ssrPity;
+
+  function renderPity(pity: { opened: number; target: number }, decision: boolean) {
+    const remaining = pity.target - pity.opened;
+    const title = tp(decision ? "ssrPityTitle" : "lrPityTitle");
+    return (
+      <div className="yk-pack-lr-pity" data-decision={decision || undefined}
+        data-next={remaining === 1} inert={!decision && selectedPack !== "regular"}>
+        <div className="yk-pack-lr-pity-header">
+          <strong>{title}</strong>
+          <span>
+            {remaining === 1
+              ? tp("lrPityNextPack")
+              : tp("lrPityRemaining", { count: remaining })}
+          </span>
+        </div>
+        <div className="yk-pack-lr-pity-meter">
+          <progress
+            className="yk-pack-lr-pity-track"
+            aria-label={title}
+            aria-valuetext={tp(decision ? "ssrPityProgress" : "lrPityProgress", {
+              opened: pity.opened, total: pity.target
+            })}
+            value={pity.opened}
+            max={pity.target}
+          />
+          <span aria-hidden="true">
+            {format.number(pity.opened)} / {format.number(pity.target)}
+          </span>
+        </div>
+      </div>
+    );
+  }
   const [openingPhase, setOpeningPhase] = useState<"idle" | "tension" | "seal" | "fan">(
     "idle"
   );
@@ -1913,6 +1945,9 @@ export function Boosters({
                       ? tp("reveal5CardsAndChooseOneToKeep")
                       : tp("openARegularPackAndAddAll5")}
                 </p>
+                {isDecision && ssrPity && (
+                  <p>{tp("ssrPityRule", { count: ssrPity.target - 1 })}</p>
+                )}
                 <p className="yk-classic-pack-caption">
                   {isGold
                     ? tChristmas("goldDropRatesCaption")
@@ -2391,33 +2426,7 @@ export function Boosters({
             </button>
           )}
           </div>
-          {lrPity && (
-            <div className="yk-pack-lr-pity" data-next={pityRemaining === 1} inert={selectedPack !== "regular"}>
-              <div className="yk-pack-lr-pity-header">
-                <strong>{tp("lrPityTitle")}</strong>
-                <span>
-                  {pityRemaining === 1
-                    ? tp("lrPityNextPack")
-                    : tp("lrPityRemaining", { count: pityRemaining })}
-                </span>
-              </div>
-              <div className="yk-pack-lr-pity-meter">
-                <progress
-                  className="yk-pack-lr-pity-track"
-                  aria-label={tp("lrPityTitle")}
-                  aria-valuetext={tp("lrPityProgress", {
-                    opened: lrPity.opened,
-                    total: lrPity.target
-                  })}
-                  value={lrPity.opened}
-                  max={lrPity.target}
-                />
-                <span aria-hidden="true">
-                  {format.number(lrPity.opened)} / {format.number(lrPity.target)}
-                </span>
-              </div>
-            </div>
-          )}
+          {lrPity && renderPity(lrPity, false)}
           <article
             className="yk-pack-panel yk-decision-panel"
             data-unavailable={
@@ -2501,6 +2510,7 @@ export function Boosters({
               </Button>
             </div>
           </article>
+          {ssrPity && renderPity(ssrPity, true)}
         </div>
       )}
       {!opening && !revealing && !localPreview && (
