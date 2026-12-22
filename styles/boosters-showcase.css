@@ -538,7 +538,8 @@
     font-size: clamp(12px, 0.4vw, 14px);
   }
   .yk-pack-grid .yk-pack-panel .yk-pack-body > .yk-button {
-    width: clamp(280px, 11vw, 340px);
+    /* Keep the clock and localized countdown on one line as the font grows. */
+    width: clamp(280px, 17em, 340px);
     min-height: clamp(48px, 3dvh, 60px);
     font-size: clamp(15px, 0.7vw, 20px);
   }
