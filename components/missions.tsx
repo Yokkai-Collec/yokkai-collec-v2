@@ -1,6 +1,7 @@
 "use client";
+import { GoalIcon } from "@/components/goal-icon";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useId } from "react";
 import { useTranslations, useFormatter } from "next-intl";
 import { Button, Karas, Toast } from "@/components/ui";
 import {
@@ -49,6 +50,7 @@ function ResetCountdown({
   }, [end, serverNow]);
   return (
     <span className="yk-mission-countdown">
+      <GoalIcon kind="clock" />
       {t("resetsIn", {
         days: Math.floor(remaining / 86400),
         hours: Math.floor(remaining / 3600) % 24,
@@ -73,11 +75,20 @@ export function MissionGauges({
 }) {
   const t = useTranslations("missionUi");
   const fmt = useFormatter();
+  const listId = useId();
+  const previewCount = data.periods.every(g => g.points === 100) ? 0 : 3;
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return (
     <section className="yk-missions" aria-label={t("title")}>
       <header className="yk-mission-heading">
-        <h2>{t("title")}</h2>
-        {data.pro && <span className="yk-mission-pro">{t("proBonus")}</span>}
+        <h2 className="sr-only">{t("title")}</h2>
+        <p>{t(previewCount ? "intro" : "allDone")}</p>
+        {data.pro && (
+          <span className="yk-mission-pro">
+            <GoalIcon kind="pro" />
+            {t("proBonus")}
+          </span>
+        )}
       </header>
       {!data.active ? (
         <div role="status" className="yk-mission-launch">
@@ -91,34 +102,52 @@ export function MissionGauges({
       ) : (
         <div className="yk-mission-gauges">
           {data.periods.map(g => {
+            const open = expanded[g.period];
+            const ordered = [...g.missions].sort((a, b) => {
+              const doneA = a.current >= a.target;
+              const doneB = b.current >= b.target;
+              if (doneA || doneB) return Number(doneA) - Number(doneB);
+              return b.current / b.target - a.current / a.target;
+            });
             const visible = compact
-              ? [...g.missions]
-                  .filter(m => m.current < m.target)
-                  .sort((a, b) => b.current / b.target - a.current / a.target)
-                  .slice(0, 2)
-              : g.missions;
+              ? ordered.filter(m => m.current < m.target).slice(0, 2)
+              : open
+                ? ordered
+                : ordered.slice(0, previewCount);
             return (
-              <article className="yk-mission-gauge" key={g.period}>
+              <article
+                className="yk-mission-gauge"
+                key={g.period}
+                data-period={g.period}
+              >
                 <header>
-                  <h3>{t(g.period)}</h3>
-                  <strong className="yk-mission-score">
-                    {fmt.number(g.points)}
-                    <span>/100</span>
-                  </strong>
+                  <h3>
+                    <GoalIcon kind={g.period} />
+                    {t(g.period)}
+                  </h3>
                   <ResetCountdown
                     end={g.endsAt}
                     serverNow={data.serverNow}
                     onReset={onRefresh}
                   />
+                  <div className="yk-mission-meter">
+                    <strong className="yk-mission-score">
+                      {fmt.number(g.points)}
+                      <span>/100</span>
+                    </strong>
+                    <progress
+                      max={100}
+                      value={g.points}
+                      aria-label={t("gaugeLabel", { period: t(g.period) })}
+                    />
+                    {g.points === 100 && (
+                      <span className="yk-mission-done" title={t("complete")}>
+                        <GoalIcon kind="check" />
+                        {t("full")}
+                      </span>
+                    )}
+                  </div>
                 </header>
-                {g.points === 100 && (
-                  <p className="yk-mission-done">{t("complete")}</p>
-                )}
-                <progress
-                  max={100}
-                  value={g.points}
-                  aria-label={t("gaugeLabel", { period: t(g.period) })}
-                />
                 <ul
                   className="yk-mission-milestones"
                   aria-label={t("milestones")}
@@ -135,9 +164,16 @@ export function MissionGauges({
                       }
                     >
                       <span>
-                        {t(m.claimedAt ? "donePoints" : "points", {
-                          count: m.points
-                        })}
+                        <GoalIcon
+                          kind={
+                            m.claimedAt
+                              ? "check"
+                              : g.points >= m.points
+                                ? "gift"
+                                : "lock"
+                          }
+                        />
+                        {t("points", { count: m.points })}
                       </span>
                       <Karas amount={m.reward} />
                       {m.claimedAt || g.points < m.points ? (
@@ -152,7 +188,10 @@ export function MissionGauges({
                           aria-label={
                             busy === `${g.period}-${m.points}`
                               ? t("claiming")
-                              : t("claim")
+                              : t("claimTier", {
+                                  amount: m.reward,
+                                  points: m.points
+                                })
                           }
                           onClick={() => onClaim(g, m.points)}
                         />
@@ -160,17 +199,35 @@ export function MissionGauges({
                     </li>
                   ))}
                 </ul>
-                <ul className="yk-mission-list">
+                <ul className="yk-mission-list" id={listId + g.period}>
                   {visible.map(m => (
                     <li
                       key={m.id}
                       className={m.current >= m.target ? "is-complete" : ""}
                     >
+                      <span className="yk-mission-symbol">
+                        <GoalIcon
+                          kind={m.current >= m.target ? "check" : m.category}
+                        />
+                      </span>
                       <div>
                         <p>
                           {t(`objectives.${m.metric}`, { count: m.target })}
                         </p>
                         <span>
+                          {m.target > 1 && m.current < m.target && (
+                            <i aria-hidden="true">
+                              <i
+                                style={{
+                                  width:
+                                    Math.min(
+                                      100,
+                                      (m.current / m.target) * 100
+                                    ) + "%"
+                                }}
+                              />
+                            </i>
+                          )}
                           {t("missionProgress", {
                             current: Math.min(m.current, m.target),
                             target: m.target
@@ -185,6 +242,22 @@ export function MissionGauges({
                     </li>
                   ))}
                 </ul>
+                {!compact && g.missions.length > previewCount && (
+                  <button
+                    type="button"
+                    className="yk-missions-more"
+                    aria-expanded={Boolean(open)}
+                    aria-controls={listId + g.period}
+                    onClick={() =>
+                      setExpanded(old => ({ ...old, [g.period]: !open }))
+                    }
+                  >
+                    {open
+                      ? t("collapse")
+                      : t("expand", { count: g.missions.length })}
+                    <GoalIcon kind="down" />
+                  </button>
+                )}
               </article>
             );
           })}

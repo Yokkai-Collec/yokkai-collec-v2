@@ -3,6 +3,7 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { useEffect, useRef, useState } from "react";
 import {
+  AchievementHeader,
   AchievementCard,
   AchievementsGallery
 } from "@/components/achievements";
@@ -16,150 +17,6 @@ import type { WishlistCard } from "@/lib/data/wishlist";
 import type { AppNotification } from "@/lib/data/notifications";
 
 const now = new Date().toISOString();
-const achievements: Achievement[] = [
-  {
-    id: "packs",
-    title: "Ouvreur frénétique",
-    description: "Ouvrir 10 boosters réguliers",
-    conditionType: "regular_packs_opened",
-    conditionValue: 10,
-    conditionCategory: null,
-    karasReward: 250,
-    progressCurrent: 7,
-    progressTarget: 10,
-    progressLabel: null,
-    completedAt: null,
-    claimedAt: null
-  },
-  {
-    id: "market",
-    title: "Premier pas dans le marché",
-    description: "Remporter votre première enchère",
-    conditionType: "auctions_won",
-    conditionValue: 1,
-    conditionCategory: null,
-    karasReward: 100,
-    progressCurrent: 1,
-    progressTarget: 1,
-    progressLabel: null,
-    completedAt: now,
-    claimedAt: null
-  },
-  {
-    id: "legend",
-    title: "Légende du Tantō",
-    description: "Obtenir votre première carte LR",
-    conditionType: "first_lr_card",
-    conditionValue: 1,
-    conditionCategory: null,
-    karasReward: 1000,
-    progressCurrent: 1,
-    progressTarget: 1,
-    progressLabel: null,
-    completedAt: now,
-    claimedAt: now
-  },
-  {
-    id: "trades",
-    title: "Échangeur équitable",
-    description: "Conclure 5 échanges entre amis",
-    conditionType: "trades_completed",
-    conditionValue: 5,
-    conditionCategory: null,
-    karasReward: 300,
-    progressCurrent: 2,
-    progressTarget: 5,
-    progressLabel: null,
-    completedAt: null,
-    claimedAt: null
-  },
-  ...tiers("collector", "collection", [10, 50, 250, 1000], 62),
-  ...tiers("pack-opener", "packs", [10, 100, 500], 100),
-  ...tiers("completionist", "collection", [25, 50, 100], 31, "Anime"),
-  ...tiers("merchant", "market", [5, 25], 0),
-  {
-    ...tiers("secret", "secret", [1], 0)[0],
-    id: "secret-one",
-    secret: true
-  },
-  {
-    ...tiers("fan", "pro", [10], 4)[0],
-    proRequired: true,
-    locked: true
-  }
-];
-function tiers(
-  family: string,
-  section: string,
-  targets: number[],
-  current: number,
-  conditionCategory: string | null = null
-): Achievement[] {
-  return targets.map((target, index) => ({
-    id: `${family}-${target}`,
-    family,
-    section,
-    title: family,
-    description: "",
-    conditionType: family,
-    conditionValue: target,
-    conditionCategory,
-    karasReward: 100 * (index + 1),
-    progressCurrent: Math.min(current, target),
-    progressTarget: target,
-    progressLabel: null,
-    completedAt: current >= target ? now : null,
-    claimedAt: current >= target && index === 0 ? now : null
-  }));
-}
-// Fixed clock: a live one would differ between server render and hydration.
-const missions: Missions = {
-  serverNow: "2026-11-10T10:00:00Z",
-  launchAt: "2026-11-09T19:00:00Z",
-  active: true,
-  pro: true,
-  periods: (["daily", "weekly"] as const).map(period => ({
-    period,
-    startAt: "2026-11-09T19:00:00Z",
-    endsAt:
-      period === "daily" ? "2026-11-10T15:00:00Z" : "2026-11-14T14:00:00Z",
-    points: period === "daily" ? 50 : 20,
-    missions: [
-      {
-        id: "packs",
-        metric: "regular_packs_opened",
-        target: 30,
-        points: 30,
-        category: "packs",
-        current: 30
-      },
-      {
-        id: "new",
-        metric: "new_cards",
-        target: 10,
-        points: 20,
-        category: "collection",
-        current: 8
-      },
-      {
-        id: "trade",
-        metric: "trades_proposed",
-        target: 1,
-        points: 20,
-        category: "social",
-        current: 0
-      }
-    ],
-    milestones: (period === "daily"
-      ? [20, 50, 80, 100]
-      : [20, 40, 60, 80, 100]
-    ).map(points => ({
-      points,
-      reward: points * 3,
-      claimedAt: points === 20 && period === "daily" ? now : null
-    }))
-  }))
-};
 const wishlistCards: WishlistCard[] = ["LR", "SSR", "SR", "R", "C"].map(
   (rarity, index) => ({
     id: `wish-${index}`,
@@ -273,21 +130,61 @@ const progressNotifications: AppNotification[] = [
   }
 ];
 
-export function AchievementsPreview() {
+export function AchievementsPreview({
+  initialMissions,
+  achievements
+}: {
+  initialMissions: Missions;
+  achievements: Achievement[];
+}) {
+  const [missions, setMissions] = useState(initialMissions);
+  const [balance, setBalance] = useState(30040);
   const [items, setItems] = useState(achievements);
   return (
     <>
-      <MissionGauges data={missions} onClaim={() => {}} onRefresh={() => {}} />
-      <AchievementsGallery
-        items={items}
-        onClaim={async item =>
-          setItems(current =>
-            current.map(entry =>
-              entry.id === item.id ? { ...entry, claimedAt: now } : entry
-            )
-          )
-        }
+      <Topbar
+        preview
+        view="achievements"
+        name="Kitsune"
+        karas={balance}
+        notifications={[]}
       />
+      <main className="yk-goals-page">
+        <AchievementHeader items={items} />
+        <MissionGauges
+          data={missions}
+          onClaim={(g, p) => {
+            const tier = g.milestones.find(m => m.points === p);
+            if (!tier || tier.claimedAt || p > g.points) return;
+            setBalance(value => value + tier.reward);
+            setMissions({
+              ...missions,
+              periods: missions.periods.map(period =>
+                period !== g
+                  ? period
+                  : {
+                      ...g,
+                      milestones: g.milestones.map(m =>
+                        m === tier ? { ...m, claimedAt: now } : m
+                      )
+                    }
+              )
+            });
+          }}
+          onRefresh={() => {}}
+        />
+        <AchievementsGallery
+          items={items}
+          onClaim={async item => {
+            setBalance(value => value + item.karasReward);
+            setItems(current =>
+              current.map(entry =>
+                entry.id === item.id ? { ...entry, claimedAt: now } : entry
+              )
+            );
+          }}
+        />
+      </main>
     </>
   );
 }
@@ -378,14 +275,18 @@ export function NotificationsPreview({
   );
 }
 
-export function PhaseEightActionProof() {
+export function PhaseEightActionProof({
+  marketAchievement
+}: {
+  marketAchievement: Achievement;
+}) {
   const tNotifications = useTranslations("topbar");
   const notifications = rawNotifications.map(item =>
     notificationItem(item, tNotifications)
   );
   const [events, setEvents] = useState<string[]>([]);
   const started = useRef(false);
-  const [claimItem, setClaimItem] = useState(achievements[1]);
+  const [claimItem, setClaimItem] = useState(marketAchievement);
   const record = (event: string) =>
     setEvents(current =>
       current.includes(event) ? current : [...current, event]

@@ -5985,6 +5985,11 @@
     }
   },
   "missionUi": {
+    "allDone": "Both gauges are full. Any remaining missions are optional.",
+    "expand": "View all {count, number} missions",
+    "collapse": "Show less",
+    "claimTier": "Claim {amount, number} Karas at {points, number} points",
+    "full": "Goal reached",
     "title": "Missions",
     "eyebrow": "Your next reward",
     "intro": "Choose your missions. Reach 100 points in each gauge without completing them all.",

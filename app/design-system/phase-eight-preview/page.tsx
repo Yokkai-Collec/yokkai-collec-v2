@@ -1,3 +1,4 @@
+import { achievements, previewMissions, marketAchievement } from "./fixtures";
 import type { Metadata } from "next";
 import {
   AchievementsPreview,
@@ -18,14 +19,20 @@ export default async function Page({
   const { screen, state } = await searchParams;
   if (screen === "notifications" && state === "progress")
     return <NotificationsPreview mode="progress" />;
+  if (!screen || !["wishlist", "notifications", "proof"].includes(screen))
+    return (
+      <AchievementsPreview
+        key={state}
+        achievements={achievements}
+        initialMissions={previewMissions(state === "complete")}
+      />
+    );
   const title =
     screen === "wishlist"
       ? "Ma wishlist"
       : screen === "notifications"
         ? "Notifications"
-        : screen === "proof"
-          ? "Preuve des actions"
-          : "Succès";
+        : "Preuve des actions";
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-10">
       <p className="eyebrow">Phase 8 · Preview locale</p>
@@ -39,10 +46,8 @@ export default async function Page({
               state === "empty" ? "empty" : state === "error" ? "error" : "list"
             }
           />
-        ) : screen === "proof" ? (
-          <PhaseEightActionProof />
         ) : (
-          <AchievementsPreview />
+          <PhaseEightActionProof marketAchievement={marketAchievement} />
         )}
       </div>
     </main>

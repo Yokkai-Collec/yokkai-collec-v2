@@ -1,109 +1,263 @@
-.yk-missions {
-  margin: 1rem 0;
-  padding: clamp(1rem, 2.5vw, 1.25rem);
-  border: 1px solid var(--color-veil);
-  border-radius: 1rem;
-  background: var(--color-surface, #0b1220);
-  min-width: 0;
+.yk-goals-page {
+  width: calc(100% - 3rem);
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 2rem 0 5rem;
+  font-variant-numeric: tabular-nums;
 }
+.yk-goals-heading,
 .yk-mission-heading,
-.yk-mission-gauge > header {
+.yk-mission-pro,
+.yk-mission-gauge h3,
+.yk-mission-meter,
+.yk-mission-countdown,
+.yk-mission-milestones li > span,
+.yk-mission-done,
+.yk-mission-list li,
+.yk-missions-more,
+.yk-gallery-heading,
+.yk-gallery-heading h2,
+.yk-gallery-heading button,
+.yk-achievement-card .yk-claim-area span {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  gap: 0.5rem;
+}
+.yk-goals-heading,
+.yk-mission-heading,
+.yk-gallery-heading {
   justify-content: space-between;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+.yk-goals-heading .eyebrow {
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  font-size: 0.7rem;
+}
+.yk-goals-heading .yk-title {
+  letter-spacing: -0.04em;
+  margin-top: 0.45rem;
+  font-size: clamp(1.7rem, 3.8vw, 2.5rem);
+}
+.yk-goals-summary {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+  padding-block: 0.5rem;
+}
+.yk-goals-summary:hover,
+.yk-goals-summary strong {
+  color: var(--color-ink);
+}
+.yk-goals-summary strong {
+  margin-right: 0.2rem;
+  font-size: 1rem;
+}
+.yk-goals-meter {
+  margin-left: 1rem;
+  color: var(--color-accent-gold);
+  font-weight: 600;
+}
+.yk-goals-summary svg {
+  width: 1rem;
+  height: 1rem;
+}
+.yk-goals-summary .yk-achievement-global-track {
+  grid-column: 1 / -1;
+  background: #20283b;
+  height: 0.25rem;
+}
+.yk-goals-summary .yk-achievement-global-track i {
+  background: var(--color-accent-gold);
+}
+#missions,
+#achievements {
+  scroll-margin-top: 6rem;
+}
+.yk-missions {
+  margin: 1.4rem 0 2rem;
 }
 .yk-mission-heading {
-  margin-bottom: 0.75rem;
-}
-.yk-mission-heading h2 {
-  font-size: clamp(1.35rem, 4vw, 1.8rem);
-  margin: 0;
-}
-.yk-mission-heading p,
-.yk-mission-countdown,
-.yk-mission-done {
+  margin-bottom: 0.8rem;
   color: var(--color-ink-2);
-  font-size: 0.85rem;
-  line-height: 1.6;
+  font-size: 0.875rem;
 }
 .yk-mission-pro {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid var(--color-karas);
-  border-radius: 2rem;
-  color: var(--color-karas);
   font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--color-karas-readable-gold);
+}
+.yk-mission-pro svg {
+  width: 1.05rem;
 }
 .yk-mission-gauges {
   display: grid;
-  gap: 1.5rem;
-  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.25rem;
 }
 .yk-mission-gauge {
-  min-width: 0;
+  --tone: #ffb561;
+  --light: #ffe294;
+  --landscape: url("/images/mission-daily.svg");
+  --inset: 1.25rem;
+  background: #0b101d;
+  border: 1px solid #253149;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  box-shadow: 0 10px 24px #0002;
 }
-.yk-mission-gauge h3 {
-  font-size: 1.1rem;
+.yk-mission-gauge[data-period="weekly"] {
+  --tone: #b29bff;
+  --light: #ddd1ff;
+  --landscape: url("/images/mission-weekly.svg");
 }
 .yk-mission-gauge > header {
-  justify-content: flex-start;
-  margin-bottom: 0.5rem;
+  background:
+    linear-gradient(
+      0deg,
+      #0b101d 0%,
+      rgba(11, 16, 29, 0.92) 12%,
+      transparent 55%
+    ),
+    linear-gradient(
+      90deg,
+      #101422 6%,
+      #101422 40%,
+      rgba(13, 17, 32, 0.78) 53%,
+      transparent 73%
+    ),
+    var(--landscape) right top/auto 100% no-repeat,
+    #101422;
+  padding: 1.45rem var(--inset) 0.85rem;
+}
+.yk-mission-gauge h3 {
+  font-size: 1.22rem;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  text-shadow: 0 1px 6px #0008;
+}
+.yk-mission-gauge h3 svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--tone);
 }
 .yk-mission-countdown {
-  margin-left: auto;
+  font-size: 0.79rem;
+  gap: 0.35rem;
+  color: #c7cddd;
+  margin-top: 0.42rem;
+}
+.yk-mission-countdown svg,
+.yk-mission-done svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.yk-mission-meter {
+  margin-top: 1.3rem;
+  gap: 0.8rem;
 }
 .yk-mission-score {
-  font-size: 1.1rem;
-  color: var(--color-karas);
+  font-size: 1.5rem;
+  color: var(--light);
+  letter-spacing: -0.035em;
+  line-height: 1.25;
 }
 .yk-mission-score span {
-  font-size: 1rem;
-  color: var(--color-ink-2);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #b1bbd3;
+  margin-left: 0.1rem;
 }
-.yk-mission-gauge progress {
-  display: block;
-  width: 100%;
-  height: 0.65rem;
+.yk-mission-meter progress {
+  appearance: none;
+  height: 0.48rem;
+  width: 0;
+  flex: 1;
+  background: #283044;
+  border-radius: 1rem;
   border: 0;
-  border-radius: 1rem;
   overflow: hidden;
-  accent-color: var(--color-karas);
-  background: #1d2939;
 }
-.yk-mission-gauge progress::-webkit-progress-bar {
-  background: #1d2939;
+.yk-mission-meter progress::-webkit-progress-bar {
+  background: #283044;
 }
-.yk-mission-gauge progress::-webkit-progress-value {
-  background: var(--color-karas);
+.yk-mission-meter progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--tone), var(--light));
   border-radius: 1rem;
 }
-.yk-mission-gauge progress::-moz-progress-bar {
-  background: var(--color-karas);
+.yk-mission-meter progress::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--tone), var(--light));
+  border-radius: 1rem;
+}
+.yk-mission-done {
+  font-size: 0.78rem;
+  color: #75e5be;
+  gap: 0.18rem;
 }
 .yk-mission-milestones {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3.75rem, 1fr));
-  gap: 0.375rem;
-  margin: 0.75rem 0;
-  padding: 0;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.45rem;
   list-style: none;
+  margin: 0 var(--inset) 0.7rem;
+  padding: 0;
 }
-.yk-mission-milestones li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-  border: 1px solid var(--color-veil);
-  border-radius: 0.75rem;
-  padding: 0.5rem 0.35rem;
-  font-size: 0.75rem;
-}
-/* Claimable blocks: an invisible button stretched over the highlighted block. */
-.yk-achievement-card,
 .yk-mission-milestones li {
   position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  color: #aab3cd;
+  border: 1px solid #232c41;
+  background: #101728;
+  border-radius: 0.65rem;
+  padding: 0.6rem 0;
+  font-size: 0.74rem;
+  font-weight: 550;
+}
+.yk-mission-milestones li > span:first-child {
+  gap: 0.22rem;
+}
+.yk-mission-milestones svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.yk-goals-page .yk-karas,
+.yk-mission-milestones .yk-karas {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  border: 0;
+  gap: 0.48rem;
+  font-size: 0.98rem;
+}
+.yk-mission-milestones .is-claimed {
+  background: #0d2024;
+  border-color: #1b3d42;
+  color: #68daba;
+}
+.yk-mission-milestones .is-claimed svg {
+  stroke-width: 3;
+}
+.yk-mission-milestones li:not(.is-ready) .yk-karas {
+  color: #ced3e0;
+  font-weight: 600;
+}
+.yk-mission-milestones li:not(.is-ready) .yk-karas-gem {
+  opacity: 0.78;
+}
+.yk-mission-milestones .is-ready {
+  background: linear-gradient(#433022, #241e17);
+  color: #ffe29c;
+  border-color: #f8bf56;
+  box-shadow: 0 0 14px #f7ae321a;
 }
 .yk-claim-area {
   position: absolute;
@@ -112,9 +266,8 @@
   cursor: pointer;
   transition: background-color 150ms ease;
 }
-.yk-claim-area:hover:not(:disabled),
-.yk-claim-area:active:not(:disabled) {
-  background: color-mix(in srgb, var(--color-karas) 10%, transparent);
+.yk-claim-area:hover:not(:disabled) {
+  background: #ffcf6214;
 }
 .yk-claim-area:focus-visible {
   outline: 2px solid var(--color-focus-ring);
@@ -123,167 +276,404 @@
 .yk-claim-area:disabled {
   cursor: progress;
 }
-.yk-mission-milestones .is-ready {
-  background: color-mix(in srgb, var(--color-karas) 8%, transparent);
-}
-/* Locked rewards recede; state is carried by the border, not by a label. */
-.yk-mission-milestones li:not(.is-ready, .is-claimed) {
-  opacity: 0.55;
-}
-.yk-mission-milestones .is-ready {
-  border-color: var(--color-karas);
-}
-.yk-mission-milestones .is-claimed {
-  border-color: color-mix(in srgb, var(--color-success) 45%, transparent);
-}
-.yk-mission-milestones .is-claimed > span:first-child {
-  color: var(--color-success);
-}
 .yk-mission-list {
   list-style: none;
-  margin: 0;
   padding: 0;
+  margin: 0 var(--inset);
 }
 .yk-mission-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.55rem 0;
-  border-top: 1px solid var(--color-veil);
+  gap: 0.8rem;
+  min-height: 4rem;
+  padding: 0.63rem 0;
+}
+.yk-mission-list li + li {
+  border-top: 1px solid #1b2436;
+}
+.yk-mission-symbol {
+  width: 2.1rem;
+  height: 2.1rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.6rem;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  flex-shrink: 0;
+}
+.yk-mission-symbol svg {
+  width: 1.15rem;
 }
 .yk-mission-list li > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.5rem;
   min-width: 0;
+  flex: 1;
   overflow-wrap: anywhere;
 }
 .yk-mission-list p {
-  font-size: 0.85rem;
-  line-height: 1.5;
-  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 570;
+  line-height: 1.35;
 }
-.yk-mission-list li > strong {
-  flex-shrink: 0;
-  color: var(--color-karas);
+.yk-mission-list li > div > span {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #a6b0c7;
+  font-size: 0.73rem;
+  margin-top: 0.2rem;
+}
+.yk-mission-list i {
+  display: block;
+  height: 0.22rem;
+  border-radius: 0.5rem;
+}
+.yk-mission-list span > i {
+  width: 5rem;
+  background: #253048;
+}
+.yk-mission-list i i {
+  background: var(--tone);
+}
+.yk-mission-list strong {
   font-size: 0.8rem;
-}
-.yk-mission-list li > div > span:last-child {
-  font-size: 0.7rem;
-  color: var(--color-ink-2);
+  color: var(--light);
+  font-weight: 650;
 }
 .yk-mission-list .is-complete p {
-  color: var(--color-ink-2);
+  color: #a7b2c9;
 }
-.yk-mission-launch {
-  padding: 1rem 0;
+.yk-mission-list .is-complete strong,
+.is-complete .yk-mission-symbol {
+  color: #68daba;
 }
-/* One card per family; the arrows browse its milestones in place. */
+.is-complete .yk-mission-symbol {
+  background: #15302d;
+}
+.yk-missions-more {
+  width: 100%;
+  justify-content: center;
+  background: #101625;
+  color: #c6d0e6;
+  min-height: 2.8rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border-top: 1px solid #212a40;
+}
+.yk-missions-more:hover {
+  color: white;
+  background: #171e31;
+}
+.yk-missions-more:focus-visible {
+  outline-offset: -3px;
+}
+.yk-missions-more svg {
+  width: 1rem;
+}
+.yk-missions-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.yk-gallery-heading h2 {
+  font-size: 1.55rem;
+  letter-spacing: -0.03em;
+  gap: 0.65rem;
+}
+.yk-gallery-heading h2 svg {
+  color: var(--color-karas-readable-gold);
+  width: 1.55rem;
+  height: 1.55rem;
+}
+.yk-gallery-heading button {
+  font-size: 0.8rem;
+  padding: 0.55rem 0.85rem;
+  background: #ffd3630c;
+  border: 1px solid #ffc95e55;
+  border-radius: 2rem;
+  color: var(--color-karas-readable-gold);
+  font-weight: 600;
+}
+.yk-gallery-heading button[aria-pressed="true"],
+.yk-gallery-heading button:hover {
+  background: #ffda80;
+  color: #181105;
+}
+.yk-gallery-heading button svg {
+  width: 1.05rem;
+}
 .yk-achievement-family {
-  position: relative;
   display: grid;
   min-width: 0;
+  position: relative;
+}
+.yk-achievement-card {
+  position: relative;
 }
 .yk-achievement-card[hidden] {
   display: none;
 }
 .yk-achievement-tiers {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  top: 0.65rem;
+  right: 0.45rem;
   display: flex;
   align-items: center;
   color: var(--color-ink-2);
-  font-size: 0.75rem;
+  font-size: 0.76rem;
 }
 .yk-achievement-tiers button {
   width: 2rem;
   height: 2rem;
   border-radius: 999px;
-  cursor: pointer;
   font-size: 1.25rem;
   line-height: 1;
 }
 .yk-achievement-tiers button:hover:not(:disabled) {
-  background: var(--color-elevated);
-  color: var(--color-ink);
-}
-.yk-achievement-tiers button:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 1px;
+  background: #263149;
+  color: white;
 }
 .yk-achievement-tiers button:disabled {
   opacity: 0.35;
-  cursor: default;
 }
 .has-tiers .yk-achievement-title {
-  padding-right: 5.5rem;
-}
-.yk-achievement-card .eyebrow {
-  margin-bottom: 0.25rem;
-}
-.yk-achievement-summary .yk-status-pill {
-  margin-top: 0.5rem;
+  padding-right: 5.4rem;
 }
 .yk-achievement-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 1rem 0 0;
+  gap: 0.42rem;
+  margin: 0.9rem 0 1.1rem;
 }
 .yk-achievement-filters button {
-  min-height: 44px;
+  min-height: 2.35rem;
+  font-size: 0.81rem;
+  padding: 0.3rem 0.87rem;
+  border-radius: 2rem;
 }
 .yk-achievement-filters button[aria-pressed="true"] {
-  border-color: var(--color-accent-gold);
-  background: color-mix(
-    in srgb,
-    var(--color-accent-gold) 12%,
-    var(--color-surface)
-  );
-  color: var(--color-ink);
+  border-color: #ffce6d75;
+  background: #ffce6d18;
+  color: #ffda80;
 }
-.yk-achievement-card header > div,
-.yk-achievement-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.yk-goals-page .yk-achievement-grid {
+  gap: 1rem;
 }
-@media (min-width: 860px) {
+.yk-goals-page .yk-achievement-card {
+  padding: 1.1rem;
+  border-radius: 1rem;
+  background: #0b101d;
+  border-color: #232e44;
+  gap: 0.85rem;
+}
+.yk-goals-page .yk-achievement-card.is-completed {
+  border-color: #ffd07066;
+  background: linear-gradient(130deg, #241e17, #0b101d 70%);
+  box-shadow: none;
+}
+.yk-achievement-card .eyebrow {
+  margin-bottom: 0.25rem;
+}
+.yk-goals-page .yk-achievement-icon {
+  border-radius: 0.7rem;
+  background: #172440;
+  color: #a1c4ff;
+  border: 0;
+}
+.yk-goals-page [data-section="collection"] .yk-achievement-icon {
+  background: #241c40;
+  color: #ceacff;
+}
+.yk-goals-page .is-completed .yk-achievement-icon {
+  background: #44311a;
+  color: #ffda80;
+}
+.yk-goals-page .is-claimed .yk-achievement-icon {
+  background: #122c2a;
+  color: #64e7c7;
+}
+.yk-goals-page .yk-achievement-track {
+  background: #263047;
+}
+.yk-goals-page .yk-achievement-track i {
+  background: linear-gradient(90deg, #5989ef, #99c9ff);
+}
+.yk-goals-page .is-completed .yk-achievement-track i {
+  background: linear-gradient(90deg, #f3a935, #ffe494);
+}
+.yk-goals-page .is-claimed .yk-achievement-track i {
+  background: #64e7c7;
+}
+.yk-goals-page .yk-achievement-card > footer {
+  flex-direction: row;
+  align-items: center;
+}
+.yk-achievement-card .yk-claim-area {
+  position: static;
+}
+.yk-achievement-card .yk-claim-area::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.yk-achievement-card .yk-claim-area:focus-visible::after {
+  outline: 2px solid var(--color-focus-ring);
+}
+.yk-achievement-card .yk-claim-area span,
+.yk-received {
+  font-size: 0.78rem;
+  color: #ffda80;
+  font-weight: 650;
+  gap: 0.35rem;
+}
+.yk-achievement-card .yk-claim-area svg {
+  width: 1rem;
+}
+.yk-received {
+  color: #64e7c7;
+}
+@media (min-width: 930px) {
   .yk-achievement-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 1024px) {
-  .yk-mission-gauges {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem;
+@media (max-width: 900px) {
+  .yk-goals-page {
+    width: min(100% - 2rem, 40rem);
+    padding-top: 1.4rem;
   }
-}
-@media (max-width: 700px) {
-  /* One scrollable row instead of four wrapped rows of section filters. */
+  .yk-mission-gauges,
+  .yk-achievement-grid {
+    grid-template-columns: 1fr;
+  }
+  .yk-goals-summary {
+    width: 100%;
+  }
+  .yk-mission-heading {
+    gap: 0.4rem;
+    font-size: 0.8rem;
+  }
+  .yk-missions {
+    margin: 1rem 0 1.35rem;
+  }
   .yk-achievement-filters {
     flex-wrap: nowrap;
     overflow-x: auto;
-    padding-bottom: 0.5rem;
+    padding: 0.2rem 0 0.45rem;
+    margin: 0.5rem 0;
   }
   .yk-achievement-filters button {
     flex: 0 0 auto;
+    min-height: 2.75rem;
   }
 }
-@media (max-width: 480px) {
-  .yk-achievement-summary {
-    grid-template-columns: minmax(0, 1fr) auto;
+@media (max-width: 530px) {
+  .yk-mission-gauge {
+    --inset: 0.9rem;
   }
-  .yk-achievement-global-track {
-    grid-column: 1/-1;
+  .yk-mission-gauge > header {
+    background-size:
+      100% 100%,
+      100% 100%,
+      auto 87%;
+    background-position:
+      center,
+      center,
+      right -1.6rem top;
+    padding-top: 1.1rem;
   }
-  .yk-achievement-card footer {
-    flex-wrap: wrap;
+  .yk-mission-gauge h3 {
+    font-size: 1.02rem;
   }
-  .yk-mission-list li > strong {
-    max-width: 5rem;
-    text-align: right;
+  .yk-mission-meter {
+    margin-top: 1.6rem;
+  }
+  .yk-mission-milestones {
+    gap: 0.28rem;
+  }
+  .yk-mission-milestones li {
+    font-size: 0.66rem;
+  }
+  .yk-mission-milestones li > span:first-child {
+    flex-direction: column;
+    gap: 0.12rem;
+    white-space: nowrap;
+  }
+  .yk-mission-milestones svg {
+    height: 0.8rem;
+  }
+  .yk-mission-milestones svg {
+    width: 0.7rem;
+  }
+  .yk-mission-milestones .yk-karas {
+    font-size: 0.84rem;
+    gap: 0.35rem;
+  }
+  .yk-mission-milestones .yk-karas-gem {
+    width: 8px;
+    height: 8px;
+  }
+  .yk-mission-list li {
+    gap: 0.6rem;
+  }
+  .yk-mission-list p {
+    font-size: 0.82rem;
+  }
+  .yk-mission-list strong {
+    font-size: 0.73rem;
+  }
+  .yk-mission-heading p {
+    max-width: 38ch;
+  }
+  .yk-goals-summary {
+    font-size: 0.78rem;
+  }
+  .yk-gallery-heading button {
+    padding: 0.45rem 0.6rem;
+    font-size: 0.75rem;
+  }
+  .yk-gallery-heading h2 {
+    font-size: 1.3rem;
+  }
+}
+@media (max-width: 370px) {
+  .yk-goals-page {
+    width: calc(100% - 1.2rem);
+  }
+  .yk-mission-gauge {
+    --inset: 0.6rem;
+  }
+  .yk-mission-milestones li > span:first-child {
+    gap: 0.1rem;
+  }
+  .yk-mission-gauge h3 {
+    font-size: 0.94rem;
+  }
+  .yk-mission-list li {
+    gap: 0.45rem;
+  }
+  .yk-goals-heading .eyebrow {
+    font-size: 0.63rem;
+  }
+  .yk-mission-symbol {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+  .yk-goals-page .yk-achievement-card {
+    padding: 0.85rem;
+  }
+  .yk-mission-gauge > header {
+    background-position:
+      center,
+      center,
+      right -2.3rem top;
+  }
+  .yk-mission-gauge h3 {
+    max-width: 65%;
+    line-height: 1.15;
+    min-height: 2.2rem;
+  }
+  .yk-mission-gauge h3 svg {
+    flex: none;
+  }
+  .yk-mission-meter {
+    margin-top: 1rem;
   }
 }
