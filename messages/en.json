@@ -5596,6 +5596,17 @@
     "notObserved": "Not observed in the past 7 days"
   },
   "tradeDesign": {
+    "intro": "Trade cards and Karas with your friends.",
+    "received": "Received",
+    "sent": "Sent",
+    "switchFriend": "Back to friends",
+    "allFriends": "All",
+    "moreFriends": "{count, plural, one {Show # more friend} other {Show # more friends}}",
+    "collapseFriends": "Show fewer",
+    "moreCards": "Show more ({count})",
+    "collapseCards": "Show fewer",
+    "noOnline": "No friends online in this list.",
+    "selectFriend": "Choose a friend",
     "title": "Your trades",
     "subtitle": "Compare both sides. Find your next favorite.",
     "secure": "Secure exchange",

@@ -178,6 +178,9 @@ function componentHarness(adapter, props = {}) {
   const same = (a, b) =>
     a && b && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
   const hooks = {
+    useSyncExternalStore(_subscribe, _getSnapshot, getServerSnapshot) {
+      return getServerSnapshot();
+    },
     useState(initial) {
       const i = index++;
       state[i] ??= {
@@ -327,7 +330,7 @@ const offer = () => ({
 function adapter(overrides = {}) {
   return {
     friendships: async () => ({
-      friends: [{ id: friend, pseudo: "Alias" }],
+      friends: [{ id: friend, pseudo: "Alias", isOnline: true }],
       incoming: [],
       outgoing: []
     }),
@@ -344,6 +347,86 @@ function adapter(overrides = {}) {
     ...overrides
   };
 }
+test("trades start with online friends and All allows searching and expanding the complete list", async () => {
+  const people = Array.from({ length: 102 }, (_, i) =>
+    i
+      ? { id: String(i), pseudo: "Player " + i, isOnline: false }
+      : { id: friend, pseudo: "Alias", isOnline: true }
+  );
+  const h = componentHarness(
+    adapter({
+      friendships: async () => ({ friends: people, incoming: [], outgoing: [] })
+    })
+  );
+  const chips = () => h.all().filter(n => n.type?.name === "Chip");
+  const amount = () =>
+    h.all().find(n => n.type === "input" && n.props.type === "number");
+  const back = () => h.all().find(n => n.props?.className === "yk-trade-back");
+  const more = () =>
+    h.all().find(n => n.props?.className === "yk-more-partners");
+  const collapse = () =>
+    h.all().find(n => n.props?.className === "yk-collapse-partners");
+  const search = value =>
+    h
+      .all()
+      .find(n => n.props?.type === "search")
+      .props.onChange({ target: { value } });
+  const filters = () =>
+    h.all().find(n => n.props?.className === "yk-partner-filters").props
+      .children;
+  await h.settle();
+  assert.equal(filters()[0].props["aria-pressed"], true);
+  assert.equal(filters()[1].props["aria-pressed"], false);
+  assert.deepEqual(
+    chips().map(chip => chip.props["aria-label"]),
+    ["Alias"]
+  );
+  filters()[1].props.onClick();
+  await h.settle();
+  assert.equal(filters()[1].props["aria-pressed"], true);
+  assert.equal(chips().length, 20);
+  assert.equal(more().props.children[0], "Show 20 more friends");
+  assert.equal(collapse(), undefined);
+  search("player 101");
+  await h.settle();
+  assert.equal(chips().length, 1);
+  assert.equal(chips()[0].props["aria-label"], "Player 101");
+  assert.equal(more(), undefined);
+  search("");
+  await h.settle();
+  for (const count of [40, 60, 80, 100, 102]) {
+    assert.equal(
+      more().props.children[0],
+      count === 102 ? "Show 2 more friends" : "Show 20 more friends"
+    );
+    more().props.onClick();
+    await h.settle();
+    assert.equal(chips().length, count);
+    assert.equal(collapse().props.children[0], "Show fewer");
+  }
+  assert.equal(more(), undefined);
+  collapse().props.onClick();
+  await h.settle();
+  assert.equal(chips().length, 20);
+  more().props.onClick();
+  await h.settle();
+  assert.equal(chips().length, 40);
+  chips()[0].props.onClick();
+  await h.settle();
+  assert.equal(chips().length, 0);
+  amount().props.onChange({ target: { value: "30" } });
+  await h.settle();
+  back().props.onClick();
+  await h.settle();
+  assert.equal(chips().length, 40);
+  assert.equal(back(), undefined);
+  assert.equal(amount(), undefined);
+  assert.ok(!h.all().some(n => n.props?.className === "yk-trade-composer"));
+  chips()[0].props.onClick();
+  await h.settle();
+  assert.equal(amount().props.value, "30");
+});
+
 test("choosing a friend shows the draft while the collections load and polling does not start a duplicate load", async () => {
   let requests = 0;
   let resolveContext;

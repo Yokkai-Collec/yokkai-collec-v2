@@ -85,14 +85,16 @@ export function StyledPlayerName({
   name,
   playerId,
   cosmetics,
+  proBadgeOnly = false,
   fallbackLabel
 }: {
   name: string;
   playerId?: string | null;
   cosmetics?: PlayerCosmetics;
+  proBadgeOnly?: boolean;
   fallbackLabel?: string;
 }) {
-  const official = playerId === OFFICIAL_ACCOUNT_ID;
+  const official = !proBadgeOnly && playerId === OFFICIAL_ACCOUNT_ID;
   const label = fallbackLabel ?? name;
   if (!cosmetics?.active) {
     if (!official) return <>{label}</>;
@@ -119,9 +121,10 @@ export function StyledPlayerName({
       </span>
       {official && <OfficialAccountBadge />}
       <PlayerProBadge name={name} cosmetics={cosmetics} />
-      {style.badges.map(badge => (
-        <DecorativeBadge key={badge} badge={badge} />
-      ))}
+      {!proBadgeOnly &&
+        style.badges.map(badge => (
+          <DecorativeBadge key={badge} badge={badge} />
+        ))}
     </span>
   );
 }
