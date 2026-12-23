@@ -24,6 +24,7 @@ function load(file, mocks) {
     {
       exports,
       Error,
+      window: new EventTarget(),
       process: { env: { NEXT_PUBLIC_STABLE_BINDERS_ENABLED: "true" } },
       require: name =>
         name === "@/lib/ui/license-name"
@@ -126,6 +127,10 @@ function harness(adapter) {
         .join(",")
     });
   const { ProfileExperience } = load("components/profile.tsx", {
+    "@/components/login-frames": load("components/login-frame-art.tsx", {
+      "@/styles/login-frames.css": {}
+    }),
+    "@/components/login-banner": load("components/login-banner.tsx", {}),
     react: {
       ...React,
       useSyncExternalStore: (_subscribe, _client, server) => server(),

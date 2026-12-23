@@ -31,6 +31,7 @@ function load(name) {
       exports,
       require: name => {
         if (name === "@/lib/ui/license-name") return licenseName;
+        if (name === "@/components/login-title") return load("login-title");
         if (name === "@/components/completion-titles")
           return { useCompletionTitles: () => ({}) };
         if (name === "@/lib/ui/completion-title")
