@@ -115,11 +115,15 @@ async function visitFor(userId: string) {
 export default function DailyLogin({
   userId,
   pseudo,
-  avatar
+  avatar,
+  menu,
+  onSelect
 }: {
   userId: string;
   pseudo: string;
   avatar?: string | null;
+  menu: HTMLElement | null;
+  onSelect: () => void;
 }) {
   const t = useTranslations("dailyLogin");
 
@@ -276,8 +280,8 @@ export default function DailyLogin({
     }
   }
   function show() {
+    onSelect();
     setLevels(null);
-
     waiting.current = true;
     setRetry(n => n + 1);
   }
@@ -303,7 +307,7 @@ export default function DailyLogin({
       </button>
     );
   }
-  const ready = calendar && !calendar.claimed && !calendar.complete;
+  const ready = !!calendar && !calendar.claimed && !calendar.complete;
   const totalDay = calendar ? calendar.total + Number(!calendar.claimed) : 1;
   const daily = calendar?.rewards?.find(g => g.day === totalDay);
   const next = calendar?.milestones.find(m => m.days > totalDay);
@@ -315,21 +319,24 @@ export default function DailyLogin({
         extra.title ? t("titleLabel", { name: names(extra.title) }) : ""
       ].filter(Boolean)
     : [];
-  const buttonLabel = ready ? t("title") + " · " + t("pending") : t("title");
   return (
     <>
       <DailyArt />
-      <button
-        type="button"
-        title={buttonLabel}
-        aria-label={buttonLabel}
-        aria-haspopup="dialog"
-        className="yk-icon-button yk-daily-trigger"
-        onClick={show}
-      >
-        <Icon name="gift" />
-        {ready && <span />}
-      </button>
+      {/* Keep the visit timer mounted even when the profile menu is closed. */}
+      {menu &&
+        createPortal(
+          <button
+            type="button"
+            className="yk-account-action yk-daily-trigger"
+            aria-haspopup="dialog"
+            onClick={show}
+          >
+            <Icon name="gift" />
+            {t("title")}
+            {ready && <span className="sr-only">{t("pending")}</span>}
+          </button>,
+          menu
+        )}
       {open &&
         createPortal(
           <Modal

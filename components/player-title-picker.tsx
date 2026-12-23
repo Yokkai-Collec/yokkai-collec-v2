@@ -9,7 +9,11 @@ import { completionTitle } from "@/lib/ui/completion-title";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import binders from "@/lib/ui/master-title-binders.json";
 import { PrestigeEmblem } from "@/components/prestige-emblem";
-import { isLoginTitle, loginTitles, LoginTitle } from "./login-title";
+import {
+  isLoginTitle,
+  loginTitles,
+  LoginTitle
+} from "@/components/login-title";
 
 const starters = ["collector", "reseller", "explorer"];
 const milestones: Record<string, number> = {

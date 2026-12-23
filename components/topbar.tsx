@@ -17,7 +17,7 @@ const subscribeToHydration = () => () => {};
 import Link from "next/link";
 import { LocaleSelector } from "@/components/locale-controls";
 import Image from "next/image";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CollectedCard } from "@/lib/data/cards";
 import { Avatar, Karas, NotificationBellIcon } from "@/components/ui";
 import "@/styles/topbar.css";
@@ -185,6 +185,10 @@ export function Topbar({
   const [refundId, setRefundId] = useState<string>();
   const [mobileMenu, setMobileMenu] = useState(false);
   const [profile, setProfile] = useState<Profile>();
+  const accountTrigger = useRef<HTMLButtonElement>(null);
+  const [accountActions, setAccountActions] = useState<HTMLElement | null>(
+    null
+  );
   const avatarUrl = profile?.avatarUrl ?? undefined;
   const newTitleCount =
     providedUnseenTitleCount ?? profile?.unseenTitleIds?.length ?? 0;
@@ -396,14 +400,6 @@ export function Topbar({
           )}
         </nav>
         <div className="yk-topbar-actions">
-          {secondaryReady && profile?.id && view !== "admin" && (
-            <DailyLogin
-              key={profile.id}
-              userId={profile.id}
-              pseudo={profile.pseudo}
-              avatar={profile.avatarUrl}
-            />
-          )}
           <button
             type="button"
             className="yk-icon-button yk-menu-toggle"
@@ -650,6 +646,7 @@ export function Topbar({
           <div className="relative">
             <button
               type="button"
+              ref={accountTrigger}
               aria-label={t("openMyAccount")}
               aria-describedby={
                 [progressDescriptionId, titleDescriptionId]
@@ -731,6 +728,7 @@ export function Topbar({
                     <LocaleSelector />
                   </div>
                   <nav
+                    ref={setAccountActions}
                     aria-label={t("profileActions")}
                     className="yk-account-actions"
                   >
@@ -816,6 +814,19 @@ export function Topbar({
           </div>
         </div>
       </header>
+      {secondaryReady && profile?.id && view !== "admin" && (
+        <DailyLogin
+          key={profile.id}
+          userId={profile.id}
+          pseudo={profile.pseudo}
+          avatar={profile.avatarUrl}
+          menu={accountActions}
+          onSelect={() => {
+            setPanel(null);
+            accountTrigger.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
       <ProPromotion
         enabled={secondaryReady && view === "home"}
         dismissible={false}

@@ -1,5 +1,5 @@
 "use client";
-import { LoginFinish, useLoginFinish } from "./login-finish";
+import { LoginFinish, useLoginFinish } from "@/components/login-finish";
 import { MasterWarning } from "@/components/trade-card-effects";
 import { CardPagination } from "@/components/browse-footer";
 import {

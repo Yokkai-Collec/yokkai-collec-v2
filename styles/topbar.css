@@ -357,6 +357,15 @@
   inset-inline-end: -3px;
   box-shadow: 0 0 0 2px var(--color-surface);
 }
+.yk-daily-trigger svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .yk-account-achievements,
 .yk-account-profile {
   position: relative;
@@ -378,7 +387,8 @@
   top: calc(100% + calc(var(--spacing) * 3));
   right: 0;
   width: min(280px, calc(100vw - 32px));
-  overflow: hidden;
+  max-height: calc(100dvh - var(--topbar-height) - 32px);
+  overflow: hidden auto;
   border: 1px solid #344964;
   border-radius: 14px;
   padding: calc(var(--spacing) * 4);

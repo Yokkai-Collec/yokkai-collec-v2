@@ -1,13 +1,13 @@
 "use client";
 
 import { Avatar } from "@/components/ui";
-import { LoginFrame, type Props } from "./login-frame-art";
+import { LoginFrame, type Props } from "@/components/login-frame-art";
 export {
   LoginFrame,
   equippedFrame,
   type FrameDay,
   type FrameStyle
-} from "./login-frame-art";
+} from "@/components/login-frame-art";
 
 export function FramedAvatar({
   day,

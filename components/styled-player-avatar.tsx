@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { equippedFrame } from "./login-frame-art";
+import { equippedFrame } from "@/components/login-frame-art";
 import { Avatar } from "@/components/ui";
 import { AvatarDecoration } from "@/components/avatar-decoration";
 import type { PlayerCosmetics } from "@/components/styled-player-name";
