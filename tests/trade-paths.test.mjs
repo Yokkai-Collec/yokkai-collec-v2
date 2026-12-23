@@ -330,7 +330,7 @@ const offer = () => ({
 function adapter(overrides = {}) {
   return {
     friendships: async () => ({
-      friends: [{ id: friend, pseudo: "Alias" }],
+      friends: [{ id: friend, pseudo: "Alias", isOnline: true }],
       incoming: [],
       outgoing: []
     }),
@@ -347,11 +347,11 @@ function adapter(overrides = {}) {
     ...overrides
   };
 }
-test("friend search includes hidden entries and returning from a draft preserves the expanded list", async () => {
+test("trades start with online friends and All allows searching and expanding the complete list", async () => {
   const people = Array.from({ length: 102 }, (_, i) =>
     i
-      ? { id: String(i), pseudo: "Player " + i }
-      : { id: friend, pseudo: "Alias" }
+      ? { id: String(i), pseudo: "Player " + i, isOnline: false }
+      : { id: friend, pseudo: "Alias", isOnline: true }
   );
   const h = componentHarness(
     adapter({
@@ -371,7 +371,19 @@ test("friend search includes hidden entries and returning from a draft preserves
       .all()
       .find(n => n.props?.type === "search")
       .props.onChange({ target: { value } });
+  const filters = () =>
+    h.all().find(n => n.props?.className === "yk-partner-filters").props
+      .children;
   await h.settle();
+  assert.equal(filters()[0].props["aria-pressed"], true);
+  assert.equal(filters()[1].props["aria-pressed"], false);
+  assert.deepEqual(
+    chips().map(chip => chip.props["aria-label"]),
+    ["Alias"]
+  );
+  filters()[1].props.onClick();
+  await h.settle();
+  assert.equal(filters()[1].props["aria-pressed"], true);
   assert.equal(chips().length, 20);
   assert.equal(more().props.children[0], "Show 20 more friends");
   assert.equal(collapse(), undefined);

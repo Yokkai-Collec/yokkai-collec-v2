@@ -830,7 +830,7 @@ export function TradesPanel({
     () => partnerPageSize
   );
   const [extraFriends, setExtraFriends] = useState(0);
-  const [onlineOnly, setOnlineOnly] = useState(false);
+  const [onlineOnly, setOnlineOnly] = useState(true);
   const [changingFriend, setChangingFriend] = useState(false);
   const [friendsLoading, setFriendsLoading] = useState(true);
   const [friendQuery, setFriendQuery] = useState("");
