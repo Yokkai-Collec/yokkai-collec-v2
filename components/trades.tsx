@@ -1,4 +1,9 @@
 "use client";
+import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
+import { StyledPlayerName } from "@/components/styled-player-name";
+import { PlayerTitle } from "@/components/player-title";
+import { localizedPresence } from "@/lib/ui/friend-presence";
+import { TradeBanner, TradeIcon } from "@/components/trade-banner";
 import { CommerceGate } from "@/components/commerce-access";
 import { useSyncExternalStore } from "react";
 import { i18nEnabled } from "@/i18n/locale";
@@ -10,7 +15,6 @@ import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Avatar,
   Button,
   Chip,
   Feedback,
@@ -76,20 +80,47 @@ const rarityText: Record<Rarity, string> = {
 
 type OfferCardsProps = {
   cards: CollectedCard[];
+  paginate?: boolean;
   ownedVariants?: ReadonlyMap<string, number>;
   onRemove?: (instanceIds: string[]) => void;
 };
 function OfferCards(props: OfferCardsProps) {
   const { cards, onRemove, ownedVariants } = props;
-  if (onRemove || ownedVariants) return <ReviewCards {...props} />;
+  if (onRemove || ownedVariants || props.paginate)
+    return <ReviewCards {...props} />;
   return <ReviewCards cards={cards} />;
 }
-function ReviewCards({ cards, onRemove, ownedVariants }: OfferCardsProps) {
+function ReviewCards({
+  cards,
+  onRemove,
+  ownedVariants,
+  paginate
+}: OfferCardsProps) {
   const tPr4 = useTranslations();
+  const groups = useMemo(() => groupTradeCards(cards), [cards]);
+  const compact = groups.length >= 7;
+  const grid = useRef<HTMLDivElement>(null);
+  const [columns, setColumns] = useState(3);
+  const [rows, setRows] = useState(2);
+  const paged = paginate && compact;
+  useEffect(() => {
+    const element = grid.current;
+    if (!paged || !element) return;
+    // Let the actual grid decide how many cards fit, including in narrow panels.
+    const observer = new ResizeObserver(() => {
+      const tracks = getComputedStyle(element).gridTemplateColumns;
+      if (tracks !== "none") setColumns(tracks.split(" ").length);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [paged]);
+  const visible = paged ? groups.slice(0, columns * rows) : groups;
+  const remaining =
+    cards.length - visible.reduce((n, group) => n + group.cards.length, 0);
   return cards.length ? (
     <div className="yk-trade-lot-grid">
-      <div className="yk-trade-review-cards">
-        {groupTradeCards(cards).map(group => {
+      <div className="yk-trade-review-cards" ref={grid} data-compact={compact}>
+        {visible.map(group => {
           const card = group.representative;
           return (
             <div
@@ -151,11 +182,48 @@ function ReviewCards({ cards, onRemove, ownedVariants }: OfferCardsProps) {
           );
         })}
       </div>
+      {paged && groups.length > columns * 2 && (
+        <div className="yk-lot-actions">
+          {remaining > 0 && (
+            <Button
+              variant="secondary"
+              onClick={() => setRows(value => value + 2)}
+            >
+              {tPr4("tradeDesign.moreCards", { count: remaining })}
+              <TradeIcon name="next" />
+            </Button>
+          )}
+          {rows > 2 && (
+            <Button
+              variant="secondary"
+              className="yk-collapse-lot"
+              onClick={() => {
+                setRows(2);
+                grid.current?.scrollIntoView({ block: "start" });
+              }}
+            >
+              {tPr4("tradeDesign.collapseCards")}
+              <TradeIcon name="next" />
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   ) : (
     <p className="mt-3 text-xs text-ink-3">{tPr4("socialUi.noCards")}</p>
   );
 }
+const partnerPageSize = 20;
+const mobilePartnerQuery = "(max-width: 680px)";
+function subscribePartnerWidth(notify: () => void) {
+  const media = window.matchMedia(mobilePartnerQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+function getPartnerLimit() {
+  return window.matchMedia(mobilePartnerQuery).matches ? 8 : partnerPageSize;
+}
+
 type TradeTab = "compose" | "received" | "sent" | "history";
 
 // Serialize refreshes around mutations. A read started before accept/cancel
@@ -202,7 +270,85 @@ function createTradeOfferReader(
   };
 }
 
+function PartnerDetails({ friend }: { friend: FriendUser }) {
+  const t = useTranslations("socialFriends");
+  const format = useFormatter();
+  return (
+    <>
+      <span aria-hidden="true">
+        <StyledPlayerAvatar
+          name={friend.pseudo}
+          image={friend.avatarUrl ?? undefined}
+          cosmetics={friend.profileStyle}
+          online={friend.isOnline}
+          size={44}
+        />
+      </span>
+      <span className="yk-partner-copy">
+        <strong title={friend.pseudo}>
+          <StyledPlayerName
+            proBadgeOnly
+            name={friend.pseudo}
+            playerId={friend.id}
+            cosmetics={friend.profileStyle}
+          />
+        </strong>
+        {(friend.isOnline !== undefined || friend.lastSeenAt) && (
+          <small data-online={friend.isOnline}>
+            {localizedPresence(friend, t, format)}
+          </small>
+        )}
+      </span>
+      <TradeIcon name="next" />
+    </>
+  );
+}
+
+type TradePlayers = ReadonlyMap<string, FriendUser>;
+function OfferPlayer({
+  offer,
+  players,
+  children
+}: {
+  offer: TradeOffer;
+  players: TradePlayers;
+  children?: React.ReactNode;
+}) {
+  const t = useTranslations();
+  const id = offer.incoming ? offer.fromUser : offer.toUser;
+  const person = id ? players.get(id) : undefined;
+  const name = !id
+    ? t("profileUi.deletedPlayer")
+    : (person?.pseudo ?? (offer.incoming ? offer.fromPseudo : offer.toPseudo));
+  const avatar = id
+    ? (person?.avatarUrl ??
+      (offer.incoming ? offer.fromAvatarUrl : offer.toAvatarUrl))
+    : null;
+  return (
+    <>
+      <StyledPlayerAvatar
+        name={name}
+        image={avatar ?? undefined}
+        cosmetics={person?.profileStyle}
+        size={40}
+      />
+      <div className="yk-trade-offer-person">
+        <strong>
+          <StyledPlayerName
+            proBadgeOnly
+            name={name}
+            playerId={id}
+            cosmetics={person?.profileStyle}
+          />
+        </strong>
+        {children}
+      </div>
+    </>
+  );
+}
+
 function OfferList({
+  players,
   offers,
   checkDiscord,
   busy,
@@ -212,6 +358,7 @@ function OfferList({
   onDecline,
   onCounter
 }: {
+  players: TradePlayers;
   offers: TradeOffer[];
   checkDiscord: boolean;
   busy?: boolean;
@@ -247,32 +394,7 @@ function OfferList({
           data-trade-status={offer.status}
         >
           <header>
-            <Avatar
-              name={
-                offer.incoming
-                  ? offer.fromUser === null
-                    ? tPr4("profileUi.deletedPlayer")
-                    : offer.fromPseudo
-                  : offer.toUser === null
-                    ? tPr4("profileUi.deletedPlayer")
-                    : offer.toPseudo
-              }
-              image={
-                (offer.incoming ? offer.fromAvatarUrl : offer.toAvatarUrl) ??
-                undefined
-              }
-              size={36}
-            />
-            <div className="yk-trade-offer-person">
-              <strong>
-                {offer.incoming
-                  ? offer.fromUser === null
-                    ? tPr4("profileUi.deletedPlayer")
-                    : offer.fromPseudo
-                  : offer.toUser === null
-                    ? tPr4("profileUi.deletedPlayer")
-                    : offer.toPseudo}
-              </strong>
+            <OfferPlayer offer={offer} players={players}>
               <p>
                 {offer.incoming
                   ? tPr4("socialUi.offerReceived")
@@ -293,7 +415,7 @@ function OfferList({
                     : "—"
                   : new Date(offer.createdAt).toLocaleString("en-US")}
               </p>
-            </div>
+            </OfferPlayer>
             <StatusPill tone={tradeStatusPresentation(offer.status).tone}>
               {tPr4(`socialUi.tradeStatus${offer.status}`)}
             </StatusPill>
@@ -323,6 +445,7 @@ function OfferList({
                 })}
               </p>
               <OfferCards
+                paginate
                 cards={
                   offer.incoming ? offer.requestedCards : offer.offeredCards
                 }
@@ -359,6 +482,7 @@ function OfferList({
                 })}
               </p>
               <OfferCards
+                paginate
                 cards={
                   offer.incoming ? offer.offeredCards : offer.requestedCards
                 }
@@ -433,6 +557,7 @@ function OfferList({
 }
 
 function TradeReview({
+  players,
   offer,
   checkDiscord,
   busy,
@@ -442,6 +567,7 @@ function TradeReview({
   onCancel,
   onClose
 }: {
+  players: TradePlayers;
   offer?: TradeOffer;
   checkDiscord: boolean;
   busy: boolean;
@@ -458,19 +584,13 @@ function TradeReview({
   return (
     <section className="yk-trade-review">
       <header>
-        <p className="eyebrow">
-          {offer
-            ? tPr4("socialUi.tradeWith", {
-                name: offer.incoming
-                  ? offer.fromUser === null
-                    ? tPr4("profileUi.deletedPlayer")
-                    : offer.fromPseudo
-                  : offer.toUser === null
-                    ? tPr4("profileUi.deletedPlayer")
-                    : offer.toPseudo
-              })
-            : tPr4("socialUi.offreIntrouvable")}
-        </p>
+        {offer ? (
+          <div className="yk-partner-title">
+            <OfferPlayer offer={offer} players={players} />
+          </div>
+        ) : (
+          <p className="eyebrow">{tPr4("socialUi.offreIntrouvable")}</p>
+        )}
         <StatusPill tone={presentation.tone}>
           {tPr4(`socialUi.tradeStatus${offer?.status ?? "unavailable"}`)}
         </StatusPill>
@@ -566,6 +686,7 @@ function TradeReview({
 }
 
 export type TradesPanelAdapter = {
+  offerPlayers?: FriendUser[];
   friendships: typeof getFriendships;
   listOffers: typeof listTradeOffers;
   context: typeof getTradeContext;
@@ -637,7 +758,14 @@ export function TradesPanel({
     () =>
       createDemandPager(
         adapter === defaultAdapter
-          ? getFriendshipsPage
+          ? async cursor => {
+              const page = await getFriendshipsPage(cursor);
+              // Accepted friends come before requests, which are not trade partners.
+              return {
+                ...page,
+                nextCursor: page.nextCursor?.kind === 0 ? page.nextCursor : null
+              };
+            }
           : async () => ({
               items: friendshipItems(await adapter.friendships()),
               nextCursor: null
@@ -647,6 +775,7 @@ export function TradesPanel({
     [adapter]
   );
   const [offersLoading, setOffersLoading] = useState(true);
+  const [historyLimit, setHistoryLimit] = useState(24);
   const [hasMoreOffers, setHasMoreOffers] = useState(false);
   const [hasMoreFriends, setHasMoreFriends] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -680,15 +809,47 @@ export function TradesPanel({
     }
   }
   const [friends, setFriends] = useState<FriendUser[]>([]);
+  const players = useMemo(
+    () =>
+      new Map(
+        [...(adapter.offerPlayers ?? []), ...friends].map(person => [
+          person.id,
+          person
+        ])
+      ),
+    [friends, adapter]
+  );
+  const partnerHeading = useRef<HTMLDivElement>(null);
+  const onlineCount = useMemo(
+    () => friends.filter(friend => friend.isOnline).length,
+    [friends]
+  );
+  const partnerLimit = useSyncExternalStore(
+    subscribePartnerWidth,
+    getPartnerLimit,
+    () => partnerPageSize
+  );
+  const [extraFriends, setExtraFriends] = useState(0);
+  const [onlineOnly, setOnlineOnly] = useState(false);
+  const [changingFriend, setChangingFriend] = useState(false);
+  const [friendsLoading, setFriendsLoading] = useState(true);
   const [friendQuery, setFriendQuery] = useState("");
   // A partial name match can cost two full inventories. Load only on selection.
   const search = friendQuery.trim().toLocaleLowerCase("en-US");
-  const visibleFriends = useMemo(
+  // The friendship API already orders online players first, then by last activity.
+  const matchingFriends = useMemo(
     () =>
-      friends.filter(friend =>
-        friend.pseudo.toLocaleLowerCase("en-US").includes(search)
+      friends.filter(
+        friend =>
+          (!onlineOnly || friend.isOnline) &&
+          friend.pseudo.toLocaleLowerCase("en-US").includes(search)
       ),
-    [friends, search]
+    [friends, search, onlineOnly]
+  );
+  const visibleFriends = matchingFriends.slice(0, partnerLimit + extraFriends);
+  const nextFriendCount = Math.min(
+    partnerPageSize,
+    matchingFriends.length - visibleFriends.length
   );
   const [offers, setOffers] = useState<TradeOffer[]>([]);
   const [tab, setTab] = useState<TradeTab>(
@@ -769,6 +930,9 @@ export function TradesPanel({
         .catch(e => {
           if (active)
             setError(e instanceof Error ? e.message : "Couldn't load trades.");
+        })
+        .finally(() => {
+          if (active) setFriendsLoading(false);
         });
     void offerReader
       .read()
@@ -914,6 +1078,7 @@ export function TradesPanel({
     if (fixedTargetId && id !== fixedTargetId) return;
     friendIdRef.current = id;
     loadedFriend.current = undefined;
+    setChangingFriend(false);
     setFriendId(id);
     setParent(parentId);
     updateRequested(new Set());
@@ -973,6 +1138,7 @@ export function TradesPanel({
       }
       const draft = counterTradeDraft(offer, nextContext);
       friendIdRef.current = offer.fromUser;
+      setChangingFriend(false);
       setFriendId(offer.fromUser);
       setParent(offer.id);
       setContext(nextContext);
@@ -1114,6 +1280,7 @@ export function TradesPanel({
       setContext(undefined);
       friendIdRef.current = "";
       contextRequest.current++;
+      setChangingFriend(false);
       setFriendId("");
       setParent(null);
       setSentNotice("socialUi.sentNotice");
@@ -1215,60 +1382,100 @@ export function TradesPanel({
   const received = filterTradeOffers(scopedOffers, "received");
   const sent = filterTradeOffers(scopedOffers, "sent");
   const history = filterTradeOffers(scopedOffers, "history");
+  const moreHistory =
+    adapter !== defaultAdapter &&
+    tab === "history" &&
+    history.length > historyLimit;
   const hasContent =
     offered.size > 0 ||
     requested.size > 0 ||
     Number(offeredKaras) > 0 ||
     Number(requestedKaras) > 0;
   const insufficient = !!context && Number(offeredKaras) > context.balance;
-  const friendName =
-    context?.friend.pseudo ??
-    friends.find(friend => friend.id === friendId)?.pseudo;
+  const selectedFriend: FriendUser | undefined =
+    friends.find(friend => friend.id === friendId) ?? context?.friend;
+  const friendName = context?.friend.pseudo ?? selectedFriend?.pseudo;
+  const showPartners = !fixedFriendId && (!friendId || changingFriend);
+  const partnerTitle = selectedFriend?.profileStyle?.titleId;
+  // Finish the directory only while the chooser is open. Card inventories
+  // are still fetched exclusively on selection.
+  const listOpen = tab === "compose" && showPartners;
+  useEffect(() => {
+    if (!listOpen || !hasMoreFriends) return;
+    let active = true;
+    void friendPager
+      .more()
+      .then(page => {
+        if (!active) return;
+        setFriends(groupFriendships(page.items).friends);
+        setHasMoreFriends(!!page.nextCursor);
+      })
+      .catch(e => {
+        if (active)
+          setError(
+            gameErrorKey(
+              e,
+              gameErrorKey("Couldn't load more. Please try again.")
+            )
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [listOpen, hasMoreFriends, friendPager, friends]);
   const reviewedOffer = resolveTradeReview(reviewedId, offers);
   return (
     <div
-      className="yk-social-stack yk-trades-workspace"
+      className={
+        fixedFriendId
+          ? "yk-social-stack yk-trades-workspace"
+          : "yk-social-stack yk-trades-workspace yk-trade-page"
+      }
       data-fixed-trade-friend={fixedFriendId}
     >
       <section className="yk-social-panel yk-trades-panel">
-        <header className="yk-trades-masthead">
-          <span className="yk-trades-mark" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="26"
-              height="26"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+        {!fixedFriendId ? (
+          <TradeBanner />
+        ) : (
+          <header className="yk-trades-masthead">
+            <span className="yk-trades-mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="26"
+                height="26"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" />
+              </svg>
+            </span>
+            <div>
+              <h2>{tPr4("tradeDesign.title")}</h2>
+              <p>{tPr4("tradeDesign.subtitle")}</p>
+            </div>
+            <span
+              className="yk-trades-secure"
+              aria-label={tPr4("tradeDesign.secure")}
             >
-              <path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" />
-            </svg>
-          </span>
-          <div>
-            <h2>{tPr4("tradeDesign.title")}</h2>
-            <p>{tPr4("tradeDesign.subtitle")}</p>
-          </div>
-          <span
-            className="yk-trades-secure"
-            aria-label={tPr4("tradeDesign.secure")}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            >
-              <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z" />
-              <path d="m8 12 3 3 5-6" />
-            </svg>
-            {tPr4("tradeDesign.secure")}
-          </span>
-        </header>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+              >
+                <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z" />
+                <path d="m8 12 3 3 5-6" />
+              </svg>
+              {tPr4("tradeDesign.secure")}
+            </span>
+          </header>
+        )}
         <Tabs
           label={tPr4("socialUi.tradeNavigation")}
           value={tab}
@@ -1277,109 +1484,278 @@ export function TradesPanel({
             if (value === "compose" && fixedTargetId && !context)
               void chooseFriend(fixedTargetId);
           }}
-          items={[
-            { id: "compose", label: tPr4("socialUi.proposer") },
-            {
-              id: "received",
-              label: tPr4("socialUi.receivedTab", {
-                count: received.length,
-                more: hasMoreOffers ? "yes" : "no"
-              })
-            },
-            {
-              id: "sent",
-              label: tPr4("socialUi.sentTab", {
-                count: sent.length,
-                more: hasMoreOffers ? "yes" : "no"
-              })
-            },
-            { id: "history", label: tPr4("socialUi.history") }
-          ]}
+          items={
+            !fixedFriendId
+              ? [
+                  {
+                    id: "compose",
+                    label: tPr4("socialUi.proposer"),
+                    badge: <TradeIcon name="compose" />
+                  },
+                  ...(["received", "sent"] as const).map(id => {
+                    const count =
+                      id === "received" ? received.length : sent.length;
+                    return {
+                      id,
+                      label:
+                        id === "received"
+                          ? tPr4("tradeDesign.received")
+                          : tPr4("tradeDesign.sent"),
+                      badge: (
+                        <>
+                          <TradeIcon name={id} />
+                          {count > 0 && (
+                            <span className="yk-trade-count">
+                              {count}
+                              {hasMoreOffers && "+"}
+                            </span>
+                          )}
+                        </>
+                      )
+                    };
+                  }),
+                  {
+                    id: "history",
+                    label: tPr4("socialUi.history"),
+                    badge: <TradeIcon name="history" />
+                  }
+                ]
+              : [
+                  { id: "compose", label: tPr4("socialUi.proposer") },
+                  {
+                    id: "received",
+                    label: tPr4("socialUi.receivedTab", {
+                      count: received.length,
+                      more: hasMoreOffers ? "yes" : "no"
+                    })
+                  },
+                  {
+                    id: "sent",
+                    label: tPr4("socialUi.sentTab", {
+                      count: sent.length,
+                      more: hasMoreOffers ? "yes" : "no"
+                    })
+                  },
+                  { id: "history", label: tPr4("socialUi.history") }
+                ]
+          }
         />
         {tab === "compose" && (
           <CommerceGate enabled={checkDiscord}>
             <div role="tabpanel" aria-label={tPr4("collectionUi.offerATrade")}>
-              <div className="yk-trade-heading mt-6">
-                <div>
-                  <p className="eyebrow">{tPr4("socialUi.newOffer")}</p>
-                  <h2 className="yk-section-title mt-2">
-                    {fixedFriendId
-                      ? tPr4("socialUi.yourTrade")
-                      : tPr4("socialUi.chooseAFriend")}
-                  </h2>
+              <div className="yk-trade-heading" ref={partnerHeading}>
+                <div className="yk-partner-title">
+                  {!fixedFriendId && !showPartners && (
+                    <button
+                      type="button"
+                      className="yk-trade-back"
+                      aria-label={tPr4("tradeDesign.switchFriend")}
+                      title={tPr4("tradeDesign.switchFriend")}
+                      onClick={() => setChangingFriend(true)}
+                    >
+                      <TradeIcon name="back" />
+                    </button>
+                  )}
+                  {!showPartners && selectedFriend && !fixedFriendId && (
+                    <StyledPlayerAvatar
+                      cosmetics={selectedFriend.profileStyle}
+                      name={selectedFriend.pseudo}
+                      image={selectedFriend.avatarUrl ?? undefined}
+                      online={selectedFriend.isOnline}
+                      size={44}
+                    />
+                  )}
+                  <div className="yk-partner-identity">
+                    <h2 className="yk-section-title">
+                      {showPartners ? (
+                        tPr4("tradeDesign.selectFriend")
+                      ) : selectedFriend?.profileStyle && !fixedFriendId ? (
+                        <StyledPlayerName
+                          proBadgeOnly
+                          name={selectedFriend.pseudo}
+                          playerId={selectedFriend.id}
+                          cosmetics={selectedFriend.profileStyle}
+                        />
+                      ) : friendName ? (
+                        tPr4("socialUi.tradeWith", { name: friendName })
+                      ) : (
+                        tPr4("socialUi.yourTrade")
+                      )}
+                    </h2>
+                    {!showPartners &&
+                      !fixedFriendId &&
+                      partnerTitle &&
+                      partnerTitle !== "collector" && (
+                        <small className="yk-social-player-title">
+                          <PlayerTitle titleId={partnerTitle} />
+                        </small>
+                      )}
+                  </div>
                 </div>
-                {friendName && (
-                  <StatusPill tone="info">
-                    {tPr4("socialUi.tradeWith", { name: friendName })}
-                  </StatusPill>
+                {showPartners && (
+                  <div className="yk-partner-tools">
+                    <label className="yk-partner-search">
+                      <TradeIcon name="search" />
+                      <input
+                        type="search"
+                        aria-label={tPr4("socialUi.rechercherUnAmi")}
+                        placeholder={tPr4("socialUi.rechercherUnAmi2")}
+                        className="auth-input"
+                        value={friendQuery}
+                        onChange={event => {
+                          setFriendQuery(event.target.value);
+                          setExtraFriends(0);
+                        }}
+                      />
+                    </label>
+                    <div className="yk-partner-filters">
+                      <button
+                        type="button"
+                        aria-pressed={onlineOnly}
+                        onClick={() => {
+                          setOnlineOnly(true);
+                          setExtraFriends(0);
+                        }}
+                      >
+                        <span aria-hidden="true" />
+                        {tPr4("socialFriends.online")}
+                        {!!friends.length && (
+                          <small>
+                            {onlineCount}
+                            {hasMoreFriends &&
+                              onlineCount === friends.length &&
+                              "+"}
+                          </small>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={!onlineOnly}
+                        onClick={() => {
+                          setOnlineOnly(false);
+                          setExtraFriends(0);
+                        }}
+                      >
+                        {tPr4("tradeDesign.allFriends")}
+                        {!!friends.length && (
+                          <small>
+                            {friends.length}
+                            {hasMoreFriends && "+"}
+                          </small>
+                        )}
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
-              {!fixedFriendId && (
-                <input
-                  type="search"
-                  aria-label={tPr4("socialUi.rechercherUnAmi")}
-                  placeholder={tPr4("socialUi.rechercherUnAmi2")}
-                  className="auth-input mt-4"
-                  value={friendQuery}
-                  onChange={event => setFriendQuery(event.target.value)}
-                />
-              )}
-              {!fixedFriendId &&
-                friendQuery.trim() &&
-                !visibleFriends.length && (
-                  <p role="status" className="mt-4 text-sm text-ink-2">
-                    {tPr4("socialUi.aucunAmiCorrespondantParmiLesAmisCharg")}
-                  </p>
-                )}
-              {!fixedFriendId && !!visibleFriends.length && (
-                <div
-                  className="yk-friend-choices"
-                  role="group"
-                  aria-label={tPr4("socialUi.chooseAFriend")}
-                >
-                  {visibleFriends.map(friend => (
-                    <Chip
-                      key={friend.id}
-                      active={friendId === friend.id}
-                      className="min-h-11 pl-1.5 pr-4"
-                      onClick={() => requestFriendChange(friend.id)}
+              {showPartners && (
+                <>
+                  {!visibleFriends.length && !!friends.length && (
+                    <p role="status" className="mt-4 text-sm text-ink-2">
+                      {search
+                        ? tPr4(
+                            "socialUi.aucunAmiCorrespondantParmiLesAmisCharg"
+                          )
+                        : tPr4("tradeDesign.noOnline")}
+                    </p>
+                  )}
+                  {!!visibleFriends.length && (
+                    <div
+                      className="yk-friend-choices"
+                      role="group"
+                      aria-label={tPr4("socialUi.chooseAFriend")}
                     >
-                      <Avatar
-                        name={friend.pseudo}
-                        image={friend.avatarUrl ?? undefined}
-                        online={friend.isOnline}
-                        size={30}
-                      />
-                      <span className="yk-trade-friend-name">
-                        {friend.pseudo}
-                      </span>
-                    </Chip>
-                  ))}
-                </div>
+                      {visibleFriends.map(friend => (
+                        <div className="yk-trade-partner" key={friend.id}>
+                          <Chip
+                            aria-label={friend.pseudo}
+                            active={friendId === friend.id}
+                            onClick={() => {
+                              const heading = partnerHeading.current;
+                              if (
+                                heading &&
+                                heading.getBoundingClientRect().top < 0
+                              )
+                                heading.scrollIntoView({ block: "start" });
+                              if (friend.id === friendId && !error)
+                                setChangingFriend(false);
+                              else requestFriendChange(friend.id);
+                            }}
+                          />
+                          <PartnerDetails friend={friend} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {matchingFriends.length > partnerLimit && (
+                    <div className="yk-partner-actions">
+                      {nextFriendCount > 0 && (
+                        <Button
+                          variant="secondary"
+                          className="yk-more-partners"
+                          onClick={() =>
+                            setExtraFriends(count => count + nextFriendCount)
+                          }
+                        >
+                          {tPr4("tradeDesign.moreFriends", {
+                            count: nextFriendCount
+                          })}
+                          <TradeIcon name="next" />
+                        </Button>
+                      )}
+                      {extraFriends > 0 && (
+                        <Button
+                          variant="secondary"
+                          className="yk-collapse-partners"
+                          onClick={() => {
+                            setExtraFriends(0);
+                            partnerHeading.current?.scrollIntoView({
+                              block: "start"
+                            });
+                          }}
+                        >
+                          {tPr4("tradeDesign.collapseFriends")}
+                          <TradeIcon name="next" />
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  {hasMoreFriends && error && (
+                    <Button
+                      className="mx-auto mt-5 flex"
+                      variant="secondary"
+                      disabled={loadingMore}
+                      onClick={() => void loadMore("friends")}
+                    >
+                      {loadingMore
+                        ? tPr4("packs.loading")
+                        : tPr4("socialUi.loadMoreFriends")}
+                    </Button>
+                  )}
+                  {!!friends.length &&
+                    !hasMoreFriends &&
+                    nextFriendCount === 0 && (
+                      <p role="status" className="sr-only">
+                        {tPr4("socialUi.allFriendsLoaded")}
+                      </p>
+                    )}
+                  {!friends.length &&
+                    !error &&
+                    (friendsLoading ? (
+                      <p role="status" className="mt-4 text-sm text-ink-2">
+                        {tPr4("packs.loading")}
+                      </p>
+                    ) : (
+                      <div className="yk-social-empty is-compact">
+                        <strong>{tPr4("socialUi.noFriendsAvailable")}</strong>
+                        <span>
+                          {tPr4("socialUi.addAFriendFromTheFriendsPage")}
+                        </span>
+                      </div>
+                    ))}
+                </>
               )}
-              {!fixedFriendId && hasMoreFriends && (
-                <Button
-                  variant="secondary"
-                  disabled={loadingMore}
-                  onClick={() => void loadMore("friends")}
-                >
-                  {loadingMore
-                    ? tPr4("packs.loading")
-                    : tPr4("socialUi.loadMoreFriends")}
-                </Button>
-              )}
-              {!fixedFriendId && !!friends.length && !hasMoreFriends && (
-                <p role="status" className="sr-only">
-                  {tPr4("socialUi.allFriendsLoaded")}
-                </p>
-              )}
-              {!fixedFriendId && !friends.length && (
-                <div className="yk-social-empty is-compact">
-                  <strong>{tPr4("socialUi.noFriendsAvailable")}</strong>
-                  <span>{tPr4("socialUi.addAFriendFromTheFriendsPage")}</span>
-                </div>
-              )}
-              {friendId && (
+              {!showPartners && friendId && (
                 <div className="yk-trade-composer">
                   <div className="yk-trade-columns">
                     <section className="yk-trade-side is-offered">
@@ -1573,13 +1949,16 @@ export function TradesPanel({
               <p role="status">{t("loadingOffers")}</p>
             ) : (
               <OfferList
+                players={players}
                 checkDiscord={checkDiscord}
                 offers={
                   tab === "received"
                     ? received
                     : tab === "sent"
                       ? sent
-                      : history
+                      : moreHistory
+                        ? history.slice(0, historyLimit)
+                        : history
                 }
                 busy={busy}
                 onReview={offer => setReviewedId(offer.id)}
@@ -1597,18 +1976,22 @@ export function TradesPanel({
                 onCounter={tab === "received" ? requestCounter : undefined}
               />
             )}
-            {hasMoreOffers && (
+            {(hasMoreOffers || moreHistory) && (
               <Button
                 variant="secondary"
                 disabled={loadingMore}
-                onClick={() => void loadMore("offers")}
+                onClick={() =>
+                  moreHistory
+                    ? setHistoryLimit(n => n + 24)
+                    : void loadMore("offers")
+                }
               >
                 {loadingMore
                   ? tPr4("packs.loading")
                   : tPr4("profileUi.loadMore")}
               </Button>
             )}
-            {!hasMoreOffers && (
+            {!hasMoreOffers && !moreHistory && (
               <p role="status" className="sr-only">
                 {tPr4("socialUi.allOffersLoaded")}
               </p>
@@ -1628,6 +2011,7 @@ export function TradesPanel({
         className="yk-trade-review-modal"
       >
         <TradeReview
+          players={players}
           checkDiscord={checkDiscord}
           offer={reviewedOffer}
           busy={busy}
@@ -1645,7 +2029,7 @@ export function TradesPanel({
           </p>
         )}
       </Modal>
-      {context && (
+      {!showPartners && context && (
         <>
           <CardPicker
             open={picker === "offered"}

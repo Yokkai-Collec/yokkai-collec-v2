@@ -5596,6 +5596,17 @@
     "notObserved": "Non observé sur les 7 derniers jours"
   },
   "tradeDesign": {
+    "intro": "Échange des cartes et des Karas avec tes amis.",
+    "received": "Reçues",
+    "sent": "Envoyées",
+    "switchFriend": "Retour à la liste d’amis",
+    "allFriends": "Tous",
+    "moreFriends": "{count, plural, one {Afficher # ami de plus} other {Afficher # amis de plus}}",
+    "collapseFriends": "Réduire",
+    "moreCards": "Afficher plus ({count})",
+    "collapseCards": "Réduire",
+    "noOnline": "Aucun ami en ligne dans cette liste.",
+    "selectFriend": "Choisis un ami",
     "title": "Tes échanges",
     "subtitle": "Compare les deux lots. Trouve ton prochain coup de cœur.",
     "secure": "Échange sécurisé",

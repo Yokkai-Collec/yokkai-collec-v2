@@ -2844,16 +2844,17 @@ export function CommunityView({
                   ]
                 : headings[screen];
   const notificationItems = useNotificationItems(feed.notifications ?? []);
-  const isSocialPage =
-    screen === "friends" || screen === "feed" || screen === "trades";
+  const isSocialPage = screen === "friends" || screen === "feed";
   const isCardBrowse =
     screen === "search" || screen === "market" || screen === "wishlist";
   const pageWidth =
-    isCardBrowse || screen === "events"
-      ? "yk-card-browse-page"
-      : isSocialPage || screen === "auction"
-        ? "max-w-[var(--layout-collection-max)]"
-        : "max-w-6xl";
+    screen === "trades"
+      ? "yk-trade-page"
+      : isCardBrowse || screen === "events"
+        ? "yk-card-browse-page"
+        : isSocialPage || screen === "auction"
+          ? "max-w-[var(--layout-collection-max)]"
+          : "max-w-6xl";
   return (
     <>
       <Topbar
@@ -2895,6 +2896,7 @@ export function CommunityView({
           </header>
         )}
         {screen !== "market" &&
+          screen !== "trades" &&
           screen !== "search" &&
           screen !== "wishlist" &&
           screen !== "events" &&
@@ -2937,9 +2939,9 @@ export function CommunityView({
         )}
         <div
           className={
-            screen === "market" || screen === "search"
+            screen === "market" || screen === "search" || screen === "trades"
               ? undefined
-              : screen === "friends" || screen === "feed" || screen === "trades"
+              : isSocialPage
                 ? "yk-social-page-content mt-4"
                 : screen === "events"
                   ? undefined
