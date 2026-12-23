@@ -2,6 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  invocationBackImage,
+  isLoginBack
+} from "@/lib/ui/booster-opening-document";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
@@ -118,6 +123,7 @@ export default function DailyLogin({
 }) {
   const t = useTranslations("dailyLogin");
 
+  const router = useRouter();
   const [calendar, setCalendar] =
     useState<Awaited<ReturnType<typeof request>>>();
   const [open, setOpen] = useState(false);
@@ -225,6 +231,16 @@ export default function DailyLogin({
         calendar.day,
         title
       );
+      // The pack opening provider and shop inventory are loaded on the server.
+      if (
+        isLoginBack(title) ||
+        (updated.granted &&
+          updated.milestones.some(
+            m => m.days === updated.total && m.items.some(isLoginBack)
+          ))
+      ) {
+        router.refresh();
+      }
       setCalendar(
         title && calendar.day === updated.day
           ? { ...calendar, equipped: updated.equipped, worn: updated.worn }
@@ -288,6 +304,7 @@ export default function DailyLogin({
   const next = calendar?.milestones.find(m => m.days > calendar.total);
   const extra = calendar?.milestones.find(m => m.days === totalDay);
   const edition = extra?.items.find(i => i === "solstice" || i === "immortal");
+  const back = extra?.items.find(isLoginBack);
   const buttonLabel = ready ? t("title") + " · " + t("pending") : t("title");
   return (
     <>
@@ -358,7 +375,16 @@ export default function DailyLogin({
                       <Icon name="gem" className="gem-one" />
                       <Icon name="gem" className="gem-two" />
                       <Icon name="star" className="shine" />
-                      {edition ? (
+                      {back ? (
+                        <Image
+                          src={invocationBackImage(back)}
+                          width={110}
+                          height={154}
+                          unoptimized
+                          alt=""
+                          className="hero-card"
+                        />
+                      ) : edition ? (
                         <Image
                           src={"/assets/legacy/" + edition + ".png"}
                           width={110}

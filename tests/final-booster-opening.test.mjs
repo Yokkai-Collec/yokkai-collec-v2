@@ -88,7 +88,10 @@ test("the opening fan preloads only an allowed invocation card back", () => {
   for (const [id, file] of [
     ["bleach_back", "bleach.webp"],
     ["naruto_back", "naruto.webp"],
-    ["one_piece_back", "one-piece.webp"]
+    ["one_piece_back", "one-piece.webp"],
+    ["eclipse", "eclipse-or.webp"],
+    ["blood_moon", "blood-moon.webp"],
+    ["hunter_license", "hunter-license.webp"]
   ]) {
     const path = `/assets/card-backs/${file}`;
     assert.equal(invocationBackImage(id), path);

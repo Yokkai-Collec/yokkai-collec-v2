@@ -184,6 +184,15 @@ test("All 365 days pay Karas, weekly Regular Packs, progressive Decision Packs a
     .rows;
   assert.equal(gifts.length, 365);
   const decisionPacks = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4];
+  const backs = new Map([
+    [60, "eclipse"],
+    [150, "blood_moon"],
+    [270, "hunter_license"]
+  ]);
+  for (const [day, id] of backs) {
+    assert.deepEqual(gifts[day - 1].items, [id]);
+    assert.equal(gifts[day - 1].featured, true);
+  }
   const frameDays = new Map([
     [10, "ink30"],
     [20, "light30"],
@@ -245,8 +254,46 @@ test("All 365 days pay Karas, weekly Regular Packs, progressive Decision Packs a
         )
       ).rows[0].v;
     const frame = frameDays.get(n);
+    const back = backs.get(n);
+    if (back) {
+      await assert.rejects(wear(back), /LEGACY_NOT_UNLOCKED/);
+      await assert.rejects(
+        db.query("select public.set_my_invocation_card_back($1)", [back]),
+        /COSMETIC_NOT_OWNED/
+      );
+    }
     if (frame) await assert.rejects(wear(frame), /LEGACY_NOT_UNLOCKED/);
     const paid = await claim();
+    if (back) {
+      assert.equal(paid.milestones.find(m => m.days === n).items[0], back);
+      assert.deepEqual((await wear(back)).worn, [...paid.worn, back]);
+      const shop = (
+        await db.query("select public.get_card_cosmetic_shop() as v")
+      ).rows[0].v;
+      assert.equal(shop.invocationBack, back);
+      assert.equal(shop.items.find(i => i.id === back).quantity, 1);
+      await assert.rejects(
+        db.query("select public.buy_card_cosmetic($1,1,1,gen_random_uuid())", [
+          back
+        ]),
+        /COSMETIC_UNAVAILABLE/
+      );
+      if (n > 60) {
+        assert.deepEqual((await wear("eclipse")).worn, [
+          ...paid.worn,
+          "eclipse"
+        ]);
+        await db.query("select public.set_my_invocation_card_back($1)", [back]);
+      }
+      const removed = (
+        await db.query(
+          "select public.daily_login_bonus('remove',null,$1) as v",
+          [back]
+        )
+      ).rows[0].v;
+      assert.deepEqual(removed.worn, paid.worn);
+      assert.equal((await claim()).granted, false);
+    }
     if (frame) {
       assert.equal(paid.milestones.find(m => m.days === n).items[0], frame);
       await assert.rejects(wear("frame" + n), /LEGACY_NOT_UNLOCKED/);

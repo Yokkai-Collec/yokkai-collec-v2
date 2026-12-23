@@ -131,7 +131,6 @@
     color: #abf7ff;
     background: #183c73;
   }
-  .legacy-mini[data-item="eclipse"],
   .legacy-mini[data-item="regalia"] {
     color: #ffca66;
     background: #0a4046;
@@ -205,6 +204,13 @@
     aspect-ratio: 2/3;
     height: clamp(185px, 30dvh, 320px);
     border-radius: 13px;
+  }
+  .legacy-back {
+    aspect-ratio: 5 / 7;
+    width: auto;
+    object-fit: contain;
+    border-radius: 6% / 4.3%;
+    box-shadow: 0 12px 28px #020617aa;
   }
   .legacy-edition,
   .legacy-sample {

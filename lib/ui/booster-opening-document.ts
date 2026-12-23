@@ -20,7 +20,16 @@ export const CHRISTMAS_SUMMON_BACKGROUND =
   "/assets/events/christmas/summoning.webp";
 
 export const DEFAULT_INVOCATION_BACK = "/assets/bubble-card-back-v1.png";
+const LOGIN_BACKS = {
+  eclipse: "/assets/card-backs/eclipse-or.webp",
+  blood_moon: "/assets/card-backs/blood-moon.webp",
+  hunter_license: "/assets/card-backs/hunter-license.webp"
+};
+export function isLoginBack(id?: string): id is keyof typeof LOGIN_BACKS {
+  return !!id && Object.hasOwn(LOGIN_BACKS, id);
+}
 const INVOCATION_BACKS: Readonly<Record<string, string>> = {
+  ...LOGIN_BACKS,
   bleach_back: "/assets/card-backs/bleach.webp",
   naruto_back: "/assets/card-backs/naruto.webp",
   one_piece_back: "/assets/card-backs/one-piece.webp",

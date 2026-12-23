@@ -5,6 +5,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui";
 import { equippedFrame, FramedAvatar, LoginFrame } from "./login-frames";
+import {
+  invocationBackImage,
+  isLoginBack
+} from "@/lib/ui/booster-opening-document";
 
 export type Prize = {
   karas: number;
@@ -76,8 +80,17 @@ function LegacyArt({
         </div>
       </div>
     );
-  if (item === "eclipse")
-    return <div className="legacy-back" aria-label={t(item)} role="img" />;
+  if (isLoginBack(item))
+    return (
+      <Image
+        className="legacy-back"
+        src={invocationBackImage(item)}
+        width={500}
+        height={700}
+        alt={t(item)}
+        unoptimized
+      />
+    );
   if (item === "comet" || item === "prism")
     return (
       <div className="legacy-sample" data-effect={item}>
@@ -239,6 +252,14 @@ export function LegacyGallery({
                       <span className="frame-sample">
                         <LoginFrame {...icon} still />
                       </span>
+                    ) : isLoginBack(lead) ? (
+                      <Image
+                        src={invocationBackImage(lead)}
+                        width={30}
+                        height={42}
+                        alt=""
+                        unoptimized
+                      />
                     ) : lead === "solstice" || lead === "immortal" ? (
                       <Image
                         src={"/assets/legacy/" + lead + ".png"}

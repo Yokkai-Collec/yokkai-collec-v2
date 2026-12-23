@@ -116,38 +116,6 @@
   text-shadow: 0 0 8px #2affa7;
   pointer-events: none;
 }
-.legacy-back,
-body[data-login-effects~="eclipse"] .yk-deck .yk-card-back {
-  background:
-    radial-gradient(circle at 54% 46%, #0b1336 0 17%, transparent 17.5%),
-    radial-gradient(
-      circle at center,
-      #ffe7ad 0 19%,
-      #cb7e2366 20%,
-      transparent 27%,
-      #f8cb73 27.5%,
-      transparent 28%
-    ),
-    repeating-conic-gradient(from 0deg, #162858 0 5deg, #13234a 5deg 10deg) !important;
-  box-shadow:
-    inset 0 0 0 4px #071328,
-    inset 0 0 0 6px #f6d47f,
-    inset 0 0 0 12px #0e1e43,
-    inset 0 0 0 13px #d8b15f,
-    0 0 25px #60a6ff38;
-  border-radius: 12px;
-  position: relative;
-}
-.legacy-back::after,
-body[data-login-effects~="eclipse"] .yk-deck .yk-card-back::after {
-  content: "✧";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #ffedb8;
-  font-size: 32px;
-}
 .legacy-sample[data-effect="prism"]::before,
 body[data-login-effects~="prism"]
   .yk-collection-grid

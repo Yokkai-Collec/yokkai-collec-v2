@@ -13,10 +13,27 @@ import { useTranslations } from "next-intl";
 import { createClient } from "@/utils/supabase/client";
 import { RewardPack, type DayGift, type Prize } from "./login-legacy";
 import { equippedFrame, LoginFrame } from "./login-frames";
+import {
+  invocationBackImage,
+  isLoginBack
+} from "@/lib/ui/booster-opening-document";
 
 export const LAST_DAY = 365;
 
 function Treasure({ gift: g }: { gift: DayGift }) {
+  const back = g.items.find(isLoginBack);
+  if (back)
+    return (
+      <Image
+        className="pass-edition"
+        src={invocationBackImage(back)}
+        width={60}
+        height={84}
+        alt=""
+        draggable={false}
+        unoptimized
+      />
+    );
   const frame = g.items.length && equippedFrame(g.items);
   if (frame)
     return (

@@ -172,6 +172,12 @@ export function CosmeticShop({
   });
   const format = useFormatter();
   const [shop, setShop] = useState(initial);
+  // A login reward can change inventory or the active back while this page is open.
+  const [lastInitial, setLastInitial] = useState(initial);
+  if (lastInitial !== initial) {
+    setLastInitial(initial);
+    setShop(initial);
+  }
   const [selected, setSelected] = useState<CosmeticShopItem | null>(null);
   const expireSales = useCallback((endsAt: string) => {
     setShop(
