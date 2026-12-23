@@ -1,0 +1,391 @@
+/* Permanent login rewards share rendering between the preview and live surfaces. */
+[data-legacy~="bronze"] :is(.legacy-face, .yk-profile-avatar),
+[data-legacy~="diamond"] :is(.legacy-face, .yk-profile-avatar) {
+  position: relative;
+  isolation: isolate;
+  border-radius: 50%;
+  padding: 6px;
+  background: #0b1223;
+}
+[data-legacy~="bronze"] :is(.legacy-face, .yk-profile-avatar)::before,
+[data-legacy~="diamond"] :is(.legacy-face, .yk-profile-avatar)::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  background: repeating-conic-gradient(
+    from 25deg,
+    #4c220c,
+    #faaf70 24deg,
+    #ffe6bc 36deg,
+    #87401e 49deg,
+    #391608 60deg
+  );
+  box-shadow:
+    0 0 0 2px #f1b881,
+    0 0 18px #ff9a4f66;
+}
+[data-legacy~="diamond"] :is(.legacy-face, .yk-profile-avatar)::before {
+  background: repeating-conic-gradient(
+    from 45deg,
+    #3679db,
+    #edffff 13deg,
+    #72e6ff 25deg,
+    #3571ef 45deg
+  );
+  box-shadow:
+    0 0 0 2px #c2efff,
+    0 0 24px #33caff9c;
+  animation: legacy-spin 5s linear infinite;
+}
+[data-legacy~="diamond"] :is(.legacy-face, .yk-profile-avatar)::after,
+[data-legacy~="bronze"] :is(.legacy-face, .yk-profile-avatar)::after {
+  content: "✦";
+  position: absolute;
+  bottom: -12px;
+  left: calc(50% - 13px);
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  background: #251607;
+  color: #ffdd91;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 17px;
+  line-height: 1;
+}
+[data-legacy~="diamond"] :is(.legacy-face, .yk-profile-avatar)::after {
+  color: #c3faff;
+  background: #1142a0;
+}
+.yk-login-title[data-login-title] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  max-width: 100%;
+  min-width: 0;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.yk-login-insignia {
+  display: inline-block;
+  width: 1.56em;
+  aspect-ratio: 1;
+  flex: none;
+  background: center / contain no-repeat;
+  vertical-align: middle;
+}
+.yk-title-name .yk-login-title {
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.yk-title-list [data-locked="true"] .yk-login-title {
+  opacity: 0.8;
+}
+/* Signature solaire · Or liquide. Keep both ornaments inside the name box. */
+.legacy-person > .legacy-gold {
+  width: fit-content;
+  max-width: 94%;
+  margin-inline: auto;
+}
+.legacy-person > .legacy-gold,
+.yk-styled-player-name > .legacy-gold {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 760;
+  color: #ffd675;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  background:
+    linear-gradient(
+        113deg,
+        transparent 30%,
+        #fffff8 40%,
+        #fff5b480 44%,
+        transparent 52%
+      )
+      120% 0 / 250% 100% no-repeat,
+    linear-gradient(
+      #fff9bc 7%,
+      #ffcc52 37%,
+      #fff9ce 46%,
+      #ffc842 56%,
+      #f6a125 80%,
+      #ffc04a 92%
+    );
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0.035em 0 #95530f) drop-shadow(0 0 0.18em #ffae2055);
+  animation: legacy-gilt 4.3s ease-in-out infinite;
+}
+.legacy-gold::before,
+.legacy-gold::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+}
+.legacy-gold::before {
+  width: 0.36em;
+  height: 0.36em;
+  top: max(0.06em, 0.5lh - 0.55em);
+  right: 0.04em;
+  background: white;
+  clip-path: polygon(
+    50% 0,
+    58% 38%,
+    100% 50%,
+    58% 58%,
+    50% 100%,
+    42% 59%,
+    0 50%,
+    42% 40%
+  );
+  animation: legacy-glint 3s ease-in-out infinite;
+}
+.legacy-gold::after {
+  bottom: max(0px, 0.5lh - 0.58em);
+  left: 8%;
+  width: 85%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffb733 35%,
+    #fffadc 50%,
+    #ffcc49 65%,
+    transparent
+  );
+  box-shadow: 0 2px 6px #ffa8179c;
+  animation: legacy-foil 4.3s ease-in-out infinite;
+}
+.yk-login-banner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3;
+  position: relative;
+  overflow: hidden;
+  background: #10152b url("/assets/legacy/skies.webp") 50% 0.15% / 100% 301.8%
+    no-repeat;
+}
+.yk-login-banner[data-banner="ink_sun"] {
+  background-position: 50% 50%;
+}
+.yk-login-banner[data-banner="tokyo_rain"] {
+  background: #17213d url("/assets/legacy/tokyo.webp") center / cover no-repeat;
+}
+.yk-login-banner canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.yk-profile-hub:not([data-profile-compact])
+  .yk-profile-identity
+  > .yk-profile-banner.has-image[data-login-banner] {
+  --profile-cover-aspect: 3;
+  display: grid;
+  place-items: center;
+  background: #080d17;
+}
+.yk-profile-banner[data-login-banner] .yk-login-banner {
+  max-width: 900px;
+  margin: auto;
+}
+.legacy-banner-preview {
+  width: min(96%, 420px);
+  overflow: hidden;
+  border: 1px solid #7289b9;
+  border-radius: 12px;
+  background: #0e1524;
+  box-shadow: 0 12px 30px #04092166;
+}
+.legacy-banner-preview > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+}
+.legacy-banner-preview strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pass-art .yk-login-banner,
+.pass-hero .yk-login-banner,
+.legacy-mini .yk-login-banner {
+  width: 96%;
+  border: 1px solid #ffdc92;
+  border-radius: 5px;
+  box-shadow: 0 4px 15px #02051288;
+}
+.pass-hero .yk-login-banner {
+  transform: rotate(6deg);
+}
+[data-legacy~="celestial"]
+  :is(.yk-profile-identity, .yk-profile-recent, .yk-profile-metrics),
+.legacy-person[data-legacy~="celestial"] {
+  background:
+    radial-gradient(1px 1px at 23% 30%, #fff, transparent) 0 0/24px 23px,
+    radial-gradient(1.6px 1.6px at 60% 19%, #94ceff, transparent) 0 0/52px 63px,
+    radial-gradient(ellipse at 5% 2%, #542ead, transparent 60%),
+    linear-gradient(150deg, #071534, #10275a 65%, #126788) !important;
+  border-color: #8194fc !important;
+}
+[data-legacy~="regalia"] .yk-profile-identity,
+.legacy-person[data-legacy~="regalia"] {
+  border: 3px double #fdd070 !important;
+  outline: 2px solid #207667;
+  box-shadow:
+    0 0 30px #40fada54,
+    inset 0 0 27px #23ffda6d !important;
+  background-color: #062820 !important;
+}
+[data-legacy~="regalia"] .yk-profile-identity::after,
+.legacy-person[data-legacy~="regalia"]::after {
+  content: "◆  ✧  ◆";
+  color: #ffdc86;
+  letter-spacing: 4px;
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  text-shadow: 0 0 8px #2affa7;
+  pointer-events: none;
+}
+.yk-legacy-finish {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  opacity: 0.8;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    transparent,
+    black 18%,
+    black 74%,
+    transparent 93%
+  );
+}
+.login-finish-icon {
+  width: 42px;
+  height: 42px;
+}
+.legacy-opening::after,
+body[data-login-effects~="supernova"] .yk-opening-stage::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  z-index: 5;
+  background: repeating-conic-gradient(
+    #fff5caaa 0deg,
+    #ffb84c66 1deg,
+    transparent 2.5deg,
+    transparent 8deg
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    transparent 28%,
+    #000 38%,
+    transparent 73%
+  );
+  mix-blend-mode: screen;
+  animation: legacy-nova 2.8s ease-out infinite;
+}
+body[data-login-effects~="supernova"] .yk-opening-stage::after {
+  position: fixed;
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+@keyframes legacy-gilt {
+  0%,
+  22% {
+    background-position:
+      120% 0,
+      0 0;
+  }
+  66%,
+  100% {
+    background-position:
+      -25% 0,
+      0 0;
+  }
+}
+@keyframes legacy-glint {
+  0%,
+  62%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.7);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(1.35) rotate(90deg);
+  }
+}
+@keyframes legacy-foil {
+  0%,
+  70%,
+  100% {
+    opacity: 0.35;
+    transform: scaleX(0.63);
+  }
+  48% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+@keyframes legacy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes legacy-nova {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55) rotate(10deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-legacy] :is(.legacy-face, .yk-profile-avatar)::before,
+  .legacy-person > .legacy-gold,
+  .legacy-gold::before,
+  .legacy-gold::after,
+  .yk-styled-player-name .legacy-gold,
+  .legacy-opening::after,
+  body[data-login-effects] .yk-opening-stage::after {
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .legacy-person > .legacy-gold,
+  .yk-styled-player-name > .legacy-gold {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+    animation: none;
+  }
+  .legacy-gold::before,
+  .legacy-gold::after {
+    display: none;
+  }
+}

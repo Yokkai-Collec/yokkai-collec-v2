@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="20" y1="58" x2="176" y2="135">
+      <stop stop-color="#36ffe0"/>
+      <stop offset=".23" stop-color="#1acfff"/>
+      <stop offset=".46" stop-color="#616aff"/>
+      <stop offset=".74" stop-color="#cb72ff"/>
+      <stop offset="1" stop-color="#75faff"/>
+    </linearGradient>
+    <linearGradient id="silk" gradientUnits="userSpaceOnUse" x1="12" y1="85" x2="153" y2="10">
+      <stop stop-color="#4586ff" stop-opacity="0"/>
+      <stop offset=".18" stop-color="#1eface" stop-opacity=".65"/>
+      <stop offset=".35" stop-color="#a4fff7"/>
+      <stop offset=".54" stop-color="#009aff" stop-opacity=".52"/>
+      <stop offset=".72" stop-color="#886aff" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#e6c1ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ice" gradientUnits="userSpaceOnUse" x1="18" y1="84" x2="148" y2="15">
+      <stop stop-color="#0de4f2" stop-opacity="0"/>
+      <stop offset=".29" stop-color="#5dffee"/>
+      <stop offset=".5" stop-color="#fff"/>
+      <stop offset=".75" stop-color="#e8e4ff"/>
+      <stop offset="1" stop-color="#bc98ff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="bloom" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="3.3"/>
+    </filter>
+    <g id="wave">
+      <path fill="url(#silk)" d="M25 121C-5 60 49 14 103 20Q137 21 161 51C128 22 107 34 86 31C40 22 11 67 25 121Z"/>
+      <path fill="url(#silk)" d="M16 91C33 10 92 42 129 9C108 42 35 14 16 91Z"/>
+      <path fill="url(#ice)" d="M13 105C10 58 45 44 76 31C101 20 123 11 157 39C117 16 108 22 78 35C51 46 15 57 13 105Z"/>
+      <path stroke="url(#ice)" stroke-width="1.15" d="M22 124C8 88 47 15 99 19S137 33 168 39"/>
+      <path stroke="url(#ice)" stroke-width=".8" d="M14 78Q36 24 93 27T167 61M21 83Q24 38 82 20T148 27M42 57Q59 27 96 24T135 13"/>
+    </g>
+    <g id="lights">
+      <use href="#wave"/>
+      <use href="#wave" transform="rotate(180 100 100)"/>
+      <circle cx="100" cy="100" r="72" stroke="url(#sky)" stroke-width="3"/>
+    </g>
+    <path id="glint" fill="white" d="M0-8Q.7-.7 6 0Q.7.7 0 8Q-.7.7-6 0Q-.7-.7 0-8"/>
+  </defs>
+  <circle cx="100" cy="100" r="75" stroke="url(#sky)" stroke-width="10" opacity=".7" filter="url(#bloom)"/>
+  <use href="#lights" filter="url(#bloom)"/>
+  <use href="#lights"/>
+  <circle cx="100" cy="100" r="71" stroke="#efffff" stroke-width="1.2"/>
+  <circle cx="100" cy="100" r="85" stroke="url(#sky)" stroke-dasharray="48 23 3 26 86 81" stroke-width=".8"/>
+  <use href="#glint" x="30" y="146"/>
+  <use href="#glint" x="108" y="21"/>
+  <use href="#glint" x="181" y="111"/>
+  <path stroke="#efffff" stroke-width="2.3" stroke-linecap="round" d="M34 38h0M41 43h0M53 19h0M16 119h0M12 102h0M89 181h0M64 181h0M76 163h0M159 156h0M174 146h0M184 77h0M178 68h0"/>
+</svg>

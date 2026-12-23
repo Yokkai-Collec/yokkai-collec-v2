@@ -30,6 +30,8 @@ import { ProfileWall } from "@/components/profile-wall";
 import { BannerImage } from "@/components/banner-image";
 import { ProfileStyleFields } from "@/components/profile-style-fields";
 import { AvatarDecoration } from "@/components/avatar-decoration";
+import { equippedFrame } from "@/components/login-frames";
+import { LoginBanner, isLoginBanner } from "@/components/login-banner";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { PlayerTitle, NewTitlesBadge } from "@/components/player-title";
 import {
@@ -651,6 +653,46 @@ export function ProfileExperience({
   >();
   const [loadAttempt, setLoadAttempt] = useState(0);
   const profileId = profile?.id;
+  useEffect(() => {
+    function refreshLegacy(event: Event) {
+      const { userId, worn, title, unlockedTitle } = (
+        event as CustomEvent<{
+          userId: string;
+          worn: string[];
+          title: string | null;
+          unlockedTitle?: string | null;
+        }>
+      ).detail;
+      setProfile(current =>
+        current?.id === userId
+          ? {
+              ...current,
+              titleId: title ?? current.titleId,
+              unlockedTitleIds: unlockedTitle
+                ? Array.from(
+                    new Set([
+                      ...(current.unlockedTitleIds ?? []),
+                      unlockedTitle
+                    ])
+                  )
+                : current.unlockedTitleIds,
+              unseenTitleIds: unlockedTitle
+                ? Array.from(
+                    new Set([...(current.unseenTitleIds ?? []), unlockedTitle])
+                  )
+                : current.unseenTitleIds?.filter(id => id !== title),
+              profileStyle: {
+                ...(current.profileStyle ?? { active: false, style: {} }),
+                legacy: worn
+              }
+            }
+          : current
+      );
+    }
+    window.addEventListener("yokkai:legacy-equipped", refreshLegacy);
+    return () =>
+      window.removeEventListener("yokkai:legacy-equipped", refreshLegacy);
+  }, []);
   const collectionRequest = useRef<{
     ownerId: string;
     promise: Promise<void>;
@@ -891,6 +933,8 @@ export function ProfileExperience({
     profile.bannerCard?.image;
   const bannerFrame =
     savedBannerFrame === undefined ? details?.bannerFrame : savedBannerFrame;
+  const loginFrame = equippedFrame(profile.profileStyle?.legacy);
+  const loginBanner = profile.profileStyle?.legacy?.find(isLoginBanner);
   const activeStyle = profile.profileStyle?.active
     ? profile.profileStyle.style
     : undefined;
@@ -1016,11 +1060,14 @@ export function ProfileExperience({
     <>
       <div
         className="yk-profile-hub"
+        data-legacy={profile.profileStyle?.legacy?.join(" ")}
         data-profile-compact={compact ? "true" : undefined}
         data-profile-tab={tab}
         data-profile-theme="default"
         style={showcaseColorVariables(activeStyle) as CSSProperties}
-        data-avatar-frame={activeStyle?.avatarFrame ?? "none"}
+        data-avatar-frame={
+          loginFrame ? "none" : (activeStyle?.avatarFrame ?? "none")
+        }
         data-showcase-effect={activeStyle?.showcaseEffect ?? "none"}
       >
         {!compact && (
@@ -1035,40 +1082,50 @@ export function ProfileExperience({
           </section>
         )}
         <header
-          className={`yk-profile-identity ${bannerImage ? "" : "no-banner"}`}
+          className={`yk-profile-identity ${bannerImage || loginBanner ? "" : "no-banner"}`}
         >
           <div
-            className={`yk-profile-banner ${bannerImage ? "has-image" : ""} ${bannerFrame ? "has-frame" : ""}`}
+            className={`yk-profile-banner ${bannerImage || loginBanner ? "has-image" : ""} ${bannerFrame && !loginBanner ? "has-frame" : ""}`}
+            data-login-banner={loginBanner}
           >
-            {bannerImage && (
-              <>
-                {bannerFrame ? (
-                  <BannerImage
-                    src={bannerImage}
-                    frame={bannerFrame}
-                    fillContainer={!compact}
-                  />
-                ) : (
-                  <img
-                    src={bannerImage}
-                    alt=""
-                    aria-hidden="true"
-                    decoding="async"
-                  />
-                )}
-                <span className="yk-profile-banner-shade" />
-              </>
+            {loginBanner ? (
+              <LoginBanner item={loginBanner} />
+            ) : (
+              bannerImage && (
+                <>
+                  {bannerFrame ? (
+                    <BannerImage
+                      src={bannerImage}
+                      frame={bannerFrame}
+                      fillContainer={!compact}
+                    />
+                  ) : (
+                    <img
+                      src={bannerImage}
+                      alt=""
+                      aria-hidden="true"
+                      decoding="async"
+                    />
+                  )}
+                  <span className="yk-profile-banner-shade" />
+                </>
+              )
             )}
           </div>
           <div className="yk-profile-identity-content">
             <div className="yk-profile-intro">
               <div className="yk-profile-avatar">
                 <Avatar
+                  legacy={profile.profileStyle?.legacy}
                   name={profile.pseudo}
                   image={profile.avatarUrl ?? undefined}
                   size={compact ? 64 : 96}
                 />
-                <AvatarDecoration frame={activeStyle?.avatarFrame ?? "none"} />
+                {!loginFrame && (
+                  <AvatarDecoration
+                    frame={activeStyle?.avatarFrame ?? "none"}
+                  />
+                )}
               </div>
               <span className="yk-profile-identity-label">
                 <PlayerTitle titleId={profile.titleId} />

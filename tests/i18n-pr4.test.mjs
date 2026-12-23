@@ -433,7 +433,8 @@ const golden = {
   "components/collection.tsx":
     // Prestige stage replaces the Master label on the grid and both detail cards.
     // Public groups carry the full copy count and LR #1 source on a single card.
-    "9ce334aed024a875bbc927a223079ccc8b4af23f5a05a05fdf05304e335bd116",
+    // The collection grid passes the equipped daily-login finish to YokaiCard.
+    "59725e33c11459f3e1df91cc50b60ddfbf3f808d6b5eefe36e2aa446f80b0f07",
   "components/conversation-trade.tsx":
     "2a52f8358cd939dafe6bc0fce9429c43005751db37fd7bd64baa550ab593a549",
   "lib/data/market.ts":

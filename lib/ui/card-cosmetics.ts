@@ -121,6 +121,11 @@ const BASE_CARD_COSMETICS: Readonly<Record<string, CardCosmeticDisplay>> = {
   astral_atlas: { kind: "back" },
   violet_mist: { kind: "back" },
   midnight_sakura: { kind: "back" },
+  eclipse: { kind: "back" },
+  capsule_corp: { kind: "back" },
+  survey_corps: { kind: "back" },
+  blood_moon: { kind: "back" },
+  hunter_license: { kind: "back" },
   christmas_star: { kind: "back" }
 };
 

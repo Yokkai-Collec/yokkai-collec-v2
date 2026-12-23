@@ -1,4 +1,5 @@
 "use client";
+import { equippedFrame, LoginFrame } from "@/components/login-frame-art";
 import { gameErrorKey } from "@/i18n/game-messages";
 
 import { useTranslations, useFormatter } from "next-intl";
@@ -247,21 +248,25 @@ export function SelectionBar({
   );
 }
 export function Avatar({
+  legacy,
   name,
   image,
   online,
   onlineLabel,
   size = 40
 }: {
+  legacy?: string[];
   name: string | null | undefined;
   image?: string;
   online?: boolean;
   onlineLabel?: string;
   size?: number;
 }) {
+  const frame = legacy && equippedFrame(legacy);
   const displayName = name || "Deleted player";
   return (
     <span
+      data-player-frame={frame ? frame.style + frame.day : undefined}
       className="relative inline-flex shrink-0 items-center justify-center rounded-full border border-accent-gold/40 bg-veil font-display font-semibold text-accent-gold"
       style={{ width: size, height: size }}
     >
@@ -281,6 +286,7 @@ export function Avatar({
           {displayName.slice(0, 1).toLocaleUpperCase("en-US") || "?"}
         </span>
       )}
+      {frame && <LoginFrame {...frame} />}
       {online !== undefined && (
         <span
           aria-label={onlineLabel ?? (online ? "Online" : "Offline")}

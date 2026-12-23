@@ -24,8 +24,13 @@ export async function CommunityPage({
 }) {
   const user = await getVerifiedUser();
   if (!user) redirect("/login");
-  const isMe = !playerId || playerId === user.id;
-  const name = isMe ? await getCurrentPseudo(user.id) : undefined;
+  // The owner's public nickname link also needs the profile editor data.
+  const pseudo =
+    !playerId || playerId === user.id || screen === "profile"
+      ? await getCurrentPseudo(user.id)
+      : undefined;
+  const isMe = !playerId || playerId === user.id || playerId === pseudo;
+  const name = isMe ? pseudo : undefined;
   return (
     <div className="flex min-h-dvh w-full flex-col">
       <CommunityView

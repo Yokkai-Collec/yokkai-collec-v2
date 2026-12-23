@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+<defs>
+<linearGradient id="metal3" x1="0" y1="0" x2=".28" y2="1">
+<stop stop-color="#fff0ff"/>
+<stop offset=".47" stop-color="#be86ff"/>
+<stop offset=".94" stop-color="#8151d8"/>
+</linearGradient>
+</defs>
+<path d="M32 4L60 32L32 60L4 32Z" fill="url(#metal3)" stroke="#fff0ff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M32 10L54 32L32 54L10 32Z" fill="#10192b" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M32 14L50 32L32 50L14 32Z" fill="#ffc34b" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M14 32L32 14L50 32L32 28Z" fill="#fff2ab" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M14 32L32 37L50 32L32 50Z" fill="#d58a27" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M14 32L32 28L50 32L32 37Z" fill="#fff9da" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M50 6l2.24 4.8999999999999995 4.8999999999999995 2.1 -4.8999999999999995 2.1 -2.24 4.8999999999999995 -2.24 -4.8999999999999995 -4.8999999999999995 -2.1 4.8999999999999995 -2.1Z" fill="#fff0ff" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M12 45l1.6 3.5 3.5 1.5 -3.5 1.5 -1.6 3.5 -1.6 -3.5 -3.5 -1.5 3.5 -1.5Z" fill="#fff0ff" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+</svg>

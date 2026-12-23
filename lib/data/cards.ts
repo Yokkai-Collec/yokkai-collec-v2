@@ -4,7 +4,7 @@ import type { CollectionCoverFrame } from "@/lib/ui/collection-cover-frame";
 import type { CardCosmeticLoadout } from "@/lib/ui/card-cosmetics";
 import { cardSearchTerms } from "@/lib/ui/card-search";
 import type { CollectionSort } from "@/lib/ui/collection-sort";
-import { createPlayerSnapshotCache, PLAYER_SNAPSHOT_TTL, publishPlayerSnapshotInvalidation, subscribePlayerSnapshotInvalidation, type PlayerSnapshotScope } from "@/lib/data/player-state";
+import { createPlayerSnapshotCache, PLAYER_SNAPSHOT_TTL, publishPlayerSnapshotInvalidation, subscribePlayerSnapshotInvalidation, type PlayerSnapshotScope, type SnapshotReason } from "@/lib/data/player-state";
 
 export type Rarity = "C" | "R" | "SR" | "SSR" | "LR";
 // One value, several values, or "" for no filter. Several values travel as a
@@ -91,6 +91,7 @@ export type Folder = { id: string; name: string; cardIds?: string[] };
 export type ActiveAuctionCard = { instanceId: string; auctionId: string; endsAt: string };
 export type PackStatus = {
   available: number;
+  goldPacks?: number;
   maximum: number;
   nextPackAt: number | null;
   reserve?: number;
@@ -259,7 +260,7 @@ function clearPlayerSnapshotCaches(scopes: readonly PlayerSnapshotScope[]) {
   if (scopes.includes("collection")) collectionPages.clear();
 }
 
-export function invalidatePlayerSnapshots(scopes: readonly PlayerSnapshotScope[], reason?: "lock") {
+export function invalidatePlayerSnapshots(scopes: readonly PlayerSnapshotScope[], reason?: SnapshotReason) {
   clearPlayerSnapshotCaches(scopes);
   publishPlayerSnapshotInvalidation(scopes, reason);
 }
@@ -531,6 +532,7 @@ export async function getPackStatus(sharePending = false): Promise<PackStatus> {
   return { available: status.available, maximum: status.maximum,
     nextPackAt: status.nextPackAt === null ? null : Date.now() + status.nextPackAt - status.serverNow,
     reserve: status.reserve, bonus: status.bonus,
+    goldPacks: status.goldPacks,
     ...(status.lrPity ? { lrPity: status.lrPity } : {}) };
 }
 

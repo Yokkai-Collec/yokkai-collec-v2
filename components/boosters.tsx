@@ -1747,9 +1747,10 @@ export function Boosters({
   }, []);
   const tChristmas = useTranslations("christmas");
   const christmasAvailable = useChristmasContentAvailable();
-  const christmas = useChristmasEvent(christmasAvailable && !!(onOpenChristmas || onOpenGold || onOpenTreeSsr));
+  const christmas = useChristmasEvent(christmasAvailable && !!(onOpenChristmas || onOpenTreeSsr));
   const christmasCards = useChristmasRoster(christmasAvailable && !!onOpenChristmas);
-  const goldCount = christmas.event?.goldPacks ?? 0;
+  // Year-round balance already includes any unspent Advent Gold Pack.
+  const goldCount = status?.goldPacks ?? 0;
   const treeSsrPacks = christmas.event?.treeSsrPacks ?? [];
   const treeSsrChoiceName = useId();
   const treeSsrChoices = Array.from(new Set(treeSsrPacks));
@@ -1767,15 +1768,7 @@ export function Boosters({
         }
       }
     : undefined;
-  const openGold = onOpenGold && goldCount > 0
-    ? async () => {
-        try {
-          return await onOpenGold();
-        } finally {
-          await christmas.reload();
-        }
-      }
-    : undefined;
+  const openGold = goldCount > 0 ? onOpenGold : undefined;
   const [buyingChristmas, setBuyingChristmas] = useState(false);
   const [christmasPurchaseError, setChristmasPurchaseError] = useState<string>();
   const christmasPurchaseInProgress = useRef(false);
@@ -1850,16 +1843,16 @@ export function Boosters({
   if (hasBlackout) carouselPacks.push("blackout");
   const hasChristmas = christmasAvailable && !!onOpenChristmas;
   if (hasChristmas) carouselPacks.push("christmas");
-  const hasGold =
-    christmasAvailable && !!onOpenGold && (goldCount > 0 || linkedPack === "gold");
+  const hasGold = !!onOpenGold && goldCount > 0;
   if (hasGold) carouselPacks.push("gold");
   const hasTreeSsr = christmasAvailable && !!onOpenTreeSsr && treeSsrPacks.length > 0;
   const christmasLoaded = christmas.event !== null;
   useEffect(() => {
-    if (christmasLoaded && linkedPack === "tree-ssr" && !hasTreeSsr) {
+    if ((christmasLoaded && linkedPack === "tree-ssr" && !hasTreeSsr) ||
+        (status?.goldPacks === 0 && linkedPack === "gold")) {
       replacePackHash("regular");
     }
-  }, [christmasLoaded, linkedPack, hasTreeSsr]);
+  }, [christmasLoaded, linkedPack, hasTreeSsr, status?.goldPacks]);
   if (hasTreeSsr) carouselPacks.push("tree-ssr");
   const selectedPack = carouselPacks.includes(linkedPack) ? linkedPack : "regular";
   const nextPack = carouselPacks[(carouselPacks.indexOf(selectedPack) + 1) % carouselPacks.length];
@@ -2171,7 +2164,7 @@ export function Boosters({
                         : tChristmas("goldPackGuarantee")}
                     </p>
                     <p className="yk-pack-reserve-total" role="status">
-                      {christmas.event
+                      {!treeSsrPanel || christmas.event
                         ? tChristmas("reserve", { count: treeSsrPanel ? treeSsrPacks.length : goldCount })
                         : tp(christmas.failed ? "unavailable" : "loadingReserve")}
                     </p>

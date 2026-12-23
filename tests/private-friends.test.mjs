@@ -150,6 +150,10 @@ const friendsModule = load("components/friends.tsx", {
 function renderProfile(profile) {
   let stateIndex = 0;
   const { ProfileExperience } = load("components/profile.tsx", {
+    "@/components/login-frames": load("components/login-frame-art.tsx", {
+      "@/styles/login-frames.css": {}
+    }),
+    "@/components/login-banner": load("components/login-banner.tsx", {}),
     react: {
       ...React,
       useEffect: () => {},

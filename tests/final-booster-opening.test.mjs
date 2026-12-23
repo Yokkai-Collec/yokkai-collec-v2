@@ -88,7 +88,12 @@ test("the opening fan preloads only an allowed invocation card back", () => {
   for (const [id, file] of [
     ["bleach_back", "bleach.webp"],
     ["naruto_back", "naruto.webp"],
-    ["one_piece_back", "one-piece.webp"]
+    ["one_piece_back", "one-piece.webp"],
+    ["eclipse", "hogwarts-express.webp"],
+    ["capsule_corp", "capsule-corp.webp"],
+    ["survey_corps", "survey-corps.webp"],
+    ["blood_moon", "blood-moon.webp"],
+    ["hunter_license", "hunter-license.webp"]
   ]) {
     const path = `/assets/card-backs/${file}`;
     assert.equal(invocationBackImage(id), path);
@@ -392,7 +397,6 @@ test("production route bounds requests and serves one fixed inert template, neve
     "kind=LR",
     "kind=blackout",
     "kind=christmas",
-    "kind=gold",
     "kind=tree-ssr",
     "",
     "kind=regular&padding=" + "x".repeat(600)
@@ -407,6 +411,12 @@ test("production route bounds requests and serves one fixed inert template, neve
     );
   }
   assert.equal(reads, 0);
+  // Both login milestones use the Gold Pack opening year-round.
+  const yearGold = await GET(
+    new Request("https://yokkai-collec.com/api/booster-opening?kind=gold")
+  );
+  assert.equal(yearGold.status, 200);
+  assert.match(await yearGold.text(), /gold-booster\.webp/);
   for (const kind of ["regular", "decision", "regular"]) {
     const response = await GET(
       new Request(

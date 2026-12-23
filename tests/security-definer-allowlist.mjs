@@ -471,6 +471,7 @@ const allowlist = {
     "authenticated"
   ], // Catalogue fields only, no copy or player identifiers.
   "public.get_first_lr_copy_badges(uuid[])": ["authenticated"], // Public #1 distinction for requested LR instance IDs only.
+  "public.daily_login_bonus(text, date, text)": ["authenticated"], // Caller-only visit, atomic daily claim and equipping owned login titles.
   "public.get_decision_pack_status()": ["authenticated"], // Reads the current player's pack state.
   "public.get_friend_collection_page(uuid, jsonb, integer, integer)": [
     "authenticated"

@@ -1,0 +1,6 @@
+/* Keep the quantity fields clear of the floating invitation on phones. */
+@media (max-width: 767px) {
+  body:has([data-login-editor]) .yk-referral-reminder {
+    display: none;
+  }
+}
