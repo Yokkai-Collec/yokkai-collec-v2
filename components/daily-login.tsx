@@ -235,14 +235,14 @@ export default function DailyLogin({
         calendar.day,
         title
       );
+      const unlockedItems = updated.granted
+        ? updated.milestones.find(m => m.days === updated.total)?.items
+        : undefined;
+      const unlockedEffect = unlockedItems?.some(
+        id => id === "comet" || id === "prism"
+      );
       // The pack opening provider and shop inventory are loaded on the server.
-      if (
-        isLoginBack(title) ||
-        (updated.granted &&
-          updated.milestones.some(
-            m => m.days === updated.total && m.items.some(isLoginBack)
-          ))
-      ) {
+      if (isLoginBack(title) || unlockedItems?.some(isLoginBack)) {
         router.refresh();
       }
       setCalendar(
@@ -250,10 +250,7 @@ export default function DailyLogin({
           ? { ...calendar, equipped: updated.equipped, worn: updated.worn }
           : updated
       );
-      if (
-        updated.granted &&
-        updated.milestones.some(m => m.days === updated.total && m.items.length)
-      ) {
+      if (unlockedItems?.length) {
         setCelebrate(true);
         setLevels(updated.total);
       }
@@ -270,7 +267,11 @@ export default function DailyLogin({
         );
       if (updated.granted || title)
         invalidatePlayerSnapshots(
-          title ? ["profile"] : ["balance", "profile"],
+          title
+            ? ["profile"]
+            : unlockedEffect
+              ? ["balance", "profile", "collection"]
+              : ["balance", "profile"],
           updated.packs || updated.regular ? "login-pack" : undefined
         );
     } catch {

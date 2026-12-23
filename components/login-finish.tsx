@@ -1,20 +1,5 @@
 "use client";
-import { useEffect, useRef, useSyncExternalStore } from "react";
-
-function subscribe(refresh: () => void) {
-  const listener = new MutationObserver(refresh);
-  listener.observe(document.body, {
-    attributes: true,
-    attributeFilter: ["data-login-effects"]
-  });
-  return () => listener.disconnect();
-}
-const read = () => document.body.dataset.loginEffects ?? "";
-const empty = () => "";
-export function useLoginFinish() {
-  const ids = useSyncExternalStore(subscribe, read, empty).split(" ");
-  return ids.filter(id => id === "comet" || id === "prism").join(" ");
-}
+import { useEffect, useRef } from "react";
 
 export function FinishIcon({ item }: { item: string }) {
   return (
@@ -53,7 +38,6 @@ export function LoginFinish({ effect }: { effect: string }) {
         ".yk-card-art img:not([data-gif-fallback]), .legacy-sample > img"
       ) ?? null;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const ids = effect.split(" ");
     let frame = 0,
       visible = false,
       disposed = false,
@@ -78,8 +62,8 @@ export function LoginFinish({ effect }: { effect: string }) {
       paint = engine.createFinish(
         canvas!,
         image,
-        ids.includes("comet"),
-        ids.includes("prism")
+        effect === "comet",
+        effect === "prism"
       );
       resume();
     }

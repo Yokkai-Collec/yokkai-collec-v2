@@ -64,8 +64,6 @@ function collection(readOnly = false, binderKey) {
       };
     if (name === "@/hooks/use-collection-sort")
       return { useCollectionSort: () => useState("rarity") };
-    if (name === "@/components/login-finish")
-      return { useLoginFinish: () => "", LoginFinish: "login-finish" };
     if (name === "@/components/commerce-access")
       return { useCommerceAccess: () => "allowed", CommerceNotice: "notice" };
     if (name === "@/components/pro-access")

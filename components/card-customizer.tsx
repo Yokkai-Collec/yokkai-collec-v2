@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
+import { FinishIcon } from "@/components/login-finish";
 import {
   CARD_COSMETIC_DISPLAY,
   CARD_COSMETIC_COLOR_ORDER,
@@ -243,10 +244,13 @@ export function CardCustomizer({
       ? t("equippedOnCard")
       : !stock
         ? t("notOwned")
-        : t("availableCopies", { count: stock.available });
+        : stock.unlimited
+          ? t("unlimitedLoginEffect")
+          : t("availableCopies", { count: stock.available });
     const tile = (
       <>
         <span className="yk-customize-thumb" aria-hidden="true">
+          {(id === "comet" || id === "prism") && <FinishIcon item={id} />}
           {cosmetic.showcaseScene === "love" && (
             <>
               <span className="yk-love-heart" />

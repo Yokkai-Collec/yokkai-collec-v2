@@ -194,6 +194,16 @@
     radial-gradient(ellipse at 60% 105%, #43547b70, transparent), #0b111e;
 }
 
+.yk-customize-option[data-scene="comet"] > .yk-customize-thumb {
+  background: radial-gradient(ellipse at center, #204f78, #09132b 77%);
+}
+.yk-customize-option[data-scene="prism"] > .yk-customize-thumb {
+  background: radial-gradient(ellipse at center, #43377e, #0d1327 77%);
+}
+.yk-customize-thumb > .login-finish-icon {
+  width: min(80%, 3.2rem);
+  height: min(80%, 3.2rem);
+}
 .yk-customize-sample {
   position: relative;
   height: calc(var(--thumb-height) - 1rem);
