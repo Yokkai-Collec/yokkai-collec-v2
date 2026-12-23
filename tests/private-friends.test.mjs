@@ -126,6 +126,7 @@ const ui = {
 const link = ({ href, children, ...props }) =>
   h("a", { href, "aria-label": props["aria-label"] }, children);
 const friendsModule = load("components/friends.tsx", {
+  "@/lib/ui/friend-presence": load("lib/ui/friend-presence.ts", {}),
   "@/components/styled-player-avatar": { StyledPlayerAvatar: ui.Avatar },
   "@/components/styled-player-name": {
     StyledPlayerName: ({ name }) => h("span", null, name)
