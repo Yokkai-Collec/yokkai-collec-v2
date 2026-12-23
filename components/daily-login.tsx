@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isLoginBack } from "@/lib/ui/booster-opening-document";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -131,18 +130,6 @@ export default function DailyLogin({
   const [calendar, setCalendar] =
     useState<Awaited<ReturnType<typeof request>>>();
   const [open, setOpen] = useState(false);
-  const [canManage, setCanManage] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const ctrl = new AbortController();
-    void createClient()
-      .rpc("can_edit_login_gifts")
-      .abortSignal(ctrl.signal)
-      .then(({ data }) => {
-        if (!ctrl.signal.aborted) setCanManage(data === true);
-      });
-    return () => ctrl.abort();
-  }, [open, userId]);
   const [levels, setLevels] = useState<number | null>(null);
   const [focusDay, setFocusDay] = useState<number>();
   const [celebrate, setCelebrate] = useState(false);
@@ -235,14 +222,14 @@ export default function DailyLogin({
         calendar.day,
         title
       );
+      const unlockedItems = updated.granted
+        ? updated.milestones.find(m => m.days === updated.total)?.items
+        : undefined;
+      const unlockedEffect = unlockedItems?.some(
+        id => id === "comet" || id === "prism"
+      );
       // The pack opening provider and shop inventory are loaded on the server.
-      if (
-        isLoginBack(title) ||
-        (updated.granted &&
-          updated.milestones.some(
-            m => m.days === updated.total && m.items.some(isLoginBack)
-          ))
-      ) {
+      if (isLoginBack(title) || unlockedItems?.some(isLoginBack)) {
         router.refresh();
       }
       setCalendar(
@@ -250,10 +237,7 @@ export default function DailyLogin({
           ? { ...calendar, equipped: updated.equipped, worn: updated.worn }
           : updated
       );
-      if (
-        updated.granted &&
-        updated.milestones.some(m => m.days === updated.total && m.items.length)
-      ) {
+      if (unlockedItems?.length) {
         setCelebrate(true);
         setLevels(updated.total);
       }
@@ -270,7 +254,11 @@ export default function DailyLogin({
         );
       if (updated.granted || title)
         invalidatePlayerSnapshots(
-          title ? ["profile"] : ["balance", "profile"],
+          title
+            ? ["profile"]
+            : unlockedEffect
+              ? ["balance", "profile", "collection"]
+              : ["balance", "profile"],
           updated.packs || updated.regular ? "login-pack" : undefined
         );
     } catch {
@@ -482,16 +470,6 @@ export default function DailyLogin({
                       </strong>
                       <span aria-hidden="true">›</span>
                     </button>
-                  )}
-                  {canManage && (
-                    <Link
-                      className="manage-gifts"
-                      prefetch={false}
-                      href="/admin/login-rewards"
-                      onClick={() => setOpen(false)}
-                    >
-                      {t("adminLink")} →
-                    </Link>
                   )}
                 </div>
               ))}

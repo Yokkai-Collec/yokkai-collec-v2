@@ -14,7 +14,6 @@ const items = [
   { href: "/admin/security", label: "security" },
   { href: "/admin/monitoring", label: "monitoring" },
   { href: "/admin/gift-codes", label: "giftCodes" },
-  { href: "/admin/login-rewards", label: "loginRewards" },
   { href: "/admin/black-market", label: "blackMarket" }
 ];
 

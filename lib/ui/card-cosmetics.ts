@@ -61,13 +61,15 @@ type CardCosmeticDisplay = {
   infinityRarity?: InfinityRarity;
   lightningColor?: CardLightningColor;
   reflectionColor?: CardReflectionColor;
-  showcaseScene?: CardShowcaseScene | "christmas";
+  showcaseScene?: CardShowcaseScene | "christmas" | "comet" | "prism";
   frameHalo?: true;
   haloColor?: CardHaloColor;
   crackedGlass?: true;
 };
 
 const BASE_CARD_COSMETICS: Readonly<Record<string, CardCosmeticDisplay>> = {
+  comet: { kind: "animation", showcaseScene: "comet" },
+  prism: { kind: "animation", showcaseScene: "prism" },
   prism_sweep: { kind: "animation" },
   ember_aura: { kind: "animation" },
   frame_halo: { kind: "animation", frameHalo: true, haloColor: "spectral" },
@@ -313,7 +315,11 @@ export function replayCardCosmeticColor(
   }
 }
 
-export type CardCosmeticCopies = { quantity: number; available: number };
+export type CardCosmeticCopies = {
+  quantity: number;
+  available: number;
+  unlimited?: boolean;
+};
 export type CardCosmeticInventory = {
   copies: Record<string, CardCosmeticCopies>;
   equipped: Record<string, CardCosmeticLoadout>;

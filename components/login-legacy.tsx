@@ -217,6 +217,7 @@ export function LegacyGallery({
   const frame = item && equippedFrame([item]);
   const isCard = item === "immortal";
   const isGold = item === "gold_pack";
+  const isCardEffect = item === "comet" || item === "prism";
   const unlocked = calendar.total >= day;
   const worn = !!item && calendar.worn.includes(item);
   function choose(n: number) {
@@ -463,7 +464,16 @@ export function LegacyGallery({
               ) : (
                 <p>{t("goldOpened")}</p>
               ))}
-            {unlocked && item && !isCard && !isGold && (
+            {unlocked && isCardEffect && (
+              <Link
+                className="legacy-equip"
+                href="/collection"
+                onClick={onClose}
+              >
+                {t("goToCollection")} →
+              </Link>
+            )}
+            {unlocked && item && !isCard && !isGold && !isCardEffect && (
               <button
                 type="button"
                 className="legacy-equip"
