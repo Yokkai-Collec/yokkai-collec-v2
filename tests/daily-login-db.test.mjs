@@ -436,9 +436,19 @@ test("All 365 days pay Karas, weekly Regular Packs, progressive Decision Packs a
   assert.equal(gifts[329].karas, 2600);
   const backs = new Map([
     [60, "eclipse"],
+    [105, "capsule_corp"],
     [150, "blood_moon"],
-    [270, "hunter_license"]
+    [270, "hunter_license"],
+    [315, "survey_corps"]
   ]);
+  assert.deepEqual(
+    (
+      await db.query(
+        "select days, item from public.login_exclusives() where slot='back' order by days"
+      )
+    ).rows,
+    [...backs].map(([days, item]) => ({ days, item }))
+  );
   for (const [day, id] of backs) {
     assert.deepEqual(gifts[day - 1].items, [id]);
     assert.equal(gifts[day - 1].featured, true);

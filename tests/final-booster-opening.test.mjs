@@ -89,7 +89,9 @@ test("the opening fan preloads only an allowed invocation card back", () => {
     ["bleach_back", "bleach.webp"],
     ["naruto_back", "naruto.webp"],
     ["one_piece_back", "one-piece.webp"],
-    ["eclipse", "eclipse-or.webp"],
+    ["eclipse", "hogwarts-express.webp"],
+    ["capsule_corp", "capsule-corp.webp"],
+    ["survey_corps", "survey-corps.webp"],
     ["blood_moon", "blood-moon.webp"],
     ["hunter_license", "hunter-license.webp"]
   ]) {

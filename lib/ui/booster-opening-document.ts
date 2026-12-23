@@ -21,7 +21,10 @@ export const CHRISTMAS_SUMMON_BACKGROUND =
 
 export const DEFAULT_INVOCATION_BACK = "/assets/bubble-card-back-v1.png";
 const LOGIN_BACKS = {
-  eclipse: "/assets/card-backs/eclipse-or.webp",
+  // Keep the original day-60 inventory key for existing owners and selections.
+  eclipse: "/assets/card-backs/hogwarts-express.webp",
+  capsule_corp: "/assets/card-backs/capsule-corp.webp",
+  survey_corps: "/assets/card-backs/survey-corps.webp",
   blood_moon: "/assets/card-backs/blood-moon.webp",
   hunter_license: "/assets/card-backs/hunter-license.webp"
 };
