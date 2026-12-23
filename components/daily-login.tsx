@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isLoginBack } from "@/lib/ui/booster-opening-document";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -131,18 +130,6 @@ export default function DailyLogin({
   const [calendar, setCalendar] =
     useState<Awaited<ReturnType<typeof request>>>();
   const [open, setOpen] = useState(false);
-  const [canManage, setCanManage] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const ctrl = new AbortController();
-    void createClient()
-      .rpc("can_edit_login_gifts")
-      .abortSignal(ctrl.signal)
-      .then(({ data }) => {
-        if (!ctrl.signal.aborted) setCanManage(data === true);
-      });
-    return () => ctrl.abort();
-  }, [open, userId]);
   const [levels, setLevels] = useState<number | null>(null);
   const [focusDay, setFocusDay] = useState<number>();
   const [celebrate, setCelebrate] = useState(false);
@@ -483,16 +470,6 @@ export default function DailyLogin({
                       </strong>
                       <span aria-hidden="true">›</span>
                     </button>
-                  )}
-                  {canManage && (
-                    <Link
-                      className="manage-gifts"
-                      prefetch={false}
-                      href="/admin/login-rewards"
-                      onClick={() => setOpen(false)}
-                    >
-                      {t("adminLink")} →
-                    </Link>
                   )}
                 </div>
               ))}
