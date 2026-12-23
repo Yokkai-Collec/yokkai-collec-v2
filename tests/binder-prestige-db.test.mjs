@@ -233,8 +233,28 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
       ])
     ).rows.map(r => r.id);
   const [lr] = await copies(ids.l);
+  const [otherLr] = await copies(ids.l2);
   const ssr = await copies(ids.s);
+  // Pin both copies before upgrading the binder. Visitors see the live
+  // owner's frames even when the showcase selection has not changed.
+  await db.query(
+    "update public.user_profiles set featured_card_ids=$1,is_public=true where user_id=$2",
+    [[lr, otherLr], a]
+  );
+  const showcase = async () => {
+    await login(b);
+    try {
+      return (
+        await db.query("select public.get_profile($1)->'featuredCards' cards", [
+          a
+        ])
+      ).rows[0].cards;
+    } finally {
+      await login(a);
+    }
+  };
   await db.exec("set role authenticated");
+  assert.equal((await showcase())[0].prestige, false);
   await assert.rejects(
     visible([lr], Array(500).fill(ids.s)),
     /INVALID_PRESTIGE_BATCH/
@@ -299,6 +319,10 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     assert.equal(incomplete.firstCard.owned, true);
     assert.deepEqual(incomplete.masterCard, state.masterCard);
     assert.deepEqual(await frames(), []);
+    const [suspended] = await showcase();
+    assert.equal(suspended.prestige, false);
+    assert.equal(suspended.prestigeStage, undefined);
+    assert.equal(suspended.masterCard, undefined);
     assert.equal((await shared()).prestige, false);
     assert.equal((await shared()).master, false);
     if (state.stage === 3 && !state.masterCard) {
@@ -355,6 +379,10 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   await assert.rejects(advance(2, ids.l), /INVALID_PRESTIGE_CARD/);
   await assert.rejects(advance(2, ids.c), /INVALID_PRESTIGE_CARD/);
   const second = await advance(2);
+  const eliteCard = (await showcase())[1];
+  assert.equal(eliteCard.isEvolved, true);
+  assert.equal(eliteCard.prestigeStage, 2);
+  assert.equal(eliteCard.masterCard, undefined);
   assert.deepEqual(second.records[1], first.records[1]);
   assert.equal(second.records[2].rank, 1);
   assert.ok(second.records[2].at);
@@ -429,8 +457,8 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   await db.query("select public.mark_notification_read($1)", [notice.id]);
   assert.ok((await notices()).find(n => n.id === notice.id).readAt);
   await db.query(
-    "select public.update_profile_appearance_titled('',null,'{}',null,null,null,$1)",
-    [master.masterTitleId]
+    "select public.update_profile_appearance_titled('',null,$2,null,null,null,$1)",
+    [master.masterTitleId, [lr, otherLr]]
   );
   assert.equal((await profile()).titleId, master.masterTitleId);
   await db.exec("set role authenticated");
@@ -472,6 +500,10 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
     const mixed = await setMaster(ids.l);
     assert.equal(mixed.masterCard.shiny, false);
     assert.equal(mixed.masterCard.isEvolved, false);
+    const [shinyCopy] = await showcase();
+    assert.equal(shinyCopy.shiny, true);
+    assert.equal(shinyCopy.prestigeStage, 3);
+    assert.equal(shinyCopy.masterCard, undefined);
     const frames = await visible([lr, regular], [ids.l]);
     assert.ok(frames.includes("i:" + lr));
     assert.equal(
@@ -507,6 +539,14 @@ test("binder prestige is sequential, exact, scoped and non-transferable", async 
   assert.equal(selectedMaster.masterCard.cardId, ids.l);
   assert.equal(selectedMaster.masteredAt, master.masteredAt);
   await checkSuspension();
+  const [diamond, infinity] = await showcase();
+  assert.deepEqual(diamond.masterCard, { cardId: ids.l, frame: "solstice" });
+  assert.equal(infinity.masterCard, undefined);
+  for (const card of [diamond, infinity]) {
+    assert.equal(card.prestige, true);
+    assert.equal(card.prestigeStage, 3);
+    assert.equal(card.isEvolved, true);
+  }
   assert.equal((await shared()).master, true);
   const shown = await visible([lr], [ids.l]);
   for (const token of ["i:" + lr, "c:" + ids.l]) {
