@@ -614,13 +614,6 @@
     border: 1px solid #465470;
     border-radius: 6px;
   }
-  .manage-gifts {
-    display: block;
-    color: var(--ice);
-    text-align: center;
-    font-size: 13px;
-    padding: 11px;
-  }
   .daily-board {
     padding-bottom: 18px;
   }

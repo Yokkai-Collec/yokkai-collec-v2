@@ -54,7 +54,6 @@ export type YokaiCardProps = {
   catalogueImage?: string;
   imageSizes?: string;
   imageLoading?: "lazy" | "eager";
-  loginFinish?: ReactNode;
   categoryAccessory?: ReactNode;
   rarityAccessory?: ReactNode;
   cosmetics?: CardCosmeticLoadout;
@@ -545,7 +544,6 @@ export function YokaiCard({
   fallbackImage,
   catalogueImage,
   imageSizes,
-  loginFinish,
   categoryAccessory,
   rarityAccessory,
   cosmetics: loadout
@@ -842,7 +840,6 @@ export function YokaiCard({
               ✦
             </span>
           ))}
-          {loginFinish}
           <div className="yk-card-content">
             <div className="yk-card-top">
               <span className="yk-card-category" title={category}>

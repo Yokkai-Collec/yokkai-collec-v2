@@ -12,6 +12,7 @@ import {
   SNOW_CANVAS_WIDTH
 } from "@/lib/ui/christmas-snow-video";
 import { CardRain } from "@/components/card-rain";
+import { LoginFinish } from "@/components/login-finish";
 import "@/styles/card-showcase-effect.css";
 
 const ShowcaseAtmosphere = dynamic(() =>
@@ -127,9 +128,11 @@ export function CardShowcaseEffect({
   scene,
   christmasMotion = "grid"
 }: {
-  scene: CardShowcaseScene | "christmas";
+  scene: CardShowcaseScene | "christmas" | "comet" | "prism";
   christmasMotion?: ChristmasEffectMotion;
 }) {
+  if (scene === "comet" || scene === "prism")
+    return <LoginFinish effect={scene} />;
   if (scene !== "christmas") return <ShowcaseEffect scene={scene} />;
   return (
     <div

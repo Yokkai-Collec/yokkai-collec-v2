@@ -4253,6 +4253,47 @@ test("Christmas decorations follow the active built-in or purchased effect", () 
   }
 });
 
+test("login effects are shown per card after unlock, independent of rarity", () => {
+  const { CardCustomizer } = load("components/card-customizer.tsx");
+  const { YokaiCard } = load("components/yokai-card.tsx");
+  for (const rarity of ["C", "R", "SR", "SSR", "LR"]) {
+    const options = {
+      instanceId: "copy",
+      offers: [],
+      rarity,
+      isEvolved: false,
+      christmasToggleTarget: null,
+      busy: false
+    };
+    const locked = render(CardCustomizer, {
+      ...options,
+      inventory: { copies: {}, equipped: {} }
+    });
+    assert.doesNotMatch(locked, /data-scene="(comet|prism)"/);
+    for (const id of ["comet", "prism"]) {
+      const unlocked = render(CardCustomizer, {
+        ...options,
+        inventory: {
+          copies: { [id]: { quantity: 1, available: 1, unlimited: true } },
+          equipped: {}
+        }
+      });
+      assert.ok(unlocked.includes(`data-scene="${id}"`));
+      assert.match(unlocked, /Illimité|Unlimited/);
+      const equipped = render(YokaiCard, {
+        ...card,
+        rarity,
+        cosmetics: { animation: id }
+      });
+      assert.ok(equipped.includes(`data-effect="${id}"`));
+      assert.doesNotMatch(
+        render(YokaiCard, { ...card, rarity }),
+        /yk-legacy-finish/
+      );
+    }
+  }
+});
+
 test("the Christmas effect tile in customization requires an owned copy", () => {
   const { CardCustomizer } = load("components/card-customizer.tsx");
   const id = "christmas_frame_lr";
