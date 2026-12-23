@@ -420,10 +420,20 @@ test("All 365 days pay Karas, weekly Regular Packs, progressive Decision Packs a
     [180, 365]
   );
   const banners = new Map([
+    [45, "tokyo_rain"],
     [200, "ink_sun"],
-    [250, "nebula"],
-    [330, "tokyo_rain"]
+    [250, "nebula"]
   ]);
+  assert.deepEqual(
+    gifts.flatMap(g =>
+      g.items
+        .filter(id => [...banners.values()].includes(id))
+        .map(id => [g.day, id])
+    ),
+    [...banners]
+  );
+  assert.equal(gifts[44].featured, true);
+  assert.equal(gifts[329].karas, 2600);
   const backs = new Map([
     [60, "eclipse"],
     [150, "blood_moon"],
@@ -528,7 +538,8 @@ test("All 365 days pay Karas, weekly Regular Packs, progressive Decision Packs a
     }
     if (banner) {
       assert.deepEqual(paid.milestones.find(m => m.days === n).items, [banner]);
-      if (n > 200) await wear("ink_sun");
+      if (n === 200) await wear("tokyo_rain");
+      if (n === 250) await wear("ink_sun");
       assert.deepEqual((await wear(banner)).worn, [...paid.worn, banner]);
       const removed = await db.query(
         "select public.daily_login_bonus('remove',null,$1) as v",
