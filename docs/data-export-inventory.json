@@ -463,6 +463,15 @@
   "public.data_export_state": {
     "excluded": "Transient export reservation and receipt state; never expose request capabilities."
   },
+  "public.login_day_gifts": {
+    "excluded": "Global login reward schedule. No player data."
+  },
+  "public.login_gift_editors": {
+    "excluded": "Internal login schedule editor authorization. Available by manual access request and deleted with the user."
+  },
+  "public.daily_login_rewards": {
+    "excluded": "Current daily bonus counters, last prompt and claim dates, latest reward receipt, remaining pack credits, equipped Legacy effects and account-bound edition numbers. No visit history. Available for manual access requests and deleted with the profile."
+  },
   "public.decision_pack_choices": {
     "sections": ["decision_pack_choices"]
   },

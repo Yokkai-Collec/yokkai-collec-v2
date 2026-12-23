@@ -39,7 +39,8 @@ export function createPlayerSnapshotCache(now: () => number = Date.now) {
   };
 }
 
-type Listener = (scopes: readonly PlayerSnapshotScope[], reason?: "lock") => void;
+export type SnapshotReason = "lock" | "login-pack";
+type Listener = (scopes: readonly PlayerSnapshotScope[], reason?: SnapshotReason) => void;
 const listeners = new Set<Listener>();
 const channelName = "yokkai-player-snapshots";
 let channel: BroadcastChannel | undefined;
@@ -48,7 +49,7 @@ function normalized(scopes: readonly PlayerSnapshotScope[]) {
   return [...new Set(scopes)].sort() as PlayerSnapshotScope[];
 }
 
-function notify(scopes: readonly PlayerSnapshotScope[], reason?: "lock") {
+function notify(scopes: readonly PlayerSnapshotScope[], reason?: SnapshotReason) {
   const uniqueScopes = normalized(scopes);
   if (!uniqueScopes.length) return;
   for (const listener of listeners) listener(uniqueScopes, reason);
@@ -63,7 +64,7 @@ function getChannel() {
   return channel;
 }
 
-export function publishPlayerSnapshotInvalidation(scopes: readonly PlayerSnapshotScope[], reason?: "lock") {
+export function publishPlayerSnapshotInvalidation(scopes: readonly PlayerSnapshotScope[], reason?: SnapshotReason) {
   const uniqueScopes = normalized(scopes);
   if (!uniqueScopes.length) return;
   notify(uniqueScopes, reason);

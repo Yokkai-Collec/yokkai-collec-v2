@@ -358,6 +358,10 @@ export function Game({
     const unsubscribe = subscribePlayerSnapshotInvalidation(
       (scopes, reason) => {
         if (document.hidden) return;
+        if (view === "packs" && reason === "login-pack") {
+          retries.current.decision?.();
+          retries.current.regular?.();
+        }
         if (scopes.includes("balance"))
           void getGameInfo().then(
             game => {
@@ -407,7 +411,7 @@ export function Game({
       active = false;
       unsubscribe();
     };
-  }, [previewData, setCollection]);
+  }, [previewData, setCollection, view]);
   function open(kind: "regular" | "decision", count: 1 | 5 | 10 = 1) {
     return openPack(
       kind,

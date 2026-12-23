@@ -692,6 +692,7 @@ export function YokaiCard({
           className="yk-card-frame"
           data-halo-color={special || masterCard ? undefined : haloColor}
         />
+        <span className="yk-legacy-finish" aria-hidden="true" />
         {special && (
           <div className="yk-shiny-frame" data-halo-color={haloColor} />
         )}

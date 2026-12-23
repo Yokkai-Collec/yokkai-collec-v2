@@ -4,7 +4,7 @@ import type { CollectionCoverFrame } from "@/lib/ui/collection-cover-frame";
 import type { CardCosmeticLoadout } from "@/lib/ui/card-cosmetics";
 import { cardSearchTerms } from "@/lib/ui/card-search";
 import type { CollectionSort } from "@/lib/ui/collection-sort";
-import { createPlayerSnapshotCache, PLAYER_SNAPSHOT_TTL, publishPlayerSnapshotInvalidation, subscribePlayerSnapshotInvalidation, type PlayerSnapshotScope } from "@/lib/data/player-state";
+import { createPlayerSnapshotCache, PLAYER_SNAPSHOT_TTL, publishPlayerSnapshotInvalidation, subscribePlayerSnapshotInvalidation, type PlayerSnapshotScope, type SnapshotReason } from "@/lib/data/player-state";
 
 export type Rarity = "C" | "R" | "SR" | "SSR" | "LR";
 // One value, several values, or "" for no filter. Several values travel as a
@@ -259,7 +259,7 @@ function clearPlayerSnapshotCaches(scopes: readonly PlayerSnapshotScope[]) {
   if (scopes.includes("collection")) collectionPages.clear();
 }
 
-export function invalidatePlayerSnapshots(scopes: readonly PlayerSnapshotScope[], reason?: "lock") {
+export function invalidatePlayerSnapshots(scopes: readonly PlayerSnapshotScope[], reason?: SnapshotReason) {
   clearPlayerSnapshotCaches(scopes);
   publishPlayerSnapshotInvalidation(scopes, reason);
 }

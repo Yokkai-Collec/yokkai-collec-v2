@@ -38,6 +38,10 @@ import { PlayerTitle, NewTitlesBadge } from "@/components/player-title";
 import { subscribePlayerSnapshotInvalidation } from "@/lib/data/player-state";
 
 import dynamic from "next/dynamic";
+const DailyLogin = dynamic(() => import("@/components/daily-login"), {
+  ssr: false
+});
+
 const RequestRefund = dynamic(
   () => import("@/components/market-request-refund")
 );
@@ -392,6 +396,14 @@ export function Topbar({
           )}
         </nav>
         <div className="yk-topbar-actions">
+          {secondaryReady && profile?.id && view !== "admin" && (
+            <DailyLogin
+              key={profile.id}
+              userId={profile.id}
+              pseudo={profile.pseudo}
+              avatar={profile.avatarUrl}
+            />
+          )}
           <button
             type="button"
             className="yk-icon-button yk-menu-toggle"

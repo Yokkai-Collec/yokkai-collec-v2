@@ -11,6 +11,7 @@ import { DecorativeBadge } from "@/components/decorative-badge";
 
 import { MemberStar } from "@/components/loyalty";
 export type PlayerCosmetics = {
+  legacy?: string[];
   proBadgeOverride?: boolean;
   proBadgeMonth?: number | null;
   proStreak?: number;
@@ -96,7 +97,15 @@ export function StyledPlayerName({
 }) {
   const official = !proBadgeOnly && playerId === OFFICIAL_ACCOUNT_ID;
   const label = fallbackLabel ?? name;
+  const golden = cosmetics?.legacy?.includes("gilded");
   if (!cosmetics?.active) {
+    if (golden)
+      return (
+        <span className="yk-styled-player-name">
+          <span className="legacy-gold">{label}</span>
+          {official && <OfficialAccountBadge />}
+        </span>
+      );
     if (!official) return <>{label}</>;
     return (
       <span className="yk-styled-player-name">
@@ -112,7 +121,7 @@ export function StyledPlayerName({
   return (
     <span className="yk-styled-player-name">
       <span
-        className="yk-style-name"
+        className={golden ? "yk-style-name legacy-gold" : "yk-style-name"}
         data-name-font={style.font === "gothic" ? style.font : undefined}
         data-name-effect={style.effect}
         style={nameStyleVariables(style) as CSSProperties}

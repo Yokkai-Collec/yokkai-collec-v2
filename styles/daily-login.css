@@ -1,0 +1,844 @@
+.yk-daily-trigger {
+  position: relative;
+  flex-shrink: 0;
+}
+.yk-daily-trigger svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.yk-daily-trigger span {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffcf61;
+  box-shadow: 0 0 7px #ffae44;
+}
+.yk-modal.yk-daily {
+  container-type: inline-size;
+  overflow-x: hidden;
+  --muted: #a6b4d2;
+  --ice: #97d7ff;
+  --gold: #ffda80;
+  width: min(984px, calc(100% - 26px));
+  max-height: 94dvh;
+  padding: 0;
+  background: #0b1426;
+  border-radius: 20px;
+  border: 1px solid #415d8d;
+  color: #f5f8ff;
+  font:
+    14px var(--font-sora),
+    var(--font-inter),
+    sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: #466496 #0b1325;
+  & > div:first-child {
+    position: sticky;
+    top: 0;
+    height: 0;
+    margin: 0;
+    z-index: 3;
+    overflow: visible;
+  }
+  & > div:first-child button {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: #10203be6;
+    color: #edf6ff;
+    border: 1px solid #ffffff40;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  button:hover:not(:disabled) {
+    filter: brightness(1.16);
+  }
+  button:focus-visible {
+    outline: 2px solid #8ad1ff;
+    outline-offset: 3px;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  .icon {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .art {
+    width: 21px;
+    height: 21px;
+  }
+  .daily-board {
+    --pad: clamp(14px, 3.8cqi, 34px);
+    isolation: isolate;
+    position: relative;
+    background: linear-gradient(165deg, #172e53, #0e192f 42%, #080f20 72%);
+    text-align: left;
+    line-height: 1.45;
+  }
+  .daily-board::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 310px;
+    z-index: -1;
+    background:
+      linear-gradient(90deg, #11213e 0%, #112344ef 31%, #12224029 75%),
+      radial-gradient(ellipse at 70% 22%, #2650aa33, #0a172f99),
+      url("/assets/decision-opening-nebula.webp") 78% 45% / cover;
+    mask-image: linear-gradient(#000 35%, transparent);
+  }
+  .pass-intro {
+    padding: 24px var(--pad) 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .pass-intro h2 {
+    margin: 11px 0 7px;
+    font-size: clamp(24px, 5.1cqi, 46px);
+    line-height: 1.12;
+    font-weight: 750;
+    letter-spacing: -0.05em;
+    max-width: 68%;
+  }
+  .pass-intro p {
+    font-size: 14px;
+    color: #c5d4ec;
+    max-width: 59%;
+    margin: 0;
+    text-wrap: pretty;
+    line-height: 1.5;
+  }
+  .pass-chip,
+  .pass-paid,
+  .timer,
+  .pass-art,
+  .pass-hero,
+  .sheet-heading,
+  .day-pager {
+    display: flex;
+    align-items: center;
+  }
+  .pass-chip {
+    border-radius: 99px;
+    background: #43282cbd;
+    color: #ffc77f;
+    border: 1px solid #fcaa556b;
+    gap: 7px;
+    min-height: 30px;
+    font-weight: 650;
+    font-size: 12px;
+    padding: 4px 11px;
+    width: fit-content;
+  }
+  .pass-chip .icon {
+    height: 16px;
+    width: 16px;
+  }
+  .pass-hero {
+    position: absolute;
+    top: 3%;
+    right: 5%;
+    width: 36%;
+    height: 94%;
+    justify-content: center;
+    pointer-events: none;
+    z-index: -1;
+    background: radial-gradient(ellipse, #476aff85, transparent 65%);
+  }
+  .pass-hero i {
+    position: absolute;
+    border: 1px solid #afdeff50;
+    width: 100%;
+    height: 63%;
+    border-radius: 50%;
+    transform: rotate(-17deg);
+    box-shadow:
+      0 0 15px #8acbff24,
+      inset 0 0 10px #568fff3d;
+  }
+  .pass-hero i + i {
+    height: 75%;
+    transform: rotate(-25deg);
+    opacity: 0.45;
+  }
+  .pass-hero img {
+    width: auto;
+    height: 91%;
+    transform: rotate(15deg);
+    filter: drop-shadow(0 10px 12px #061334aa) drop-shadow(0 0 14px #ff43883d);
+  }
+  .pass-hero .hero-card {
+    height: 83%;
+    border-radius: 9px;
+    border: 2px solid #ffe799;
+    transform: rotate(9deg);
+  }
+  .pass-hero svg {
+    position: absolute;
+    filter: drop-shadow(0 0 10px #ffba5966);
+  }
+  .gem-one {
+    width: 15%;
+    height: 28%;
+    left: 10%;
+    top: 29%;
+    transform: rotate(-14deg);
+  }
+  .gem-two {
+    width: 18%;
+    height: 31%;
+    right: 10%;
+    top: 47%;
+    transform: rotate(12deg);
+  }
+  .pass-hero .shine {
+    width: 7%;
+    height: 14%;
+    right: 24%;
+    top: 16%;
+    color: #fffce2;
+  }
+  .daily-sheet {
+    padding: 0 var(--pad);
+    position: relative;
+  }
+  .sheet-heading {
+    justify-content: space-between;
+    gap: 6px;
+    margin: 2px 0 0;
+  }
+  .day-pager {
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 650;
+    color: #d0e4ff;
+  }
+  .day-pager button,
+  .day-jump {
+    border: 1px solid #415d87;
+    background: #10203ce6;
+    border-radius: 10px;
+    height: 34px;
+  }
+  .day-pager button {
+    width: 36px;
+    font-size: 23px;
+  }
+  .day-pager button:disabled {
+    opacity: 0.35;
+  }
+  .day-jump {
+    padding: 0 9px;
+    width: 160px;
+    color: #cbddfa;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+  }
+  .pass-rail {
+    margin: 0 -4px;
+    padding: 24px 4px 12px;
+    list-style: none;
+    display: flex;
+    overflow: auto hidden;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: #5786bc #081225;
+    overscroll-behavior-x: contain;
+    user-select: none;
+    touch-action: pan-x pan-y pinch-zoom;
+    --gap: 10px;
+    --count: 7;
+    gap: var(--gap);
+    position: relative;
+  }
+  .pass-rail[data-dragging="true"] {
+    scroll-snap-type: none;
+    cursor: grabbing;
+  }
+  .pass-rail li {
+    flex: none;
+    width: calc((100% + var(--gap)) / var(--count) - var(--gap));
+    min-width: 0;
+    scroll-snap-align: start;
+    position: relative;
+    --edge: #304568;
+    --top: #192d50;
+    --bottom: #101c32;
+    --ink: #ffda8b;
+    padding-bottom: 21px;
+  }
+  .pass-rail li::before,
+  .pass-rail li::after {
+    content: "";
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    height: 3px;
+    background: #304260;
+    width: calc(100% + var(--gap));
+  }
+  .pass-rail li:last-child::before {
+    display: none;
+  }
+  .pass-rail li::after {
+    width: 10px;
+    height: 10px;
+    bottom: 0;
+    border-radius: 50%;
+    background: #213351;
+    border: 2px solid #567198;
+    transform: translateX(-50%);
+    box-shadow: 0 0 0 3px #0e192e;
+  }
+  .pass-rail li[data-paid="true"]::before,
+  .pass-rail li[data-paid="true"]::after {
+    background: #57c2b9;
+    border-color: #94ffce;
+  }
+  .pass-rail li[data-type="regular"] {
+    --edge: #426da4;
+    --top: #1a3e79;
+    --bottom: #10264d;
+    --ink: #d8eaff;
+  }
+  .pass-rail li[data-type="decision"] {
+    --edge: #bd4985;
+    --top: #712849;
+    --bottom: #35182c;
+    --ink: #ffd3e7;
+  }
+  .pass-rail li[data-type="special"] {
+    --edge: #dba254;
+    --top: #734329;
+    --bottom: #331e2b;
+    --ink: #ffda90;
+  }
+  .pass-rail li[data-type="special"]::after {
+    background: #f8bf56;
+    border-color: #fff2b5;
+    transform: translateX(-50%) rotate(45deg);
+    border-radius: 2px;
+  }
+  .pass-rail li[data-current="true"]::after {
+    background: #c9f2ff;
+    box-shadow: 0 0 10px #5abbff;
+    border-color: #67baff;
+  }
+  .pass-rail .inspect-day {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    height: clamp(146px, 18cqi, 166px);
+    border: 1px solid var(--edge);
+    background: linear-gradient(155deg, var(--top), var(--bottom));
+    border-radius: 13px;
+    position: relative;
+    padding: 14px 5px 9px;
+    cursor: pointer;
+  }
+  .pass-rail[data-dragging="true"] .inspect-day {
+    cursor: grabbing;
+  }
+  .inspect-day > * {
+    pointer-events: none;
+  }
+  .pass-day {
+    font-size: 12px;
+    font-weight: 650;
+    color: #d9e7ff;
+    line-height: 1.25;
+  }
+  .pass-rail strong {
+    font-size: clamp(11px, 1.42cqi, 14px);
+    line-height: 1.24;
+    color: var(--ink);
+    text-wrap: balance;
+    min-height: 2.5em;
+    display: grid;
+    align-content: center;
+    overflow-wrap: anywhere;
+    width: 100%;
+  }
+  .pass-rail strong:has(.pass-decision) {
+    flex-shrink: 0;
+    font-size: clamp(10px, 1.22cqi, 12px);
+    gap: 1px;
+  }
+  .pass-decision {
+    color: #ffd3e7;
+  }
+  .pass-rail li[data-paid="true"]:not([data-current="true"]) .inspect-day {
+    background: #102039;
+    border-color: #2a456d;
+  }
+  .pass-rail
+    li[data-paid="true"]:not([data-current="true"])
+    :is(.pass-art, .pass-day, strong) {
+    opacity: 0.52;
+  }
+  .pass-rail .pass-tick,
+  .pass-star {
+    position: absolute;
+    top: 6px;
+    right: 5px;
+    font-size: 12px;
+    color: #ffd082;
+  }
+  .pass-rail .pass-tick {
+    background: #63e2bc;
+    border-radius: 50%;
+    color: #0a2b3d;
+    width: 15px;
+    height: 15px;
+    padding: 1px;
+  }
+  .pass-rail li[data-current="true"] .inspect-day {
+    border-color: #b4eaff;
+    box-shadow:
+      0 0 0 1px #91daff,
+      0 0 16px #399fff80,
+      inset 0 0 18px #3caeff66;
+    background: linear-gradient(#214579, #101e36);
+  }
+  .pass-rail li[data-current="true"] .pass-day {
+    color: white;
+  }
+  .pass-now {
+    position: absolute;
+    top: -13px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #082346;
+    background: linear-gradient(#d3f5ff, #7dcaff);
+    padding: 3px 8px;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1.4;
+    border-radius: 18px;
+    white-space: nowrap;
+  }
+  .inspect-day:is(:hover, [aria-pressed="true"]) {
+    border-color: #e2f5ff;
+  }
+  .pass-art {
+    justify-content: center;
+    height: clamp(54px, 7cqi, 78px);
+    width: 100%;
+    min-height: 0;
+    position: relative;
+    filter: drop-shadow(0 4px 10px #020617aa);
+  }
+  .pass-art img {
+    height: 100%;
+    width: auto;
+    transform: rotate(8deg);
+  }
+  .pass-art img:has(+ img) {
+    transform: rotate(-10deg);
+    margin-right: -12px;
+  }
+  .pass-art .pass-edition {
+    border: 1px solid #ffe5a0;
+    border-radius: 5px;
+    transform: rotate(4deg);
+    box-shadow: 0 0 12px #ffcb6555;
+  }
+  .pass-karas {
+    flex: none;
+    width: 41%;
+    max-width: 50px;
+    height: 80%;
+    filter: drop-shadow(0 0 9px #ffaa343d);
+  }
+  .pass-karas:not(:only-child) {
+    width: 34%;
+    transform: rotate(-12deg);
+  }
+  .pass-karas + .pass-karas {
+    margin-left: -10%;
+    transform: rotate(12deg);
+  }
+  .pass-karas:first-child:nth-last-child(3) {
+    position: absolute;
+    top: -10%;
+    left: 33%;
+    transform: none;
+  }
+  .pass-karas:nth-last-child(3) ~ svg {
+    margin-top: 19%;
+  }
+  .pass-badge {
+    width: 85%;
+    height: 100%;
+  }
+  .pass-help,
+  .pass-loading {
+    text-align: center;
+    color: #acbddc;
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 8px 0;
+  }
+  .pass-help button,
+  .pass-loading button {
+    color: var(--ice);
+    font-weight: 600;
+  }
+  .pass-loading {
+    min-height: 168px;
+    display: grid;
+    place-items: center;
+  }
+  .pass-claim {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 8px var(--pad) 22px;
+    text-align: center;
+  }
+  .pass-extra {
+    color: #ffe0a2;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .primary {
+    border-radius: 12px;
+    min-height: 48px;
+    min-width: 290px;
+    padding: 9px 22px;
+    font-size: 15px;
+    color: #071b34;
+    background: linear-gradient(#c4ecff, #73b9ff);
+    box-shadow:
+      0 3px #346ca9,
+      0 6px 24px #3899ff2b;
+    font-weight: 700;
+  }
+  .pass-paid {
+    gap: 6px;
+    justify-content: center;
+    color: #79e7c2;
+    font-weight: 650;
+    min-height: 32px;
+  }
+  .timer {
+    font-size: 12px;
+    color: var(--muted);
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer .icon {
+    width: 14px;
+    height: 14px;
+  }
+  .manage-gifts {
+    display: block;
+    color: var(--ice);
+    text-align: center;
+    font-size: 13px;
+    padding: 11px;
+  }
+  .daily-board h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+  .loyalty-info p {
+    margin: 5px 0 0;
+    color: #b3c5df;
+    font-size: 13px;
+  }
+  .daily-loyalty {
+    border-top: 1px solid #32486d;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px var(--pad);
+    background: linear-gradient(110deg, #192d55, #101b32 56%);
+  }
+  .emblem {
+    width: 68px;
+    height: 58px;
+    filter: drop-shadow(0 0 12px #498cff73);
+  }
+  .loyalty-info {
+    flex: 1;
+  }
+  .loyalty-info h3 span {
+    color: #b4d7ff;
+    font-size: 0.81em;
+    letter-spacing: -0.01em;
+  }
+  .loyalty-info p strong {
+    color: #f4dfac;
+  }
+  .loyalty-info .loyalty-hint {
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  .loyalty-track {
+    height: 6px;
+    background: #060f20;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 9px 0;
+  }
+  .loyalty-track span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #547dfa, #85d7ff);
+    border-radius: 6px;
+  }
+  .outline {
+    border-radius: 10px;
+    border: 1px solid #4d6892;
+    background: #182e51;
+    min-height: 40px;
+    padding: 8px 14px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .outline span {
+    font-size: 21px;
+    line-height: 1;
+  }
+  .failure {
+    padding: 44px 24px 18px;
+    text-align: center;
+  }
+  .failure button {
+    color: var(--ice);
+    text-decoration: underline;
+  }
+  @container (max-width:820px) {
+    .pass-rail {
+      --count: 6;
+    }
+    .pass-intro h2 {
+      font-size: 4.9cqi;
+    }
+  }
+  @container (max-width:705px) {
+    .pass-rail {
+      --count: 5;
+    }
+    .pass-intro h2 {
+      font-size: 5.25cqi;
+    }
+    .pass-intro p {
+      font-size: 12px;
+    }
+    .pass-hero {
+      max-height: 160px;
+      top: 8%;
+      width: 32%;
+    }
+    .daily-loyalty {
+      gap: 10px;
+    }
+    .emblem {
+      width: 50px;
+    }
+  }
+  @container (max-width:580px) {
+    .pass-intro {
+      padding-block: 17px 12px;
+    }
+    .pass-intro h2 {
+      font-size: clamp(23px, 6.6cqi, 31px);
+      text-wrap: balance;
+      max-width: 65%;
+      margin: 8px 0;
+    }
+    .pass-intro p {
+      font-size: 12px;
+      max-width: 73%;
+    }
+    .pass-hero {
+      height: 65%;
+      top: 18%;
+      right: 3%;
+      width: 33%;
+    }
+    .pass-hero img {
+      height: 79%;
+      max-height: 108px;
+    }
+    .pass-hero i {
+      height: 50%;
+    }
+    .pass-hero i + i {
+      height: 60%;
+    }
+    .pass-hero .gem-one {
+      left: 1%;
+    }
+    .pass-hero .gem-two {
+      right: 1%;
+    }
+    .pass-chip {
+      font-size: 11px;
+      min-height: 26px;
+    }
+    .pass-rail {
+      --count: 4;
+      --gap: 8px;
+      padding-top: 22px;
+    }
+    .pass-rail .inspect-day {
+      height: 137px;
+      padding-inline: 4px;
+    }
+    .pass-rail .pass-day {
+      font-size: 11px;
+    }
+    .pass-rail .pass-tick,
+    .pass-star {
+      top: 3px;
+      right: 3px;
+      width: 12px;
+      height: 12px;
+      font-size: 10px;
+    }
+    .pass-now {
+      font-size: 10px;
+    }
+    .day-pager {
+      gap: 6px;
+      font-size: 12px;
+    }
+    .day-pager button {
+      width: 31px;
+      height: 35px;
+    }
+    .day-jump {
+      width: 122px;
+      font-size: 11px;
+      padding: 0 6px;
+    }
+    .pass-help {
+      font-size: 11px;
+    }
+    .primary {
+      width: 100%;
+      min-width: 0;
+      font-size: 14px;
+      min-height: 44px;
+    }
+    .timer {
+      font-size: 11px;
+    }
+    .pass-claim {
+      padding-top: 4px;
+      padding-bottom: 16px;
+    }
+    .pass-extra {
+      font-size: 11px;
+    }
+    .daily-board h3 {
+      font-size: 16px;
+    }
+    .loyalty-info p,
+    .loyalty-info .loyalty-hint {
+      font-size: 11px;
+    }
+    .daily-loyalty {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr);
+      gap: 10px;
+      padding-block: 14px;
+    }
+    .emblem {
+      width: 42px;
+      height: 44px;
+    }
+    .daily-loyalty .outline {
+      grid-column: 1/-1;
+    }
+    .loyalty-track {
+      margin-block: 6px;
+    }
+  }
+  @container (max-width:465px) {
+    .pass-rail {
+      --count: 3;
+    }
+  }
+  @container (max-width:350px) {
+    .daily-board {
+      --pad: 10px;
+    }
+    .pass-hero {
+      height: 52%;
+      top: 22%;
+    }
+    .pass-intro p {
+      font-size: 11px;
+    }
+    .pass-rail {
+      --gap: 6px;
+    }
+    .pass-rail .inspect-day {
+      height: 150px;
+    }
+    .day-pager {
+      font-size: 11px;
+      gap: 4px;
+    }
+    .day-pager button {
+      width: 27px;
+    }
+    .day-jump {
+      width: 101px;
+      font-size: 10px;
+      padding-inline: 3px;
+    }
+    .daily-loyalty {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .emblem {
+      display: none;
+    }
+  }
+}
+@media (max-width: 370px) {
+  .yk-topbar:has(.yk-daily-trigger) {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .yk-topbar:has(.yk-daily-trigger) .yk-topbar-actions {
+    gap: 3px;
+  }
+  .yk-topbar:has(.yk-daily-trigger) .yk-icon-button {
+    width: 34px;
+    height: 34px;
+  }
+}
