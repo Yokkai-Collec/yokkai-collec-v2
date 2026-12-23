@@ -1,5 +1,7 @@
 "use client";
 
+import { FinishIcon } from "./login-finish";
+import { LoginBanner, isLoginBanner } from "./login-banner";
 import Image from "next/image";
 import {
   memo,
@@ -11,8 +13,14 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/utils/supabase/client";
-import { RewardPack, type DayGift, type Prize } from "./login-legacy";
+import {
+  GoldReward,
+  RewardPack,
+  type DayGift,
+  type Prize
+} from "./login-legacy";
 import { equippedFrame, LoginFrame } from "./login-frames";
+import { isLoginTitle, LoginInsignia } from "./login-title";
 import {
   invocationBackImage,
   isLoginBack
@@ -21,6 +29,11 @@ import {
 export const LAST_DAY = 365;
 
 function Treasure({ gift: g }: { gift: DayGift }) {
+  if (g.items.includes("gold_pack")) return <GoldReward />;
+  const banner = g.items.find(isLoginBanner);
+  if (banner) return <LoginBanner item={banner} still />;
+  const effect = g.items.find(id => id === "comet" || id === "prism");
+  if (effect) return <FinishIcon item={effect} />;
   const back = g.items.find(isLoginBack);
   if (back)
     return (
@@ -40,18 +53,6 @@ function Treasure({ gift: g }: { gift: DayGift }) {
       <span className="frame-sample">
         <LoginFrame {...frame} still />
       </span>
-    );
-  if (g.items.includes("solstice"))
-    return (
-      <Image
-        className="pass-edition"
-        src="/assets/legacy/solstice.png"
-        width={60}
-        height={90}
-        alt=""
-        draggable={false}
-        unoptimized
-      />
     );
   if (g.items.length)
     return (
@@ -85,6 +86,7 @@ const Gift = memo(function Gift({
   total,
   today,
   selected,
+  tabStop,
   label,
   onPick
 }: {
@@ -92,14 +94,22 @@ const Gift = memo(function Gift({
   total: number;
   today: number;
   selected: boolean;
+  tabStop: boolean;
   label: string;
   onPick: (g: DayGift) => void;
 }) {
   const t = useTranslations("dailyLogin");
   const current = g.day === today;
+  const names = useTranslations("playerTitles.names");
   const earned = g.day <= total;
+  const more =
+    g.items.length -
+    1 +
+    Number(!!g.title) +
+    Number(!!g.regular) +
+    Number(!!g.packs);
   const type =
-    g.featured && (g.items.length > 0 || g.day > 14)
+    g.items.length > 0
       ? "special"
       : g.packs
         ? "decision"
@@ -115,12 +125,14 @@ const Gift = memo(function Gift({
           t("day", { n: g.day }),
           label,
           ...g.items.map(id => t(id)),
+          g.title ? t("titleLabel", { name: names(g.title) }) : "",
           earned ? t("earned") : current ? t("today") : ""
         ]
           .filter(Boolean)
           .join(" · ")}
         aria-current={current ? "step" : undefined}
-        aria-pressed={selected}
+        tabIndex={tabStop ? 0 : -1}
+        aria-pressed={g.featured ? undefined : selected}
         onClick={() => onPick(g)}
       >
         {current && (
@@ -136,15 +148,23 @@ const Gift = memo(function Gift({
         ) : null}
         <span className="pass-art" aria-hidden="true">
           <Treasure gift={g} />
+          {isLoginTitle(g.title) && <LoginInsignia id={g.title} />}
         </span>
         <strong>
-          {g.items.length || g.packs ? (
+          {g.items.length > 0 && (
+            <span className="pass-item">{t(g.items[0])}</span>
+          )}
+          {!!g.karas && (
+            <span className="pass-value">{t("karas", { count: g.karas })}</span>
+          )}
+          {g.items.length > 0 ? (
+            more > 0 && (
+              <span className="pass-more">
+                {t("moreGifts", { count: more })}
+              </span>
+            )
+          ) : (
             <>
-              {g.items.length ? (
-                <span>{t(g.items[0])}</span>
-              ) : (
-                !!g.karas && <span>{t("karas", { count: g.karas })}</span>
-              )}
               {!!g.regular && <span>{t("regular", { count: g.regular })}</span>}
               {!!g.packs && (
                 <span className="pass-decision">
@@ -152,8 +172,6 @@ const Gift = memo(function Gift({
                 </span>
               )}
             </>
-          ) : (
-            label
           )}
         </strong>
       </button>
@@ -183,7 +201,12 @@ export function LoginTrack({
   const [inspect, setInspect] = useState<number>();
   const [range, setRange] = useState({ start: 1, end: 7 });
   const rail = useRef<HTMLOListElement>(null);
-  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const drag = useRef<{
+    x: number;
+    left: number;
+    scale: number;
+    moved: boolean;
+  } | null>(null);
   const selected =
     inspect && (rewards.find(g => g.day === inspect) ?? all[inspect - 1]);
   useEffect(() => {
@@ -208,16 +231,20 @@ export function LoginTrack({
     const first = list.children[0] as HTMLElement;
     const last = list.children[LAST_DAY - 1] as HTMLElement;
     const step = (last.offsetLeft - first.offsetLeft) / (LAST_DAY - 1);
-    const count = Math.max(1, Math.round(list.clientWidth / step));
+    // The portal can mount before the dialog has a layout. ResizeObserver retries.
+    if (step <= 0 || !list.clientWidth) return null;
+    const count = Math.max(1, Math.floor(list.clientWidth / step));
     const start = Math.min(
       LAST_DAY - count + 1,
-      Math.round(list.scrollLeft / step) + 1
+      Math.max(1, Math.round(list.scrollLeft / step) + 1)
     );
     return { step, count, start };
   }
   const measure = useCallback(() => {
-    const { count, start } = metrics(),
-      end = Math.min(start + count - 1, LAST_DAY);
+    const layout = metrics();
+    if (!layout) return;
+    const { count, start } = layout;
+    const end = Math.min(start + count - 1, LAST_DAY);
     setRange(old =>
       old.start === start && old.end === end ? old : { start, end }
     );
@@ -226,8 +253,11 @@ export function LoginTrack({
     (day: number, focus = true, instant = false) => {
       const list = rail.current;
       if (!list || !all.length) return;
-      const { step, count } = metrics();
-      const left = (day - 1 - (focus ? Math.floor(count / 2) : 0)) * step;
+      const layout = metrics();
+      if (!layout) return;
+      const { step, count } = layout;
+      const offset = focus ? Math.floor(count / 3) : 0;
+      const left = (day - 1 - offset) * step;
       list.scrollTo({
         left,
         behavior:
@@ -276,6 +306,10 @@ export function LoginTrack({
   );
   const perView = range.end - range.start + 1;
   const away = today < range.start || today > range.end;
+  const visibleSelection =
+    selected && selected.day >= range.start && selected.day <= range.end
+      ? selected
+      : undefined;
   return (
     <section className="daily-sheet">
       <div className="sheet-heading">
@@ -288,7 +322,7 @@ export function LoginTrack({
           >
             ‹
           </button>
-          <span>{t("range", range)}</span>
+          <span aria-live="polite">{t("range", range)}</span>
           <button
             type="button"
             aria-label={t("nextDays")}
@@ -298,28 +332,6 @@ export function LoginTrack({
             ›
           </button>
         </div>
-        <select
-          className="day-jump"
-          aria-label={t("jump")}
-          value=""
-          onChange={e => {
-            setInspect(undefined);
-            go(Number(e.target.value), true, true);
-          }}
-        >
-          <option value="" disabled>
-            {t("jump")}
-          </option>
-          <option value={today}>{t("backToday", { day: today })}</option>
-          {all
-            .filter(g => g.featured || g.day === 1)
-            .map(g => (
-              <option key={g.day} value={g.day}>
-                {t("day", { n: g.day })} ·{" "}
-                {g.items.length ? t(g.items[0]) : label(g)}
-              </option>
-            ))}
-        </select>
       </div>
       {failed ? (
         <div className="pass-loading" role="alert">
@@ -361,13 +373,16 @@ export function LoginTrack({
             list.children[index]
               ?.querySelector("button")
               ?.focus({ preventScroll: true });
-            if (index >= 0 && index < LAST_DAY) go(index, true, true);
+            if (index >= 0 && index < LAST_DAY) go(index + 1, true, true);
           }}
           onPointerDown={e => {
             if (e.pointerType === "mouse" && e.button === 0)
               drag.current = {
                 x: e.clientX,
                 left: e.currentTarget.scrollLeft,
+                scale:
+                  e.currentTarget.offsetWidth /
+                  e.currentTarget.getBoundingClientRect().width,
                 moved: false
               };
           }}
@@ -379,7 +394,7 @@ export function LoginTrack({
             state.moved = true;
             e.currentTarget.setPointerCapture(e.pointerId);
             e.currentTarget.dataset.dragging = "true";
-            e.currentTarget.scrollLeft = state.left + dx;
+            e.currentTarget.scrollLeft = state.left + dx * state.scale;
           }}
           onLostPointerCapture={e => {
             delete e.currentTarget.dataset.dragging;
@@ -389,7 +404,8 @@ export function LoginTrack({
             delete e.currentTarget.dataset.dragging;
             drag.current = null;
           }}
-          onPointerCancel={() => {
+          onPointerCancel={e => {
+            delete e.currentTarget.dataset.dragging;
             drag.current = null;
           }}
         >
@@ -401,7 +417,8 @@ export function LoginTrack({
                 gift={g}
                 total={total}
                 today={today}
-                selected={inspect === g.day}
+                selected={visibleSelection?.day === g.day}
+                tabStop={g.day === (away ? range.start : today)}
                 label={label(g)}
                 onPick={pick}
               />
@@ -410,18 +427,30 @@ export function LoginTrack({
         </ol>
       )}
       <div className="pass-help" aria-live="polite">
-        {selected ? (
-          <button type="button" onClick={() => setInspect(undefined)}>
-            {t("day", { n: selected.day })} · {label(selected)} ×
-          </button>
-        ) : away ? (
-          <button type="button" onClick={() => go(today, true, true)}>
+        {away && all.length ? (
+          <button
+            type="button"
+            onClick={() => {
+              setInspect(undefined);
+              go(today, true, true);
+              rail.current?.children[today - 1]
+                ?.querySelector("button")
+                ?.focus({ preventScroll: true });
+            }}
+          >
             ↩ {t("backToday", { day: today })}
           </button>
-        ) : today === LAST_DAY ? (
+        ) : visibleSelection ? (
+          <button type="button" onClick={() => setInspect(undefined)}>
+            {t("day", { n: visibleSelection.day })} · {label(visibleSelection)}{" "}
+            ×
+          </button>
+        ) : range.end === LAST_DAY ? (
           t("lastHint")
         ) : (
-          t("slide")
+          <span>
+            {t("slide")} <span aria-hidden="true">→</span>
+          </span>
         )}
       </div>
     </section>

@@ -434,6 +434,13 @@ export function Game({
       setError("");
       try {
         const cards = await requestCards();
+        if (kind === "gold" && cards.length) {
+          setStatus(current =>
+            current?.goldPacks
+              ? { ...current, goldPacks: current.goldPacks - 1 }
+              : current
+          );
+        }
         setDraw(cards);
         setDrawKind(kind);
         setRevealed(0);
@@ -455,7 +462,8 @@ export function Game({
         setError(
           e instanceof Error ? gameErrorKey(e) : "gameUi.couldntOpenThisPack"
         );
-        if (batch) void getPackStatus().then(setStatus, () => undefined);
+        if (batch || kind === "gold")
+          void getPackStatus().then(setStatus, () => undefined);
         throw e;
       } finally {
         setBusy(false);

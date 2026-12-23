@@ -31,6 +31,7 @@ import { BannerImage } from "@/components/banner-image";
 import { ProfileStyleFields } from "@/components/profile-style-fields";
 import { AvatarDecoration } from "@/components/avatar-decoration";
 import { equippedFrame } from "@/components/login-frames";
+import { LoginBanner, isLoginBanner } from "@/components/login-banner";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { PlayerTitle, NewTitlesBadge } from "@/components/player-title";
 import {
@@ -654,11 +655,12 @@ export function ProfileExperience({
   const profileId = profile?.id;
   useEffect(() => {
     function refreshLegacy(event: Event) {
-      const { userId, worn, title } = (
+      const { userId, worn, title, unlockedTitle } = (
         event as CustomEvent<{
           userId: string;
           worn: string[];
           title: string | null;
+          unlockedTitle?: string | null;
         }>
       ).detail;
       setProfile(current =>
@@ -666,6 +668,19 @@ export function ProfileExperience({
           ? {
               ...current,
               titleId: title ?? current.titleId,
+              unlockedTitleIds: unlockedTitle
+                ? Array.from(
+                    new Set([
+                      ...(current.unlockedTitleIds ?? []),
+                      unlockedTitle
+                    ])
+                  )
+                : current.unlockedTitleIds,
+              unseenTitleIds: unlockedTitle
+                ? Array.from(
+                    new Set([...(current.unseenTitleIds ?? []), unlockedTitle])
+                  )
+                : current.unseenTitleIds?.filter(id => id !== title),
               profileStyle: {
                 ...(current.profileStyle ?? { active: false, style: {} }),
                 legacy: worn
@@ -919,6 +934,7 @@ export function ProfileExperience({
   const bannerFrame =
     savedBannerFrame === undefined ? details?.bannerFrame : savedBannerFrame;
   const loginFrame = equippedFrame(profile.profileStyle?.legacy);
+  const loginBanner = profile.profileStyle?.legacy?.find(isLoginBanner);
   const activeStyle = profile.profileStyle?.active
     ? profile.profileStyle.style
     : undefined;
@@ -1066,29 +1082,34 @@ export function ProfileExperience({
           </section>
         )}
         <header
-          className={`yk-profile-identity ${bannerImage || profile.profileStyle?.legacy?.includes("nebula") ? "" : "no-banner"}`}
+          className={`yk-profile-identity ${bannerImage || loginBanner ? "" : "no-banner"}`}
         >
           <div
-            className={`yk-profile-banner ${bannerImage ? "has-image" : ""} ${bannerFrame ? "has-frame" : ""}`}
+            className={`yk-profile-banner ${bannerImage || loginBanner ? "has-image" : ""} ${bannerFrame && !loginBanner ? "has-frame" : ""}`}
+            data-login-banner={loginBanner}
           >
-            {bannerImage && (
-              <>
-                {bannerFrame ? (
-                  <BannerImage
-                    src={bannerImage}
-                    frame={bannerFrame}
-                    fillContainer={!compact}
-                  />
-                ) : (
-                  <img
-                    src={bannerImage}
-                    alt=""
-                    aria-hidden="true"
-                    decoding="async"
-                  />
-                )}
-                <span className="yk-profile-banner-shade" />
-              </>
+            {loginBanner ? (
+              <LoginBanner item={loginBanner} />
+            ) : (
+              bannerImage && (
+                <>
+                  {bannerFrame ? (
+                    <BannerImage
+                      src={bannerImage}
+                      frame={bannerFrame}
+                      fillContainer={!compact}
+                    />
+                  ) : (
+                    <img
+                      src={bannerImage}
+                      alt=""
+                      aria-hidden="true"
+                      decoding="async"
+                    />
+                  )}
+                  <span className="yk-profile-banner-shade" />
+                </>
+              )
             )}
           </div>
           <div className="yk-profile-identity-content">

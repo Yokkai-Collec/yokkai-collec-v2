@@ -127,7 +127,7 @@ export function GiftEditor() {
         <div className="flex overflow-x-auto gap-2 pb-1 md:grid md:grid-cols-3">
           {[
             1, 7, 14, 28, 30, 60, 90, 120, 150, 180, 210, 240, 250, 270, 300,
-            330, 360, 365
+            330, 357, 365
           ].map(n => (
             <button
               type="button"

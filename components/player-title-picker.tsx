@@ -9,6 +9,7 @@ import { completionTitle } from "@/lib/ui/completion-title";
 import { formatLicenseName } from "@/lib/ui/license-name";
 import binders from "@/lib/ui/master-title-binders.json";
 import { PrestigeEmblem } from "@/components/prestige-emblem";
+import { isLoginTitle, loginTitles, LoginTitle } from "./login-title";
 
 const starters = ["collector", "reseller", "explorer"];
 const milestones: Record<string, number> = {
@@ -43,6 +44,7 @@ const categoryNames: Record<string, string> = {
   "VIDEO GAMES": "games"
 };
 function groups(id: string) {
+  if (isLoginTitle(id)) return ["exclusive"];
   if (masters[id]) return ["masters", ...masters[id].slice(1)];
   if (id === "bbw_ceo" || id === "prestige_pioneer") return ["exclusive"];
   if (starters.includes(id)) return ["starterTitles"];
@@ -54,6 +56,7 @@ const baseIds = [
   "recruiter",
   "prestige_pioneer",
   "bbw_ceo",
+  ...Object.keys(loginTitles),
   ...Object.keys(podium),
   ...Object.keys(masters)
 ];
@@ -117,6 +120,8 @@ export function PlayerTitlePicker({
   const [pinned] = useState(() => new Set([titleId, ...unseenTitleIds]));
   const catalog = useMemo(() => {
     function condition(id: string, keys: string[]) {
+      if (isLoginTitle(id))
+        return c("loginDays", { count: loginTitles[id].day });
       if (id === "prestige_pioneer") return c("pioneer");
       if (id.startsWith("full_category_")) {
         const key = "categories." + keys[1];
@@ -366,7 +371,7 @@ export function PlayerTitlePicker({
                     <rect x="5" y="10" width="14" height="11" rx="3" />
                     <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
                   </svg>
-                ) : masters[id] ? (
+                ) : isLoginTitle(id) ? null : masters[id] ? (
                   <PrestigeEmblem stage={3} />
                 ) : (
                   <svg
@@ -388,7 +393,9 @@ export function PlayerTitlePicker({
                     />
                   </svg>
                 )}
-                <strong>{name}</strong>
+                <strong>
+                  <LoginTitle id={id}>{name}</LoginTitle>
+                </strong>
                 {fresh.includes(id) && <em>{c("new")}</em>}
                 {active && (
                   <svg

@@ -123,6 +123,20 @@
     height: 100%;
     object-fit: cover;
   }
+  .legacy-mini .legacy-gold-pack {
+    object-fit: contain;
+  }
+  .legacy-spotlight > .legacy-gold-pack {
+    width: auto;
+    height: clamp(160px, 26dvh, 295px);
+    filter: drop-shadow(0 10px 14px #200f08aa) drop-shadow(0 0 16px #ffc05566);
+  }
+  .legacy-open-gold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+  }
   .legacy-mini[data-item="bronze"] {
     color: #ffcb86;
     background: #572e1f;
@@ -224,6 +238,7 @@
     overflow: hidden;
   }
   .legacy-sample {
+    aspect-ratio: 5 / 7;
     box-shadow:
       0 0 0 2px #aed9ff,
       0 10px 24px #02041388;
@@ -363,6 +378,47 @@
   }
   .legacy-breakdown {
     margin-top: 12px;
+  }
+  .legacy-list .yk-login-title {
+    font-size: 11px;
+    margin-top: 4px;
+    letter-spacing: 0;
+  }
+  .legacy-breakdown .yk-login-insignia {
+    width: 2em;
+  }
+  .legacy-breakdown .yk-login-title + button {
+    flex-shrink: 0;
+  }
+  .legacy-title-preview {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .legacy-title-preview > .yk-login-insignia {
+    width: clamp(70px, 12dvh, 118px);
+    filter: drop-shadow(0 6px 12px #02061e99);
+  }
+  .legacy-title-preview > div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 20px;
+    background: #070f20ef;
+    border: 1px solid #627298;
+    border-radius: 16px;
+    max-width: 100%;
+    min-width: 0;
+    text-align: left;
+    font-size: 12px;
+  }
+  .legacy-title-preview strong {
+    display: block;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+    font-size: 21px;
   }
   .legacy-breakdown > div {
     display: flex;

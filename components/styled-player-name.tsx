@@ -123,7 +123,7 @@ export function StyledPlayerName({
       <span
         className={golden ? "yk-style-name legacy-gold" : "yk-style-name"}
         data-name-font={style.font === "gothic" ? style.font : undefined}
-        data-name-effect={style.effect}
+        data-name-effect={golden ? undefined : style.effect}
         style={nameStyleVariables(style) as CSSProperties}
       >
         {label}

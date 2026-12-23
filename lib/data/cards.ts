@@ -91,6 +91,7 @@ export type Folder = { id: string; name: string; cardIds?: string[] };
 export type ActiveAuctionCard = { instanceId: string; auctionId: string; endsAt: string };
 export type PackStatus = {
   available: number;
+  goldPacks?: number;
   maximum: number;
   nextPackAt: number | null;
   reserve?: number;
@@ -531,6 +532,7 @@ export async function getPackStatus(sharePending = false): Promise<PackStatus> {
   return { available: status.available, maximum: status.maximum,
     nextPackAt: status.nextPackAt === null ? null : Date.now() + status.nextPackAt - status.serverNow,
     reserve: status.reserve, bonus: status.bonus,
+    goldPacks: status.goldPacks,
     ...(status.lrPity ? { lrPity: status.lrPity } : {}) };
 }
 

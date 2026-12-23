@@ -34,10 +34,10 @@ export async function GET(request: Request) {
   if (
     kind !== "regular" &&
     kind !== "decision" &&
+    kind !== "gold" &&
     kind !== "sunset" &&
     (kind !== "blackout" || !blackoutAvailable) &&
-    ((kind !== "christmas" && kind !== "gold" && kind !== "tree-ssr") ||
-      !christmasAvailable)
+    ((kind !== "christmas" && kind !== "tree-ssr") || !christmasAvailable)
   )
     return new Response(
       (await getTranslations("openingErrors"))("invalidKind"),

@@ -1,4 +1,5 @@
 "use client";
+import { LoginFinish, useLoginFinish } from "./login-finish";
 import { MasterWarning } from "@/components/trade-card-effects";
 import { CardPagination } from "@/components/browse-footer";
 import {
@@ -509,6 +510,7 @@ export function CollectionView({
   const pageSize = manualPageSize ?? autoPageSize;
   const showAutoSize = autoPageSize !== DEFAULT_CARD_PAGE_SIZE;
   const sidebarRef = useRef<HTMLElement>(null);
+  const loginFinish = useLoginFinish();
   const cardsGridRef = useRef<HTMLUListElement>(null);
   const [folderName, setFolderName] = useState("");
   const [showFolderCreator, setShowFolderCreator] = useState(false);
@@ -3250,6 +3252,11 @@ export function CollectionView({
                               image={card.image}
                               {...meta}
                               animated={!readOnly}
+                              loginFinish={
+                                loginFinish ? (
+                                  <LoginFinish effect={loginFinish} />
+                                ) : undefined
+                              }
                               imageSizes={COLLECTION_CARD_IMAGE_SIZES}
                               rarityAccessory={
                                 group.copyCount !== undefined

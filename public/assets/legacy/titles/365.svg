@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+<defs>
+<linearGradient id="metal4" x1="0" y1="0" x2=".28" y2="1">
+<stop stop-color="#fff8c9"/>
+<stop offset=".47" stop-color="#ffcb50"/>
+<stop offset=".94" stop-color="#d5791d"/>
+</linearGradient>
+</defs>
+<path d="M25 32L1 20L5 31L18 35L7 35L12 41L24 42L16 45L22 49L28 44Z" fill="url(#metal4)" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M3 22L19 30" fill="none" stroke="#fff8c9" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+<g transform="translate(64 0) scale(-1 1)">
+<path d="M25 32L1 20L5 31L18 35L7 35L12 41L24 42L16 45L22 49L28 44Z" fill="url(#metal4)" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M3 22L19 30" fill="none" stroke="#fff8c9" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+</g>
+<path d="M11 18L23 27L32 11L41 27L53 18L46 43H18Z" fill="url(#metal4)" stroke="#ffcb50" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M13 20L23 29L32 13L28 34L19 33Z" fill="#fff8c9" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M51 20L41 29L32 13L36 34L45 33Z" fill="#d5791d" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M32 21L39 32L32 40L25 32Z" fill="#10192b" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M32 25l1.92 4.199999999999999 4.199999999999999 1.7999999999999998 -4.199999999999999 1.7999999999999998 -1.92 4.199999999999999 -1.92 -4.199999999999999 -4.199999999999999 -1.7999999999999998 4.199999999999999 -1.7999999999999998Z" fill="#fff8c9" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<path d="M19 46Q32 43 45 46" fill="none" stroke="#fff8c9" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"/>
+<path d="M23 51Q32 48 41 51" fill="none" stroke="#ffcb50" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+<path d="M32 3l1.6 3.5 3.5 1.5 -3.5 1.5 -1.6 3.5 -1.6 -3.5 -3.5 -1.5 3.5 -1.5Z" fill="#fff8c9" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<circle cx="11" cy="17" r="2" fill="#fff8c9"/>
+<path d="M20 8l0.96 2.0999999999999996 2.0999999999999996 0.8999999999999999 -2.0999999999999996 0.8999999999999999 -0.96 2.0999999999999996 -0.96 -2.0999999999999996 -2.0999999999999996 -0.8999999999999999 2.0999999999999996 -0.8999999999999999Z" fill="#fff8c9" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+<g transform="translate(64 0) scale(-1 1)">
+<circle cx="11" cy="17" r="2" fill="#fff8c9"/>
+<path d="M20 8l0.96 2.0999999999999996 2.0999999999999996 0.8999999999999999 -2.0999999999999996 0.8999999999999999 -0.96 2.0999999999999996 -0.96 -2.0999999999999996 -2.0999999999999996 -0.8999999999999999 2.0999999999999996 -0.8999999999999999Z" fill="#fff8c9" stroke="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+</g>
+</svg>

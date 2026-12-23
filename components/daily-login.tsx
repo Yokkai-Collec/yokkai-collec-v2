@@ -1,13 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  invocationBackImage,
-  isLoginBack
-} from "@/lib/ui/booster-opening-document";
-import { useEffect, useRef, useState } from "react";
+import { isLoginBack } from "@/lib/ui/booster-opening-document";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui";
@@ -19,6 +15,7 @@ import "@/styles/daily-login.css";
 import "@/styles/legacy-gallery.css";
 
 import {
+  GoldReward,
   LegacyGallery,
   RewardPack,
   type LegacyState,
@@ -69,7 +66,10 @@ function Countdown({ deadline }: { deadline: number }) {
   return (
     <div className="timer">
       <Icon name="clock" />
-      {t("time", { clock })}
+      <span>{t("resetTime")}</span>
+      <strong role="timer" aria-label={t("time", { clock })}>
+        {clock}
+      </strong>
     </div>
   );
 }
@@ -142,10 +142,10 @@ export default function DailyLogin({
   const [levels, setLevels] = useState<number | null>(null);
   const [focusDay, setFocusDay] = useState<number>();
   const [celebrate, setCelebrate] = useState(false);
-  const showPreview = (day: number) => {
+  const showPreview = useCallback((day: number) => {
     setCelebrate(false);
     setLevels(day);
-  };
+  }, []);
   const appearance = calendar?.worn.join(" ");
   useEffect(() => {
     if (!appearance) return;
@@ -253,10 +253,15 @@ export default function DailyLogin({
         setCelebrate(true);
         setLevels(updated.total);
       }
-      if (title)
+      if (title || (updated.granted && updated.title))
         window.dispatchEvent(
           new CustomEvent("yokkai:legacy-equipped", {
-            detail: { userId, worn: updated.worn, title: updated.equipped }
+            detail: {
+              userId,
+              worn: updated.worn,
+              title: updated.equipped,
+              unlockedTitle: updated.granted ? updated.title : null
+            }
           })
         );
       if (updated.granted || title)
@@ -301,10 +306,15 @@ export default function DailyLogin({
   const ready = calendar && !calendar.claimed && !calendar.complete;
   const totalDay = calendar ? calendar.total + Number(!calendar.claimed) : 1;
   const daily = calendar?.rewards?.find(g => g.day === totalDay);
-  const next = calendar?.milestones.find(m => m.days > calendar.total);
+  const next = calendar?.milestones.find(m => m.days > totalDay);
   const extra = calendar?.milestones.find(m => m.days === totalDay);
-  const edition = extra?.items.find(i => i === "solstice" || i === "immortal");
-  const back = extra?.items.find(isLoginBack);
+  const names = useTranslations("playerTitles.names");
+  const bonusNames = extra
+    ? [
+        ...extra.items.map(id => t(id)),
+        extra.title ? t("titleLabel", { name: names(extra.title) }) : ""
+      ].filter(Boolean)
+    : [];
   const buttonLabel = ready ? t("title") + " · " + t("pending") : t("title");
   return (
     <>
@@ -353,6 +363,7 @@ export default function DailyLogin({
                 <LegacyGallery
                   key={levels}
                   initialDay={levels}
+                  onClose={() => setOpen(false)}
                   calendar={calendar}
                   busy={busy}
                   onBack={() => {
@@ -375,27 +386,11 @@ export default function DailyLogin({
                       <Icon name="gem" className="gem-one" />
                       <Icon name="gem" className="gem-two" />
                       <Icon name="star" className="shine" />
-                      {back ? (
-                        <Image
-                          src={invocationBackImage(back)}
-                          width={110}
-                          height={154}
-                          unoptimized
-                          alt=""
-                          className="hero-card"
-                        />
-                      ) : edition ? (
-                        <Image
-                          src={"/assets/legacy/" + edition + ".png"}
-                          width={110}
-                          height={165}
-                          unoptimized
-                          alt=""
-                          className="hero-card"
-                        />
-                      ) : (
+                      <span className="pass-fan">
+                        <RewardPack regular />
                         <RewardPack />
-                      )}
+                        <GoldReward />
+                      </span>
                     </div>
                     <div className="pass-chip">
                       <Icon name={calendar.complete ? "cup" : "gift"} />
@@ -403,6 +398,9 @@ export default function DailyLogin({
                     </div>
                     <h2>{calendar.complete ? t("finished") : t("title")}</h2>
                     <p>{calendar.complete ? t("all") : t("calendarHint")}</p>
+                    {!calendar.complete && (
+                      <Countdown deadline={calendar.deadline} />
+                    )}
                   </section>
                   <LoginTrack
                     key={calendar.day}
@@ -413,23 +411,29 @@ export default function DailyLogin({
                     label={label}
                     preview={showPreview}
                   />
-                  <section className="pass-claim" aria-live="polite">
-                    {extra && !ready && (
-                      <button
-                        type="button"
-                        className="pass-extra"
-                        onClick={() => showPreview(extra.days)}
-                      >
-                        <Icon name="cup" />
-                        <span>
-                          {t("day", { n: totalDay })} ·{" "}
-                          {[...extra.items.map(id => t(id)), label(daily)]
-                            .filter(Boolean)
-                            .join(" + ")}{" "}
-                          ›
-                        </span>
-                      </button>
-                    )}
+                  <section
+                    className="pass-claim"
+                    aria-live="polite"
+                    data-ready={ready}
+                  >
+                    <div className="claim-info">
+                      <div className="claim-day">
+                        <Icon name={ready ? "gift" : "tick"} />
+                        {t(ready ? "todayBonus" : "received", {
+                          day: totalDay
+                        })}
+                      </div>
+                      <strong>{label(daily)}</strong>
+                      {bonusNames.length > 0 && (
+                        <button
+                          className="pass-extra"
+                          type="button"
+                          onClick={() => showPreview(totalDay)}
+                        >
+                          {bonusNames.join(" · ")} ›
+                        </button>
+                      )}
+                    </div>
                     {ready ? (
                       <button
                         className="primary"
@@ -440,73 +444,38 @@ export default function DailyLogin({
                         <Icon name="gift" />
                         {busy
                           ? t("claiming")
-                          : extra
-                            ? t("claimAll") + " · " + t("day", { n: totalDay })
-                            : t("claimNamed", { reward: label(daily) })}
+                          : t("claimAll") + " · " + t("day", { n: totalDay })}
                       </button>
                     ) : (
-                      !calendar.complete && (
-                        <span className="pass-paid">
-                          <Icon name="tick" />
-                          {t("received", { day: totalDay }) +
-                            " · " +
-                            label(daily)}
-                        </span>
-                      )
-                    )}
-                    {totalDay < LAST_DAY && (
-                      <Countdown deadline={calendar.deadline} />
+                      <button
+                        className="outline"
+                        type="button"
+                        onClick={() =>
+                          showPreview(extra?.days ?? next?.days ?? LAST_DAY)
+                        }
+                      >
+                        {t("levels")} <span aria-hidden="true">›</span>
+                      </button>
                     )}
                   </section>
-                  <section className="daily-loyalty">
-                    <Icon name="badge" className="emblem" />
-                    <div className="loyalty-info">
-                      <h3>
-                        {t(next ? "loyalty" : "complete")}{" "}
-                        <span>
-                          ·{" "}
-                          {next
-                            ? t("day", { n: next.days })
-                            : t("lifetime", { count: calendar.total })}
-                        </span>
-                      </h3>
-                      {next ? (
-                        <>
-                          <div className="loyalty-track">
-                            <span
-                              style={{
-                                width: (calendar.total / next.days) * 100 + "%"
-                              }}
-                            />
-                          </div>
-                          <p>
-                            <strong>
-                              {[...next.items.map(id => t(id)), label(next)]
-                                .filter(Boolean)
-                                .join(" + ")}
-                            </strong>
-                          </p>
-                        </>
-                      ) : null}
-                      <p className="loyalty-hint">
-                        {next
-                          ? !calendar.claimed && next.days === totalDay
-                            ? t("availableNow")
-                            : t("daysLeft", {
-                                count: next.days - calendar.total
-                              })
-                          : t("completeHint")}
-                      </p>
-                    </div>
+                  {next && (
                     <button
-                      className="outline"
+                      className="daily-loyalty"
                       type="button"
-                      onClick={() => showPreview(next?.days ?? LAST_DAY)}
+                      onClick={() => showPreview(next.days)}
                     >
-                      {t("levels")}
+                      <Icon name="cup" />
+                      <span>
+                        {t("loyalty")} · {t("day", { n: next.days })}
+                      </span>
+                      <strong>
+                        {next.items.length
+                          ? next.items.map(id => t(id)).join(" · ")
+                          : label(next)}
+                      </strong>
                       <span aria-hidden="true">›</span>
                     </button>
-                  </section>
+                  )}
                   {canManage && (
                     <Link
                       className="manage-gifts"

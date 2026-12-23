@@ -395,7 +395,6 @@ test("production route bounds requests and serves one fixed inert template, neve
     "kind=LR",
     "kind=blackout",
     "kind=christmas",
-    "kind=gold",
     "kind=tree-ssr",
     "",
     "kind=regular&padding=" + "x".repeat(600)
@@ -410,6 +409,12 @@ test("production route bounds requests and serves one fixed inert template, neve
     );
   }
   assert.equal(reads, 0);
+  // Both login milestones use the Gold Pack opening year-round.
+  const yearGold = await GET(
+    new Request("https://yokkai-collec.com/api/booster-opening?kind=gold")
+  );
+  assert.equal(yearGold.status, 200);
+  assert.match(await yearGold.text(), /gold-booster\.webp/);
   for (const kind of ["regular", "decision", "regular"]) {
     const response = await GET(
       new Request(
