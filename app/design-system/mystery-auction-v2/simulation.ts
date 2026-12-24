@@ -125,9 +125,20 @@ export function odds({
     for (const tier of lrTiers) if (count >= tier.players) lr = tier[edition];
   }
   const ssrIfNotLr =
-    lr === 100 ? 0 : (edition === "premium" ? 20 : 10) + (count >= 20 ? 5 : 0);
+    lr === 100
+      ? 0
+      : count >= specialThreshold
+        ? 100
+        : (edition === "premium" ? 20 : 10) + (count >= 20 ? 5 : 0);
   const shiny = edition === "legendary" ? shinyRate(misses) : 0;
-  const minimum = lr === 100 ? "LR" : edition === "premium" ? "SR" : "R";
+  const minimum =
+    lr === 100
+      ? "LR"
+      : count >= specialThreshold
+        ? "SSR"
+        : edition === "premium"
+          ? "SR"
+          : "R";
   return {
     lr,
     shiny,

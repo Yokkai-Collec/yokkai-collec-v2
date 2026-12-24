@@ -412,7 +412,8 @@ export function MysteryPreview({
       : null;
   function goalLabel(threshold: number) {
     if (threshold === choiceThreshold) return t("goal75");
-    if (threshold === specialThreshold) return t("specialGoal");
+    if (threshold === specialThreshold)
+      return t(legendary ? "specialGoal" : "specialSsrGoal");
     return t("lrGoal", { lr: pct(odds({ ...a, count: threshold }).lr) });
   }
   const nextClue = clues.find(s => seconds > s);

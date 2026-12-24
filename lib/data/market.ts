@@ -14,6 +14,7 @@ export type AuctionData = {
   mysteryHidden?: boolean;
   mysteryLrChance?: number | null;
   mysteryMisses?: number | null;
+  mysteryV2?: import("./mystery-v2").MysteryRound;
   id: string;
   card: Card & { shiny?: boolean; isEvolved?: boolean; catalogueImage?: string; firstLrCopy?: FirstLrCopySource | null; cosmetics?: CardCosmeticLoadout };
   amount: number;
