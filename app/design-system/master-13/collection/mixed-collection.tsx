@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { CollectionView } from "@/components/collection";
+import { PreviewCollection } from "./preview-collection";
 import type { CollectedCard } from "@/lib/data/cards";
 import { CollectionVisit, LocalMysteryCard } from "../gallery";
 import { Certificate } from "./certificate";
@@ -78,9 +78,9 @@ export function MixedCollection({
         )}
       </div>
       <CollectionVisit key={visiting ? "akira" : "abdou"}>
-        <CollectionView
-          previewOnly
-          readOnly
+        <PreviewCollection
+          visitor={visiting}
+          english={english}
           cards={visibleCards}
           categories={Array.from(
             new Set(visibleCards.map(card => card.category))
@@ -95,16 +95,15 @@ export function MixedCollection({
               </h1>
             </div>
           }
-          renderPreviewCertificate={
-            visiting
-              ? card => (
-                  <Certificate
-                    card={card}
-                    english={english}
-                    labels={labels.certificate}
-                  />
-                )
-              : undefined
+          renderPreviewCertificate={card =>
+            card.instanceId.startsWith("demo-mystery-") && (
+              <Certificate
+                card={card}
+                english={english}
+                compact={!visiting}
+                labels={labels.certificate}
+              />
+            )
           }
           renderPreviewCard={(card, open) => {
             if (!card.instanceId.startsWith("demo-mystery-")) return null;

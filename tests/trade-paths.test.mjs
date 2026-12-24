@@ -168,7 +168,11 @@ test("a successful SQL decline returning false is success to conversation caller
     /no longer pending/
   );
 });
-function componentHarness(adapter, props = {}) {
+function componentHarness(
+  adapter,
+  props = {},
+  lookupEdition = async () => undefined
+) {
   const state = [],
     effects = [];
   let poll;
@@ -246,6 +250,12 @@ function componentHarness(adapter, props = {}) {
     if (name === "@/i18n/social-messages") return socialMessages;
     if (name === "@/i18n/locale") return loadLocaleModule();
     if (name === "@/components/ui") return ui;
+    if (name === "@/components/edition-check")
+      return load("components/edition-check.tsx", id => {
+        if (id === "react") return hooks;
+        if (id === "@/lib/data/mystery-editions") return { lookupEdition };
+        return {};
+      });
     if (name === "@/components/trade-collection-browser")
       return { CardPicker: function CardPicker() {} };
     if (name === "@/lib/data/trades") return api;
@@ -856,4 +866,60 @@ test("prepared trade contexts are reused only for the selected friend and stale 
     7
   );
   assert.equal(calls, 1);
+});
+
+test("an unresolved Mystery edition blocks submission until a successful retry", async () => {
+  const instanceId = "f8100000-0000-4000-8000-000000000001";
+  let release,
+    attempts = 0,
+    sent = 0;
+  const h = componentHarness(
+    adapter({
+      context: async () => ({
+        friend: { id: friend, pseudo: "Alias" },
+        balance: 100,
+        ownCards: [],
+        friendCards: [{ id: "card", instanceId, name: "Choice", rarity: "LR" }]
+      }),
+      create: async () => {
+        sent++;
+        return "created";
+      }
+    }),
+    { fixedFriendId: "Alias", initialRequestedCardId: instanceId },
+    async id => {
+      assert.equal(id, instanceId);
+      attempts++;
+      if (attempts === 1)
+        return new Promise(resolve => {
+          release = resolve;
+        });
+      return { closedAt: "2026-01-01", participants: 100 };
+    }
+  );
+  const button = () =>
+    h
+      .all()
+      .find(
+        n => n.type?.name === "Button" && n.props.children === "Send offer"
+      );
+  const check = () => h.find("OfferCards").props.check;
+  await h.settle();
+  assert.equal(check().checking, true);
+  assert.equal(button().props.disabled, true);
+  button().props.onClick();
+  assert.equal(sent, 0);
+  release(null);
+  await h.settle();
+  assert.equal(check().failed, true);
+  assert.equal(button().props.disabled, true);
+  button().props.onClick();
+  assert.equal(sent, 0);
+  check().retry();
+  await h.settle();
+  assert.equal(check().origins.get(instanceId).participants, 100);
+  assert.equal(button().props.disabled, false);
+  button().props.onClick();
+  await h.settle();
+  assert.equal(sent, 1);
 });

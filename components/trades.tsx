@@ -28,8 +28,12 @@ import { CardFranchise } from "@/components/card-franchise";
 import { CardPicker } from "@/components/trade-collection-browser";
 import { TradeOwnedLabel } from "@/components/trade-owned-label";
 import {
+  useEditionCheck,
+  EditionCheckStatus,
+  type EditionCheck
+} from "@/components/edition-check";
+import {
   TradeCardEffects,
-  useTradeEditions,
   MasterWarning
 } from "@/components/trade-card-effects";
 import {
@@ -66,6 +70,7 @@ import {
 } from "@/lib/data/cards";
 import {
   groupTradeCards,
+  withEditionOrigins,
   pruneUnavailableSelection
 } from "@/lib/ui/collection-groups";
 
@@ -80,28 +85,35 @@ const rarityText: Record<Rarity, string> = {
 };
 
 type OfferCardsProps = {
+  unverified?: boolean;
   cards: CollectedCard[];
   paginate?: boolean;
   ownedVariants?: ReadonlyMap<string, number>;
   onRemove?: (instanceIds: string[]) => void;
 };
-function OfferCards(props: OfferCardsProps) {
-  const { cards, onRemove, ownedVariants } = props;
-  if (onRemove || ownedVariants || props.paginate)
-    return <ReviewCards {...props} />;
+function OfferCards({
+  check,
+  ...props
+}: OfferCardsProps & { check: EditionCheck }) {
+  const cards = useMemo(
+    () => withEditionOrigins(props.cards, check.origins),
+    [props.cards, check.origins]
+  );
+  if (check.blocked || props.onRemove || props.ownedVariants || props.paginate)
+    return <ReviewCards {...props} cards={cards} unverified={check.blocked} />;
   return <ReviewCards cards={cards} />;
 }
 function ReviewCards({
+  unverified,
   cards,
   onRemove,
   ownedVariants,
   paginate
 }: OfferCardsProps) {
   const tPr4 = useTranslations();
-  const editions = useTradeEditions(cards);
   const groups = useMemo(
-    () => groupTradeCards(cards, editions),
-    [cards, editions]
+    () => groupTradeCards(cards, unverified ? null : undefined),
+    [cards, unverified]
   );
   const compact = groups.length >= 7;
   const grid = useRef<HTMLDivElement>(null);
@@ -352,17 +364,7 @@ function OfferPlayer({
   );
 }
 
-function OfferList({
-  players,
-  offers,
-  checkDiscord,
-  busy,
-  onReview,
-  onCancel,
-  onAccept,
-  onDecline,
-  onCounter
-}: {
+type OfferListProps = {
   players: TradePlayers;
   offers: TradeOffer[];
   checkDiscord: boolean;
@@ -372,14 +374,9 @@ function OfferList({
   onAccept?: (offer: TradeOffer) => void;
   onDecline?: (offer: TradeOffer) => void;
   onCounter?: (offer: TradeOffer) => void;
-}) {
+};
+function OfferList({ offers, ...props }: OfferListProps) {
   const tPr4 = useTranslations();
-  const fmt = useFormatter();
-  const hydrated = useSyncExternalStore(
-    subscribeToHydration,
-    () => true,
-    () => false
-  );
   if (!offers.length)
     return (
       <div className="yk-social-empty">
@@ -393,171 +390,195 @@ function OfferList({
   return (
     <div className="yk-trade-history">
       {offers.map(offer => (
-        <article
-          key={offer.id}
-          className="yk-trade-offer"
-          data-trade-status={offer.status}
-        >
-          <header>
-            <OfferPlayer offer={offer} players={players}>
-              <p>
-                {offer.incoming
-                  ? tPr4("socialUi.offerReceived")
-                  : tPr4("socialUi.offerSent")}{" "}
-                ·{" "}
-                {i18nEnabled()
-                  ? hydrated
-                    ? fmt.dateTime(new Date(offer.createdAt), {
-                        year: "numeric",
-                        month: "numeric",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "numeric",
-                        second: "numeric",
-                        timeZone:
-                          Intl.DateTimeFormat().resolvedOptions().timeZone
-                      })
-                    : "—"
-                  : new Date(offer.createdAt).toLocaleString("en-US")}
-              </p>
-            </OfferPlayer>
-            <StatusPill tone={tradeStatusPresentation(offer.status).tone}>
-              {tPr4(`socialUi.tradeStatus${offer.status}`)}
-            </StatusPill>
-          </header>
-          <div className="yk-trade-offer-sides">
-            <div className="is-offered">
-              <div className="yk-trade-lot-heading">
-                <span aria-hidden="true">↗</span>
-                <strong>{tPr4("socialUi.youGive")}</strong>
-                <small>
-                  {tPr4("tradeDesign.cardCount", {
-                    count: (offer.incoming
-                      ? offer.requestedCards
-                      : offer.offeredCards
-                    ).length
-                  })}
-                </small>
-              </div>
-              <p className="yk-trade-lot-owner">
-                {tPr4("socialUi.gives", {
-                  name:
-                    (offer.incoming ? offer.toUser : offer.fromUser) === null
-                      ? tPr4("profileUi.deletedPlayer")
-                      : offer.incoming
-                        ? offer.toPseudo
-                        : offer.fromPseudo
-                })}
-              </p>
-              <OfferCards
-                paginate
-                cards={
-                  offer.incoming ? offer.requestedCards : offer.offeredCards
-                }
-              />
-              <div className="yk-trade-lot-currency">
-                <Karas
-                  amount={
-                    offer.incoming ? offer.requestedKaras : offer.offeredKaras
-                  }
-                />
-              </div>
-            </div>
-            <div className="is-requested">
-              <div className="yk-trade-lot-heading">
-                <span aria-hidden="true">↙</span>
-                <strong>{tPr4("socialUi.youReceive")}</strong>
-                <small>
-                  {tPr4("tradeDesign.cardCount", {
-                    count: (offer.incoming
-                      ? offer.offeredCards
-                      : offer.requestedCards
-                    ).length
-                  })}
-                </small>
-              </div>
-              <p className="yk-trade-lot-owner">
-                {tPr4("socialUi.gives", {
-                  name:
-                    (offer.incoming ? offer.fromUser : offer.toUser) === null
-                      ? tPr4("profileUi.deletedPlayer")
-                      : offer.incoming
-                        ? offer.fromPseudo
-                        : offer.toPseudo
-                })}
-              </p>
-              <OfferCards
-                paginate
-                cards={
-                  offer.incoming ? offer.offeredCards : offer.requestedCards
-                }
-                ownedVariants={offer.receivedOwnership}
-              />
-              <div className="yk-trade-lot-currency">
-                <Karas
-                  amount={
-                    offer.incoming ? offer.offeredKaras : offer.requestedKaras
-                  }
-                />
-              </div>
-            </div>
-          </div>
-          {onAccept && <MasterWarning offer={offer} />}
-          {(onReview || onCancel || onAccept || onDecline || onCounter) && (
-            <footer>
-              {onAccept && offer.incoming && offer.status === "pending" ? (
-                <>
-                  <CommerceGate enabled={checkDiscord}>
-                    <Button
-                      className="yk-trade-accept"
-                      disabled={busy}
-                      aria-busy={busy || undefined}
-                      onClick={() => onAccept(offer)}
-                    >
-                      {tPr4("profileUi.accept")}
-                    </Button>
-                    {onCounter && (
-                      <Button
-                        variant="secondary"
-                        disabled={busy}
-                        onClick={() => onCounter(offer)}
-                      >
-                        {tPr4("socialUi.counteroffer")}
-                      </Button>
-                    )}
-                  </CommerceGate>
-                  {onDecline && (
-                    <Button
-                      className="yk-trade-decline"
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => onDecline(offer)}
-                    >
-                      {tPr4("profileUi.decline")}
-                    </Button>
-                  )}
-                </>
-              ) : (
-                onReview && (
-                  <Button onClick={() => onReview(offer)}>
-                    {tPr4("socialUi.reviewTrade")}
-                  </Button>
-                )
-              )}
-              {onCancel && (
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => onCancel(offer)}
-                >
-                  {tPr4("socialUi.cancelOffer")}
-                </Button>
-              )}
-            </footer>
-          )}
-        </article>
+        <OfferRow key={offer.id} offer={offer} {...props} />
       ))}
     </div>
+  );
+}
+function OfferRow({
+  players,
+  offer,
+  checkDiscord,
+  busy,
+  onReview,
+  onCancel,
+  onAccept,
+  onDecline,
+  onCounter
+}: Omit<OfferListProps, "offers"> & { offer: TradeOffer }) {
+  const check = useEditionCheck([
+    ...offer.offeredCards,
+    ...offer.requestedCards
+  ]);
+  const tPr4 = useTranslations();
+  const fmt = useFormatter();
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false
+  );
+  return (
+    <article
+      key={offer.id}
+      className="yk-trade-offer"
+      data-trade-status={offer.status}
+    >
+      <header>
+        <OfferPlayer offer={offer} players={players}>
+          <p>
+            {offer.incoming
+              ? tPr4("socialUi.offerReceived")
+              : tPr4("socialUi.offerSent")}{" "}
+            ·{" "}
+            {i18nEnabled()
+              ? hydrated
+                ? fmt.dateTime(new Date(offer.createdAt), {
+                    year: "numeric",
+                    month: "numeric",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "numeric",
+                    second: "numeric",
+                    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+                  })
+                : "—"
+              : new Date(offer.createdAt).toLocaleString("en-US")}
+          </p>
+        </OfferPlayer>
+        <StatusPill tone={tradeStatusPresentation(offer.status).tone}>
+          {tPr4(`socialUi.tradeStatus${offer.status}`)}
+        </StatusPill>
+      </header>
+      <EditionCheckStatus trade check={check} />
+      <div className="yk-trade-offer-sides">
+        <div className="is-offered">
+          <div className="yk-trade-lot-heading">
+            <span aria-hidden="true">↗</span>
+            <strong>{tPr4("socialUi.youGive")}</strong>
+            <small>
+              {tPr4("tradeDesign.cardCount", {
+                count: (offer.incoming
+                  ? offer.requestedCards
+                  : offer.offeredCards
+                ).length
+              })}
+            </small>
+          </div>
+          <p className="yk-trade-lot-owner">
+            {tPr4("socialUi.gives", {
+              name:
+                (offer.incoming ? offer.toUser : offer.fromUser) === null
+                  ? tPr4("profileUi.deletedPlayer")
+                  : offer.incoming
+                    ? offer.toPseudo
+                    : offer.fromPseudo
+            })}
+          </p>
+          <OfferCards
+            check={check}
+            paginate
+            cards={offer.incoming ? offer.requestedCards : offer.offeredCards}
+          />
+          <div className="yk-trade-lot-currency">
+            <Karas
+              amount={
+                offer.incoming ? offer.requestedKaras : offer.offeredKaras
+              }
+            />
+          </div>
+        </div>
+        <div className="is-requested">
+          <div className="yk-trade-lot-heading">
+            <span aria-hidden="true">↙</span>
+            <strong>{tPr4("socialUi.youReceive")}</strong>
+            <small>
+              {tPr4("tradeDesign.cardCount", {
+                count: (offer.incoming
+                  ? offer.offeredCards
+                  : offer.requestedCards
+                ).length
+              })}
+            </small>
+          </div>
+          <p className="yk-trade-lot-owner">
+            {tPr4("socialUi.gives", {
+              name:
+                (offer.incoming ? offer.fromUser : offer.toUser) === null
+                  ? tPr4("profileUi.deletedPlayer")
+                  : offer.incoming
+                    ? offer.fromPseudo
+                    : offer.toPseudo
+            })}
+          </p>
+          <OfferCards
+            check={check}
+            paginate
+            cards={offer.incoming ? offer.offeredCards : offer.requestedCards}
+            ownedVariants={offer.receivedOwnership}
+          />
+          <div className="yk-trade-lot-currency">
+            <Karas
+              amount={
+                offer.incoming ? offer.offeredKaras : offer.requestedKaras
+              }
+            />
+          </div>
+        </div>
+      </div>
+      {onAccept && <MasterWarning offer={offer} />}
+      {(onReview || onCancel || onAccept || onDecline || onCounter) && (
+        <footer>
+          {onAccept && offer.incoming && offer.status === "pending" ? (
+            <>
+              <CommerceGate enabled={checkDiscord}>
+                <Button
+                  className="yk-trade-accept"
+                  disabled={busy || check.blocked}
+                  aria-busy={busy || check.checking || undefined}
+                  onClick={() => !check.blocked && onAccept(offer)}
+                >
+                  {tPr4("profileUi.accept")}
+                </Button>
+                {onCounter && (
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => onCounter(offer)}
+                  >
+                    {tPr4("socialUi.counteroffer")}
+                  </Button>
+                )}
+              </CommerceGate>
+              {onDecline && (
+                <Button
+                  className="yk-trade-decline"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => onDecline(offer)}
+                >
+                  {tPr4("profileUi.decline")}
+                </Button>
+              )}
+            </>
+          ) : (
+            onReview && (
+              <Button onClick={() => onReview(offer)}>
+                {tPr4("socialUi.reviewTrade")}
+              </Button>
+            )
+          )}
+          {onCancel && (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => onCancel(offer)}
+            >
+              {tPr4("socialUi.cancelOffer")}
+            </Button>
+          )}
+        </footer>
+      )}
+    </article>
   );
 }
 
@@ -583,6 +604,9 @@ function TradeReview({
   onClose: () => void;
 }) {
   const tPr4 = useTranslations();
+  const check = useEditionCheck(
+    offer ? [...offer.offeredCards, ...offer.requestedCards] : []
+  );
   const presentation = tradeStatusPresentation(offer?.status);
   const actionable = offer?.incoming && offer.status === "pending";
   const cancellable = offer && !offer.incoming && offer.status === "pending";
@@ -617,10 +641,12 @@ function TradeReview({
                         ? tPr4("socialUi.reviewBothSidesBeforeResponding")
                         : tPr4("socialUi.thisOfferIsNoLongerAvailable")}
           </p>
+          <EditionCheckStatus trade check={check} />
           <div className="yk-trade-review-lots">
             <article className="is-offered">
               <h3>{tPr4("socialUi.whatYouGive")}</h3>
               <OfferCards
+                check={check}
                 cards={
                   offer.incoming ? offer.requestedCards : offer.offeredCards
                 }
@@ -634,6 +660,7 @@ function TradeReview({
             <article className="is-requested">
               <h3>{tPr4("socialUi.whatYouReceive")}</h3>
               <OfferCards
+                check={check}
                 cards={
                   offer.incoming ? offer.offeredCards : offer.requestedCards
                 }
@@ -658,7 +685,7 @@ function TradeReview({
             <CommerceGate enabled={checkDiscord}>
               <Button
                 className="yk-trade-accept"
-                disabled={busy}
+                disabled={busy || check.blocked}
                 onClick={onAccept}
               >
                 {tPr4("profileUi.accept")}
@@ -1255,7 +1282,11 @@ export function TradesPanel({
   ]);
   async function submit() {
     if (fixedFriendId && context?.friend.id !== fixedTargetId) return;
-    if (!context || !tryStartTradeSubmission(submissionLock, hasContent))
+    if (
+      draftCheck.blocked ||
+      !context ||
+      !tryStartTradeSubmission(submissionLock, hasContent)
+    )
       return;
     setBusy(true);
     setError("");
@@ -1378,6 +1409,10 @@ export function TradesPanel({
     context && requested.size
       ? context.friendCards.filter(card => requested.has(card.instanceId))
       : [];
+  const draftCheck = useEditionCheck([...offeredCards, ...requestedCards]);
+  const acceptCheck = useEditionCheck(
+    accepting ? [...accepting.offeredCards, ...accepting.requestedCards] : []
+  );
   const scopedOffers = fixedFriendId
     ? offers.filter(
         offer =>
@@ -1786,6 +1821,7 @@ export function TradesPanel({
                       >
                         {context ? (
                           <OfferCards
+                            check={draftCheck}
                             cards={offeredCards}
                             onRemove={instanceIds => {
                               const next = new Set(offeredRef.current);
@@ -1854,6 +1890,7 @@ export function TradesPanel({
                       >
                         {context && (
                           <OfferCards
+                            check={draftCheck}
                             cards={requestedCards}
                             onRemove={instanceIds => {
                               const next = new Set(requestedRef.current);
@@ -1892,6 +1929,7 @@ export function TradesPanel({
                       })}
                     </p>
                   )}
+                  <EditionCheckStatus trade check={draftCheck} />
                   <footer className="yk-trade-submit">
                     <div>
                       <MasterWarning
@@ -1903,7 +1941,13 @@ export function TradesPanel({
                     </div>
                     <Button
                       aria-busy={busy || undefined}
-                      disabled={busy || !context || !hasContent || insufficient}
+                      disabled={
+                        draftCheck.blocked ||
+                        busy ||
+                        !context ||
+                        !hasContent ||
+                        insufficient
+                      }
                       onClick={() => void submit()}
                     >
                       {busy
@@ -2122,11 +2166,15 @@ export function TradesPanel({
         <p className="text-sm leading-6 text-ink-2">
           {tPr4("socialUi.acceptingWillTransferTheCardsAndKaras")}
         </p>
+        <EditionCheckStatus trade check={acceptCheck} />
         {accepting && (
           <div className="yk-trade-confirm yk-trade-review-lots">
             <article className="is-offered">
               <h3>{tPr4("socialUi.youGive")}</h3>
-              <OfferCards cards={accepting.requestedCards} />
+              <OfferCards
+                check={acceptCheck}
+                cards={accepting.requestedCards}
+              />
               {accepting.requestedKaras > 0 && (
                 <Karas amount={accepting.requestedKaras} />
               )}
@@ -2134,6 +2182,7 @@ export function TradesPanel({
             <article className="is-requested">
               <h3>{tPr4("socialUi.youReceive")}</h3>
               <OfferCards
+                check={acceptCheck}
                 cards={accepting.offeredCards}
                 ownedVariants={accepting.receivedOwnership}
               />
@@ -2151,8 +2200,12 @@ export function TradesPanel({
           <CommerceGate enabled={checkDiscord}>
             <Button
               className="yk-trade-accept"
-              disabled={busy}
-              onClick={() => accepting && void respond(accepting.id, "accept")}
+              disabled={busy || acceptCheck.blocked}
+              onClick={() =>
+                !acceptCheck.blocked &&
+                accepting &&
+                void respond(accepting.id, "accept")
+              }
             >
               {busy
                 ? tPr4("socialUi.accepting")

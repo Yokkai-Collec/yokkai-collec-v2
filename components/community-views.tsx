@@ -191,6 +191,8 @@ const catalogueRarityText: Record<Rarity, string> = {
 };
 
 export type CatalogueCardAdapter = {
+  previewAction?: () => void;
+  certificate?: React.ReactNode;
   get: typeof liveGetCardDiscovery;
   toggle: typeof liveToggleWishlist;
   report?: (
@@ -350,8 +352,10 @@ export function CatalogueCardModal({
                 {tv("viewAuction")}
               </Link>
             ) : null}
-            {!adapter && (
+            {adapter?.certificate}
+            {(!adapter || adapter.previewAction) && (
               <CardRequests
+                onPreview={adapter?.previewAction}
                 key={`${selected.id}:${selected.shiny}`}
                 card={selected}
               />
@@ -371,6 +375,7 @@ export function CatalogueCardModal({
               cardName={selected.name}
               className="mt-3 w-full"
               sendReport={adapter?.report}
+              onPreview={adapter?.previewAction}
             />
             {error && (
               <p role="alert" className="mt-3 text-sm text-danger">

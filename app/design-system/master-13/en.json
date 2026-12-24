@@ -17,7 +17,16 @@
     "firstOwner": "First owner",
     "serial": "No.",
     "copies": "copies worldwide",
-    "demo": "Simulated data"
+    "demo": "Simulated data",
+    "owner": "Owner",
+    "visitor": "Visitor",
+    "view": "View as",
+    "bids": "Bids",
+    "price": "Winning bid",
+    "historical": "Real auction · Simulated certificate",
+    "showcase": "Showcase",
+    "preview": "Local preview · Simulated inventory",
+    "offline": "This action is unavailable in the local preview. No changes will be sent to the server."
   },
   "switchPlayer": "Switch collection",
   "myCollection": "My collection",

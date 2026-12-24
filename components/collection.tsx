@@ -114,11 +114,16 @@ import {
   evolutionEditions,
   orderEvolutionCopies
 } from "@/lib/ui/evolution-images";
-import type { EditionOrigin } from "@/lib/data/mystery-editions";
+import {
+  useEditionCheck,
+  EditionCheckStatus
+} from "@/components/edition-check";
 import { useCollectionSort } from "@/hooks/use-collection-sort";
 import { addBinderToWishlist, getCardDiscovery } from "@/lib/data/wishlist";
 import {
   collectionGroupKey,
+  tradePickerKey,
+  withEditionOrigins,
   consumableCopies,
   groupCollection,
   type CollectionGroup
@@ -275,56 +280,6 @@ function savedCopies(displayStorageKey: string): Record<string, string> {
 }
 const emptyPresentation: Record<string, CollectionPresentation> = {};
 const emptyFolders: Folder[] = [];
-function useFusionOrigins(cards: CollectedCard[]) {
-  const key = cards
-    .filter(
-      card =>
-        !card.mysteryEdition &&
-        /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(card.instanceId)
-    )
-    .map(card => card.instanceId)
-    .sort()
-    .join(",");
-  const [verified, setVerified] = useState<{
-    key: string;
-    origins: Map<string, EditionOrigin> | null;
-  }>();
-  const [attempt, retry] = useState(0);
-  useEffect(() => {
-    if (!key) return;
-    let active = true;
-    async function check() {
-      const { lookupEdition } = await import("@/lib/data/mystery-editions");
-      const ids = key.split(",");
-      const results = await Promise.all(
-        ids.map(id => lookupEdition(id, false))
-      );
-      const origins = new Map<string, EditionOrigin>();
-      results.forEach((origin, i) => {
-        if (origin) origins.set(ids[i], origin);
-      });
-      if (active)
-        setVerified({ key, origins: results.includes(null) ? null : origins });
-    }
-    void check().catch(() => {
-      if (active) setVerified({ key, origins: null });
-    });
-    return () => {
-      active = false;
-    };
-  }, [key, attempt]);
-  const resolved = verified?.key === key ? verified.origins : undefined;
-  return {
-    editions: evolutionEditions(cards, resolved ?? undefined),
-    checking: !!key && resolved === undefined,
-    failed: resolved === null,
-    retry: () => {
-      setVerified(undefined);
-      retry(n => n + 1);
-    }
-  };
-}
-
 export function CollectionView({
   cards,
   recipientName,
@@ -338,6 +293,7 @@ export function CollectionView({
   previewOnly = false,
   renderPreviewCard,
   renderPreviewCertificate,
+  onPreviewAction,
   adminRemoval = false,
   tradeHref,
   renderCardControls,
@@ -387,6 +343,7 @@ export function CollectionView({
     open?: () => void
   ) => React.ReactNode;
   renderPreviewCertificate?: (card: CollectedCard) => React.ReactNode;
+  onPreviewAction?: () => void;
   adminRemoval?: boolean;
   tradeHref?: (card: CollectedCard) => string;
   // Optional trade controls sit beside the standard card button, never inside it.
@@ -478,6 +435,7 @@ export function CollectionView({
   }, [displayStorageKey, visitor]);
   const proAccess = useProAccess();
   const localPreview = previewOnly && process.env.NODE_ENV === "development";
+  const previewAction = localPreview ? onPreviewAction : undefined;
   const prestigePreview = localPreview && !!previewPrestige;
   const [previewRequest, setPreviewRequest] = useState(false);
   const [cardCosmetics, setCardCosmetics] =
@@ -608,6 +566,7 @@ export function CollectionView({
   const [imageError, setImageError] = useState("");
   const [lockBusy, setLockBusy] = useState(false);
   const [lockError, setLockError] = useState("");
+  const [acceptedDiscard, setAcceptedDiscard] = useState("");
   const [discardConfirm, setDiscardConfirm] = useState(false);
   const [discardQuantity, setDiscardQuantity] = useState(1);
   const [discardBusy, setDiscardBusy] = useState(false);
@@ -838,6 +797,29 @@ export function CollectionView({
   }, [serverPagesEnabled, cards, seenCards, groupCopies]);
   const selectedMeta = selected ? presentation[selected.instanceId] : undefined;
   const previewArt = localPreview && selected && renderPreviewCard?.(selected);
+  const certificate =
+    localPreview && selected && renderPreviewCertificate?.(selected);
+  const folderPicker = selected && !customizing && !readOnly && onMoveCard && (
+    <div className="yk-detail-folder">
+      <label htmlFor="detail-card-folder" className="yk-section-title">
+        {tc("folder")}
+      </label>
+      <select
+        id="detail-card-folder"
+        value={selected.folderId ?? ""}
+        onChange={event =>
+          void onMoveCard(selected.instanceId, event.target.value || null)
+        }
+      >
+        <option value="">{tc("noFolder")}</option>
+        {folders.map(item => (
+          <option key={item.id} value={item.id}>
+            {item.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
   const isChristmasEffectDisabled = (card: CollectedCard) =>
     cardCosmetics?.christmasDisabled?.includes(card.instanceId) ??
     card.christmasEffectDisabled ??
@@ -934,14 +916,22 @@ export function CollectionView({
     [remote?.page, displayedCopies, pagesAdapter, knownCopies, shinyOnly]
   );
   const groups = useMemo(
-    () => groupCollection(filtered, displayedCopies),
-    [filtered, displayedCopies]
+    () =>
+      groupCollection(
+        filtered,
+        displayedCopies,
+        renderCardControls ? tradePickerKey : collectionGroupKey
+      ),
+    [filtered, displayedCopies, renderCardControls]
   );
   // Reuse the trade badges' index and the already sorted groups before pagination.
   const shownGroups = useMemo(() => {
     if (serverPagesEnabled) return remoteGroups;
     if (!missingOnly || !recipientOwnedVariants) return groups;
-    return groups.filter(group => !recipientOwnedVariants.get(group.key));
+    return groups.filter(
+      group =>
+        !recipientOwnedVariants.get(collectionGroupKey(group.representative))
+    );
   }, [
     serverPagesEnabled,
     remoteGroups,
@@ -1343,11 +1333,49 @@ export function CollectionView({
     ) ?? false;
   const isFrozen = (instanceId: string, copy: CollectedCard) =>
     adminRemoval ? false : !!presentation[instanceId]?.frozen || !!copy.locked;
+  const candidates = selectedGroup?.cards ?? [];
+  const destruction = useEditionCheck(
+    bulkDiscardConfirm
+      ? selectedCards
+      : discardConfirm
+        ? candidates.filter(card => !isFrozen(card.instanceId, card))
+        : []
+  );
   const destructibleCards = consumableCopies(
-    selectedGroup?.cards ?? [],
+    withEditionOrigins(candidates, destruction.origins),
     isFrozen
   ).slice(0, onDiscardMany ? undefined : 1);
   const discardCards = destructibleCards.slice(0, Math.max(0, discardQuantity));
+  const reviewedCards = bulkDiscardConfirm
+    ? withEditionOrigins(selectedCards, destruction.origins)
+    : discardCards;
+  const lostEditions = reviewedCards.filter(card => card.mysteryEdition);
+  const discardKey = lostEditions
+    .map(card => card.instanceId)
+    .sort()
+    .join(",");
+  const discardBlocked =
+    destruction.blocked || (!!discardKey && acceptedDiscard !== discardKey);
+  const discardWarning = (
+    <>
+      <EditionCheckStatus check={destruction} />
+      {!destruction.blocked && lostEditions.length > 0 && (
+        <label className="mt-3 flex items-start gap-2 text-sm text-warning">
+          <input
+            type="checkbox"
+            className="mt-1 shrink-0"
+            checked={acceptedDiscard === discardKey}
+            onChange={event =>
+              setAcceptedDiscard(event.target.checked ? discardKey : "")
+            }
+          />
+          <span>
+            {tc("confirmEditionDestruction", { count: lostEditions.length })}
+          </span>
+        </label>
+      )}
+    </>
+  );
   const discardValue = discardCards.reduce(
     (sum, card) =>
       sum +
@@ -1385,16 +1413,16 @@ export function CollectionView({
   const evolutionImageSource = evolutionImageCards[0];
   const evolvableCopies = evolvableCards.length;
   const evolutionRequired = selected?.rarity === "LR" ? 3 : 5;
-  const fusion = useFusionOrigins(evolveConfirm ? evolutionCards : []);
-  const inheritedEdition = fusion.editions[0]?.origin;
-  const editionKey = fusion.editions.map(entry => entry.id).join(",");
+  const fusion = useEditionCheck(evolveConfirm ? evolutionCards : []);
+  const fusionEditions = evolutionEditions(evolutionCards, fusion.origins);
+  const inheritedEdition = fusionEditions[0]?.origin;
+  const editionKey = fusionEditions.map(entry => entry.id).join(",");
   const requiresConsent =
-    fusion.editions.length > 1 && acceptedEditions !== editionKey;
+    fusionEditions.length > 1 && acceptedEditions !== editionKey;
   const fusionBlocked =
     evolving ||
     evolutionCards.length !== evolutionRequired ||
-    fusion.checking ||
-    fusion.failed ||
+    fusion.blocked ||
     requiresConsent;
   const selectedValue = useMemo(
     () =>
@@ -1714,6 +1742,7 @@ export function CollectionView({
   async function discardSelected() {
     if (
       !selected ||
+      discardBlocked ||
       !discardCards.length ||
       discardBusy ||
       (!onDiscardMany && !onDiscard)
@@ -1740,7 +1769,13 @@ export function CollectionView({
     }
   }
   async function discardSelection() {
-    if (unlocking || !onDiscardMany || !selectedCards.length || bulkBusy)
+    if (
+      discardBlocked ||
+      unlocking ||
+      !onDiscardMany ||
+      !selectedCards.length ||
+      bulkBusy
+    )
       return;
     setBulkDiscardBusy(true);
     setBulkDiscardError("");
@@ -2404,7 +2439,7 @@ export function CollectionView({
           <ProtectedIcon size={17} />
         </button>
       )}
-      {localPreview ? (
+      {localPreview && !previewAction ? (
         <p
           className="text-xs text-ink-3"
           title={tc("sharingAndReportingAreUnavailableInThisLocal")}
@@ -2415,6 +2450,7 @@ export function CollectionView({
         <>
           {!readOnly && (
             <CardShareButton
+              onPreview={previewAction}
               key={selected.instanceId}
               instanceId={selected.instanceId}
               name={selected.name}
@@ -2422,6 +2458,7 @@ export function CollectionView({
             />
           )}
           <CardReportButton
+            onPreview={previewAction}
             cardId={selected.id}
             cardName={selected.name}
             iconOnly
@@ -3511,6 +3548,7 @@ export function CollectionView({
                           setBulkLockError("");
                           setBulkDiscardError("");
                           setBulkFolderError("");
+                          setAcceptedDiscard("");
                           setBulkDiscardConfirm(true);
                         }
                   }
@@ -3634,40 +3672,44 @@ export function CollectionView({
             className={`yk-detail-grid${customizing ? " yk-detail-grid-customizing" : ""}`}
           >
             <div className="yk-detail-side">
-              {!readOnly && !localPreview && pathname === "/collection" ? (
+              {!readOnly &&
+              (previewAction ||
+                (!localPreview && pathname === "/collection")) ? (
                 <CardCosmeticEntry
                   key={selected.instanceId}
                   finishPreview={cosmeticPreview?.finish}
                   customizing={customizing}
                   busy={cosmeticBusy}
                   frozen={!!selectedMeta?.frozen}
-                  onCustomize={() => setCustomizing(true)}
+                  onCustomize={previewAction ?? (() => setCustomizing(true))}
                   onBack={backToCardDetails}
                   customizeButtonRef={customizeButtonRef}
                   customizeActionsRef={setCustomizeActions}
                 >
-                  <YokaiCard
-                    {...selected}
-                    masterCard={
-                      masterCardFor(prestige, selected.id) ??
-                      selected.masterCard
-                    }
-                    prestigeStage={prestigeStage}
-                    prestige={
-                      hasPrestige(prestige, selected.id, selected.rarity) ||
-                      selected.prestige
-                    }
-                    image={selected.image}
-                    {...selectedMeta}
-                    fallbackImage={selected.catalogueImage}
-                    cosmetics={detailCosmetics || undefined}
-                    christmasEffectDisabled={
-                      cosmeticPreview?.christmas === undefined
-                        ? isChristmasEffectDisabled(selected)
-                        : cosmeticPreview.christmas === "disabled"
-                    }
-                    christmasMotion="full"
-                  />
+                  {previewArt || (
+                    <YokaiCard
+                      {...selected}
+                      masterCard={
+                        masterCardFor(prestige, selected.id) ??
+                        selected.masterCard
+                      }
+                      prestigeStage={prestigeStage}
+                      prestige={
+                        hasPrestige(prestige, selected.id, selected.rarity) ||
+                        selected.prestige
+                      }
+                      image={selected.image}
+                      {...selectedMeta}
+                      fallbackImage={selected.catalogueImage}
+                      cosmetics={detailCosmetics || undefined}
+                      christmasEffectDisabled={
+                        cosmeticPreview?.christmas === undefined
+                          ? isChristmasEffectDisabled(selected)
+                          : cosmeticPreview.christmas === "disabled"
+                      }
+                      christmasMotion="full"
+                    />
+                  )}
                 </CardCosmeticEntry>
               ) : previewArt ? (
                 <div className="yk-detail-art">{previewArt}</div>
@@ -3691,33 +3733,8 @@ export function CollectionView({
                   />
                 </div>
               )}
-              {!customizing && !readOnly && onMoveCard && (
-                <div className="yk-detail-folder">
-                  <label
-                    htmlFor="detail-card-folder"
-                    className="yk-section-title"
-                  >
-                    {tc("folder")}
-                  </label>
-                  <select
-                    id="detail-card-folder"
-                    value={selected.folderId ?? ""}
-                    onChange={event =>
-                      void onMoveCard(
-                        selected.instanceId,
-                        event.target.value || null
-                      )
-                    }
-                  >
-                    <option value="">{tc("noFolder")}</option>
-                    {folders.map(item => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              {!certificate && folderPicker}
+              {!readOnly && !customizing && certificate}
             </div>
             <div className="yk-detail-info" inert={customizing}>
               {(detailOnly || readOnly) && (
@@ -3804,12 +3821,13 @@ export function CollectionView({
                   </div>
                 </div>
               )}
-              {previewArt && renderPreviewCertificate?.(selected)}
-              <MysteryEdition
-                details
-                instanceId={selected.instanceId}
-                mysteryEdition={selected.mysteryEdition}
-              />
+              {!previewArt && (
+                <MysteryEdition
+                  details
+                  instanceId={selected.instanceId}
+                  mysteryEdition={selected.mysteryEdition}
+                />
+              )}
               <dl className="yk-detail-facts">
                 {selected.anime?.trim() && (
                   <div>
@@ -3853,6 +3871,7 @@ export function CollectionView({
                 )}
               </dl>
 
+              {readOnly && certificate}
               {selectedGroupFrozen &&
                 (adminRemoval ? (
                   <Feedback tone="error" title={tc("cardCurrentlyAtAuction")}>
@@ -3866,6 +3885,14 @@ export function CollectionView({
                 ))}
               {resolvedTradeHref && !selected.locked && (
                 <Link
+                  onClick={
+                    previewAction
+                      ? event => {
+                          event.preventDefault();
+                          previewAction();
+                        }
+                      : undefined
+                  }
                   className="yk-button yk-button-primary mt-6 flex w-full justify-center"
                   href={resolvedTradeHref(selected)}
                 >
@@ -3892,8 +3919,9 @@ export function CollectionView({
                     </Button>
                   )}
                   {customizing && <CommerceNotice state={commerce} />}
-                  {!customizing && !localPreview && (
+                  {!customizing && (!localPreview || previewAction) && (
                     <CardRequests
+                      onPreview={previewAction}
                       key={selected.instanceId}
                       card={selected}
                       onSold={id => {
@@ -3992,6 +4020,7 @@ export function CollectionView({
                   )}
                 </div>
               )}
+              {certificate && folderPicker}
               {!readOnly && onSetCustomImage && (
                 <details className="yk-detail-image">
                   <summary>
@@ -4069,6 +4098,7 @@ export function CollectionView({
                     onClick={() => {
                       setDiscardQuantity(1);
                       setDiscardError("");
+                      setAcceptedDiscard("");
                       setDiscardConfirm(true);
                     }}
                   >
@@ -4222,7 +4252,7 @@ export function CollectionView({
                       copy => copy.instanceId === card.instanceId
                     ) ?? -1;
                   const checked = evolutionSelection.has(card.instanceId);
-                  const editionIndex = fusion.editions.findIndex(
+                  const editionIndex = fusionEditions.findIndex(
                     e => e.id === card.instanceId
                   );
                   const outcome =
@@ -4332,28 +4362,12 @@ export function CollectionView({
               </p>
             </div>
             <div className="yk-evolution-footer">
-              {fusion.checking && (
-                <p role="status" className="text-xs">
-                  {tc("checkingEditions")}
-                </p>
-              )}
-              {fusion.failed && (
-                <p role="alert" className="text-xs text-warning">
-                  {tc("editionCheckFailed")}{" "}
-                  <button
-                    type="button"
-                    className="underline"
-                    onClick={fusion.retry}
-                  >
-                    {tc("retryEditionCheck")}
-                  </button>
-                </p>
-              )}
-              {fusion.editions.length > 1 && (
+              <EditionCheckStatus check={fusion} />
+              {fusionEditions.length > 1 && (
                 <div className="yk-fusion-warning">
                   <p role="alert" id="fusion-edition-warning">
                     {tc("editionSacrifice", {
-                      count: fusion.editions.length,
+                      count: fusionEditions.length,
                       date: format.dateTime(
                         new Date(inheritedEdition.closedAt),
                         {
@@ -4363,7 +4377,7 @@ export function CollectionView({
                           timeZone: "Europe/Paris"
                         }
                       ),
-                      lost: fusion.editions.length - 1
+                      lost: fusionEditions.length - 1
                     })}
                   </p>
                   <label>
@@ -4455,8 +4469,9 @@ export function CollectionView({
             </strong>{" "}
             {tc("thisCantBeUndone")}
           </p>
+          {discardWarning}
           <CollectionDiscardReview
-            cards={selectedCards}
+            cards={reviewedCards}
             cosmetics={cardCosmetics?.equipped}
             christmasDisabled={cardCosmetics?.christmasDisabled}
             disabled={bulkDiscardBusy}
@@ -4487,6 +4502,7 @@ export function CollectionView({
             <Button
               variant="danger"
               disabled={
+                discardBlocked ||
                 bulkDiscardBusy ||
                 !selectedCards.length ||
                 selectedValue == null
@@ -4590,6 +4606,7 @@ export function CollectionView({
                 {(selectedGroup?.cards.length ?? 0) - destructibleCards.length}.
               </p>
             )}
+            {discardWarning}
             {discardError && (
               <p role="alert" className="mt-4 text-sm text-danger">
                 {tError(gameErrorKey(discardError))}
@@ -4605,7 +4622,9 @@ export function CollectionView({
               </Button>
               <Button
                 variant="danger"
-                disabled={discardBusy || discardCards.length === 0}
+                disabled={
+                  discardBlocked || discardBusy || discardCards.length === 0
+                }
                 onClick={() => void discardSelected()}
               >
                 {discardBusy

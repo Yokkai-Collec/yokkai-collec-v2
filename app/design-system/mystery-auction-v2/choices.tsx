@@ -6,6 +6,8 @@ import { EditionLabel, SpecialFrame } from "@/components/mystery-edition";
 import { Avatar } from "./ui";
 import {
   type Auction,
+  nextMisses,
+  shinyLimit,
   specialThreshold,
   type Edition,
   type drawCard,
@@ -27,6 +29,7 @@ export type Reveal = ReturnType<typeof drawCard> & {
   participants?: number;
   transfer?: { owner: number; method: "sale" | "trade" };
   selected?: number;
+  nextShinyMisses?: number;
   expired?: boolean;
 };
 
@@ -92,12 +95,29 @@ export function retained(item: Reveal, now: number) {
   if (item.single) return 0;
   return item.selected ?? (remaining(item, now) ? undefined : item.fallback);
 }
+// Both online and offline closes write the same result. Never advance on a
+// reload or a later card choice, and keep old demo histories readable.
+export function restoredShinyMisses() {
+  const value = parse(snapshot())[0]?.nextShinyMisses;
+  return value !== undefined &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= shinyLimit
+    ? value
+    : undefined;
+}
+
 export function recordReveal(reveal: Reveal, auction: Auction) {
   const list = parse(snapshot());
   if (list.some(it => it.id === reveal.id)) return;
   save([
     {
       ...reveal,
+      nextShinyMisses: nextMisses(
+        auction.edition,
+        auction.misses,
+        reveal.shiny
+      ),
       special: auction.count >= specialThreshold,
       participants: auction.count
     },

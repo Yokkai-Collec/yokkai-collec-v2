@@ -17,7 +17,16 @@
     "firstOwner": "Premier propriétaire",
     "serial": "N°",
     "copies": "exemplaires dans le monde",
-    "demo": "Données fictives"
+    "demo": "Données fictives",
+    "owner": "Propriétaire",
+    "visitor": "Visiteur",
+    "view": "Point de vue",
+    "bids": "Offres",
+    "price": "Offre gagnante",
+    "historical": "Enchère réelle · Certificat simulé",
+    "showcase": "Vitrine",
+    "preview": "Aperçu local · Inventaire simulé",
+    "offline": "Cette action est indisponible dans l’aperçu local. Aucun changement ne sera envoyé au serveur."
   },
   "switchPlayer": "Changer de collection",
   "myCollection": "Ma collection",

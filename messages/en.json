@@ -1654,6 +1654,8 @@
     "noRequestable": "No missing cards match these filters and qualify for a new request.",
     "fusionConfirm": "Create {rarity} INFINITY{shiny, select, true { Shiny} other {}}",
     "shinySacrifice": "{count, plural, one {Warning: # Shiny copy will be permanently consumed.} other {Warning: # Shiny copies will be permanently consumed.}} The result will be INFINITY Shiny.",
+    "tradeEditionCount": "{count, plural, one {This trade includes one Mystery edition.} other {This trade includes # Mystery editions.}}",
+    "confirmEditionDestruction": "{count, plural, one {I confirm permanent destruction of this Mystery edition.} other {I confirm permanent destruction of these # Mystery editions.}}",
     "checkingEditions": "Checking special editions…",
     "editionCheckFailed": "Couldn’t verify special editions.",
     "retryEditionCheck": "Try again",

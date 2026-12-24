@@ -1,4 +1,4 @@
-// Illustrative auction history for Akira's local collection only.
+// Illustrative auction history for the two local collections only.
 type Edition = {
   date: string;
   participants: number;
@@ -6,6 +6,30 @@ type Edition = {
   serial: number;
   copies: number;
   infinity?: boolean;
+};
+
+export const personalEditions: Record<string, Edition> = {
+  BLACKPINK: {
+    date: "2026-12-11",
+    participants: 126,
+    firstOwner: "Moka",
+    serial: 2,
+    copies: 4
+  },
+  FELIX: {
+    date: "2026-12-12",
+    participants: 121,
+    firstOwner: "Kitsune",
+    serial: 1,
+    copies: 3
+  },
+  "ACE PORTGAS": {
+    date: "2026-12-15",
+    participants: 134,
+    firstOwner: "Akira",
+    serial: 3,
+    copies: 8
+  }
 };
 
 export const editions: Record<string, Edition> = {

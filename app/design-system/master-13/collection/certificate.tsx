@@ -1,6 +1,7 @@
 import type { CollectedCard } from "@/lib/data/cards";
+import { Karas } from "@/components/ui";
 import type fr from "../fr.json";
-import { editions } from "./editions";
+import { editions, personalEditions } from "./editions";
 import s from "./certificate.module.css";
 
 function Emblem() {
@@ -32,21 +33,31 @@ function Emblem() {
 export function Certificate({
   card,
   labels,
-  english
+  english,
+  compact = false,
+  history
 }: {
   card: CollectedCard;
   labels: typeof fr.certificate;
   english: boolean;
+  compact?: boolean;
+  history?: { date: string; participants: number; bids: number; price: number };
 }) {
-  const auction = editions[card.name];
+  const auction =
+    history ??
+    (card.instanceId.startsWith("demo-mystery-abdou-")
+      ? personalEditions
+      : editions)[card.name];
   if (!auction) return null;
   const date = new Intl.DateTimeFormat(english ? "en-GB" : "fr-FR", {
-    dateStyle: "long",
-    timeZone: "UTC"
+    dateStyle: compact ? "short" : "long",
+    ...(history && { timeStyle: "short" }),
+    timeZone: "Europe/Paris"
   }).format(new Date(auction.date));
   return (
     <section
-      className={s.certificate}
+      className={compact ? `${s.certificate} ${s.compact}` : s.certificate}
+      data-history={history ? "" : undefined}
       data-rarity={card.rarity}
       aria-label={labels.title}
     >
@@ -69,19 +80,39 @@ export function Certificate({
           <dd>{auction.participants}</dd>
         </div>
         <div>
-          <dt>{labels.firstOwner}</dt>
-          <dd>{auction.firstOwner}</dd>
+          {"bids" in auction ? (
+            <>
+              <dt>{labels.bids}</dt>
+              <dd>{auction.bids}</dd>
+            </>
+          ) : (
+            <>
+              <dt>{labels.firstOwner}</dt>
+              <dd>{auction.firstOwner}</dd>
+            </>
+          )}
         </div>
       </dl>
       <div className={s.registry}>
-        <strong>
-          {labels.serial} {String(auction.serial).padStart(3, "0")}
-        </strong>
-        <span>
-          <b>{auction.copies}</b> {labels.copies}
-        </span>
+        {"price" in auction ? (
+          <>
+            <span>{labels.price}</span>
+            <div className={s.price}>
+              <Karas amount={auction.price} />
+            </div>
+          </>
+        ) : (
+          <>
+            <strong>
+              {labels.serial} {String(auction.serial).padStart(3, "0")}
+            </strong>
+            <span>
+              <b>{auction.copies}</b> {labels.copies}
+            </span>
+          </>
+        )}
       </div>
-      <small>{labels.demo}</small>
+      <small>{history ? labels.historical : labels.demo}</small>
     </section>
   );
 }

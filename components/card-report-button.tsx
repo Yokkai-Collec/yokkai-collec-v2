@@ -16,6 +16,7 @@ const reasons: { value: CardReportReason; label: string }[] = [
 export function CardReportButton({
   cardId,
   cardName,
+  onPreview,
   sendReport = reportCard,
   className = "",
   iconOnly = false
@@ -23,6 +24,7 @@ export function CardReportButton({
   iconOnly?: boolean;
   cardId: string;
   cardName: string;
+  onPreview?: () => void;
   sendReport?: typeof reportCard;
   className?: string;
 }) {
@@ -73,7 +75,7 @@ export function CardReportButton({
         className={className}
         aria-label={tu("reportNamedCard", { name: cardName })}
         title={tu("reportThisCard")}
-        onClick={show}
+        onClick={onPreview ?? show}
       >
         <span aria-hidden="true" className={iconOnly ? "text-xl" : undefined}>
           ⚑

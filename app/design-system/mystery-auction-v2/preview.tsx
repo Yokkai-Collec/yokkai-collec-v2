@@ -46,6 +46,7 @@ import {
   RevealCards,
   RevealStatus,
   recordReveal,
+  restoredShinyMisses,
   retained,
   useReveals,
   resolveReveal,
@@ -335,13 +336,17 @@ export function MysteryPreview({
   );
   const [draw, setDraw] = useState(rollAuction);
   useEffect(() => {
-    if (!initialVerified) return;
     const frame = requestAnimationFrame(() => {
-      const resumed = resumeBid();
+      const resumed = initialVerified ? resumeBid() : undefined;
       if (resumed) {
         set(resumed.auction);
         setDraw(resumed.draw);
+      } else {
+        const saved = restoredShinyMisses();
+        if (saved !== undefined)
+          set(current => ({ ...current, misses: saved }));
       }
+      if (!initialVerified) return;
       const pending = pendingOnReturn();
       if (!pending) return;
       view(pending.id);

@@ -12,6 +12,8 @@ import {
 } from "react";
 import type { CollectedCard } from "@/lib/data/cards";
 import {
+  collectionGroupKey,
+  withEditionOrigins,
   selectGroupQuantity,
   type CollectionGroup
 } from "@/lib/ui/collection-groups";
@@ -19,6 +21,10 @@ import {
   tradeOwnershipIndex,
   type OwnedTradeVariant
 } from "@/lib/ui/trade-ownership";
+import {
+  useEditionCheck,
+  EditionCheckStatus
+} from "@/components/edition-check";
 import { Button, Modal } from "@/components/ui";
 
 const TradeSelection = createContext<{
@@ -173,6 +179,11 @@ export function CardPicker({
   onChange: (next: Set<string>) => void;
 }) {
   const tPr4 = useTranslations();
+  const check = useEditionCheck(open ? cards : []);
+  const verified = useMemo(
+    () => withEditionOrigins(cards, check.origins),
+    [cards, check.origins]
+  );
   const ownership = useMemo(
     () =>
       open && ownedVariants ? tradeOwnershipIndex(ownedVariants) : undefined,
@@ -182,7 +193,9 @@ export function CardPicker({
     (group: CollectionGroup) => (
       <TradeCardControls
         group={group}
-        ownedCount={ownership?.variants.get(group.key) ?? 0}
+        ownedCount={
+          ownership?.variants.get(collectionGroupKey(group.representative)) ?? 0
+        }
         ownershipName={ownershipName}
       />
     ),
@@ -195,17 +208,22 @@ export function CardPicker({
       title={title}
       className="yk-trade-picker-modal yk-trade-collection-picker yk-friend-collection-modal yk-friend-card-grid-modal"
     >
-      <TradeSelection.Provider value={{ selected, onChange }}>
-        <TradeCollectionBrowser
-          cards={cards}
-          recipientName={ownershipName}
-          recipientOwnedVariants={ownership?.variants}
-          renderCardControls={renderCardControls}
-        />
-      </TradeSelection.Provider>
+      <EditionCheckStatus check={check} />
+      {!check.blocked && (
+        <TradeSelection.Provider value={{ selected, onChange }}>
+          <TradeCollectionBrowser
+            cards={verified}
+            recipientName={ownershipName}
+            recipientOwnedVariants={ownership?.variants}
+            renderCardControls={renderCardControls}
+          />
+        </TradeSelection.Provider>
+      )}
       <footer className="yk-trade-picker-footer">
         <span>{tPr4("socialUi.selectedCopies", { count: selected.size })}</span>
-        <Button onClick={onClose}>{tPr4("socialUi.confirmSelection")}</Button>
+        <Button disabled={check.blocked} onClick={onClose}>
+          {tPr4("socialUi.confirmSelection")}
+        </Button>
       </footer>
     </Modal>
   );

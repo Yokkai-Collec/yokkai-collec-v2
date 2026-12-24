@@ -285,11 +285,13 @@ export function RequestSale({
 export function CreateRequest({
   card,
   initialBinder,
+  onPreview,
   disabled,
   onChange
 }: {
   card?: Card & { isEvolved?: boolean };
   initialBinder?: BinderIdentity;
+  onPreview?: () => void;
   disabled?: boolean;
   onChange?: () => void;
 }) {
@@ -301,7 +303,7 @@ export function CreateRequest({
   const submitting = useRef(false);
   const [selected, setSelected] = useState<RequestDraft[]>([]);
   const [activeCount, setActiveCount] = useState<number>();
-  const commerce = useCommerceAccess();
+  const commerce = useCommerceAccess(!onPreview);
   const free = Math.max(0, MAX_ACTIVE_REQUESTS - (activeCount ?? 0));
   const overLimit = selected.length > free;
   useEffect(() => {
@@ -571,6 +573,7 @@ export function CreateRequest({
             : undefined
         }
         onClick={() => {
+          if (onPreview) return onPreview();
           setPublished(0);
           setActiveCount(undefined);
           setBlocked([]);
@@ -978,8 +981,10 @@ function RequestGuide() {
 export function CardRequests({
   card,
   onSold,
+  onPreview,
   onChange
 }: {
+  onPreview?: () => void;
   onChange?: () => void;
   onSold?: (copyId: string) => void;
   card: Card & { isEvolved?: boolean; instanceId?: string };
@@ -1005,7 +1010,9 @@ export function CardRequests({
       if (current === sequence.current) setError(message(e));
     }
   }, [card.id, card.rarity, card.shiny, card.isEvolved, message]);
-  useEffect(() => startMarketPolling(refresh, 15000), [refresh]);
+  useEffect(() => {
+    if (!onPreview) return startMarketPolling(refresh, 15000);
+  }, [refresh, onPreview]);
   const best = status?.best;
   return (
     <section
@@ -1014,7 +1021,11 @@ export function CardRequests({
     >
       <CreateRequest
         card={card}
-        disabled={!status?.eligible || status.requestedPrice != null || !!error}
+        onPreview={onPreview}
+        disabled={
+          !onPreview &&
+          (!status?.eligible || status.requestedPrice != null || !!error)
+        }
         onChange={() => {
           void refresh();
           onChange?.();

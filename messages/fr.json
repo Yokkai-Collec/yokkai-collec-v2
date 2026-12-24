@@ -1654,6 +1654,8 @@
     "noRequestable": "Aucune carte manquante ne peut faire l’objet d’une nouvelle demande avec ces filtres.",
     "fusionConfirm": "Créer une {rarity} INFINITY{shiny, select, true { Shiny} other {}}",
     "shinySacrifice": "{count, plural, one {Attention : # exemplaire Shiny sera définitivement consommé.} other {Attention : # exemplaires Shiny seront définitivement consommés.}} Le résultat sera une INFINITY Shiny.",
+    "tradeEditionCount": "{count, plural, one {Cet échange inclut une édition Mystère.} other {Cet échange inclut # éditions Mystère.}}",
+    "confirmEditionDestruction": "{count, plural, one {Je confirme la destruction définitive de cette édition Mystère.} other {Je confirme la destruction définitive de ces # éditions Mystère.}}",
     "checkingEditions": "Vérification des éditions spéciales…",
     "editionCheckFailed": "Impossible de vérifier les éditions spéciales.",
     "retryEditionCheck": "Réessayer",

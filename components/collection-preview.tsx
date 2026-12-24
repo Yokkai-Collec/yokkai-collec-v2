@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { CollectionView } from "@/components/collection";
 import type { CollectedCard, Folder } from "@/lib/data/cards";
@@ -19,12 +19,17 @@ const record = (entry: string) => {
 export function CollectionPreviewClient({
   cards: initialCards,
   initialSelectedId,
+  detailPreview,
   simulateLockedCollection = false,
   categories = ["Anime", "Manga"],
   pageHeading
 }: {
   cards: CollectedCard[];
   initialSelectedId?: string;
+  detailPreview?: Pick<
+    ComponentProps<typeof CollectionView>,
+    "renderPreviewCard" | "renderPreviewCertificate" | "onPreviewAction"
+  >;
   simulateLockedCollection?: boolean;
   categories?: string[];
   pageHeading?: ReactNode;
@@ -89,7 +94,8 @@ export function CollectionPreviewClient({
   return (
     <CollectionView
       initialSelectedId={initialSelectedId}
-      previewOnly={!!initialSelectedId}
+      previewOnly={!!initialSelectedId || !!detailPreview}
+      {...detailPreview}
       pageHeading={pageHeading}
       cards={cards}
       presentation={{

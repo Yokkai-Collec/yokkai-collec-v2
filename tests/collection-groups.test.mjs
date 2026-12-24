@@ -366,3 +366,30 @@ test("display remembers exact copies and falls back to a surviving Shiny", () =>
   );
   assert.equal(groupCollection([], preferred).length, 0);
 });
+
+test("destruction and trade preserve older Mystery copies and allow individual selection", () => {
+  const { withEditionOrigins, tradePickerKey } = context.exports;
+  const old = copy("award");
+  const regular = copy("normal", { obtainedAt: "2026-02-01T00:00:00Z" });
+  const origin = { closedAt: old.obtainedAt, participants: 101 };
+  const cards = withEditionOrigins(
+    [old, regular, copy("other")],
+    new Map([
+      ["award", origin],
+      ["other", origin]
+    ])
+  );
+  assert.equal(groupCollection(cards)[0].representative.instanceId, "normal");
+  assert.equal(consumableCopies(cards, () => false)[0].instanceId, "normal");
+  assert.deepEqual([...selectGroupQuantity(new Set(), cards, 1)], ["normal"]);
+  const groups = groupCollection(cards, {}, tradePickerKey);
+  assert.equal(groups.length, 3);
+  assert.deepEqual(
+    [...selectGroupQuantity(new Set(), groups[0].cards, 1)],
+    ["award"]
+  );
+  assert.equal(groupTradeCards(cards).length, 3);
+  assert.equal(groupTradeCards([old, regular], null).length, 2);
+  assert.equal(groupTradeCards([old, regular], new Set()).length, 1);
+  assert.equal(old.mysteryEdition, undefined);
+});
