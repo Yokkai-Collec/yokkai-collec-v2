@@ -267,6 +267,19 @@ body:has(.yk-messenger[data-open="true"])
     --yk-messenger-edge-gap: max(12px, env(safe-area-inset-bottom));
     right: 12px;
   }
+  .yk-messenger-launcher {
+    position: relative;
+    width: 48px;
+    padding-inline: 0;
+    & > span:first-of-type {
+      display: none;
+    }
+    & .yk-messenger-unread {
+      position: absolute;
+      top: -8px;
+      right: -6px;
+    }
+  }
   .yk-messenger-panel {
     height: min(
       560px,

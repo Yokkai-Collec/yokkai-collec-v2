@@ -2770,6 +2770,8 @@ button.yk-world-rank:hover .yk-rank-arrow {
     :is(.yk-card-browse-page, main:has(.yk-browse-footer)) {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
+}
+@media (640px < width <= 1023px) {
   body:has(.yk-card-browse-page, .yk-browse-footer)
     .yk-messenger-launcher
     > span:first-of-type {

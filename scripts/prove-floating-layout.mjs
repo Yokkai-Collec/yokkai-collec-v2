@@ -102,6 +102,15 @@ try {
           ?.style.getPropertyValue("--yk-messenger-footer-clearance")
     );
     await page.evaluate(() => document.fonts.ready);
+    const launcher = page.locator(".yk-messenger-launcher");
+    const compact = size.width <= 640;
+    assert.equal(await launcher.locator("span").first().isVisible(), !compact);
+    if (compact) {
+      const { width, height } = await launcher.boundingBox();
+      assert.equal(width, 48);
+      assert.equal(height, 48);
+      assert(await launcher.locator("svg").isVisible());
+    }
     const list = page.locator(".yk-auction-history-list");
     await list.waitFor();
     assert.equal(await list.locator("li").count(), 100);
@@ -157,7 +166,7 @@ try {
       scrollTo(0, document.documentElement.scrollHeight)
     );
     const closed = await check(page, "footer-closed");
-    await page.locator(".yk-messenger-launcher").click();
+    await launcher.click();
     await page.locator(".yk-messenger-panel").waitFor();
     const opened = await check(page, "footer-open");
     assert(
