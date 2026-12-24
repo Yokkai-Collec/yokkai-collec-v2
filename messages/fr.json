@@ -1899,6 +1899,15 @@
     "evolutionVariant": " INFINITY"
   },
   "gameUi": {
+    "packCheckTitle": "Vérification avant l’ouverture",
+    "packCheckIntro": "Valide cette vérification pour continuer. Aucun pack n’a été utilisé.",
+    "packCheckDone": "Vérification réussie. Tu as 90 secondes pour relancer ton ouverture.",
+    "packCheckWait": "Patiente cinq secondes puis réessaie. Aucun pack n’a été utilisé.",
+    "packCheckFailed": "La vérification n’a pas abouti. Vérifie ta connexion puis réessaie. Tes packs sont conservés.",
+    "packCheckPending": "Vérification en cours…",
+    "packCheckRetry": "Réessayer",
+    "packCheckReturn": "Retour aux packs",
+    "packCheckCancel": "Annuler",
     "couldntLoadThisData": "Impossible de charger ces données.",
     "couldntLoadYourCards": "Impossible de charger tes cartes.",
     "couldntOpenThisPack": "Impossible d’ouvrir ce pack.",

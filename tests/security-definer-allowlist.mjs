@@ -115,6 +115,9 @@ export const ownerOnly = [
 ]; // Internal helpers: owning SECURITY DEFINER wrappers/triggers only, never service_role or players.
 
 export const serverOnly = {
+  "public.pack_verification_step(uuid, uuid, text, text, uuid)": [
+    "service_role"
+  ], // Pack route only. Session-bound nonce and Siteverify approval, never callable by players.
   "public.validate_discord_commerce(uuid, text)": ["service_role"], // Verified OAuth callback only. No rewards or client-supplied identity.
   "public.claim_discord_reward(uuid, text)": ["service_role"], // Server-verified Discord membership only; atomic fixed five-pack credit, permanent unique receipts per player and Discord identity. No player execution.
   "public.set_card_custom_image_for_player(uuid, uuid, text)": ["service_role"], // /api/collection/custom-image only: verified session player, 8 MB weight check, same host/ownership/Pro/ban rules. PhyesGG approved.
