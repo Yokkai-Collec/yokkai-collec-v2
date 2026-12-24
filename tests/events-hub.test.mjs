@@ -294,6 +294,9 @@ test("the events hub lists the real event, filters its status, and keeps results
     assert.match(render(), /href="\/black-market"/);
     blackMarket.event.startsAt = "2099-01-07T12:00:00Z";
     assert.match(render(), /href="\/black-market"/);
+    assert.match(render(), /class="yk-event-card" data-event="black-market"/);
+    assert.ok(render().includes(messages.blackMarket.tagline));
+    assert.match(messages.blackMarket.tagline, /deal.*3\sLR.*3\sSSR/i);
     assert.match(render(), /01:00:00/);
     assert.doesNotMatch(home(), /href="\/black-market"/);
     const opens = Date.parse(blackMarket.event.startsAt);

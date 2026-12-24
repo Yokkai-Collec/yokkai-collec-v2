@@ -142,6 +142,15 @@
   display: flex;
   flex-direction: column;
 }
+.yk-event-card[data-event="black-market"] {
+  --banner-accent: #f0a4ad;
+  --banner-light: #ffe3e7;
+  --banner-glow: #f45571;
+  border-color: #c498a0;
+  background:
+    radial-gradient(ellipse 38% 115% at 65% 105%, #3a1218 0%, transparent 86%),
+    #0d0d0f;
+}
 .yk-event-card[data-event="referral"] {
   --banner-accent: #bd8bff;
   --banner-light: #f0dfff;
