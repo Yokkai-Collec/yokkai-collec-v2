@@ -116,7 +116,6 @@ export function Game({
 }) {
   const tError = useTranslations();
   const tg = useTranslations("gameUi");
-  const [verification, setVerification] = useState<BoosterKind | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
   const [status, setStatus] = useState<PackStatus | null>(null);
   const [decisionStatus, setDecisionStatus] =
@@ -185,6 +184,7 @@ export function Game({
   const [initialCounts, setInitialCounts] = useState<
     CollectionCounts | null | undefined
   >(view === "collection" && !previewData ? undefined : null);
+  const [verification, setVerification] = useState<BoosterKind | null>(null);
   useEffect(() => {
     let active = true;
     void probePages().then(counts => {
