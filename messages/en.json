@@ -1899,6 +1899,15 @@
     "evolutionVariant": " INFINITY"
   },
   "gameUi": {
+    "packCheckTitle": "Verify before opening",
+    "packCheckIntro": "Complete this check to continue. No packs have been used.",
+    "packCheckDone": "Verified. You have 90 seconds to try opening your pack again.",
+    "packCheckWait": "Wait five seconds and try again. No packs have been used.",
+    "packCheckFailed": "Verification failed. Check your connection and try again. Your packs are safe.",
+    "packCheckPending": "Verifying…",
+    "packCheckRetry": "Try again",
+    "packCheckReturn": "Back to packs",
+    "packCheckCancel": "Cancel",
     "couldntLoadThisData": "Couldn't load this data.",
     "couldntLoadYourCards": "Couldn't load your cards.",
     "couldntOpenThisPack": "Couldn't open this pack.",

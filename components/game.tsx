@@ -97,6 +97,12 @@ type Info = Awaited<ReturnType<typeof getGameInfo>>;
 // Server-paged collection data is owned by CollectionView. Preserve this
 // placeholder's identity across unrelated Game updates (balance, auctions).
 const EMPTY_COLLECTION: CollectedCard[] = [];
+const PackVerification = dynamic(
+  () =>
+    import("@/components/pack-verification").then(mod => mod.PackVerification),
+  { ssr: false }
+);
+
 export function Game({
   view,
   account,
@@ -110,6 +116,7 @@ export function Game({
 }) {
   const tError = useTranslations();
   const tg = useTranslations("gameUi");
+  const [verification, setVerification] = useState<BoosterKind | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
   const [status, setStatus] = useState<PackStatus | null>(null);
   const [decisionStatus, setDecisionStatus] =
@@ -459,6 +466,10 @@ export function Game({
         loadWishlist();
         return cards;
       } catch (e) {
+        if (e instanceof Error && e.message === "PACK_VERIFICATION_REQUIRED") {
+          setVerification(kind);
+          return [];
+        }
         setError(
           e instanceof Error ? gameErrorKey(e) : "gameUi.couldntOpenThisPack"
         );
@@ -657,6 +668,12 @@ export function Game({
     <div
       className={view === "packs" ? "flex min-h-dvh w-full flex-col" : "w-full"}
     >
+      {view === "packs" && verification && (
+        <PackVerification
+          kind={verification}
+          onClose={() => setVerification(null)}
+        />
+      )}
       {!previewData && (
         <Topbar
           view={view}
