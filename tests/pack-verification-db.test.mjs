@@ -36,6 +36,8 @@ test("pack verification is server-only, session-bound, atomic and independent of
     ]);
   const draw = () => one("select public.open_regular_pack()");
   const required = /PACK_VERIFICATION_REQUIRED/;
+  // When #311 runs on its own, model the private output of the #309 detector.
+  // A Discord receipt on its own must never put an account under verification.
   await db.exec(`
     insert into auth.users(id,raw_user_meta_data) values ('${user}','{"pseudo":"PackGuardA"}'),('${other}','{"pseudo":"PackGuardB"}');
     insert into public.cards(source_id,nom,categorie,franchise,rarete_base,image_url,source)
@@ -44,6 +46,13 @@ test("pack verification is server-only, session-bound, atomic and independent of
     update public.user_profiles set bonus_regular_packs=40;
     insert into public.anticheat_events(event_type,actor_user_id,counterparty_user_id,subject_id,metadata)
       values('anticheat_operational_alert','${other}','${user}',gen_random_uuid(),'{"category":"PACK_SYNC_REVIEW","reviewScore":100}');
+  `);
+  assert.equal(await one("select public.pack_review_priority($1)", [user]), 0);
+  await db.exec(`
+    create table if not exists public.pack_review_priorities(
+      player uuid, score integer, observed_at timestamptz, primary key(player,score));
+    insert into public.pack_review_priorities values
+      ('${user}',100,now()),('${other}',100,now());
   `);
   await login();
   assert.equal((await draw()).length, 5, "switch defaults off");
@@ -129,15 +138,13 @@ test("pack verification is server-only, session-bound, atomic and independent of
   await db.exec(`reset role;
     insert into auth.users(id,raw_user_meta_data) values ('${solo}','{"pseudo":"PackGuardC"}');
     update public.user_profiles set bonus_regular_packs=10 where user_id='${solo}';
-    insert into public.anticheat_events(event_type,actor_user_id,subject_id,metadata,occurred_at)
-    values ('anticheat_operational_alert','${solo}',gen_random_uuid(),'{"category":"PACK_AUTOMATION_REVIEW","reviewScore":100}',now()-interval '25 hours');`);
+    insert into public.pack_review_priorities values ('${solo}',100,now()-interval '25 hours');`);
   await login(session, solo);
   assert.equal((await draw()).length, 5, "old alerts do not affect a player");
   const signal = async score => {
     await db.exec("reset role");
     await db.query(
-      `insert into public.anticheat_events(event_type,actor_user_id,subject_id,metadata)
-      values('anticheat_operational_alert',$1,gen_random_uuid(),jsonb_build_object('category','PACK_AUTOMATION_REVIEW','reviewScore',$2::int))`,
+      "insert into public.pack_review_priorities values ($1,$2,now())",
       [solo, score]
     );
     await login(session, solo);
@@ -164,6 +171,18 @@ test("pack verification is server-only, session-bound, atomic and independent of
   await assert.rejects(draw(), required);
   await signal(85);
   await assert.rejects(draw(), required, "a higher score ends the cooldown");
+  await db.exec("reset role");
+  await db.query(
+    "update public.pack_review_priorities set observed_at=now()-interval '24 hours' where player=$1 and score=85",
+    [solo]
+  );
+  assert.equal(
+    await one("select public.pack_review_priority($1)", [solo]),
+    70,
+    "an expired peak does not hide a lower active score"
+  );
+  await signal(90);
+  await assert.rejects(draw(), required);
   await db.exec(
     "reset role; update public.pack_verification_policy set enabled=false"
   );

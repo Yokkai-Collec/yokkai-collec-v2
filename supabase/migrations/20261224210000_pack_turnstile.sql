@@ -2,7 +2,7 @@ begin;
 set local lock_timeout='5s';
 
 -- Enable only after deploying the client, Siteverify credentials and the
--- independent PACK_*_REVIEW detector. No review events means no challenge.
+-- independent pack detector. No active review priority means no challenge.
 create table public.pack_verification_policy (
   singleton boolean primary key default true check(singleton),
   enabled boolean not null default false
@@ -26,17 +26,16 @@ alter table public.pack_verifications enable row level security;
 revoke all on public.pack_verification_policy,public.pack_verifications from public,anon,authenticated,service_role;
 
 create function public.pack_review_priority(p_player uuid)
-returns integer language sql stable set search_path='' as $$
-  select case when public.anticheat_account_exempt(p_player) then 0 else coalesce(max(
-    case when e.metadata->>'reviewScore' ~ '^(100|[1-9]?[0-9])$'
-         then (e.metadata->>'reviewScore')::integer end
-  ),0) end
-  from public.anticheat_events e
-  where e.event_type='anticheat_operational_alert'
-    and e.metadata->>'category' in ('PACK_AUTOMATION_REVIEW','PACK_SYNC_REVIEW')
-    and (e.actor_user_id=p_player or e.counterparty_user_id=p_player)
-    and e.occurred_at between now()-interval '24 hours' and now()
-$$;
+returns integer language plpgsql stable set search_path='' as $$
+begin
+  -- The detector ships independently. Discord events are never an input.
+  if to_regclass('public.pack_review_priorities') is null
+    or public.anticheat_account_exempt(p_player) then return 0; end if;
+  return coalesce((
+    select max(score) from public.pack_review_priorities
+    where player=p_player and observed_at>now()-interval '24 hours' and observed_at<=now()
+  ),0);
+end $$;
 revoke all on function public.pack_review_priority(uuid) from public,anon,authenticated,service_role;
 
 -- The server derives both identities from verified Supabase claims. Reserve
