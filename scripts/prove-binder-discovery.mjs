@@ -13,6 +13,7 @@ try {
   for (const [width, height, locale, dpr] of [
     [320, 740, "fr", 1],
     [375, 812, "en", 1],
+    [430, 932, "fr", 1],
     [600, 900, "fr", 1],
     [768, 1024, "fr", 1],
     [900, 900, "en", 1],
@@ -95,6 +96,31 @@ try {
     await page.locator(".yk-panini-album-open").nth(3).waitFor();
     assert.equal(await binderButton.getAttribute("aria-pressed"), "true");
     await check("binders list");
+    const brokenCounts = await page
+      .locator(".yk-panini-count")
+      .evaluateAll(async counts => {
+        await document.fonts.ready;
+        return counts
+          .filter(count => {
+            const parts = count.querySelectorAll(
+              ".yk-panini-count-values > *, .yk-panini-count-label"
+            );
+            return (
+              count.scrollWidth > count.clientWidth + 1 ||
+              Array.from(parts).some(
+                part =>
+                  part.clientHeight >
+                  parseFloat(getComputedStyle(part).lineHeight) + 1
+              )
+            );
+          })
+          .map(count => count.textContent);
+      });
+    assert.deepEqual(
+      brokenCounts,
+      [],
+      "split or clipped binder counts at " + width
+    );
     if (width === 1440 || width === 320)
       await page.screenshot({
         path: dir + "/collection-" + width + ".png",
@@ -112,7 +138,7 @@ try {
     );
     await page
       .locator(".yk-panini-album-head h2")
-      .getByText("Attack on Titan", { exact: true })
+      .getByText("Attack On Titan", { exact: true })
       .waitFor();
     await page.locator("#binder-cards-list .yk-card").first().waitFor();
     await check("direct binder");

@@ -164,9 +164,9 @@
 .yk-collection .yk-panini-album-open {
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
-  grid-template-rows: minmax(88px, 1fr) auto 4px;
+  grid-template-rows: minmax(64px, 1fr) auto 4px auto;
   align-items: center;
-  gap: 12px 24px;
+  gap: 8px 24px;
   height: 100%;
   min-height: 196px;
   padding: 18px;
@@ -220,10 +220,12 @@
   align-self: center;
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  white-space: nowrap;
   min-width: 0;
   max-width: 100%;
-  margin: 0 90px 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -250,7 +252,7 @@
 }
 .yk-collection .yk-panini-count-label {
   color: var(--color-ink-3);
-  font-size: 11px;
+  font-size: 12px;
 }
 .yk-collection .yk-panini-album-open .yk-panini-progress {
   grid-column: 2;
@@ -261,12 +263,12 @@
 }
 .yk-collection .yk-panini-album-open .yk-panini-details > small {
   grid-column: 2;
-  grid-row: 2;
-  justify-self: end;
+  grid-row: 4;
+  justify-self: start;
   align-self: center;
   margin: 0;
-  color: var(--color-ink-3);
-  font-size: 11px;
+  color: var(--color-ink-2);
+  font-size: 12px;
   line-height: 1.5;
 }
 .yk-collection .yk-panini-album-item > .yk-panini-favorite {
@@ -281,8 +283,8 @@
 @container (max-width: 340px) {
   .yk-collection .yk-panini-album-open {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 144px minmax(0, 1fr) auto 4px;
-    gap: 14px;
+    grid-template-rows: 144px minmax(0, 1fr) auto 4px auto;
+    gap: 8px;
     min-height: 0;
     padding: 16px;
   }
@@ -298,14 +300,17 @@
     margin: 0;
     font-size: 15px;
   }
-  .yk-collection .yk-panini-album-open .yk-panini-count,
-  .yk-collection .yk-panini-album-open .yk-panini-details > small {
+  .yk-collection .yk-panini-album-open .yk-panini-count {
     grid-column: 1;
     grid-row: 3;
   }
   .yk-collection .yk-panini-album-open .yk-panini-progress {
     grid-column: 1;
     grid-row: 4;
+  }
+  .yk-collection .yk-panini-album-open .yk-panini-details > small {
+    grid-column: 1;
+    grid-row: 5;
   }
 }
 
@@ -347,9 +352,6 @@
     grid-column: 2;
     grid-row: 2;
     align-self: center;
-    flex-wrap: wrap;
-    gap: 4px 6px;
-    margin: 0;
     font-size: 11px;
   }
   .yk-collection .yk-panini-count-values {
@@ -365,9 +367,7 @@
   .yk-collection .yk-panini-album-open .yk-panini-details > small {
     grid-column: 2;
     grid-row: 4;
-    align-self: center;
-    justify-self: start;
-    margin: 0;
+    color: var(--color-ink-3);
     font-size: 11px;
   }
   .yk-collection .yk-panini-album-open .yk-panini-progress {
