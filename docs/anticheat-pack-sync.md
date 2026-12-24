@@ -30,14 +30,18 @@ Il faut au moins six coïncidences sur des lots temporisés de même taille à 2
 
 ## Exploitation
 
-Le contrôle écrit un événement opérationnel `PACK_AUTOMATION_REVIEW` pour un compte ou `PACK_SYNC_REVIEW` pour une paire et son entrée dans la file Discord existante. Une paire sur réseau commun reçoit une priorité de 70. Les comptes administrateurs et exemptés sont exclus de toutes les règles. Aucun score de risque, solde ou droit des joueurs ne change. Le verrou de transaction évite deux passages simultanés. Sur 24 heures, chaque compte peut recevoir une alerte individuelle et chaque paire une alerte commune. Les tentatives de livraison suivent le mécanisme Discord existant.
+À chaque passage, le détecteur enregistre dans `pack_review_priorities` l’heure de la dernière observation pour chaque joueur et chaque priorité. Les deux membres d’une paire sont pris en compte. Une paire sur réseau commun reçoit une priorité de 70. Les comptes administrateurs et exemptés sont exclus. Aucun score de risque, solde ou droit des joueurs ne change. Le verrou de transaction évite deux passages simultanés.
 
-La configuration Discord anti-cheat et le drapeau `discord_alerts_v2` doivent être actifs. Les profils sont liés dans le message, sans adresse IP ni identifiant réseau. Les mentions sont désactivées.
+Le serveur retient la priorité maximale des dernières 24 heures. Le prochain passage supprime les observations expirées. Revoir une observation identique ou constater une priorité inférieure ne prolonge pas un pic précédent. La suppression du compte efface ses priorités.
+
+La configuration Discord anti-cheat et le drapeau `discord_alerts_v2` conditionnent uniquement les notifications. Sur 24 heures, le système met en file au plus une alerte individuelle `PACK_AUTOMATION_REVIEW` par compte et une alerte commune `PACK_SYNC_REVIEW` par paire. La priorité peut augmenter pendant cette période. La mise en file et son événement sont annulés ensemble en cas d’erreur. Le journal signale alors `PACK_REVIEW_DISCORD_QUEUE_FAILED`, les priorités restent enregistrées et le passage suivant peut réessayer si le signal est encore présent. Les profils sont liés sans adresse IP ni identifiant réseau. Les mentions sont désactivées.
 
 Contrôle en lecture seule par l’opérateur après migration
 
 ```sql
 select jobname, schedule, active from cron.job where jobname='anticheat-pack-sync';
+select count(distinct player) as joueurs_signales from public.pack_review_priorities
+where observed_at>now()-interval '24 hours' and observed_at<=now();
 select count(*) from public.anticheat_pack_sync_candidates();
 select count(*) from public.anticheat_pack_automation_candidates();
 select count(*) as alertes, count(d.dispatched_at) as livrees

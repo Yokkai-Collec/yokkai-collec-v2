@@ -213,35 +213,67 @@ $branch$);
   execute patched;
 end $routing$;
 
--- No event_subjects, risk points, policy jobs or writes to gameplay tables.
+-- One timestamp per player and priority. A weaker observation must never
+-- renew a stronger one. No network identifiers, case or sanction records.
+create table public.pack_review_priorities (
+  player uuid not null references auth.users(id) on delete cascade,
+  score integer not null check (score between 0 and 100),
+  observed_at timestamptz not null,
+  primary key (player,score)
+);
+alter table public.pack_review_priorities enable row level security;
+revoke all on public.pack_review_priorities from public,anon,authenticated,service_role;
+
 create function public.run_anticheat_pack_sync()
 returns void language plpgsql set search_path='' as $$
+declare signals jsonb;
 begin
-  if not public.anticheat_runtime_flag_enabled('discord_alerts_v2')
-    or not exists(select from public.anticheat_discord_config where id)
-    or not pg_try_advisory_xact_lock(hashtextextended('anticheat-pack-sync',0))
+  if not pg_try_advisory_xact_lock(hashtextextended('anticheat-pack-sync',0))
     then return; end if;
 
-  with signals as (
+  delete from public.pack_review_priorities where observed_at<=now()-interval '24 hours';
+  -- Evaluate both detectors just once, independently of notification settings.
+  select jsonb_agg(s) into signals from (
     select p.player_a,p.player_b,jsonb_build_object('category','PACK_SYNC_REVIEW',
         'sharedNetwork',true,'reviewScore',70,'matches',p.regular_and_decision,
         'decisionCount',p.decision_count,'closestMs',p.closest_ms,'firstHit',p.first_hit,'lastHit',p.last_hit) details
     from public.anticheat_pack_sync_candidates() p
     union all
     select * from public.anticheat_pack_automation_candidates()
-  ), queued as (
-    insert into public.anticheat_events(event_type,actor_user_id,counterparty_user_id,subject_id,metadata)
-    select 'anticheat_operational_alert',p.player_a,p.player_b,gen_random_uuid(),p.details
-    from signals p
-    where not exists (
-      select from public.anticheat_events e where e.event_type='anticheat_operational_alert'
-        and e.metadata->>'category'=p.details->>'category'
-        and e.actor_user_id=p.player_a and e.counterparty_user_id is not distinct from p.player_b
-        and e.occurred_at>=now()-interval '24 hours'
+  ) s;
+  if signals is null then return; end if;
+
+  insert into public.pack_review_priorities as prior(player,score,observed_at)
+  select u.player,(p.details->>'reviewScore')::integer,max((p.details->>'lastHit')::timestamptz)
+  from jsonb_to_recordset(signals) p(player_a uuid,player_b uuid,details jsonb)
+  cross join lateral (values (p.player_a),(p.player_b)) u(player)
+  where u.player is not null
+  group by 1,2
+  on conflict(player,score) do update set observed_at=excluded.observed_at
+    where prior.observed_at<excluded.observed_at;
+
+  -- Isolate the alert and its outbox entry in one subtransaction. If queueing
+  -- fails, the detector still commits and a later run can retry the alert.
+  begin
+    if not public.anticheat_runtime_flag_enabled('discord_alerts_v2')
+      or not exists(select from public.anticheat_discord_config where id)
+      then return; end if;
+    with queued as (
+      insert into public.anticheat_events(event_type,actor_user_id,counterparty_user_id,subject_id,metadata)
+      select 'anticheat_operational_alert',p.player_a,p.player_b,gen_random_uuid(),p.details
+      from jsonb_to_recordset(signals) p(player_a uuid,player_b uuid,details jsonb)
+      where not exists (
+        select from public.anticheat_events e where e.event_type='anticheat_operational_alert'
+          and e.metadata->>'category'=p.details->>'category'
+          and e.actor_user_id=p.player_a and e.counterparty_user_id is not distinct from p.player_b
+          and e.occurred_at>=now()-interval '24 hours'
+      )
+      returning id
     )
-    returning id
-  )
-  insert into public.anticheat_discord_outbox(event_id,payload) select id,'{}' from queued;
+    insert into public.anticheat_discord_outbox(event_id,payload) select id,'{}' from queued;
+  exception when others then
+    raise warning 'PACK_REVIEW_DISCORD_QUEUE_FAILED (SQLSTATE %)',sqlstate;
+  end;
 end $$;
 revoke all on function public.run_anticheat_pack_sync() from public,anon,authenticated,service_role;
 select cron.schedule('anticheat-pack-sync','8,23,38,53 * * * *','select public.run_anticheat_pack_sync();');

@@ -112,10 +112,54 @@ test("shared-network pack synchrony alerts Discord only for repeated independent
     "one match per opening"
   );
   const before = await snapshot();
+  const priorities = () =>
+    rows(`select i,score from public.pack_review_priorities
+    join players on player=id order by i`);
+  const pair = [
+    { i: 1, score: 70 },
+    { i: 2, score: 70 }
+  ];
   await run();
   assert.deepEqual(await alerts(), [], "Discord disabled");
+  assert.deepEqual(
+    await priorities(),
+    pair,
+    "both participants are detected even with Discord disabled"
+  );
+  assert.deepEqual(
+    await rows(`select role from unnest(array['anon','authenticated','service_role']) role
+    where has_table_privilege(role,'public.pack_review_priorities','SELECT,INSERT,UPDATE,DELETE')`),
+    []
+  );
   await db.exec(
     "update public.anticheat_runtime_flags set enabled=true where flag='discord_alerts_v2'"
+  );
+  await db.exec(`delete from public.pack_review_priorities;
+    savepoint unconfigured; delete from public.anticheat_discord_config;`);
+  await run();
+  assert.deepEqual(await alerts(), []);
+  assert.deepEqual(
+    await priorities(),
+    pair,
+    "a missing webhook cannot disable detection"
+  );
+  await db.exec(`rollback to unconfigured;
+    alter table public.anticheat_discord_outbox add constraint simulated_outage check(false) not valid;`);
+  await run();
+  assert.deepEqual(
+    await priorities(),
+    pair,
+    "outbox failure does not roll back detection"
+  );
+  assert.deepEqual(
+    await rows(
+      "select 1 from public.anticheat_events where metadata->>'category'='PACK_SYNC_REVIEW'"
+    ),
+    [],
+    "failed notification does not consume the daily slot"
+  );
+  await db.exec(
+    "alter table public.anticheat_discord_outbox drop constraint simulated_outage"
   );
   await run();
   await run();
@@ -237,6 +281,35 @@ test("automation review combines independent signals without scoring or sanction
   );
   const sent = await alerts();
   assert.equal(sent.length, 5);
+  const priorities = () =>
+    rows(`select score,observed_at from public.pack_review_priorities
+    join players on player=id where i=1 order by score`);
+  const first = await priorities();
+  assert.deepEqual(
+    first.map(p => p.score),
+    [70]
+  );
+  // The same category gains a second signal within the Discord quiet period.
+  await db.exec(`update public.regular_pack_openings set timed_ready_at=opened_at-interval '500 milliseconds'
+    where opened_by=(select id from players where i=1);
+    select public.run_anticheat_pack_sync(); select public.run_anticheat_pack_sync();`);
+  assert.deepEqual(
+    (await priorities()).map(p => p.score),
+    [70, 85]
+  );
+  assert.equal(
+    (await alerts()).length,
+    5,
+    "priority rises without another message"
+  );
+  await db.exec(`update public.pack_review_priorities set observed_at=now()-interval '25 hours' where score=85;
+    update public.regular_pack_openings set timed_ready_at=null where opened_by=(select id from players where i=1);
+    select public.run_anticheat_pack_sync();`);
+  assert.deepEqual(
+    await priorities(),
+    first,
+    "expired peak removed, old evidence not renewed by polling"
+  );
   for (const { metadata, payload, allowed } of sent) {
     assert.equal(allowed, true);
     assert.ok(metadata.reviewScore >= 60 && metadata.reviewScore <= 100);
