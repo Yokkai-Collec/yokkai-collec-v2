@@ -464,6 +464,10 @@ test("drift detects changed, missing and extra cron jobs", async t => {
   const jobs = rows.filter(r => r.kind === "cron-job");
   const anticheatJobs = new Map([
     [
+      "anticheat-pack-sync@postgres",
+      ["8,23,38,53 * * * *", "run_anticheat_pack_sync"]
+    ],
+    [
       "anticheat-recurring-transfers@postgres",
       ["17 * * * *", "run_anticheat_recurring_transfers"]
     ],
