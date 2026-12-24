@@ -1,7 +1,7 @@
 // Standalone demo. Leading bids and simulated results stay in the browser.
 export const editions = ["classic", "premium", "legendary"] as const;
 export type Edition = (typeof editions)[number];
-export const frequencies = { classic: 70, premium: 25, legendary: 5 } as const;
+export const frequencies = { classic: 80, premium: 17, legendary: 3 } as const;
 export function pickEdition(roll: number): Edition {
   let cumulative = 0;
   for (const edition of editions) {
@@ -33,13 +33,13 @@ export function nextMisses(edition: Edition, misses: number, shiny: boolean) {
   return shiny ? 0 : Math.min(shinyLimit, misses + 1);
 }
 const lrTiers = [
-  { players: 0, classic: 3, premium: 8 },
-  { players: 5, classic: 4, premium: 10 },
-  { players: 10, classic: 5, premium: 12 },
-  { players: 15, classic: 7, premium: 15 },
-  { players: 20, classic: 10, premium: 20 },
-  { players: 30, classic: 15, premium: 30 },
-  { players: 50, classic: 25, premium: 50 }
+  { players: 0, classic: 1, premium: 3 },
+  { players: 5, classic: 1.5, premium: 4 },
+  { players: 10, classic: 2, premium: 5 },
+  { players: 15, classic: 3, premium: 7 },
+  { players: 20, classic: 5, premium: 10 },
+  { players: 30, classic: 8, premium: 15 },
+  { players: 50, classic: 12, premium: 25 }
 ] as const;
 export const choiceThreshold = 75;
 export const specialThreshold = 100;
@@ -129,7 +129,7 @@ export function odds({
       ? 0
       : count >= specialThreshold
         ? 100
-        : (edition === "premium" ? 20 : 10) + (count >= 20 ? 5 : 0);
+        : (edition === "premium" ? 2 : 1) * (count >= 20 ? 6 : 4);
   const shiny = edition === "legendary" ? shinyRate(misses) : 0;
   const minimum =
     lr === 100

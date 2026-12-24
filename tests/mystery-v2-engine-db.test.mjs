@@ -25,6 +25,34 @@ vm.runInNewContext(
   { exports: simulation }
 );
 
+test("Mystery V2 uses 80/17/3 editions and rolls SSR only after missing LR", () => {
+  assert.deepEqual([0, 0.7999, 0.8, 0.9699, 0.97].map(simulation.pickEdition), [
+    "classic",
+    "classic",
+    "premium",
+    "premium",
+    "legendary"
+  ]);
+  for (const [edition, count, lr, ssr, minimum] of [
+    ["classic", 5, 1.5, 4, "R"],
+    ["classic", 19, 3, 4, "R"],
+    ["classic", 20, 5, 6, "R"],
+    ["premium", 19, 7, 8, "SR"],
+    ["premium", 20, 10, 12, "SR"],
+    ["classic", 100, 12, 100, "SSR"],
+    ["premium", 100, 25, 100, "SSR"]
+  ]) {
+    const rates = simulation.odds({ edition, count, misses: 0 });
+    assert.equal(rates.lr, lr);
+    assert.equal(rates.ssrIfNotLr, ssr);
+    const draw = (first, second) =>
+      simulation.drawCard(rates, [first, 0, second]).rarity;
+    assert.equal(draw(lr / 100 - 0.0001, 0), "LR");
+    assert.equal(draw(lr / 100, ssr / 100 - 0.0001), "SSR");
+    if (ssr < 100) assert.equal(draw(lr / 100, ssr / 100), minimum);
+  }
+});
+
 test("Mystery V2 server, escrow, reveal and 48-hour decision", async t => {
   const { db } = await replayMigrations();
   t.after(() => db.close());

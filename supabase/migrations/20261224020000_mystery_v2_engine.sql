@@ -42,7 +42,7 @@ returns jsonb language sql immutable strict set search_path = '' as $$
   select jsonb_build_object(
     'lr', case kind when 'legendary' then 100 when 'premium' then premium else classic end,
     'ssrIfNotLr', case when kind='legendary' then 0 when n>=100 then 100
-      else (case when kind='premium' then 20 else 10 end) + (case when n>=20 then 5 else 0 end) end,
+      else (case when kind='premium' then 2 else 1 end) * (case when n>=20 then 6 else 4 end) end,
     'minimum', case when kind='legendary' then 'LR' when n>=100 then 'SSR'
                     when kind='premium' then 'SR' else 'R' end,
     'shiny', case when kind<>'legendary' then 0 when misses>=20 then 100
@@ -50,7 +50,7 @@ returns jsonb language sql immutable strict set search_path = '' as $$
       when misses=16 then 15 when misses=15 then 10 when misses>=13 then 8
       when misses>=10 then 5 when misses>=5 then 3 else 1 end,
     'doubleChoice', n>=75, 'special', n>=100)
-  from (values (0,3,8),(5,4,10),(10,5,12),(15,7,15),(20,10,20),(30,15,30),(50,25,50))
+  from (values (0,1,3),(5,1.5,4),(10,2,5),(15,3,7),(20,5,10),(30,8,15),(50,12,25))
     as tiers(threshold,classic,premium)
   where threshold<=n order by threshold desc limit 1
 $$;
@@ -62,7 +62,7 @@ create function public.open_mystery_v2(p_id uuid) returns void
 language plpgsql set search_path = '' as $$
 declare
   roll float8 := random();
-  kind text := case when roll < 0.70 then 'classic' when roll < 0.95 then 'premium' else 'legendary' end;
+  kind text := case when roll < 0.80 then 'classic' when roll < 0.97 then 'premium' else 'legendary' end;
   streak integer;
 begin
   select mystery_shiny_misses into streak from public.event_runtime_config
@@ -118,7 +118,7 @@ begin
     return;
   end if;
   rates := public.mystery_v2_rates(r.edition,n,r.misses);
-  tier := (case when random()*100 < (rates->>'lr')::integer then 'LR'
+  tier := (case when random()*100 < (rates->>'lr')::numeric then 'LR'
            when random()*100 < (rates->>'ssrIfNotLr')::integer then 'SSR'
            else rates->>'minimum' end)::public.card_rarity;
   shiny := tier='LR' and random()*100 < (rates->>'shiny')::integer;
