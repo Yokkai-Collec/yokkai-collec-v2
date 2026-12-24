@@ -194,6 +194,9 @@
   "public.anticheat_network_clusters": {
     "excluded": "Private derived HMAC cohorts, recent activity summaries and multi-account fraud evidence. Requests require separate manual privacy review."
   },
+  "public.pack_review_priorities": {
+    "excluded": "Short-lived internal anti-abuse priorities from individual and paired observations. Security records require separate manual privacy review."
+  },
   "public.anticheat_pending_reward_cancellations": {
     "excluded": "Private cancellation receipts with related referral evidence and reviewer reasons. Requests require separate manual privacy review."
   },
