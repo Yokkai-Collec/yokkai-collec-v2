@@ -1,17 +1,11 @@
 "use client";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Topbar } from "@/components/topbar";
 import { MysteryCardBack } from "@/components/event-scene";
 import { YokaiCard } from "@/components/yokai-card";
-import { Icon, Orbit } from "./art";
+import { Icon, Orbit } from "@/components/mystery-v2/art";
 import { AuctionDiscussion } from "./discussion";
 import {
   start,
@@ -54,7 +48,8 @@ import {
 } from "./choices";
 import { Avatar, Dialog, Gold } from "./ui";
 import { RecentWins } from "./history";
-import "./preview.css";
+import "@/styles/mystery-v2.css";
+import { Milestones, ShinyMeter } from "@/components/mystery-v2/ui";
 
 const popups = {
   sim: "simTitle",
@@ -106,152 +101,6 @@ function ShinyHint({ misses, active }: { misses: number; active: boolean }) {
       : t("riseNext", { rate: next.rate });
   }
   return t("nextTier", { n: next.misses - misses, rate: next.rate });
-}
-
-function ShinyMeter({
-  misses,
-  legendary,
-  ended,
-  open
-}: {
-  misses: number;
-  legendary: boolean;
-  ended: boolean;
-  open: () => void;
-}) {
-  const t = useTranslations("mysteryV2");
-  const active = legendary && !ended;
-  const rate = shinyRate(misses);
-  const fmt = useFormatter();
-  return (
-    <section className="mv-box mv-pity" aria-live="polite">
-      <div className="mv-meter-title">
-        <Icon name="spark" size={22} />
-        <b>{t(active ? "thisLegendary" : "nextLegendary")}</b>
-        <button className="mv-info" onClick={open} aria-label={t("pity")}>
-          <Icon name="info" size={17} />
-        </button>
-      </div>
-      <p>
-        <ShinyHint misses={misses} active={active} />
-      </p>
-      <ol className="mv-shiny-rates" aria-label={t("pity")}>
-        {shinyTiers.map(tier => (
-          <li
-            key={tier.rate}
-            aria-current={rate === tier.rate ? "step" : undefined}
-          >
-            {fmt.number(tier.rate / 100, { style: "percent" })}
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function SpecialEdition() {
-  const t = useTranslations("mysteryV2");
-  return (
-    <div className="mv-special-note" role="status">
-      <Icon name="diamond" size={28} />
-      <div>
-        <b>{t("specialUnlocked")}</b>
-        <p>{t("specialDescription")}</p>
-      </div>
-    </div>
-  );
-}
-
-function Milestones({
-  count,
-  goals,
-  goalLabel,
-  open
-}: {
-  count: number;
-  goals: readonly number[];
-  goalLabel: (threshold: number) => string;
-  open: () => void;
-}) {
-  const t = useTranslations("mysteryV2");
-  const next = goals.find(n => n > count);
-  const current = next ? goals.indexOf(next) : goals.length;
-  const previous = goals[current - 1] ?? 0;
-  const progress = next
-    ? Math.max(0, current - 1 + (count - previous) / (next - previous))
-    : goals.length - 1;
-  return (
-    <section className="mv-box mv-community">
-      <div className="mv-row">
-        <h2>
-          <Icon name="group" size={22} />
-          {t("community")}
-          <button className="mv-info" onClick={open} aria-label={t("details")}>
-            <Icon name="info" size={17} />
-          </button>
-        </h2>
-        <div className="mv-crowd">
-          <span>
-            {[0, 1, 2].map(n => (
-              <Avatar key={n} index={n} />
-            ))}
-          </span>
-          {t("participants", { n: count })}
-        </div>
-      </div>
-      <div
-        className="mv-track"
-        role="list"
-        style={{ "--goal-count": goals.length } as CSSProperties}
-      >
-        <div className="mv-line">
-          <i style={{ width: (100 * progress) / (goals.length - 1) + "%" }} />
-        </div>
-        {goals.map(goal => (
-          <div
-            role="listitem"
-            key={goal}
-            className={
-              "mv-node " +
-              (goal <= count ? "mv-past" : goal === next ? "mv-next" : "")
-            }
-          >
-            <span className="mv-marker">
-              {goal === specialThreshold ? (
-                <Icon name="diamond" size={21} />
-              ) : goal <= count ? (
-                <Icon name="check" size={19} />
-              ) : goal === next ? (
-                <Icon name="spark" size={20} />
-              ) : (
-                <Icon
-                  name={goal === choiceThreshold ? "cards" : "lock"}
-                  size={16}
-                />
-              )}
-            </span>
-            <b>{goalLabel(goal)}</b>
-            <small>
-              <Icon name="group" size={13} />
-              {goal}
-            </small>
-            <span className="sr-only">
-              {goal <= count ? t("unlocked") : t("locked")}
-            </span>
-          </div>
-        ))}
-      </div>
-      {next ? (
-        <div className="mv-goal-note" aria-live="polite">
-          <span>{t("more", { n: next - count })}</span>
-          <Icon name="arrow" size={16} />
-          <b>{goalLabel(next)}</b>
-        </div>
-      ) : (
-        <SpecialEdition />
-      )}
-    </section>
-  );
 }
 
 function rollAuction() {
@@ -572,11 +421,13 @@ export function MysteryPreview({
           </button>
         )}
         <ShinyMeter
-          misses={misses}
+          rate={shinyRate(misses)}
           legendary={legendary}
           ended={ended}
           open={() => show("pity")}
-        />
+        >
+          <ShinyHint misses={misses} active={legendary && !ended} />
+        </ShinyMeter>
         <div className="mv-grid">
           <section
             ref={panel}
@@ -873,6 +724,13 @@ export function MysteryPreview({
           </section>
         </div>
         <Milestones
+          avatars={
+            <span>
+              {[0, 1, 2].map(n => (
+                <Avatar key={n} index={n} />
+              ))}
+            </span>
+          }
           count={count}
           goals={milestones}
           goalLabel={goalLabel}

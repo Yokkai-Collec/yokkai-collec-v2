@@ -142,5 +142,13 @@
   "testSale": "Simuler une vente",
   "testTrade": "Simuler un échange",
   "copyDemo": "Chaque simulation transfère cet exemplaire à un autre joueur fictif. Le cadre et la mention d’origine restent sur la carte.",
-  "testFusion": "Tester la fusion de deux éditions spéciales"
+  "testFusion": "Tester la fusion de deux éditions spéciales",
+  "finalChoice": "Ce choix est définitif. Une seule des deux cartes rejoindra ta collection.",
+  "confirm": "Confirmer mon choix",
+  "choiceError": "Impossible de confirmer ton choix. Réessaie.",
+  "assigning": "Délai écoulé. Attribution automatique en cours…",
+  "retryChoices": "Impossible de charger tes choix en attente. Réessayer",
+  "until": "Avant le {date}",
+  "noAward": "Enchère terminée sans attribution.",
+  "meterHint": "{rate} de chances de Shiny. Chaque légendaire sans Shiny rapproche le serveur du palier suivant."
 }

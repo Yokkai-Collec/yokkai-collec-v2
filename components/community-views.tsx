@@ -118,6 +118,7 @@ export const AuctionChatPanel = dynamic(() =>
   )
 );
 
+const MysteryV2View = dynamic(() => import("@/components/mystery-v2/live"));
 const MysteryAuctionStage = dynamic(() =>
   import("@/components/mystery-auction-stage").then(
     module => module.MysteryAuctionStage
@@ -427,6 +428,8 @@ export type AuctionPresentation = {
   isBlackMarket?: boolean;
   isMystery?: boolean;
   mysteryHidden?: boolean;
+  mysteryV2?: AuctionData["mysteryV2"];
+  serverStatus?: AuctionData["status"];
   mysteryLrChance?: number | null;
   mysteryMisses?: number | null;
   id: string;
@@ -1313,12 +1316,14 @@ export function AuctionView({
   onBid,
   onCancel,
   onToggleWatch,
+  onChoice,
   chatAdapter
 }: {
   auction?: AuctionPresentation;
   onBid?: (amount: number) => Promise<void>;
   onCancel?: () => Promise<void>;
   onToggleWatch?: () => Promise<void>;
+  onChoice?: () => Promise<void>;
   chatAdapter?: AuctionChatAdapter;
 }) {
   const t = useTranslations();
@@ -1361,6 +1366,17 @@ export function AuctionView({
   if (!auction)
     return (
       <Unavailable>{t("profileUi.auctionCurrentlyUnavailable")}</Unavailable>
+    );
+  if (auction.isMystery && auction.mysteryV2)
+    return (
+      <MysteryV2View
+        key={auction.id}
+        auction={auction}
+        round={auction.mysteryV2}
+        onBid={onBid}
+        onChoice={onChoice}
+        chatAdapter={chatAdapter}
+      />
     );
   // Display-only comparisons of values already provided by the adapter; the RPC stays the source of truth.
   const offerValue = offer.trim() === "" ? undefined : Number(offer);
@@ -2661,7 +2677,10 @@ export function CommunityView({
   const auctionRead = useRef(0);
   const mutation = useRef(false);
   const settled =
-    auction?.id === auctionId && !!auction && auction.status !== "active";
+    auction?.id === auctionId &&
+    !!auction &&
+    auction.status !== "active" &&
+    !(auction.mysteryV2?.options && auction.mysteryV2.chosen == null);
   const [, setClock] = useState(0);
   const [extensionMinutes, setExtensionMinutes] = useState(0);
   const lastEndsAt = useRef<{ id: string; endsAt: string } | undefined>(
@@ -2986,12 +3005,14 @@ export function CommunityView({
           {screen === "auction" && (
             <AuctionView
               auction={
-                auction && {
-                  ...presentAuction(auction, viewer),
-                  bidSyncing,
-                  extended: extensionMinutes > 0,
-                  extensionMinutes
-                }
+                auction && auction.id === auctionId
+                  ? {
+                      ...presentAuction(auction, viewer),
+                      bidSyncing,
+                      extended: extensionMinutes > 0,
+                      extensionMinutes
+                    }
+                  : undefined
               }
               onBid={
                 auctionId
@@ -3046,6 +3067,7 @@ export function CommunityView({
                     }
                   : undefined
               }
+              onChoice={refreshAuction}
               onToggleWatch={auction ? watchAuction : undefined}
             />
           )}{" "}

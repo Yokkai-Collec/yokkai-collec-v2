@@ -1,29 +1,13 @@
-import {
-  memo,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties
-} from "react";
+import { memo, useState, type CSSProperties } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { CardShell } from "@/components/card-shell";
 import { YokaiCard, type YokaiCardProps } from "@/components/yokai-card";
-import { Icon } from "./art";
+import { Icon } from "@/components/mystery-v2/art";
 import { SpecialFrame } from "@/components/mystery-edition";
 import { retained, type Reveal } from "./choices";
 import { me, players, prizes, type Edition } from "./simulation";
+import { useHistoryColumns } from "@/components/mystery-v2/ui";
 import { Avatar, Dialog, Gold } from "./ui";
-
-function subscribeToWidth(update: () => void) {
-  window.addEventListener("resize", update);
-  return () => window.removeEventListener("resize", update);
-}
-
-function cardsPerRow() {
-  if (window.matchMedia("(max-width: 480px)").matches) return 2;
-  if (window.matchMedia("(max-width: 640px)").matches) return 3;
-  if (window.matchMedia("(max-width: 960px)").matches) return 4;
-  return 6;
-}
 
 type Win = Pick<
   Reveal,
@@ -254,7 +238,7 @@ export const RecentWins = memo(function RecentWins({
   const event = useTranslations("mysteryAuction");
   const t = useTranslations("mysteryV2");
   const fmt = useFormatter();
-  const columns = useSyncExternalStore(subscribeToWidth, cardsPerRow, () => 2);
+  const columns = useHistoryColumns();
   const [rows, setRows] = useState(1);
   const limit = rows * columns;
   const [selected, select] = useState<Win>();

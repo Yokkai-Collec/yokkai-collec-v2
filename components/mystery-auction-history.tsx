@@ -11,9 +11,7 @@ import { YokaiCard } from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
 import { Button } from "@/components/ui";
 
-export default function MysteryAuctionHistory() {
-  const t = useTranslations("mysteryAuction");
-  const format = useFormatter();
+export function useMysteryHistory() {
   const [page, setPage] = useState<MysteryHistoryPage>();
   const [pending, setPending] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -46,12 +44,20 @@ export default function MysteryAuctionHistory() {
         ...next,
         items: [...(previous?.items ?? []), ...next.items]
       }));
+      return true;
     } catch {
       setFailed(true);
+      return false;
     } finally {
       setPending(false);
     }
   }
+  return { page, pending, failed, loadMore };
+}
+export default function MysteryAuctionHistory() {
+  const t = useTranslations("mysteryAuction");
+  const format = useFormatter();
+  const { page, pending, failed, loadMore } = useMysteryHistory();
   return (
     <section
       className="yk-mystery-archive"

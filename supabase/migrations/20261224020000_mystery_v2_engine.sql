@@ -278,10 +278,24 @@ begin
      'if sale.is_mystery and exists(select from public.mystery_v2_rounds where auction_id=sale.id) then
         perform public.close_mystery_v2(sale.id);
       elsif sale.is_mystery then'),
+    -- System auctions have no seller. A missing seller is never the viewer.
+    ('public.billing_base_get_auction_chat(uuid)'::regprocedure,
+     'sale.seller_id=player_id or exists(',
+     'sale.seller_id is not distinct from player_id or exists('),
+    ('public.send_auction_chat_message(uuid,text,text)'::regprocedure,
+     'sale.seller_id<>player_id and not exists(',
+     'sale.seller_id is distinct from player_id and not exists('),
     ('public.get_auction(uuid)'::regprocedure,
      'return result;',
      'if (result->>''isMystery'')::boolean then result:=result || public.mystery_v2_payload(p_auction_id); end if;
       return result;'),
+    ('public.list_mystery_auction_history_page(timestamptz)'::regprocedure,
+     'select id,mystery_day,card_snapshot,',
+     'select id,mystery_day,card_snapshot,current_price,
+       coalesce((select r.participants>=100 from public.mystery_v2_rounds r where r.auction_id=auctions.id),false) as special,'),
+    ('public.list_mystery_auction_history_page(timestamptz)'::regprocedure,
+     '''card'',card_snapshot) order by edition_at',
+     '''card'',card_snapshot,''amount'',current_price,''special'',special) order by edition_at'),
     ('public.stamp_mystery_special_edition()'::regprocedure,
      'select count(distinct bidder_id) into total
     from public.bids where auction_id = new.id;',

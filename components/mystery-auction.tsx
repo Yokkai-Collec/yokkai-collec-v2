@@ -190,7 +190,13 @@ export function MysteryAuctionBanner({ home = false }: { home?: boolean }) {
       <div className="yk-mystery-banner-copy">
         <h2 className="font-display text-xl">{t("title")}</h2>
         <p className="text-sm text-ink-2">
-          {t(live ? "description" : "nextEvent")}
+          {t(
+            live
+              ? auction.mysteryV2
+                ? "durationFact"
+                : "description"
+              : "nextEvent"
+          )}
         </p>
         {auction?.card && (
           <p className="font-semibold">

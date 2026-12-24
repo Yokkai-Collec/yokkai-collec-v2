@@ -142,5 +142,13 @@
   "testSale": "Simulate sale",
   "testTrade": "Simulate trade",
   "copyDemo": "Each simulation transfers this copy to another fictional player. Its frame and original auction details stay with the card.",
-  "testFusion": "Test a fusion with two special editions"
+  "testFusion": "Test a fusion with two special editions",
+  "finalChoice": "This choice is final. Only one of the two cards will join your collection.",
+  "confirm": "Confirm my choice",
+  "choiceError": "Could not confirm your choice. Try again.",
+  "assigning": "Time is up. Assigning a card automatically…",
+  "retryChoices": "Could not load your pending choices. Try again",
+  "until": "Before {date}",
+  "noAward": "Auction closed without a prize.",
+  "meterHint": "{rate} Shiny chance. Each legendary auction without a Shiny brings the server closer to the next tier."
 }

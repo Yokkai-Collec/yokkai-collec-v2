@@ -58,6 +58,8 @@ export function presentAuction(
     isBlackMarket: raw.isBlackMarket,
     isMystery: raw.isMystery,
     mysteryHidden: raw.mysteryHidden,
+    mysteryV2: raw.mysteryV2,
+    serverStatus: raw.status,
     mysteryLrChance: raw.mysteryLrChance,
     mysteryMisses: raw.mysteryMisses,
     ...(raw.ownedCount !== undefined ? { ownedCount: raw.ownedCount } : {}),

@@ -88,13 +88,17 @@ export function auctionReconciliationScopes(
   const current = new Map(next.map(auction => [auction.id, auction]));
   const scopes = new Set<"balance" | "collection">();
   for (const before of previous) {
+    // A V2 sale can finish up to 48 hours before the winning copy is issued.
+    if(before.mysteryV2?.options && before.mysteryV2.chosen == null &&
+       before.buyerId === viewer && current.get(before.id)?.mysteryV2?.chosen != null)
+      scopes.add("collection");
     if (before.status !== "active") continue;
     const after = current.get(before.id);
     if (before.buyerId === viewer && (!after || after.buyerId !== viewer))
       scopes.add("balance");
     if (!after || after.status === "active") continue;
     if (after.sellerId === viewer) scopes.add("balance");
-    if (after.status === "sold" && after.buyerId === viewer)
+    if (after.status === "sold" && after.buyerId === viewer && !after.mysteryHidden)
       scopes.add("collection");
   }
   return [...scopes];
@@ -179,7 +183,7 @@ export const getAuctions = async () =>
   enrichAuctions(await call<AuctionData[]>("list_auctions", undefined, true));
 
 export type MysteryHistoryPage = {
-  items: { id: string; day: string; editionAt?: string; card: Card }[];
+  items: { id: string; day: string; editionAt?: string; amount?: number; special?: boolean; card: Card }[];
   nextBefore: string | null;
 };
 export const getMysteryAuctionHistory = (before?: string) =>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { YokaiCard } from "@/components/yokai-card";
-import { Icon } from "./art";
+import { Icon } from "@/components/mystery-v2/art";
 import { EditionLabel, SpecialFrame } from "@/components/mystery-edition";
 import { Avatar } from "./ui";
 import {

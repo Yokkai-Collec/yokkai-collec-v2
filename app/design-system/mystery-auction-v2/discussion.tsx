@@ -1,12 +1,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import {
-  AuctionChatPanel,
-  type AuctionChatAdapter
-} from "@/components/auction-chat-panel";
+import { type AuctionChatAdapter } from "@/components/auction-chat-panel";
 import type { AuctionChatMessage } from "@/lib/data/market";
 import { players } from "./simulation";
-import { Icon } from "./art";
+import { Discussion } from "@/components/mystery-v2/discussion";
 
 const participants = players.map(([pseudo, image], i) => ({
   userId: "demo-" + i,
@@ -107,7 +104,7 @@ export function AuctionDiscussion({
   children: ReactNode;
 }) {
   const t = useTranslations("mysteryV2");
-  const [showBids, setShowBids] = useState(false);
+
   const [chat] = useState(() =>
     localChat([t("chatFirst"), t("chatSecond"), t("chatThird")])
   );
@@ -119,36 +116,13 @@ export function AuctionDiscussion({
     [chat, joined, ended]
   );
   return (
-    <div className="mv-discussion">
-      <div className="mv-switch">
-        <button
-          aria-pressed={!showBids}
-          aria-controls="chat-enchere"
-          onClick={() => setShowBids(false)}
-        >
-          <Icon name="chat" size={17} />
-          {t("chat")}
-        </button>
-        <button
-          aria-pressed={showBids}
-          aria-controls="mv-bids"
-          onClick={() => setShowBids(true)}
-        >
-          {t("offers")}
-          <span>{bidCount}</span>
-        </button>
-      </div>
-      <div hidden={showBids}>
-        <AuctionChatPanel
-          auctionId="mystery-v2-demo"
-          adapter={adapter}
-          refreshKey={bidCount}
-          finished={ended}
-        />
-      </div>
-      <div id="mv-bids" hidden={!showBids}>
-        {children}
-      </div>
-    </div>
+    <Discussion
+      auctionId="mystery-v2-demo"
+      adapter={adapter}
+      bidCount={bidCount}
+      ended={ended}
+    >
+      {children}
+    </Discussion>
   );
 }

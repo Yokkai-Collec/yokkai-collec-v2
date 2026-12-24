@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMysteryAuctionEvent } from "@/components/mystery-auction";
@@ -40,6 +41,9 @@ import {
 } from "@/lib/data/christmas-season";
 import "@/styles/events.css";
 
+const PendingChoices = dynamic(() =>
+  import("@/components/mystery-v2/choice").then(m => m.PendingChoices)
+);
 export function EventsHub({ home = false }: { home?: boolean }) {
   const t = useTranslations("events"),
     marketText = useTranslations("blackMarket"),
@@ -256,6 +260,7 @@ export function EventsHub({ home = false }: { home?: boolean }) {
           </header>
         </>
       )}
+      <PendingChoices revision={auction?.id} />
       <section aria-labelledby="events-list-title">
         <h2 id="events-list-title" className="sr-only">
           {t("explore")}
@@ -281,7 +286,10 @@ export function EventsHub({ home = false }: { home?: boolean }) {
                     </span>
                     <h3>{tm("title")}</h3>
                     <p className="yk-event-description">
-                      {t("bannerMysteryDescription")}
+                      {auction?.mysteryV2?.options &&
+                      auction.mysteryV2.chosen == null
+                        ? tm("reveal")
+                        : t("bannerMysteryDescription")}
                     </p>
                     {auction?.card ? (
                       <p className="yk-event-reveal">

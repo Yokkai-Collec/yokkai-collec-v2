@@ -1816,3 +1816,63 @@
     translate: 0 -3%;
   }
 }
+
+/* The player route already has the market page container and its own top bar. */
+.mv-root.mv-player,
+.mv-root.mv-queue {
+  min-height: 0;
+  background: none;
+}
+.mv-player .mv-main {
+  width: 100%;
+  padding: 0;
+}
+.mv-player .mv-title {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.mv-player .mv-feed {
+  max-height: 190px;
+  overflow: auto;
+}
+.mv-player .mv-feed li > div {
+  flex-shrink: 0;
+}
+.mv-player .mv-leader {
+  overflow-wrap: anywhere;
+}
+.mv-player .mv-discussion .yk-gif-picker {
+  display: block;
+}
+.mv-player .mv-discussion [hidden] {
+  display: none;
+}
+.mv-player .mv-win-bid {
+  justify-content: center;
+}
+.mv-deadline time {
+  font-size: 12px;
+  color: var(--mv-dim);
+}
+.mv-queue .mv-notice {
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mv-queue .mv-notice time {
+  font-size: 12px;
+}
+.mv-player .mv-clues b {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .mv-player .mv-main {
+    width: 100%;
+  }
+  .mv-player .mv-title {
+    align-items: flex-start;
+  }
+  .mv-player .mv-high {
+    flex-wrap: wrap;
+  }
+}

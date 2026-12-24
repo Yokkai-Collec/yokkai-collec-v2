@@ -5,6 +5,16 @@ import vm from "node:vm";
 import ts from "typescript";
 import { replayMigrations } from "../scripts/replay-migrations.mjs";
 
+const rules = {};
+vm.runInNewContext(
+  ts.transpileModule(readFileSync("lib/ui/mystery-v2-rules.ts", "utf8"), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022
+    }
+  }).outputText,
+  { exports: rules }
+);
 const simulation = {};
 vm.runInNewContext(
   ts.transpileModule(
@@ -22,7 +32,13 @@ vm.runInNewContext(
       }
     }
   ).outputText,
-  { exports: simulation }
+  {
+    exports: simulation,
+    require: name => {
+      assert.equal(name, "@/lib/ui/mystery-v2-rules");
+      return rules;
+    }
+  }
 );
 
 test("Mystery V2 uses 80/17/3 editions and rolls SSR only after missing LR", () => {
@@ -150,8 +166,29 @@ test("Mystery V2 server, escrow, reveal and 48-hour decision", async t => {
     /permission denied/
   );
   await db.exec("reset role");
+  const chat = player => call(player, "get_auction_chat($1)", current);
+  assert.equal((await chat(winner)).canPost, false);
+  await assert.rejects(
+    call(
+      winner,
+      "send_auction_chat_message($1,$2,$3)",
+      current,
+      "Before bidding",
+      null
+    ),
+    /CHAT_PARTICIPANTS_ONLY/
+  );
   await call(other, "place_bid($1,60)", current);
   await call(winner, "place_bid($1,70)", current);
+  assert.equal((await chat(winner)).canPost, true);
+  await call(
+    winner,
+    "send_auction_chat_message($1,$2,$3)",
+    current,
+    "Mystery V2",
+    null
+  );
+  assert.equal((await chat(other)).messages[0].message, "Mystery V2");
   assert.equal(await balance(other), 10000);
   assert.equal(await balance(winner), 9930);
   assert.equal((await detail(current)).mysteryV2.participants, 2);
@@ -200,7 +237,21 @@ test("Mystery V2 server, escrow, reveal and 48-hour decision", async t => {
     async () => {
       const result = await close(current, 100);
       assert.equal(result.status, "sold");
+      assert.equal((await chat(other)).messages[0].message, "Mystery V2");
+      assert.equal((await chat(winner)).canPost, false);
+      await assert.rejects(
+        call(
+          winner,
+          "send_auction_chat_message($1,$2,$3)",
+          current,
+          "After close",
+          null
+        ),
+        /AUCTION_CLOSED/
+      );
       assert.equal(result.card, null);
+      assert.equal(result.buyerId, winner);
+      assert.equal((await detail(current, winner)).buyerId, winner);
       assert.equal(
         (await call(other, "get_mystery_auction_event()")).auction.mysteryV2
           .participants,
@@ -240,6 +291,10 @@ test("Mystery V2 server, escrow, reveal and 48-hour decision", async t => {
       assert.equal(await choose(current, 0), 1);
       const final = await detail(current);
       assert.equal(final.card.id, options[1].id);
+      const award = (await call(other, "list_mystery_auction_history_page()"))
+        .items[0];
+      assert.equal(award.special, true);
+      assert.equal(award.amount, final.amount);
       assert.equal(final.card.mysteryEdition.participants, 100);
       assert.equal(final.mysteryV2.automatic, false);
       assert.equal((await pending(winner)).length, 0);

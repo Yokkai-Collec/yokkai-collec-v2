@@ -27,7 +27,12 @@ function load(file, storage, simulation) {
     Event,
     localStorage: storage,
     window: new EventTarget(),
-    require: name => (name === "./simulation" ? simulation : {})
+    require: name =>
+      name === "@/lib/ui/mystery-v2-rules"
+        ? load("../../../lib/ui/mystery-v2-rules.ts")
+        : name === "./simulation"
+          ? simulation
+          : {}
   });
   return exports;
 }
