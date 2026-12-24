@@ -1,0 +1,54 @@
+.signature,
+.signature svg,
+.sheen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.signature {
+  overflow: hidden;
+  color: var(--face);
+  z-index: 2;
+  mix-blend-mode: screen;
+}
+.constellation {
+  opacity: var(--light);
+  filter: drop-shadow(0 0 1px var(--tone));
+}
+.dust {
+  filter: drop-shadow(0 0 1px var(--face));
+}
+.trail {
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 3px var(--face));
+}
+.sheen {
+  background: linear-gradient(
+    90deg,
+    transparent 24%,
+    color-mix(in srgb, var(--face) 16%, transparent) 43%,
+    #fff7 49%,
+    #fff2 52%,
+    transparent 68%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .star {
+    animation: twinkle 5.3s ease-in-out infinite;
+  }
+}
+@keyframes twinkle {
+  0%,
+  35%,
+  60%,
+  100% {
+    opacity: 0.68;
+    transform: scale(0.75);
+  }
+  46% {
+    opacity: 1;
+    transform: scale(1.34);
+    filter: drop-shadow(0 0 1.6px currentColor);
+  }
+}

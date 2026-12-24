@@ -74,6 +74,7 @@ export type PaniniAlbumCardPage = {
   binderOwned?: number;
 };
 export type CollectedCard = Card & {
+  mysteryEdition?: import("@/lib/data/mystery-editions").EditionOrigin;
   instanceId: string;
   obtainedAt: string;
   shiny: boolean;

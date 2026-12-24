@@ -54,7 +54,11 @@ import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import { getProfileEditorCollection } from "@/lib/data/profile";
 import { useNotificationItems, Topbar } from "@/components/topbar";
 import { Avatar, Button, Karas, Modal, StatusPill } from "@/components/ui";
-import { YokaiCard, GRID_CARD_IMAGE_SIZES } from "@/components/yokai-card";
+import {
+  MysteryEdition,
+  YokaiCard,
+  GRID_CARD_IMAGE_SIZES
+} from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
 import { MarketFilterPanel } from "@/components/market-filter-panel";
 import { CardReportButton } from "@/components/card-report-button";
@@ -622,6 +626,7 @@ function AuctionTile({ auction: a }: { auction: AuctionPresentation }) {
         >
           <YokaiCard
             {...a.card}
+            listingId={a.id}
             imageSizes={a.isBlackMarket ? GRID_CARD_IMAGE_SIZES : "100vw"}
           />
         </Link>
@@ -1402,7 +1407,7 @@ export function AuctionView({
         />
       ) : (
         <div className="yk-auction-art">
-          <YokaiCard {...auction.card} />
+          <YokaiCard {...auction.card} listingId={auction.id} />
         </div>
       )}
       <div className="yk-auction-main">
@@ -1418,6 +1423,7 @@ export function AuctionView({
                 {auction.status && <AuctionStatus status={auction.status} />}
               </div>
               <h2 className="mt-2 font-display">{auction.card.name}</h2>
+              <MysteryEdition details listingId={auction.id} />
               {includedCosmetics.length > 0 && (
                 <div className="mt-2 text-sm text-ink-2">
                   <p className="font-semibold">

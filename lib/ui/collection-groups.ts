@@ -49,12 +49,14 @@ export function groupCollection(
   });
 }
 
-export function groupTradeCards(cards: CollectedCard[]): CollectionGroup[] {
-  return groupCollection(
-    cards,
-    {},
-    card =>
-      `${collectionGroupKey(card)}:${card.cosmetics?.finish ?? ""}:${card.cosmetics?.animation ?? ""}:${card.cosmetics?.filter ?? ""}`
+export function groupTradeCards(
+  cards: CollectedCard[],
+  editions?: ReadonlySet<string>
+): CollectionGroup[] {
+  return groupCollection(cards, {}, card =>
+    editions?.has(card.instanceId)
+      ? `edition:${card.instanceId}`
+      : `${collectionGroupKey(card)}:${card.cosmetics?.finish ?? ""}:${card.cosmetics?.animation ?? ""}:${card.cosmetics?.filter ?? ""}`
   );
 }
 

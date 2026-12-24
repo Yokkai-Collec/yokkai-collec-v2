@@ -25,6 +25,7 @@ const {
   consumableCopies,
   consumptionPlan,
   groupCollection,
+  groupTradeCards,
   preservationOrder,
   pruneUnavailableSelection,
   selectGroupQuantity
@@ -55,6 +56,18 @@ const copy = (
   catalogueImage: "/card.png",
   isEvolved: false,
   isFirstOwner
+});
+
+test("les échanges séparent chaque édition spéciale des doublons ordinaires", () => {
+  const groups = groupTradeCards(
+    [copy("a"), copy("b"), copy("c"), copy("d")],
+    new Set(["b", "d"])
+  );
+  assert.equal(groups.length, 3);
+  assert.deepEqual(
+    Array.from(groups, g => g.cards.map(c => c.instanceId).join(",")),
+    ["a,c", "b", "d"]
+  );
 });
 
 test("les groupes distinguent card_id, rareté et Shiny", () => {

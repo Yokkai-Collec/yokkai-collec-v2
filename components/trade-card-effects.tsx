@@ -5,6 +5,41 @@ import { useTranslations } from "next-intl";
 import type { CollectedCard } from "@/lib/data/cards";
 import { cardCosmeticFinish, cosmeticNameId } from "@/lib/ui/card-cosmetics";
 
+// Only duplicate variants can hide a special copy behind another card.
+export function useTradeEditions(cards: CollectedCard[]) {
+  const [editions, setEditions] = useState<ReadonlySet<string>>();
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const card of cards) {
+    if (seen.has(card.id)) repeated.add(card.id);
+    seen.add(card.id);
+  }
+  const key = cards
+    .filter(card => repeated.has(card.id))
+    .map(card => card.instanceId)
+    .filter(id => /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id))
+    .sort()
+    .join(",");
+  useEffect(() => {
+    if (!key) return;
+    let active = true;
+    void import("@/lib/data/mystery-editions").then(
+      async ({ lookupEdition }) => {
+        const ids = key.split(",");
+        const origins = await Promise.all(
+          ids.map(id => lookupEdition(id, false))
+        );
+        if (active)
+          setEditions(new Set(ids.filter((_, index) => origins[index])));
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [key]);
+  return editions;
+}
+
 export function TradeCardEffects({
   cosmetics
 }: Pick<CollectedCard, "cosmetics">) {

@@ -29,6 +29,7 @@ import { CardPicker } from "@/components/trade-collection-browser";
 import { TradeOwnedLabel } from "@/components/trade-owned-label";
 import {
   TradeCardEffects,
+  useTradeEditions,
   MasterWarning
 } from "@/components/trade-card-effects";
 import {
@@ -97,7 +98,11 @@ function ReviewCards({
   paginate
 }: OfferCardsProps) {
   const tPr4 = useTranslations();
-  const groups = useMemo(() => groupTradeCards(cards), [cards]);
+  const editions = useTradeEditions(cards);
+  const groups = useMemo(
+    () => groupTradeCards(cards, editions),
+    [cards, editions]
+  );
   const compact = groups.length >= 7;
   const grid = useRef<HTMLDivElement>(null);
   const [columns, setColumns] = useState(3);

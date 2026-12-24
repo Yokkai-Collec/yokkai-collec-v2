@@ -426,6 +426,7 @@ export function HomeMarket({
               <CardShell>
                 <YokaiCard
                   {...auction.card}
+                  listingId={auction.id}
                   animated={false}
                   imageSizes={GRID_CARD_IMAGE_SIZES}
                 />

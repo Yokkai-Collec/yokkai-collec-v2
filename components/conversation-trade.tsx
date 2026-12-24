@@ -7,6 +7,7 @@ import { Button, Karas, StatusPill } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
 import {
   TradeCardEffects,
+  useTradeEditions,
   MasterWarning
 } from "@/components/trade-card-effects";
 import { groupTradeCards } from "@/lib/ui/collection-groups";
@@ -23,12 +24,13 @@ function Lot({
   karas: number;
 }) {
   const t = useTranslations("conversationTrade");
+  const editions = useTradeEditions(cards);
   return (
     <section className="yk-conversation-trade-lot">
       <h4>{title}</h4>
       {cards.length ? (
         <div className="yk-conversation-trade-cards">
-          {groupTradeCards(cards).map(group => {
+          {groupTradeCards(cards, editions).map(group => {
             const card =
               group.cards.find(copy => copy.customImageUrl) ??
               group.representative;

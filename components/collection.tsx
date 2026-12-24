@@ -52,6 +52,7 @@ import {
 import {
   isBlackoutCard,
   isChristmasEditionCard,
+  MysteryEdition,
   YokaiCard
 } from "@/components/yokai-card";
 import { CardCosmeticEntry } from "@/components/card-cosmetic-editor";
@@ -109,7 +110,11 @@ import {
   FilterResetIcon,
   FilterSearchIcon
 } from "@/components/collection-filters";
-import { orderEvolutionCopies } from "@/lib/ui/evolution-images";
+import {
+  evolutionEditions,
+  orderEvolutionCopies
+} from "@/lib/ui/evolution-images";
+import type { EditionOrigin } from "@/lib/data/mystery-editions";
 import { useCollectionSort } from "@/hooks/use-collection-sort";
 import { addBinderToWishlist, getCardDiscovery } from "@/lib/data/wishlist";
 import {
@@ -270,6 +275,56 @@ function savedCopies(displayStorageKey: string): Record<string, string> {
 }
 const emptyPresentation: Record<string, CollectionPresentation> = {};
 const emptyFolders: Folder[] = [];
+function useFusionOrigins(cards: CollectedCard[]) {
+  const key = cards
+    .filter(
+      card =>
+        !card.mysteryEdition &&
+        /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(card.instanceId)
+    )
+    .map(card => card.instanceId)
+    .sort()
+    .join(",");
+  const [verified, setVerified] = useState<{
+    key: string;
+    origins: Map<string, EditionOrigin> | null;
+  }>();
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (!key) return;
+    let active = true;
+    async function check() {
+      const { lookupEdition } = await import("@/lib/data/mystery-editions");
+      const ids = key.split(",");
+      const results = await Promise.all(
+        ids.map(id => lookupEdition(id, false))
+      );
+      const origins = new Map<string, EditionOrigin>();
+      results.forEach((origin, i) => {
+        if (origin) origins.set(ids[i], origin);
+      });
+      if (active)
+        setVerified({ key, origins: results.includes(null) ? null : origins });
+    }
+    void check().catch(() => {
+      if (active) setVerified({ key, origins: null });
+    });
+    return () => {
+      active = false;
+    };
+  }, [key, attempt]);
+  const resolved = verified?.key === key ? verified.origins : undefined;
+  return {
+    editions: evolutionEditions(cards, resolved ?? undefined),
+    checking: !!key && resolved === undefined,
+    failed: resolved === null,
+    retry: () => {
+      setVerified(undefined);
+      retry(n => n + 1);
+    }
+  };
+}
+
 export function CollectionView({
   cards,
   recipientName,
@@ -281,6 +336,8 @@ export function CollectionView({
   presentation = emptyPresentation,
   readOnly = false,
   previewOnly = false,
+  renderPreviewCard,
+  renderPreviewCertificate,
   adminRemoval = false,
   tradeHref,
   renderCardControls,
@@ -325,6 +382,11 @@ export function CollectionView({
   totals?: Partial<Record<Rarity, number>>;
   readOnly?: boolean;
   previewOnly?: boolean;
+  renderPreviewCard?: (
+    card: CollectedCard,
+    open?: () => void
+  ) => React.ReactNode;
+  renderPreviewCertificate?: (card: CollectedCard) => React.ReactNode;
   adminRemoval?: boolean;
   tradeHref?: (card: CollectedCard) => string;
   // Optional trade controls sit beside the standard card button, never inside it.
@@ -533,6 +595,7 @@ export function CollectionView({
   );
   const [evolving, setEvolving] = useState(false);
   const [evolveConfirm, setEvolveConfirm] = useState(false);
+  const [acceptedEditions, setAcceptedEditions] = useState("");
   const [evolutionSelection, setEvolutionSelection] = useState<Set<string>>(
     new Set()
   );
@@ -774,6 +837,7 @@ export function CollectionView({
     return [...byId.values()];
   }, [serverPagesEnabled, cards, seenCards, groupCopies]);
   const selectedMeta = selected ? presentation[selected.instanceId] : undefined;
+  const previewArt = localPreview && selected && renderPreviewCard?.(selected);
   const isChristmasEffectDisabled = (card: CollectedCard) =>
     cardCosmetics?.christmasDisabled?.includes(card.instanceId) ??
     card.christmasEffectDisabled ??
@@ -1321,6 +1385,17 @@ export function CollectionView({
   const evolutionImageSource = evolutionImageCards[0];
   const evolvableCopies = evolvableCards.length;
   const evolutionRequired = selected?.rarity === "LR" ? 3 : 5;
+  const fusion = useFusionOrigins(evolveConfirm ? evolutionCards : []);
+  const inheritedEdition = fusion.editions[0]?.origin;
+  const editionKey = fusion.editions.map(entry => entry.id).join(",");
+  const requiresConsent =
+    fusion.editions.length > 1 && acceptedEditions !== editionKey;
+  const fusionBlocked =
+    evolving ||
+    evolutionCards.length !== evolutionRequired ||
+    fusion.checking ||
+    fusion.failed ||
+    requiresConsent;
   const selectedValue = useMemo(
     () =>
       selectedCards.length > 0
@@ -1495,6 +1570,7 @@ export function CollectionView({
     });
   }
   function toggleEvolutionCard(instanceId: string) {
+    setAcceptedEditions("");
     setEvolutionSelection(current => {
       const next = new Set(current);
       if (next.has(instanceId)) next.delete(instanceId);
@@ -1503,13 +1579,7 @@ export function CollectionView({
     });
   }
   async function evolveSelected() {
-    if (
-      !selected ||
-      !onEvolve ||
-      evolving ||
-      evolutionCards.length !== evolutionRequired
-    )
-      return;
+    if (!selected || !onEvolve || fusionBlocked) return;
     setEvolving(true);
     setEvolutionError("");
     try {
@@ -3192,6 +3262,17 @@ export function CollectionView({
                 >
                   {visibleGroups.map(group => {
                     const card = group.representative;
+                    if (localPreview && renderPreviewCard && !selecting) {
+                      const slot = renderPreviewCard(card, () =>
+                        viewCopy(card)
+                      );
+                      if (slot)
+                        return (
+                          <li key={group.key} className="min-w-0">
+                            {slot}
+                          </li>
+                        );
+                    }
                     const copyCount = group.copyCount ?? group.cards.length;
                     const meta = presentation[card.instanceId];
                     const eligible = eligibleCopies(
@@ -3588,6 +3669,8 @@ export function CollectionView({
                     christmasMotion="full"
                   />
                 </CardCosmeticEntry>
+              ) : previewArt ? (
+                <div className="yk-detail-art">{previewArt}</div>
               ) : (
                 <div className="yk-detail-art">
                   <YokaiCard
@@ -3644,11 +3727,13 @@ export function CollectionView({
                       <span
                         className={`text-sm font-bold tracking-widest ${rarityText[selected.rarity]}`}
                       >
-                        {cardRarityLabel(
-                          selected.rarity,
-                          selected.shiny,
-                          selected.isEvolved
-                        )}
+                        {previewArt && selected.isEvolved && !selected.shiny
+                          ? `${selected.rarity} INFINITY`
+                          : cardRarityLabel(
+                              selected.rarity,
+                              selected.shiny,
+                              selected.isEvolved
+                            )}
                       </span>
                     </div>
                     <div className="yk-detail-title-row">
@@ -3701,6 +3786,11 @@ export function CollectionView({
                             card.shiny && <span aria-hidden="true"> ✧</span>
                           )}
                           {card.customImageUrl ? " ✦" : ""}
+                          <MysteryEdition
+                            marker
+                            instanceId={card.instanceId}
+                            mysteryEdition={card.mysteryEdition}
+                          />
                         </span>
                         {card.locked ? (
                           <ProtectedIcon size={12} />
@@ -3714,6 +3804,12 @@ export function CollectionView({
                   </div>
                 </div>
               )}
+              {previewArt && renderPreviewCertificate?.(selected)}
+              <MysteryEdition
+                details
+                instanceId={selected.instanceId}
+                mysteryEdition={selected.mysteryEdition}
+              />
               <dl className="yk-detail-facts">
                 {selected.anime?.trim() && (
                   <div>
@@ -3796,7 +3892,7 @@ export function CollectionView({
                     </Button>
                   )}
                   {customizing && <CommerceNotice state={commerce} />}
-                  {!customizing && (
+                  {!customizing && !localPreview && (
                     <CardRequests
                       key={selected.instanceId}
                       card={selected}
@@ -3863,6 +3959,7 @@ export function CollectionView({
                             )
                           );
                           setEvolutionImageSourceId(selected.instanceId);
+                          setAcceptedEditions("");
                           setEvolutionError("");
                           setEvolveConfirm(true);
                         }}
@@ -4041,6 +4138,8 @@ export function CollectionView({
                     }
                     fallbackImage={selected.catalogueImage}
                     shiny={selected.rarity === "SSR" || evolutionShiny}
+                    instanceId={undefined}
+                    mysteryEdition={inheritedEdition}
                     isEvolved
                     animated={false}
                   />
@@ -4090,6 +4189,9 @@ export function CollectionView({
                   </div>
                 </div>
               </section>
+              {inheritedEdition && (
+                <MysteryEdition details mysteryEdition={inheritedEdition} />
+              )}
               <div className="yk-evolution-selection-heading">
                 <div>
                   <h3>{tc("chooseYourCopies")}</h3>
@@ -4120,18 +4222,27 @@ export function CollectionView({
                       copy => copy.instanceId === card.instanceId
                     ) ?? -1;
                   const checked = evolutionSelection.has(card.instanceId);
+                  const editionIndex = fusion.editions.findIndex(
+                    e => e.id === card.instanceId
+                  );
+                  const outcome =
+                    editionIndex < 0
+                      ? ""
+                      : tc(editionIndex === 0 ? "keptFrame" : "lostEdition");
                   return (
                     <li key={card.instanceId}>
                       <button
                         type="button"
                         className="yk-evolution-copy"
                         aria-pressed={checked}
-                        aria-label={tc("copyObtained", {
-                          index: index + 1,
-                          date: formatDate(card.obtainedAt, true),
-                          custom: String(!!card.customImageUrl),
-                          shiny: String(card.shiny)
-                        })}
+                        aria-label={
+                          tc("copyObtained", {
+                            index: index + 1,
+                            date: formatDate(card.obtainedAt, true),
+                            custom: String(!!card.customImageUrl),
+                            shiny: String(card.shiny)
+                          }) + (outcome ? " · " + outcome : "")
+                        }
                         disabled={evolving}
                         onClick={() => toggleEvolutionCard(card.instanceId)}
                       >
@@ -4147,10 +4258,18 @@ export function CollectionView({
                         <strong>
                           {tc("copy")}
                           {String(index + 1).padStart(2, "0")}
+                          <MysteryEdition
+                            marker
+                            instanceId={card.instanceId}
+                            mysteryEdition={card.mysteryEdition}
+                          />
                           {card.shiny && <span aria-hidden="true"> ✧</span>}
                         </strong>
-                        <span className="yk-evolution-copy-state">
-                          {checked ? tc("selected") : tc("select")}
+                        <span
+                          className="yk-evolution-copy-state"
+                          data-lost={editionIndex > 0}
+                        >
+                          {outcome || (checked ? tc("selected") : tc("select"))}
                         </span>
                         <span className="yk-evolution-copy-date">
                           {formatDate(card.obtainedAt, true)}
@@ -4213,6 +4332,56 @@ export function CollectionView({
               </p>
             </div>
             <div className="yk-evolution-footer">
+              {fusion.checking && (
+                <p role="status" className="text-xs">
+                  {tc("checkingEditions")}
+                </p>
+              )}
+              {fusion.failed && (
+                <p role="alert" className="text-xs text-warning">
+                  {tc("editionCheckFailed")}{" "}
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={fusion.retry}
+                  >
+                    {tc("retryEditionCheck")}
+                  </button>
+                </p>
+              )}
+              {fusion.editions.length > 1 && (
+                <div className="yk-fusion-warning">
+                  <p role="alert" id="fusion-edition-warning">
+                    {tc("editionSacrifice", {
+                      count: fusion.editions.length,
+                      date: format.dateTime(
+                        new Date(inheritedEdition.closedAt),
+                        {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          timeZone: "Europe/Paris"
+                        }
+                      ),
+                      lost: fusion.editions.length - 1
+                    })}
+                  </p>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!requiresConsent}
+                      disabled={evolving}
+                      aria-describedby="fusion-edition-warning"
+                      onChange={event =>
+                        setAcceptedEditions(
+                          event.target.checked ? editionKey : ""
+                        )
+                      }
+                    />
+                    {tc("acceptEditionLoss")}
+                  </label>
+                </div>
+              )}
               {selected.rarity === "LR" && shinyConsumed > 0 && (
                 <p className="text-xs text-warning" role="alert">
                   {tc("shinySacrifice", { count: shinyConsumed })}
@@ -4226,7 +4395,7 @@ export function CollectionView({
               <div className="yk-evolution-actions">
                 <span className="yk-evolution-footer-summary">
                   {evolutionCards.length === evolutionRequired
-                    ? tc("readyToEvolve")
+                    ? !fusionBlocked && tc("readyToEvolve")
                     : tc("selectMoreCopies", {
                         count: evolutionRequired - evolutionCards.length
                       })}
@@ -4239,9 +4408,7 @@ export function CollectionView({
                   {tc("cancel")}
                 </Button>
                 <Button
-                  disabled={
-                    evolving || evolutionCards.length !== evolutionRequired
-                  }
+                  disabled={fusionBlocked}
                   onClick={() => void evolveSelected()}
                   className="yk-evolution-submit"
                 >

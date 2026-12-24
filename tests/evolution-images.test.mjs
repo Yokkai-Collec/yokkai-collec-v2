@@ -15,7 +15,31 @@ vm.runInNewContext(
   ).outputText,
   context
 );
-const { orderEvolutionCopies } = context.exports;
+const { orderEvolutionCopies, evolutionEditions } = context.exports;
+
+test("Infinity keeps the oldest selected edition independently of custom artwork", () => {
+  const recent = {
+    instanceId: "a",
+    customImageUrl: "art",
+    mysteryEdition: { closedAt: "2026-12-23T18:00:00Z", participants: 105 }
+  };
+  const oldest = { instanceId: "b" };
+  const origins = new Map([
+    ["b", { closedAt: "2026-12-12T10:00:00Z", participants: 112 }],
+    ["unused", { closedAt: "2026-01-01T10:00:00Z", participants: 150 }]
+  ]);
+  const ordered = orderEvolutionCopies([oldest, recent], "a");
+  assert.equal(ordered[0].instanceId, "a");
+  const editions = evolutionEditions(ordered, origins);
+  assert.equal(editions.length, 2);
+  assert.equal(editions[0].id, "b");
+  assert.equal(editions[0].origin.participants, 112);
+  assert.equal(evolutionEditions([recent], origins).length, 1);
+  assert.equal(
+    evolutionEditions([{ instanceId: "ordinary" }], origins).length,
+    0
+  );
+});
 test("Evolution suggestions, preview and RPC order agree on the selected custom image", () => {
   const plain = { instanceId: "plain", customImageUrl: null };
   const a = { instanceId: "a", customImageUrl: "https://i.imgur.com/a.png" };

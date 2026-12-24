@@ -3463,6 +3463,13 @@ button.yk-world-rank:hover .yk-rank-arrow {
 .yk-evolution-copy[aria-pressed="true"] .yk-evolution-copy-state {
   color: var(--evolution-modal-accent);
 }
+.yk-evolution-copy[aria-pressed="true"]
+  .yk-evolution-copy-state[data-lost="true"] {
+  color: #ff958c;
+}
+.yk-evolution-actions .yk-evolution-submit:disabled {
+  opacity: 0.48;
+}
 .yk-evolution-copy-date,
 .yk-evolution-copy-folder,
 .yk-evolution-copy-image {
@@ -3539,6 +3546,40 @@ button.yk-world-rank:hover .yk-rank-arrow {
 }
 .yk-evolution-footer > [role="alert"] {
   margin-bottom: 10px;
+}
+.yk-evolution-result + .yk-edition-label {
+  margin-top: 10px;
+}
+.yk-fusion-warning {
+  margin-bottom: 10px;
+  padding: 10px 12px 4px;
+  border: 1px solid #e8ab594f;
+  border-radius: 12px;
+  background: #e8ab5910;
+  color: #ffda98;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.yk-fusion-warning label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: var(--color-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.yk-fusion-warning input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: #ffda98;
+}
+@media (max-height: 600px) {
+  .yk-evolution-modal:has(.yk-fusion-warning) .yk-evolution-footer {
+    max-height: 48dvh;
+    overflow-y: auto;
+  }
 }
 .yk-evolution-actions {
   display: grid;

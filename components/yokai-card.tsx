@@ -15,7 +15,8 @@ import {
   invocationBackImage
 } from "@/lib/ui/booster-opening-document";
 import type { FirstLrCopySource } from "@/lib/data/first-lr-copies";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import type { EditionOrigin } from "@/lib/data/mystery-editions";
 import type { CSSProperties, ReactNode, SyntheticEvent } from "react";
 import type { Rarity } from "@/lib/data/cards";
 import {
@@ -28,6 +29,26 @@ import "@/styles/cards.css";
 import "@/styles/card-prestige.css";
 import "@/styles/master/boreal.css";
 
+const CopyEdition = lazy(() => import("@/components/mystery-edition"));
+const editionId = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+export function MysteryEdition(
+  props: Pick<YokaiCardProps, "instanceId" | "listingId" | "mysteryEdition"> & {
+    details?: boolean;
+    marker?: boolean;
+  }
+) {
+  if (
+    !props.mysteryEdition &&
+    !editionId.test(props.listingId ?? props.instanceId ?? "")
+  )
+    return null;
+  return (
+    <Suspense fallback={null}>
+      <CopyEdition {...props} />
+    </Suspense>
+  );
+}
+
 export type YokaiCardProps = {
   prestige?: boolean;
   prestigeStage?: import("@/lib/ui/binder-prestige").BinderPrestige["stage"];
@@ -36,6 +57,8 @@ export type YokaiCardProps = {
   id?: string;
   rarity: Rarity;
   instanceId?: string;
+  listingId?: string;
+  mysteryEdition?: EditionOrigin;
   copyInstanceIds?: readonly string[];
   firstLrCopy?: FirstLrCopySource | null;
   hideFirstLrBadge?: boolean;
@@ -529,6 +552,8 @@ export function YokaiCard({
   instanceId,
   copyInstanceIds,
   firstLrCopy,
+  listingId,
+  mysteryEdition,
   hideFirstLrBadge = false,
   shiny = false,
   isEvolved = false,
@@ -953,6 +978,13 @@ export function YokaiCard({
             source={firstLrCopy}
           />
         )}
+      {!blackoutPreview && (
+        <MysteryEdition
+          instanceId={instanceId}
+          listingId={listingId}
+          mysteryEdition={mysteryEdition}
+        />
+      )}
     </div>
   );
 }
