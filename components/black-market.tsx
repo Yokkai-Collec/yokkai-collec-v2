@@ -275,7 +275,7 @@ export function BlackMarketHubCard({
   const te = useTranslations("events");
   const { status, deadline } = getBlackMarketHubTiming(event, now);
   return (
-    <li className="yk-black-market-event-row" data-event="black-market">
+    <li className="yk-event-card" data-event="black-market">
       <Link
         href="/black-market"
         className="yk-event-banner-link yk-black-market-event-link"

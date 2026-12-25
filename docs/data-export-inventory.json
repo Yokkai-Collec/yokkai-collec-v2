@@ -194,6 +194,9 @@
   "public.anticheat_network_clusters": {
     "excluded": "Private derived HMAC cohorts, recent activity summaries and multi-account fraud evidence. Requests require separate manual privacy review."
   },
+  "public.pack_review_priorities": {
+    "excluded": "Short-lived internal anti-abuse priorities from individual and paired observations. Security records require separate manual privacy review."
+  },
   "public.anticheat_pending_reward_cancellations": {
     "excluded": "Private cancellation receipts with related referral evidence and reviewer reasons. Requests require separate manual privacy review."
   },
@@ -208,6 +211,12 @@
   },
   "public.anticheat_reward_pack_recoveries": {
     "excluded": "Private pack recovery provenance, amounts and review reasons linked to other accounts. Requests require separate manual privacy review."
+  },
+  "public.pack_verification_policy": {
+    "excluded": "Global pack verification switch. This table contains no player data."
+  },
+  "public.pack_verifications": {
+    "excluded": "Internal anti-abuse state for the latest pack challenge, including session identifiers, one-time authorization and review priority. Requests for security records require separate manual privacy review."
   },
   "public.anticheat_runtime_flags": {
     "excluded": "Global private runtime flags and configuration. No player records are stored here."

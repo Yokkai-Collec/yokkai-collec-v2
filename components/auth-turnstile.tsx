@@ -10,9 +10,12 @@ type TurnstileApi = {
     options: {
       sitekey: string;
       theme: "auto";
-      size: "flexible";
+      size: "flexible" | "compact";
+      action?: string;
+      cData?: string;
+      retry?: "never";
       language: "en" | "fr";
-      callback(): void;
+      callback(token: string): void;
       "expired-callback"(): void;
       "timeout-callback"(): void;
       "error-callback"(): void;

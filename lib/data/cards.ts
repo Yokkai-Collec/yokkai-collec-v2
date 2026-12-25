@@ -118,6 +118,7 @@ const PAGE_SIZE = 500;
 const FRANCHISE_BATCH = 200;
 
 function failure(error: { message?: string; code?: string }) {
+  if (error.message === "PACK_VERIFICATION_REQUIRED") return new Error(error.message);
   const keys: Record<string, string> = {
   "42501": "cardErrors.yourDataIsTemporarilyUnavailableRefreshThePage",
   "AUTH_REQUIRED": "cardErrors.authRequired",
