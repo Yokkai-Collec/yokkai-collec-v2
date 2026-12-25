@@ -931,6 +931,7 @@
 .sample[data-veiled] :global(.yk-card-category) {
   opacity: var(--category);
 }
+.sample[data-veiled] :global(.yk-card-first-lr),
 .sample[data-veiled] :global(.yk-card-badges) {
   opacity: var(--rarity);
 }

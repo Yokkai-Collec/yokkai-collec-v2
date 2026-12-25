@@ -72,7 +72,21 @@ test("the awarded copy keeps its Mystery edition through resale and trade", asyn
     /permission denied/
   );
   await db.exec("reset role");
+  const certificate = (player, id) =>
+    call(player, "get_mystery_certificate($1)", id);
+  assert.equal(await certificate(friend, ordinary.copy), null);
+  const original = await certificate(friend, special.copy);
+  assert.equal(original.firstOwner, "Mystery1");
+  assert.equal(original.serial, 1);
+  assert.equal(original.copies, 2);
+  assert.equal(original.participants, 112);
+  assert.equal(
+    Date.parse(original.date),
+    Date.parse(special.card.mysteryEdition.closedAt)
+  );
+  assert.equal((await certificate(winner, threshold.copy)).serial, 2);
   const check = async owner => {
+    assert.deepEqual(await certificate(owner, special.copy), original);
     const [{ user_id }] = await query(
       "select user_id from public.user_cards where id=$1",
       special.copy
@@ -137,6 +151,11 @@ test("the awarded copy keeps its Mystery edition through resale and trade", asyn
     special.copy
   ]);
   assert.equal(result.isEvolved, true);
+  assert.equal(await certificate(friend, special.copy), null);
+  assert.deepEqual(await certificate(buyer, result.instanceId), {
+    ...original,
+    copies: 1
+  });
   const origin = {
     closedAt: new Date(special.card.mysteryEdition.closedAt),
     participants: 112
@@ -198,10 +217,11 @@ test("the awarded copy keeps its Mystery edition through resale and trade", asyn
     );
     for (let i = 0; i < count; i++)
       await query(
-        "insert into public.mystery_special_editions(card_instance_id,auction_id,closed_at,participants) values($1,gen_random_uuid(),$2,$3)",
+        "insert into public.mystery_special_editions(card_instance_id,auction_id,closed_at,participants,card_id) values($1,gen_random_uuid(),$2,$3,$4)",
         copies[i].id,
         new Date(Date.UTC(2026, 1, 3 - i)),
-        120 + i
+        120 + i,
+        lr
       );
     const evolved = await call(
       winner,
@@ -210,6 +230,13 @@ test("the awarded copy keeps its Mystery edition through resale and trade", asyn
     );
     assert.equal(evolved.isEvolved, true);
     assert.equal(evolved.shiny, shiny);
+    const issue = await certificate(friend, evolved.instanceId);
+    if (!count) assert.equal(issue, null);
+    else {
+      assert.equal(issue.participants, 119 + count);
+      assert.equal(issue.serial, count === 1 ? 1 : 4);
+      assert.equal(issue.copies, count === 1 ? 1 : 2);
+    }
     assert.deepEqual(
       await call(winner, "get_mystery_special_editions($1::uuid[])", [
         evolved.instanceId
@@ -225,4 +252,13 @@ test("the awarded copy keeps its Mystery edition through resale and trade", asyn
         : []
     );
   }
+  await query(
+    "insert into public.account_deletion_log(user_id) values($1)",
+    winner
+  );
+  assert.deepEqual(await certificate(friend, result.instanceId), {
+    ...original,
+    copies: 1,
+    firstOwner: null
+  });
 });

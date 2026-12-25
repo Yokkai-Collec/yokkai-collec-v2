@@ -5,11 +5,15 @@ set local lock_timeout = '5s';
 -- timestamp nor the transferable cosmetic slots are stable across transfers.
 create table public.mystery_special_editions (
   card_instance_id uuid primary key,
+  card_id uuid not null,
+  issued_id bigint generated always as identity,
   evolved_instance_id uuid unique,
   auction_id uuid not null unique,
   closed_at timestamptz not null,
   participants integer not null check (participants >= 100)
 );
+create unique index mystery_card_issues on public.mystery_special_editions(card_id,issued_id);
+revoke all on sequence public.mystery_special_editions_issued_id_seq from public, anon, authenticated, service_role;
 alter table public.mystery_special_editions enable row level security;
 revoke all on public.mystery_special_editions from public, anon, authenticated, service_role;
 
@@ -22,8 +26,8 @@ begin
     from public.bids where auction_id = new.id;
   if total >= 100 then
     insert into public.mystery_special_editions
-      (card_instance_id, auction_id, closed_at, participants)
-      values (new.card_instance_id, new.id, new.ends_at, total);
+      (card_instance_id, card_id, auction_id, closed_at, participants)
+      values (new.card_instance_id, (new.card_snapshot->>'id')::uuid, new.id, new.ends_at, total);
     new.card_snapshot := new.card_snapshot || jsonb_build_object(
       'mysteryEdition', jsonb_build_object('closedAt', new.ends_at, 'participants', total)
     );
@@ -90,5 +94,34 @@ begin
 end $$;
 revoke all on function public.get_mystery_special_editions(uuid[], boolean) from public, anon, authenticated, service_role;
 grant execute on function public.get_mystery_special_editions(uuid[], boolean) to authenticated;
+
+-- A serial counts issues of this catalogue card, even after destruction. Only
+-- surviving copies count towards circulation. Infinity carries its source number.
+create function public.get_mystery_certificate(p_instance_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'AUTH_REQUIRED'; end if;
+  perform public.assert_player_not_banned();
+  return (
+    select jsonb_build_object(
+      'date', e.closed_at, 'participants', e.participants,
+      'firstOwner', profile.pseudo,
+      'serial', (select count(*) from public.mystery_special_editions s
+                 where s.card_id=e.card_id and s.issued_id<=e.issued_id),
+      'copies', (select count(*) from public.mystery_special_editions s
+                 join public.user_cards c on c.id=coalesce(s.evolved_instance_id,s.card_instance_id)
+                 where s.card_id=e.card_id)
+    )
+    from public.mystery_special_editions e
+    join public.user_cards current_copy on current_copy.id=p_instance_id
+    left join public.auctions a on a.id=e.auction_id
+    left join public.user_profiles profile on profile.user_id=a.buyer_id
+      and not exists(select from public.account_deletion_log d where d.user_id=a.buyer_id)
+    where (e.card_instance_id=p_instance_id or e.evolved_instance_id=p_instance_id)
+      and current_copy.card_id=e.card_id
+  );
+end $$;
+revoke all on function public.get_mystery_certificate(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.get_mystery_certificate(uuid) to authenticated;
 notify pgrst, 'reload schema';
 commit;

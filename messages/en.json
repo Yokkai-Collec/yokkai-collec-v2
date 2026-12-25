@@ -2005,6 +2005,23 @@
     "removeWishlistCard": "Remove {name} from your wishlist"
   },
   "collectionShared": {
+    "certificate": {
+      "title": "Authenticity certificate",
+      "edition": "Mystery Edition",
+      "date": "Auction date",
+      "participants": "Participants",
+      "firstOwner": "First owner",
+      "serial": "No.",
+      "price": "Winning bid",
+      "bids": "Bids",
+      "copies": "{count, plural, one {copy worldwide} other {copies worldwide}}",
+      "deleted": "Deleted account",
+      "retry": "Reload certificate",
+      "loading": "Loading certificate…",
+      "unknown": "Mystery character",
+      "zoom": "Enlarge",
+      "noArt": "Artwork unavailable"
+    },
     "blackFriday2026": "Black Friday 2026",
     "christmas2026": "Christmas 2026",
     "firstLrBadge": "First copy",

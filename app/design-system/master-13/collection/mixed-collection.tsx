@@ -5,7 +5,7 @@ import { PreviewCollection } from "./preview-collection";
 import type { CollectedCard } from "@/lib/data/cards";
 import { CollectionVisit, LocalMysteryCard } from "../gallery";
 import { Certificate } from "./certificate";
-import s from "../frames.module.css";
+import s from "@/components/mystery-cards/frames.module.css";
 import fr from "../fr.json";
 import en from "../en.json";
 

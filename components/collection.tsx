@@ -29,7 +29,8 @@ import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useProAccess, ProFeatureNotice } from "@/components/pro-access";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { CollectionVisit } from "@/components/mystery-cards/visit";
 import type {
   Card,
   CardFilter,
@@ -129,6 +130,14 @@ import {
   type CollectionGroup
 } from "@/lib/ui/collection-groups";
 import type { FirstLrCopySource } from "@/lib/data/first-lr-copies";
+
+const LiveMysteryCard = lazy(() => import("@/components/mystery-cards/reveal"));
+const LiveCertificate = lazy(
+  () => import("@/components/mystery-cards/certificate")
+);
+const mysteryPlaceholder = (
+  <div aria-busy="true" className="aspect-[5/7] rounded-xl bg-veil" />
+);
 
 // Optional display metadata, separate from the existing business types.
 export type CollectionPresentation = {
@@ -796,9 +805,6 @@ export function CollectionView({
     return [...byId.values()];
   }, [serverPagesEnabled, cards, seenCards, groupCopies]);
   const selectedMeta = selected ? presentation[selected.instanceId] : undefined;
-  const previewArt = localPreview && selected && renderPreviewCard?.(selected);
-  const certificate =
-    localPreview && selected && renderPreviewCertificate?.(selected);
   const folderPicker = selected && !customizing && !readOnly && onMoveCard && (
     <div className="yk-detail-folder">
       <label htmlFor="detail-card-folder" className="yk-section-title">
@@ -843,6 +849,48 @@ export function CollectionView({
             : (cosmeticPreview.finish ?? undefined)
       }
     : equippedCosmetics;
+  const showEditions = !localPreview && !adminRemoval && !renderCardControls;
+  const detailEdition = useEditionCheck(
+    showEditions && selected ? [selected] : []
+  );
+  const certified =
+    showEditions &&
+    selected &&
+    (selected.mysteryEdition ||
+      detailEdition.origins?.has(selected.instanceId));
+  const previewArt =
+    localPreview && selected ? (
+      renderPreviewCard?.(selected)
+    ) : certified && !customizing ? (
+      <Suspense fallback={mysteryPlaceholder}>
+        <LiveMysteryCard
+          key={selected.instanceId}
+          card={selected}
+          art={{
+            ...selectedMeta,
+            cosmetics: readOnly
+              ? selected.cosmetics
+              : (detailCosmetics ?? undefined),
+            christmasEffectDisabled: isChristmasEffectDisabled(selected),
+            fallbackImage: selected.catalogueImage,
+            christmasMotion: "full"
+          }}
+        />
+      </Suspense>
+    ) : null;
+  const certificate =
+    localPreview && selected ? (
+      renderPreviewCertificate?.(selected)
+    ) : certified ? (
+      <Suspense fallback={null}>
+        <LiveCertificate
+          key={selected.instanceId}
+          id={selected.instanceId}
+          rarity={selected.rarity}
+          compact={!readOnly}
+        />
+      </Suspense>
+    ) : null;
   const filtered = useMemo(
     () =>
       filterCollection(
@@ -1282,6 +1330,14 @@ export function CollectionView({
   const visibleGroups = remote
     ? shownGroups.slice(0, pageSize)
     : shownGroups.slice((activePage - 1) * pageSize, activePage * pageSize);
+  const checkGrid = showEditions && viewMode === "grid" && !selecting;
+  const gridEditions = useEditionCheck(
+    checkGrid
+      ? visibleGroups
+          .map(g => g.representative)
+          .filter(card => card.rarity === "LR" || card.rarity === "SSR")
+      : []
+  );
   const unlockHintRef = useRef<HTMLParagraphElement>(null);
   const unlocking = !!onUnlockCards && lockedOnly && viewMode === "grid";
   // Never carry hidden copies into an unlock after a filter change. Page changes keep the selection.
@@ -3297,100 +3353,59 @@ export function CollectionView({
                   className={`yk-card-grid yk-collection-grid`}
                   aria-label={tc("ownedCardGroups")}
                 >
-                  {visibleGroups.map(group => {
-                    const card = group.representative;
-                    if (localPreview && renderPreviewCard && !selecting) {
-                      const slot = renderPreviewCard(card, () =>
-                        viewCopy(card)
-                      );
-                      if (slot)
-                        return (
-                          <li key={group.key} className="min-w-0">
-                            {slot}
-                          </li>
-                        );
+                  <CollectionVisit
+                    key={
+                      readOnly
+                        ? displayStorageKey
+                        : displayStorageKey + ":" + activePage
                     }
-                    const copyCount = group.copyCount ?? group.cards.length;
-                    const meta = presentation[card.instanceId];
-                    const eligible = eligibleCopies(
-                      group.cards,
-                      id => !!presentation[id]?.frozen
-                    );
-                    const checked =
-                      eligible.length > 0 &&
-                      eligible.every(copy => selection.has(copy.instanceId));
-                    const partial =
-                      !checked &&
-                      eligible.some(copy => selection.has(copy.instanceId));
-                    const frozenCount = group.cards.filter(
-                      copy => presentation[copy.instanceId]?.frozen
-                    ).length;
-                    const lockedCount = group.cards.filter(
-                      copy => copy.locked
-                    ).length;
-                    return (
-                      <li key={group.key} className="min-w-0">
-                        <button
-                          type="button"
-                          disabled={
-                            selecting && (bulkBusy || eligible.length === 0)
-                          }
-                          className={`yk-collection-card ${selecting && (checked || partial) ? "yk-selected-card" : ""}`}
-                          aria-label={tc("groupAria", {
-                            action: selecting ? "select" : "view",
-                            name: card.name,
-                            rarity: card.rarity,
-                            count: copyCount
-                          })}
-                          aria-pressed={selecting ? checked : undefined}
-                          aria-haspopup={selecting ? undefined : "dialog"}
-                          onClick={() =>
-                            selecting
-                              ? toggleGroup(group.cards)
-                              : viewCopy(card)
-                          }
-                        >
-                          <CardShell interactive={false}>
-                            <YokaiCard
-                              {...card}
-                              christmasEffectDisabled={isChristmasEffectDisabled(
-                                card
-                              )}
-                              cosmetics={
-                                readOnly
-                                  ? card.cosmetics
-                                  : cardCosmetics?.equipped[card.instanceId]
-                              }
-                              firstLrCopy={group.firstLrCopy}
-                              copyInstanceIds={group.cards.map(
-                                copy => copy.instanceId
-                              )}
-                              image={card.image}
-                              {...meta}
-                              animated={!readOnly}
-                              imageSizes={COLLECTION_CARD_IMAGE_SIZES}
-                              rarityAccessory={
-                                group.copyCount !== undefined
-                                  ? group.copyCount > 1 && (
-                                      <span className="yk-collection-copy-count">
-                                        ×{group.copyCount}
-                                      </span>
-                                    )
-                                  : group.cards.length > 1 && (
-                                      <span className="yk-collection-copy-count">
-                                        ×{group.cards.length}
-                                      </span>
-                                    )
-                              }
-                            />
-                          </CardShell>
-                          {selecting && eligible.length > 0 && (
-                            <span
-                              className={`yk-selection-check ${checked || partial ? "yk-checked" : ""}`}
-                            >
-                              {checked ? "✓" : partial ? "−" : ""}
-                            </span>
-                          )}
+                  >
+                    {visibleGroups.map((group, position) => {
+                      const card = group.representative;
+                      if (localPreview && renderPreviewCard && !selecting) {
+                        const slot = renderPreviewCard(card, () =>
+                          viewCopy(card)
+                        );
+                        if (slot)
+                          return (
+                            <li key={group.key} className="min-w-0">
+                              {slot}
+                            </li>
+                          );
+                      }
+                      const copyCount = group.copyCount ?? group.cards.length;
+                      const meta = presentation[card.instanceId];
+                      const canReveal =
+                        checkGrid &&
+                        (card.rarity === "LR" || card.rarity === "SSR");
+                      if (
+                        canReveal &&
+                        gridEditions.checking &&
+                        !card.mysteryEdition
+                      )
+                        return <li key={group.key}>{mysteryPlaceholder}</li>;
+                      const mystery =
+                        canReveal &&
+                        (card.mysteryEdition ||
+                          gridEditions.origins?.has(card.instanceId));
+                      const eligible = eligibleCopies(
+                        group.cards,
+                        id => !!presentation[id]?.frozen
+                      );
+                      const checked =
+                        eligible.length > 0 &&
+                        eligible.every(copy => selection.has(copy.instanceId));
+                      const partial =
+                        !checked &&
+                        eligible.some(copy => selection.has(copy.instanceId));
+                      const frozenCount = group.cards.filter(
+                        copy => presentation[copy.instanceId]?.frozen
+                      ).length;
+                      const lockedCount = group.cards.filter(
+                        copy => copy.locked
+                      ).length;
+                      const cardStatus = (
+                        <>
                           {group.cards.some(
                             copy => presentation[copy.instanceId]?.isNew
                           ) && (
@@ -3413,25 +3428,123 @@ export function CollectionView({
                               {tc("inAuction")}
                             </span>
                           )}
-                        </button>
-                        {!renderCardControls && (
-                          <CollectionCardMeta
-                            edition={
-                              isChristmasEditionCard(card)
-                                ? "christmas"
-                                : isBlackoutCard(card)
-                                  ? "blackout"
-                                  : undefined
-                            }
-                            instanceIds={group.cards.map(
-                              copy => copy.instanceId
-                            )}
-                          />
-                        )}
-                        {renderCardControls?.(group)}
-                      </li>
-                    );
-                  })}
+                        </>
+                      );
+                      return (
+                        <li key={group.key} className="min-w-0">
+                          {mystery ? (
+                            <Suspense fallback={mysteryPlaceholder}>
+                              <LiveMysteryCard
+                                key={card.instanceId}
+                                card={card}
+                                position={position}
+                                status={cardStatus}
+                                onOpen={() => viewCopy(card)}
+                                art={{
+                                  ...meta,
+                                  christmasEffectDisabled:
+                                    isChristmasEffectDisabled(card),
+                                  cosmetics: readOnly
+                                    ? card.cosmetics
+                                    : cardCosmetics?.equipped[card.instanceId],
+                                  firstLrCopy: group.firstLrCopy,
+                                  copyInstanceIds: group.cards.map(
+                                    copy => copy.instanceId
+                                  ),
+                                  imageSizes: COLLECTION_CARD_IMAGE_SIZES,
+                                  animated: !readOnly,
+                                  rarityAccessory: copyCount > 1 && (
+                                    <span className="yk-collection-copy-count">
+                                      ×{copyCount}
+                                    </span>
+                                  )
+                                }}
+                              />
+                            </Suspense>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={
+                                selecting && (bulkBusy || eligible.length === 0)
+                              }
+                              className={`yk-collection-card ${selecting && (checked || partial) ? "yk-selected-card" : ""}`}
+                              aria-label={tc("groupAria", {
+                                action: selecting ? "select" : "view",
+                                name: card.name,
+                                rarity: card.rarity,
+                                count: copyCount
+                              })}
+                              aria-pressed={selecting ? checked : undefined}
+                              aria-haspopup={selecting ? undefined : "dialog"}
+                              onClick={() =>
+                                selecting
+                                  ? toggleGroup(group.cards)
+                                  : viewCopy(card)
+                              }
+                            >
+                              <CardShell interactive={false}>
+                                <YokaiCard
+                                  {...card}
+                                  christmasEffectDisabled={isChristmasEffectDisabled(
+                                    card
+                                  )}
+                                  cosmetics={
+                                    readOnly
+                                      ? card.cosmetics
+                                      : cardCosmetics?.equipped[card.instanceId]
+                                  }
+                                  firstLrCopy={group.firstLrCopy}
+                                  copyInstanceIds={group.cards.map(
+                                    copy => copy.instanceId
+                                  )}
+                                  image={card.image}
+                                  {...meta}
+                                  animated={!readOnly}
+                                  imageSizes={COLLECTION_CARD_IMAGE_SIZES}
+                                  rarityAccessory={
+                                    group.copyCount !== undefined
+                                      ? group.copyCount > 1 && (
+                                          <span className="yk-collection-copy-count">
+                                            ×{group.copyCount}
+                                          </span>
+                                        )
+                                      : group.cards.length > 1 && (
+                                          <span className="yk-collection-copy-count">
+                                            ×{group.cards.length}
+                                          </span>
+                                        )
+                                  }
+                                />
+                              </CardShell>
+                              {selecting && eligible.length > 0 && (
+                                <span
+                                  className={`yk-selection-check ${checked || partial ? "yk-checked" : ""}`}
+                                >
+                                  {checked ? "✓" : partial ? "−" : ""}
+                                </span>
+                              )}
+                              {cardStatus}
+                            </button>
+                          )}
+                          {!renderCardControls && (
+                            <CollectionCardMeta
+                              edition={
+                                isChristmasEditionCard(card)
+                                  ? "christmas"
+                                  : isBlackoutCard(card)
+                                    ? "blackout"
+                                    : undefined
+                              }
+                              instanceIds={group.cards.map(
+                                copy => copy.instanceId
+                              )}
+                            />
+                          )}
+                          {renderCardControls?.(group)}
+                        </li>
+                      );
+                    })}
+                  </CollectionVisit>
                 </ul>
               )}
               {viewMode !== "panini" && matchingGroups > 0 && (

@@ -114,6 +114,10 @@ function load(relative) {
           return {
             __esModule: true,
             default: (loader, options) => {
+              if (
+                loader.toString().includes("@/components/auction-bid-history")
+              )
+                return load("components/auction-bid-history.tsx").default;
               if (loader.toString().includes("@/components/auction-outcome")) {
                 const outcome = load("components/auction-outcome.tsx");
                 return loader.toString().includes("AuctionStatus")
@@ -2760,7 +2764,7 @@ test("la Collection groupe les tuiles et sélectionne tous les exemplaires dispo
   );
   assert.match(
     normalizeWhitespace(source),
-    normalizeWhitespace(/visibleGroups\.map\(group=>/)
+    normalizeWhitespace(/visibleGroups\.map\(\(group,position\)=>/)
   );
   assert.match(
     normalizeWhitespace(source),

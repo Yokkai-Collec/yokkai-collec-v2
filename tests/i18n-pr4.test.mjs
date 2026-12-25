@@ -430,16 +430,22 @@ test("social ICU counts and interpolated player names resolve in both languages"
 // Card customization adds the equipped grid and detail previews to CollectionView.
 // The Christmas card effect adds its owned-card setting to those previews.
 const golden = {
+  "components/mystery-cards/reveal.tsx":
+    "d6a1affa96a0330c66f5608a60f77c1ee6527e8516dc6ab97d7fa12d09fd76fb",
+  "components/mystery-cards/certificate.tsx":
+    "33c5433b911319cfa800d6a7b4b0fe20fc1e2af8d7d1663a19893c0e3c8c3466",
   "components/community-views.tsx":
     // The optional catalogue card renderer adds a conditional; default card/RPC signatures only change indentation.
     // Black market tiles use responsive images, a live label and no eager link prefetch.
-    "4d37d08bc93d4f38e9189cefbdebd0e65df6ad028d7cbd7e0ff5eed620e78237",
+    // Listing IDs allow the market to resolve the exact Mystery edition.
+    "e54276b81e2897f2789df2d58346fdfe001ddf023f09c9ba5f61da8f9610a7e9",
   "components/trades.tsx":
     "7d40dec00e9e3094ee74a289d6a384f83309d229059713774318c8f9f2680e3e",
   "components/collection.tsx":
     // Prestige stage replaces the Master label on the grid and both detail cards.
     // Public groups carry the full copy count and LR #1 source on a single card.
-    "9ce334aed024a875bbc927a223079ccc8b4af23f5a05a05fdf05304e335bd116",
+    // Mystery slots wrap the standard grid. Fusion previews carry the inherited edition.
+    "a4f95d41b51b88a166a0094a6f9c6a2e194bc1ce6f4736e4cd096ea6fe4eb99b",
   "components/conversation-trade.tsx":
     "2a52f8358cd939dafe6bc0fce9429c43005751db37fd7bd64baa550ab593a549",
   "lib/data/market.ts":
@@ -470,7 +476,12 @@ test("PR4 retains exact card markup, RPC names and RPC arguments", () => {
     function visit(node) {
       if (
         ((ts.isJsxSelfClosingElement(node) || ts.isJsxElement(node)) &&
-          ["YokaiCard", "CardShell"].includes(
+          [
+            "YokaiCard",
+            "CardShell",
+            "LiveMysteryCard",
+            "LiveCertificate"
+          ].includes(
             (node.tagName ?? node.openingElement.tagName).getText(ast)
           )) ||
         (ts.isCallExpression(node) &&

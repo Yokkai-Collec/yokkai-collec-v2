@@ -467,6 +467,7 @@ const allowlist = {
   "public.get_achievements()": ["authenticated"], // Reads the current player's achievement progress.
   "public.get_auction(uuid)": ["authenticated"], // Marketplace detail with viewer access checks.
   "public.get_mystery_special_editions(uuid[], boolean)": ["authenticated"], // Public dates and counts for requested copies only.
+  "public.get_mystery_certificate(uuid)": ["authenticated"], // Public provenance of one surviving copy. No player IDs.
   "public.my_pending_mystery_choices()": ["authenticated"], // Only the caller's outstanding awards.
   "public.choose_mystery_card(uuid, integer)": ["authenticated"], // Only the winner can keep one of the two frozen options.
   "public.get_mystery_auction_event()": ["authenticated"], // Public event timing and the same authenticated auction detail; no write path.

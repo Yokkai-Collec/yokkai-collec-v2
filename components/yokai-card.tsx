@@ -79,6 +79,7 @@ export type YokaiCardProps = {
   imageLoading?: "lazy" | "eager";
   categoryAccessory?: ReactNode;
   rarityAccessory?: ReactNode;
+  mysteryReveal?: { layers: ReactNode; badge: ReactNode; joined: string };
   cosmetics?: CardCosmeticLoadout;
 };
 // Grid size for card tiles: about 190 px on desktop, 2 columns on phones.
@@ -571,6 +572,7 @@ export function YokaiCard({
   imageSizes,
   categoryAccessory,
   rarityAccessory,
+  mysteryReveal,
   cosmetics: loadout
 }: YokaiCardProps) {
   const { prestige, frame, stage } = useCardPrestige(
@@ -865,6 +867,7 @@ export function YokaiCard({
               ✦
             </span>
           ))}
+          {mysteryReveal?.layers}
           <div className="yk-card-content">
             <div className="yk-card-top">
               <span className="yk-card-category" title={category}>
@@ -888,19 +891,23 @@ export function YokaiCard({
                 )}
                 {(holo || evolved || masterBadge) && (
                   <span
-                    className={`yk-shiny-badge${evolved || masterBadge ? " yk-evolved-badge" : ""}`}
+                    className={`yk-shiny-badge${evolved || masterBadge ? " yk-evolved-badge" : ""}${evolved && mysteryReveal ? " " + mysteryReveal.joined : ""}`}
                     data-master={masterBadge ? "" : undefined}
                     title={
                       masterBadge ?? cardRarityLabel(rarity, shiny, isEvolved)
                     }
                   >
                     {evolved || masterBadge ? (
-                      <InfinitySymbol className="yk-evolved-symbol" />
+                      <>
+                        <InfinitySymbol className="yk-evolved-symbol" />
+                        {evolved && mysteryReveal?.badge}
+                      </>
                     ) : (
                       "✦"
                     )}
                   </span>
                 )}
+                {!evolved && mysteryReveal?.badge}
                 {boreal && (
                   <span className="yk-diamond-badge" aria-hidden="true" />
                 )}
@@ -978,7 +985,7 @@ export function YokaiCard({
             source={firstLrCopy}
           />
         )}
-      {!blackoutPreview && (
+      {!blackoutPreview && !mysteryReveal && (
         <MysteryEdition
           instanceId={instanceId}
           listingId={listingId}

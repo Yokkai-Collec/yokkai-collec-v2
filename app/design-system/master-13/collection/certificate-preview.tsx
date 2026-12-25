@@ -11,7 +11,7 @@ import fr from "../fr.json";
 import en from "../en.json";
 import { CollectionVisit, LocalMysteryCard } from "../gallery";
 import { Certificate } from "./certificate";
-import s from "./certificate.module.css";
+import s from "@/components/mystery-cards/certificate.module.css";
 
 // Historical results, independent of the current inventory and the V2 threshold.
 const sales = [

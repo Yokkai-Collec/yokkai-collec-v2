@@ -2005,6 +2005,23 @@
     "removeWishlistCard": "Retirer {name} de ta liste de souhaits"
   },
   "collectionShared": {
+    "certificate": {
+      "title": "Certificat d’authenticité",
+      "edition": "Édition Mystère",
+      "date": "Enchère du",
+      "participants": "Participants",
+      "firstOwner": "Premier propriétaire",
+      "serial": "N°",
+      "price": "Offre gagnante",
+      "bids": "Offres",
+      "copies": "{count, plural, one {exemplaire dans le monde} other {exemplaires dans le monde}}",
+      "deleted": "Compte supprimé",
+      "retry": "Recharger le certificat",
+      "loading": "Chargement du certificat…",
+      "unknown": "Personnage mystère",
+      "zoom": "Agrandir",
+      "noArt": "Illustration indisponible"
+    },
     "blackFriday2026": "Black Friday 2026",
     "christmas2026": "Christmas 2026",
     "firstLrBadge": "Premier exemplaire",
