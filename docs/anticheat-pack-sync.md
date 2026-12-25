@@ -28,6 +28,17 @@ Il faut au moins six coïncidences sur des lots temporisés de même taille à 2
 - Il faut trois correspondances sur 24 heures avec au moins dix minutes entre chacune des trois retenues. La dernière doit dater d’au plus une heure. Le total affiché comprend aussi les autres correspondances de la fenêtre.
 - Le serveur mesure les heures de traitement. Un foyer partagé ou deux joueurs qui jouent ensemble peuvent déclencher une alerte. Il faut examiner le contexte avant de conclure.
 
+## Séries courtes répétées et horaires décalés
+
+Ces deux contrôles portent sur les lots de Regular Packs obtenus par recharge (×1, ×5 ou ×10). Ils excluent les transactions mixtes, les bonus, les administrateurs et les comptes exemptés. Chaque transaction compte pour un lot à la première ouverture. La dernière observation doit dater d’au plus une heure.
+
+- **Cadence répétée** — sur sept jours, deux séries de cinq lots de même taille doivent présenter huit intervalles compris entre 2 et 65 minutes. L’écart entre le plus long et le plus court ne doit pas dépasser deux secondes. Les séries se terminent sur deux dates distinctes à Paris, à au moins six heures d’écart, avec une interruption de plus de 65 minutes entre les sessions. Une longue série qui traverse minuit ne suffit donc pas. Le détecteur ne cible aucune durée particulière.
+- **Ouvertures rapprochées** — sur 24 heures, une paire doit présenter au moins dix coïncidences à 60 secondes ou moins, dont cinq à 30 secondes ou moins, réparties sur au moins quatre heures. Les lots doivent avoir la même taille et être mutuellement les plus proches. Chaque groupe de coïncidences séparées de moins de dix minutes compte une fois. Les coïncidences retenues doivent couvrir au moins un quart des lots admissibles de chacun. Cette règle fonctionne avec ou sans réseau commun.
+
+Le calcul s’exécute dans la tâche existante, hors des ouvertures de packs. Le serveur lit l’historique indexé des joueurs récemment actifs et limite les comparaisons entre joueurs aux lots proches dans le temps. Aucune nouvelle donnée personnelle n’est conservée.
+
+Chaque nouveau signal donne une priorité de **70** pour Turnstile, avec la même expiration que les autres observations. Si plusieurs règles s’appliquent en même temps à un compte ou à une paire, chaque priorité garde sa propre échéance. Discord reçoit une seule alerte par catégorie et par sujet sur 24 heures. Le message privilégie le score le plus élevé, puis la règle initiale en cas d’égalité. Un signal reste à examiner manuellement, sans sanction automatique.
+
 ## Exploitation
 
 À chaque passage, le détecteur enregistre dans `pack_review_priorities` l’heure de la dernière observation pour chaque joueur et chaque priorité. Les deux membres d’une paire sont pris en compte. Une paire sur réseau commun reçoit une priorité de 70. Les comptes administrateurs et exemptés sont exclus. Aucun score de risque, solde ou droit des joueurs ne change. Le verrou de transaction évite deux passages simultanés.
@@ -44,6 +55,8 @@ select count(distinct player) as joueurs_signales from public.pack_review_priori
 where observed_at>now()-interval '24 hours' and observed_at<=now();
 select count(*) from public.anticheat_pack_sync_candidates();
 select count(*) from public.anticheat_pack_automation_candidates();
+select details->>'pattern' as signal, count(*)
+from public.anticheat_pack_pattern_candidates() group by 1;
 select count(*) as alertes, count(d.dispatched_at) as livrees
 from public.anticheat_events e
 join public.anticheat_discord_outbox d on d.event_id=e.id
