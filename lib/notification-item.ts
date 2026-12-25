@@ -275,9 +275,11 @@ export function notificationItem(
       text:
         notification.type === "mystery_auction_started"
           ? t("notificationMysteryStarted")
-          : t("notificationMysteryResult", {
-              cardName: notification.cardName ?? t("notificationCardFallback")
-            }),
+          : notification.cardName
+            ? t("notificationMysteryResult", {
+                cardName: notification.cardName
+              })
+            : t("notificationMysteryPending"),
       href: `/market/${notification.referenceId}`,
       kind: "mystery-auction"
     };

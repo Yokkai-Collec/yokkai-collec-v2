@@ -2515,6 +2515,7 @@
     "notificationReferralEventText": "You received {amount, number} Karas. See your Referral Event rewards.",
     "notificationMysteryTitle": "Mystery Auction",
     "notificationMysteryStarted": "The event has started! Join the mystery auction.",
+    "notificationMysteryPending": "The auction has ended. See both cards while the winner makes their choice.",
     "notificationMysteryResult": "The auction has ended: the mystery card was {cardName}. View the result.",
     "events": "Events",
     "notificationReferralEventPack": "Milestone reached! You receive a special Decision Pack with {count, number} LR cards.",

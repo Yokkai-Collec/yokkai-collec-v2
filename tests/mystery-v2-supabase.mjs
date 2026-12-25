@@ -115,6 +115,79 @@ async function account(prefix) {
   return { db, id: user.id, reconnect };
 }
 
+// Match the bell's filtered INSERT/UPDATE subscriptions. The protected feed
+// remains authoritative, including for a winner who reconnects after closing.
+const sockets = new Set();
+async function listen(db, userId) {
+  sockets.add(db);
+  const events = [];
+  const channel = db.channel(`notifications:${userId}:${randomUUID()}`);
+  for (const event of ["INSERT", "UPDATE"]) {
+    channel.on(
+      "postgres_changes",
+      {
+        event,
+        schema: "public",
+        table: "notifications",
+        filter: `user_id=eq.${userId}`
+      },
+      payload => events.push(payload)
+    );
+  }
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("Realtime subscription timed out")),
+      15000
+    );
+    // SUBSCRIBED only confirms the channel join. Wait for WAL delivery to be ready.
+    channel.on("system", {}, msg => {
+      if (msg.extension === "postgres_changes" && msg.status === "ok") {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+    channel.subscribe(status => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        clearTimeout(timer);
+        reject(new Error("Realtime: " + status));
+      }
+    });
+  });
+  return async (type, id, event = "INSERT") => {
+    const limit = Date.now() + 15000;
+    while (Date.now() < limit) {
+      const match = events.find(
+        p =>
+          p.eventType === event &&
+          p.new.type === type &&
+          p.new.reference_id === id
+      );
+      if (match) {
+        assert.ok(events.every(p => p.new.user_id === userId));
+        const feed = ok(
+          await db.rpc("list_notifications", {
+            p_limit: 30,
+            p_include_progress: true
+          })
+        );
+        const item = feed.items.find(n => n.id === match.new.id);
+        assert.equal(item?.referenceId, id);
+        assert.equal(item.type, type);
+        return item;
+      }
+      await delay(50);
+    }
+    throw new Error(
+      "Missing Realtime " +
+        event +
+        " " +
+        type +
+        "; received " +
+        events.map(p => p.new.type)
+    );
+  };
+}
+
 async function verify() {
   const players = [await account("Bid"), await account("Bid")];
   const ids = players.map(p => "'" + p.id + "'").join(",");
@@ -187,7 +260,17 @@ async function verify() {
   assert.equal(balance(other), 9940);
   assert.equal(balance(winner), 10000);
   assert.equal((await detail(other.db)).mysteryV2.participants, 1);
+  const receive = await listen(other.db, other.id);
   ok(await bid(winner.db, 70));
+  const alert = await receive("outbid", id);
+  assert.equal(alert.readAt, null);
+  ok(
+    await other.db.rpc("mark_notification_read", {
+      p_notification_id: alert.id
+    })
+  );
+  assert.ok((await receive("outbid", id, "UPDATE")).readAt);
+  console.log("Realtime outbid and mark-as-read OK");
   assert.equal(balance(other), 10000);
   assert.equal(balance(winner), 9930);
   assert.equal((await chat(winner.db)).canPost, true);
@@ -204,6 +287,9 @@ async function verify() {
     select public.settle_expired_auctions();`);
   ok(await winner.db.auth.signOut());
   close(sale);
+  const notice = await receive("mystery_auction_result", id);
+  assert.equal(notice.cardName, null);
+  console.log("Realtime result before choice OK");
   const result = await detail(other.db);
   assert.equal(result.status, "sold");
   assert.equal(result.buyerId, winner.id);
@@ -257,11 +343,14 @@ async function verify() {
   assert.equal(balance(winner), 9930);
   console.log("Conflicting choices, single mint, edition and history OK");
 
+  const receiveWinner = await listen(tabA, winner.id);
   const second = open(2);
   ok(await bid(tabA, 60, second));
   sql(`insert into public.bids(auction_id,bidder_id,amount)
     select '${second.p_auction_id}',bidder_id,50 from public.bids where auction_id='${id}' and bidder_id not in (${ids}) limit 74;`);
   close(second);
+  await receiveWinner("mystery_auction_result", second.p_auction_id);
+  console.log("Realtime result after reconnect OK");
   assert.equal((await pending(tabA))[0].id, second.p_auction_id);
   sql(`update public.mystery_v2_rounds set deadline=now()-interval '1 second',fallback=1 where auction_id='${second.p_auction_id}';
     select public.expire_mystery_choices();select public.expire_mystery_choices();`);
@@ -274,6 +363,34 @@ async function verify() {
   assert.equal((await history(other.db)).length, 2);
   assert.equal(balance(winner), 9870);
   console.log("Expired fallback, repeated worker and late selection OK");
+
+  // Advance only the opener's clock past the daily reveal break. Both clients
+  // must see the same sale, each through its own protected notification.
+  const nextId =
+    sql(`do $$begin execute replace(pg_get_functiondef('public.create_daily_mystery_auction()'::regprocedure),
+    'clock_timestamp()','''2099-01-08 11:00+00''::timestamptz');end$$;
+    select public.create_daily_mystery_auction();
+    select id from public.auctions where is_mystery and status='active';`);
+  assert.ok(nextId);
+  const [first, secondNotice] = await Promise.all([
+    receive("mystery_auction_started", nextId),
+    receiveWinner("mystery_auction_started", nextId)
+  ]);
+  assert.notEqual(first.id, secondNotice.id);
+  const spectatorFeed = ok(
+    await other.db.rpc("list_notifications", {
+      p_limit: 30,
+      p_include_progress: true
+    })
+  );
+  assert.ok(
+    !spectatorFeed.items.some(n => n.referenceId === second.p_auction_id)
+  );
+  assert.equal(
+    spectatorFeed.items.find(n => n.id === notice.id)?.cardName,
+    options[a].name
+  );
+  console.log("Realtime opening, recipient isolation and resolved result OK");
 }
 const workdir = mkdtempSync(join(tmpdir(), "yokkai-mystery-"));
 const cli = fileURLToPath(
@@ -345,14 +462,18 @@ try {
   supabase(
     "start",
     "-x",
-    "studio,postgres-meta,edge-runtime,logflare,vector,realtime,imgproxy,mailpit,supavisor"
+    "studio,postgres-meta,edge-runtime,logflare,vector,imgproxy,mailpit,supavisor"
   );
   const status = JSON.parse(supabase("status", "-o", "json"));
   assert.equal(status.API_URL, endpoint);
   key = status.ANON_KEY;
   assert.ok(key);
   migrate();
-  await verify();
+  try {
+    await verify();
+  } finally {
+    for (const db of sockets) await db.removeAllChannels();
+  }
 } finally {
   supabase("stop", "--no-backup");
   rmSync(workdir, { recursive: true, force: true });

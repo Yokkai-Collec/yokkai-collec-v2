@@ -2515,6 +2515,7 @@
     "notificationReferralEventText": "Tu as reçu {amount, number} Karas. Retrouve tes récompenses du Referral Event.",
     "notificationMysteryTitle": "Mystery Auction",
     "notificationMysteryStarted": "L’event a commencé ! Découvre l’enchère mystère.",
+    "notificationMysteryPending": "L’enchère est terminée. Découvre les deux cartes en attendant le choix du gagnant.",
     "notificationMysteryResult": "L’enchère est terminée : la carte mystère était {cardName}. Consulte le résultat.",
     "events": "Événements",
     "notificationReferralEventPack": "Palier atteint ! Tu reçois un Decision Pack spécial de {count, number} LR.",

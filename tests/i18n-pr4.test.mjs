@@ -167,6 +167,12 @@ test("all notification codes resolve in EN/FR without translating player or card
       t
     );
     assert.equal(grouped.href, "/market/requests?view=mine&status=filled");
+    const pending = exports.notificationItem(
+      { ...input, type: "mystery_auction_result", cardName: null },
+      t
+    );
+    assert.equal(pending.href, "/market/ref");
+    assert.match(pending.text, locale === "fr" ? /deux cartes/ : /both cards/);
     for (const type of types) {
       const item = exports.notificationItem(
         { ...input, type },
