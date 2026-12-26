@@ -92,7 +92,7 @@
   align-content: start;
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr);
-  gap: 4px;
+  gap: 4px 12px;
   margin: 0;
   padding: 16px;
   border: 1px solid #344964;
@@ -102,7 +102,9 @@
 .yk-feed-avatar {
   grid-row: 1;
   grid-column: 1;
-  align-self: start;
+  display: grid;
+  place-items: center;
+  height: 42px;
 }
 .yk-feed-post-content {
   display: contents;
@@ -111,6 +113,7 @@
 .yk-feed-post-content > header {
   grid-column: 2;
   grid-row: 1;
+  container: feed-byline / inline-size;
   max-height: 42px;
   overflow: hidden;
   align-self: center;
@@ -128,7 +131,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   color: #f3f7ff;
-  font-size: 15px;
+  font-size: max(15px, var(--player-name-compact));
   font-weight: 600;
 }
 .yk-feed-text {
@@ -245,7 +248,6 @@
     padding-inline: 16px;
   }
   .yk-feed-post {
-    gap: 4px;
     margin: 0;
     padding: 16px 12px;
     grid-template-columns: 42px minmax(0, 1fr);
@@ -603,19 +605,23 @@
   row-gap: 0;
   line-height: 14px;
 }
-.yk-feed-author:has(.yl-star) {
+.yk-feed-author:has(.yk-styled-player-name) {
   display: flex;
   align-items: center;
 }
-.yk-feed-author:has(.yl-star) .yk-styled-player-name {
+.yk-feed-author .yk-styled-player-name {
   flex-wrap: nowrap;
-  min-width: 0;
+  gap: 3px;
 }
-.yk-feed-author:has(.yl-star) .yk-style-name {
+.yk-feed-author :is(.yk-style-name, .legacy-gold) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 20px;
+}
+@container feed-byline (max-width: 175px) {
+  .yk-feed-author .yk-style-cosmetic-badge {
+    display: none;
+  }
 }
 @media (max-width: 480px) {
   .yk-feed-post-content > header:has(.yl-star) > span[aria-hidden] {

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="metal" x1="0" y1=".15" x2="1" y2=".8">
+      <stop offset="0%" stop-color="#15121e"/>
+      <stop offset="20%" stop-color="#6b6887"/>
+      <stop offset="40%" stop-color="#ece6ff"/>
+      <stop offset="60%" stop-color="#78749b"/>
+      <stop offset="80%" stop-color="#34364f"/>
+      <stop offset="100%" stop-color="#1b1628"/>
+    </linearGradient>
+    <linearGradient id="gem" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe8ff"/>
+      <stop offset="33%" stop-color="#9179ff"/>
+      <stop offset="67%" stop-color="#3f2968"/>
+      <stop offset="100%" stop-color="#d8afff"/>
+    </linearGradient>
+    <g id="charm">
+      <path d="M0 0v9" stroke="#e1dafe" stroke-dasharray=".1 2.5" stroke-width="1.8"/>
+      <path d="M0 8 3 14 0 20-3 14Z" fill="url(#gem)" stroke="#eee6ff"/>
+      <path d="M0 8v12l-2-6Z" fill="white" opacity=".62"/>
+    </g>
+    <g id="band">
+      <path d="M14 37Q8 26 6 13q13 13 19 10l-2-15 13 7 3-10q4 12 11 10v6Q25 23 14 37Z" stroke="#e7e2f6" fill="url(#metal)" stroke-width="1.2"/>
+      <path d="M6 13q11 13 14 16l-6 7Zm17-5 5 15 7-5Zm16-3 2 12 7-2Z" fill="#121324"/>
+      <path d="M6 13q13 20 17 10T39 5" stroke="#aba6cc"/>
+      <path d="M11 30Q17 51 24 28q6 9 23-8" stroke="#fff8ff" stroke-width="1.6" stroke-dasharray=".35 2.8"/>
+      <path d="M13 30Q7 49 23 30q4 7 26-11" stroke="#b3add2" stroke-width=".8"/>
+      <path d="M13 32Q28 17 50 17" stroke="#c5b7df" stroke-width="1.9"/>
+      <use href="#charm" transform="translate(11 31)"/>
+      <use href="#charm" transform="translate(24 28) scale(.67)"/>
+      <use href="#charm" transform="translate(6 10) scale(.44)"/>
+    </g>
+    <path id="star" d="M0-6Q.6-.6 5 0 .6.6 0 6-.6.6-5 0-.6-.6 0-6Z" fill="#fffdf7"/>
+  </defs>
+  <use href="#band"/>
+  <use href="#band" transform="translate(100) scale(-1 1)"/>
+  <path d="M50 1 57 12 64 9 61 19 50 26 39 19 36 9 43 12Z" stroke="#f6efff" fill="url(#metal)"/>
+  <path d="M50 4 57 15 50 24 43 15Z" fill="url(#gem)" stroke="#f4ecff"/>
+  <path d="M50 4 50 15 43 15Z" fill="#f3edff"/>
+  <path d="M50 15 57 15 50 24Z" fill="#524166"/>
+  <use href="#star" transform="translate(47 11) scale(.9)"/>
+  <use href="#star" transform="translate(14 29) scale(.75)"/>
+  <use href="#star" transform="translate(77 21) scale(.8)"/>
+</svg>

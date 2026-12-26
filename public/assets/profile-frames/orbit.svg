@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="spectrum" x1=".2" y1="0" x2=".8" y2="1">
+      <stop offset="0%" stop-color="#5547ff"/>
+      <stop offset="25%" stop-color="#d18dff"/>
+      <stop offset="50%" stop-color="#90d6ff"/>
+      <stop offset="75%" stop-color="#12f0fb"/>
+      <stop offset="100%" stop-color="#0ba2dc"/>
+    </linearGradient>
+    <radialGradient id="mist" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#7953ff" stop-opacity=".0"/>
+      <stop offset=".64" stop-color="#8548ff" stop-opacity="0"/>
+      <stop offset=".79" stop-color="#6ecaff" stop-opacity=".6"/>
+      <stop offset=".93" stop-color="#874cff" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#8859ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="light" cx=".5" cy=".5" r=".5">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset=".19" stop-color="#b6f4ff" stop-opacity=".8"/>
+      <stop offset=".47" stop-color="#41bbff" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#4873ff" stop-opacity="0"/>
+    </radialGradient>
+    <path id="arc" d="M15 66C1 46 20 9 53 11c17 1 32 13 34 31C81 21 66 14 54 14 33 12 11 31 15 66Z"/>
+    <path id="star" d="M0-6Q.6-.6 5 0 .6.6 0 6-.6.6-5 0-.6-.6 0-6Z" fill="#fffdf7"/>
+  </defs>
+  <circle cx="50" cy="50" r="50" fill="url(#mist)"/>
+  <circle cx="50" cy="50" r="38" stroke="url(#spectrum)" stroke-width="2.4"/>
+  <g fill="url(#spectrum)">
+    <use href="#arc"/>
+    <use href="#arc" transform="rotate(176 50 50)"/>
+  </g>
+  <g stroke="url(#spectrum)" opacity=".92">
+    <ellipse cx="50" cy="50" rx="43" ry="36" transform="rotate(38 50 50)" stroke-dasharray="80 16 31 12 63 17"/>
+    <ellipse cx="50" cy="50" rx="35" ry="42" transform="rotate(35 50 50)" stroke-dasharray="45 8 12 20 95 25" stroke-width=".8"/>
+    <circle cx="50" cy="50" r="41.4" stroke-dasharray="3 5 71 15 9 37 60 17" stroke-width=".65"/>
+  </g>
+  <path d="M10 56C6 19 43 2 62 13 41 8 11 21 10 56ZM93 44C92 85 61 98 37 87q43 5 56-43Z" fill="#d1ffff"/>
+  <circle cx="24" cy="21" r="18" fill="url(#light)"/>
+  <circle cx="77" cy="78" r="20" fill="url(#light)"/>
+  <use href="#star" transform="translate(24 21) rotate(25)"/>
+  <use href="#star" transform="translate(77 78) rotate(-23) scale(.8)"/>
+</svg>

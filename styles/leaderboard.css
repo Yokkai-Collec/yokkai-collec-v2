@@ -280,7 +280,7 @@
   grid-row: 1;
   min-width: 0;
   min-height: 42px;
-  font-size: 15px;
+  font-size: max(15px, var(--player-name-body));
   overflow-wrap: anywhere;
 }
 .yk-leaderboard-player strong small {

@@ -234,6 +234,7 @@ test("API metadata controls owner moderation and stranger notice, with old paylo
         React.createElement("div", { "data-optional": String(hideUnavailable) })
     },
     "@/components/styled-player-name": { StyledPlayerName: ({ name }) => name },
+    "@/components/styled-player-avatar": { StyledPlayerAvatar: ui.Avatar },
     "@/lib/data/profile-wall": { liveWall: {} }
   });
   const props = {

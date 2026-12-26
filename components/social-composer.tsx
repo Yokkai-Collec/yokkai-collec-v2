@@ -65,6 +65,7 @@ export function SocialComposer() {
                 ownerId={viewer.id}
                 pseudo={viewer.pseudo}
                 avatarUrl={viewer.avatarUrl}
+                profileStyle={viewer.profileStyle}
                 isMe
                 isPublic={viewer.isPublic}
                 canRead

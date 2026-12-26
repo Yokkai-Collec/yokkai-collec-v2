@@ -1,91 +1,120 @@
 import { readableNameColor } from "@/lib/ui/name-contrast";
 import type { CSSProperties } from "react";
 
-// Cosmetic presentation only; membership is always checked on the server.
+// The UI supplies the base type size. Match the optical height and density
+// of each face relative to Sora, without scaling the row or its badges.
 export const NAME_FONTS = [
   {
     id: "modern",
     label: "Modern",
     family: "var(--font-sora), sans-serif",
-    weight: 600
+    weight: 600,
+    scale: 1,
+    tracking: "normal"
   },
   {
     id: "classic",
     label: "Classic",
     family: "var(--font-cinzel), Georgia, serif",
-    weight: 600
+    weight: 700,
+    scale: 1,
+    tracking: "normal"
   },
   {
     id: "mono",
     label: "Mono",
-    family: 'Consolas, "Courier New", monospace',
-    weight: 700
+    family: '"IBM Plex Mono", Consolas, monospace',
+    weight: 600,
+    scale: 1.03,
+    tracking: "normal"
   },
   {
     id: "bold",
     label: "Bold",
-    family: 'Impact, "Arial Black", sans-serif',
-    weight: 400
+    family: '"Anton", Impact, sans-serif',
+    weight: 400,
+    scale: 0.9,
+    tracking: "0.035em"
   },
   {
     id: "editorial",
     label: "Editorial",
-    family: "Georgia, serif",
-    weight: 700
+    family: '"Fraunces", Georgia, serif',
+    weight: 700,
+    scale: 1.04,
+    tracking: "normal"
   },
   {
     id: "script",
     label: "Script",
-    family: '"Segoe Script", cursive',
-    weight: 700
+    family: '"Kalam", "Segoe Script", cursive',
+    weight: 700,
+    scale: 1.06,
+    tracking: "normal"
   },
   {
     id: "arcade",
     label: "Arcade",
     family: '"Press Start 2P", monospace',
-    weight: 400
+    weight: 400,
+    scale: 0.79,
+    tracking: "normal"
   },
   {
     id: "comic",
     label: "Manga",
     family: '"Bangers", Impact, sans-serif',
-    weight: 400
+    weight: 400,
+    scale: 1.08,
+    tracking: "0.045em"
   },
   {
     id: "gothic",
     label: "Gothic",
     family: '"UnifrakturCook", Georgia, serif',
-    weight: 700
+    weight: 700,
+    scale: 1.09,
+    tracking: "0.025em"
   },
   {
     id: "signature",
     label: "Signature",
-    family: '"Great Vibes", cursive',
-    weight: 400
+    family: '"Dancing Script", cursive',
+    weight: 600,
+    scale: 1.14,
+    tracking: "normal"
   },
   {
     id: "retro",
     label: "Retro",
     family: '"Pacifico", cursive',
-    weight: 400
+    weight: 400,
+    scale: 0.99,
+    tracking: "normal"
   },
   {
     id: "tech",
     label: "Futuristic",
     family: '"Orbitron", sans-serif',
-    weight: 700
+    weight: 700,
+    scale: 0.96,
+    tracking: "normal"
   },
   {
     id: "condensed",
     label: "Esports",
     family: '"Rajdhani", sans-serif',
-    weight: 600
+    weight: 600,
+    scale: 1.14,
+    tracking: "0.01em"
   },
   {
     id: "stencil",
     label: "Stencil",
     family: '"Black Ops One", Impact, sans-serif',
-    weight: 400
+    weight: 400,
+    scale: 1.04,
+    tracking: "0.01em"
   }
 ] as const;
 export const NAME_EFFECTS = [
@@ -130,26 +159,46 @@ export const STYLE_BADGES = [
   { id: "butterfly", label: "Butterfly", color: "#e9a6ef" }
 ] as const;
 export type StyleBadge = (typeof STYLE_BADGES)[number]["id"];
+// The existing lunar slot now displays Black hole. No saved profile needs rewriting.
 export const AVATAR_FRAMES = [
-  { id: "none", label: "No avatar frame" },
-  { id: "orbit", label: "Orbit avatar frame" },
-  { id: "crystal", label: "Crystal avatar frame" },
-  { id: "bloom", label: "Bloom avatar frame" },
-  { id: "flame", label: "Flame avatar frame" },
-  { id: "cat", label: "Cat ears avatar frame" },
-  { id: "royal", label: "Royal crown avatar frame" },
-  { id: "sakura", label: "Sakura avatar frame" },
-  { id: "wings", label: "Celestial wings avatar frame" },
-  { id: "electric", label: "Electric avatar frame" },
-  { id: "fox", label: "Fox spirit avatar frame" },
-  { id: "roses", label: "Rose garden avatar frame" },
-  { id: "lunar", label: "Starry moon avatar frame" },
-  { id: "dragon", label: "Dragon avatar frame" },
-  { id: "ocean", label: "Ocean waves avatar frame" },
-  { id: "pixel", label: "Pixel arcade avatar frame" },
-  { id: "bloodmoon", label: "Blood moon avatar frame" },
-  { id: "shadow", label: "Shadow tendrils avatar frame" },
-  { id: "rage", label: "Manga rage avatar frame" }
+  { id: "none", category: "all", isNew: false },
+  { id: "inferno", category: "fantasy", isNew: true },
+  { id: "angel", category: "pop", isNew: true },
+  { id: "snowfall", category: "pop", isNew: true },
+  { id: "darkmoon", category: "cosmos", isNew: true },
+  { id: "nether", category: "fantasy", isNew: true },
+  { id: "ink", category: "fantasy", isNew: true },
+  { id: "scarlet", category: "fantasy", isNew: true },
+  { id: "noir", category: "fantasy", isNew: true },
+  { id: "lunar", category: "cosmos", isNew: true },
+  { id: "koi", category: "nature", isNew: true },
+  { id: "phoenix", category: "fantasy", isNew: true },
+  { id: "lightning", category: "nature", isNew: true },
+  { id: "tempest", category: "nature", isNew: true },
+  { id: "aurora", category: "cosmos", isNew: true },
+  { id: "spirits", category: "pop", isNew: true },
+  { id: "clockwork", category: "fantasy", isNew: true },
+  { id: "lava", category: "nature", isNew: true },
+  { id: "enchanted", category: "fantasy", isNew: true },
+  { id: "comets", category: "cosmos", isNew: true },
+  { id: "frost", category: "nature", isNew: true },
+  { id: "flame", category: "nature", isNew: false },
+  { id: "ocean", category: "nature", isNew: false },
+  { id: "dragon", category: "fantasy", isNew: false },
+  { id: "shadow", category: "cosmos", isNew: false },
+  { id: "bloodmoon", category: "cosmos", isNew: false },
+  { id: "rage", category: "pop", isNew: false },
+  { id: "cat", category: "pop", isNew: false },
+  { id: "bloom", category: "nature", isNew: false },
+  { id: "fox", category: "pop", isNew: false },
+  { id: "wings", category: "fantasy", isNew: false },
+  { id: "sakura", category: "nature", isNew: false },
+  { id: "pixel", category: "pop", isNew: false },
+  { id: "electric", category: "pop", isNew: false },
+  { id: "crystal", category: "fantasy", isNew: false },
+  { id: "royal", category: "fantasy", isNew: false },
+  { id: "orbit", category: "cosmos", isNew: false },
+  { id: "roses", category: "nature", isNew: false }
 ] as const;
 export type AvatarFrame = (typeof AVATAR_FRAMES)[number]["id"];
 export type ProfileStyle = {
@@ -276,12 +325,19 @@ export function normalizeProfileStyle(input: ProfileStyle): ProfileStyle {
       .slice(0, 3)
   };
 }
+export function nameFontVariables(font: (typeof NAME_FONTS)[number]) {
+  return {
+    "--name-font": font.family,
+    "--name-weight": font.weight,
+    "--name-scale": font.scale,
+    "--name-tracking": font.tracking
+  };
+}
 export function nameStyleVariables(style: ProfileStyle) {
   const safe = normalizeProfileStyle(style);
   const font = NAME_FONTS.find(font => font.id === safe.font)!;
   return {
-    "--name-font": font.family,
-    "--name-weight": font.weight,
+    ...nameFontVariables(font),
     "--name-readable-color": readableNameColor(safe.color),
     "--name-readable-secondary": readableNameColor(safe.secondary),
     "--name-color": safe.color,

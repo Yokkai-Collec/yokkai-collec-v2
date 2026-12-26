@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <path id="font" d="M3 19 9 5l6 14M5 14h8m3-4c5-3 6 0 6 2v7m0-5c-10-2-7 9 0 3"/>
+  <path id="effect" d="m10 4 2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4L10 4Zm9-2v6m-3-3h6"/>
+  <path id="colors" d="M12 3a9 9 0 1 0 0 18c4 0 0-5 4-5h1a5 5 0 0 0 5-5c0-5-5-8-10-8Zm-5.5 9h.2M9 8h.2m4.7-1h.2m3 3h.2"/>
+  <path id="frames" d="M9 3H5a2 2 0 0 0-2 2v4m12-6h4a2 2 0 0 1 2 2v4M3 15v4a2 2 0 0 0 2 2h4m12-6v4a2 2 0 0 1-2 2h-4M7 12a5 5 0 1 0 10 0 5 5 0 0 0-10 0Z"/>
+  <path id="badges" d="M5 9a7 7 0 1 0 14 0A7 7 0 0 0 5 9Zm3 6-2 7 6-3 6 3-2-7M10 9l1.5 1.5L15 7"/>
+  <path id="showcase" d="M4 4h16v16H4Zm0 12 5-5 3 3 2-2 6 6M15 8h.2"/>
+  <path id="pulls" d="m4 8 8-5 8 5-8 5-8-5Zm0 0v9l8 5 8-5V8m-8 5v9"/>
+  <path id="ranking" d="M3 21h18M4 18v-8h5v8m0 0V4h6v14m0 0v-5h5v5"/>
+  <path id="auction" d="m9 4 2-2 10 10-2 2L9 4Zm-6 6 2-2 10 10-2 2L3 10Zm4 0 4-4m2 10 4-4M8 15l-6 6m14 0h6"/>
+  <path id="wall" d="M4 4h16v13H9l-5 4V4Zm4 5h8m-8 4h5"/>
+  <path id="none" d="M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0Zm3-7 14 14"/>
+  <path id="compare" d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z"/>
+</svg>

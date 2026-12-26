@@ -412,14 +412,24 @@ test("Premium English HTML preserves the reviewed presentation with normalized l
   const gallery = html.match(/<section id="badges-pro".*?<\/section>/s)?.[0];
   assert.ok(gallery);
   assert.equal((gallery.match(/<li /g) ?? []).length, 13);
+  // The BBDOU preview now exposes the Modern font and its optical metrics.
+  // Its Sora weight, colors, Pop effect and all other markup are unchanged.
   assert.equal(
     hash(html),
-    "64c4a29ca8305c02efa01d1be8366b6d55e085a3ba052ab59a9ac4c44731d989"
+    "834727a912901fb53cabaa77ca6b95fe0a214830991048ca0e0c05cbe272d25f"
   );
 
   // Verify the rest of the offer against its original snapshot, including
   // the existing badge inside the new interactive profile wrapper.
   const legacy = html
+    .replace(
+      ' data-name-font="modern" data-name-effect="pop"',
+      ' data-name-effect="pop"'
+    )
+    .replace(
+      "--name-weight:600;--name-scale:1;--name-tracking:normal;",
+      "--name-weight:600;"
+    )
     .replace(gallery, "")
     .replace(/<link rel="preload" as="image" href="\/loyalty\/[^"]+"\/>/g, "")
     .replace(/<a class="yl-jump".*?<\/a>/s, "")

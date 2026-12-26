@@ -211,7 +211,8 @@ async function communityFeed(userId: string) {
       ? {
           id: profile.data.id,
           name: profile.data.pseudo,
-          avatarUrl: profile.data.avatarUrl
+          avatarUrl: profile.data.avatarUrl,
+          profileStyle: profile.data.profileStyle
         }
       : undefined;
   try {

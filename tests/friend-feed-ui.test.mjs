@@ -59,8 +59,15 @@ const { HomeFriendFeed } = load("components/home-friend-feed.tsx", {
       React.createElement("a", props, children),
     __esModule: true
   },
+  "@/components/styled-player-avatar": {
+    StyledPlayerAvatar: ({ name, cosmetics }) =>
+      React.createElement(
+        "span",
+        { "data-frame": cosmetics?.style.avatarFrame },
+        name
+      )
+  },
   "@/components/ui": {
-    Avatar: ({ name }) => React.createElement("span", null, name),
     Button: ({ children, variant: _variant, ...props }) => {
       void _variant;
       return React.createElement("button", props, children);
@@ -93,7 +100,12 @@ const post = {
   hasMedia: true,
   gifUrl: null,
   createdAt: "2026-10-20T18:00:00Z",
-  author: { id: "friend-1", name: "Kitsune", avatarUrl: null }
+  author: {
+    id: "friend-1",
+    name: "Kitsune",
+    avatarUrl: null,
+    profileStyle: { active: true, style: { avatarFrame: "fox" } }
+  }
 };
 
 test("feed renders existing posts safely and links directly to the author's Wall tab", () => {
@@ -103,6 +115,7 @@ test("feed renders existing posts safely and links directly to the author's Wall
     })
   );
   assert.match(html, /Friend feed/);
+  assert.match(html, /data-frame="fox"/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /href="\/profile\/friend-1\?tab=wall"/);

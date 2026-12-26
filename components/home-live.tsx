@@ -20,10 +20,11 @@ import {
   type HomePackStatus
 } from "@/lib/data/home";
 import { StyledPlayerName } from "@/components/styled-player-name";
+import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
 import { GRID_CARD_IMAGE_SIZES, YokaiCard } from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
 import { CatalogueCardModal } from "@/components/catalogue-card-modal";
-import { Avatar, Button, Karas } from "@/components/ui";
+import { Button, Karas } from "@/components/ui";
 
 import {
   enableHorizontalWheel,
@@ -316,19 +317,15 @@ export function BigPulls({ pulls }: { pulls: BigPull[] }) {
                         href={`/profile/${pull.playerId}`}
                         tabIndex={copy === 1 ? undefined : -1}
                       >
-                        <Avatar
+                        <StyledPlayerAvatar
                           name={pull.playerName}
                           image={pull.avatarUrl ?? undefined}
+                          cosmetics={pull.profileStyle}
                           size={22}
                         />
                         <span
                           className="yk-home-pull-name"
                           title={pull.playerName}
-                          data-name-font={
-                            pull.profileStyle?.active
-                              ? pull.profileStyle.style.font
-                              : undefined
-                          }
                         >
                           <StyledPlayerName
                             name={pull.playerName}

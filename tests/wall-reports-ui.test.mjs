@@ -71,6 +71,7 @@ test("shared profile/feed posts expose Report only for another known player's po
     "@/components/wall-post-interactions": { WallPostInteractions: () => null },
     "@/lib/data/profile-wall": { liveWall: {} },
     "@/components/styled-player-name": { StyledPlayerName: ({ name }) => name },
+    "@/components/styled-player-avatar": { StyledPlayerAvatar: ui.Avatar },
     "next/link": {
       __esModule: true,
       default: ({ children, ...props }) =>

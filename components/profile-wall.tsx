@@ -7,7 +7,12 @@ import { useTranslations, useFormatter } from "next-intl";
 /* eslint-disable @next/next/no-img-element -- private wall media and animated GIFs use authenticated URLs. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Avatar, Button, Modal, Toast } from "@/components/ui";
+import { Button, Modal, Toast } from "@/components/ui";
+import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
+import {
+  StyledPlayerName,
+  type PlayerCosmetics
+} from "@/components/styled-player-name";
 import { GifPicker } from "@/components/gif-picker";
 import { ExpandableImage } from "@/components/expandable-image";
 import { WallPostInteractions } from "@/components/wall-post-interactions";
@@ -30,6 +35,7 @@ export function ProfileWall({
   ownerId,
   pseudo,
   avatarUrl,
+  profileStyle,
   isMe,
   isPublic,
   canRead,
@@ -48,6 +54,7 @@ export function ProfileWall({
   ownerId: string;
   pseudo: string;
   avatarUrl: string | null;
+  profileStyle?: PlayerCosmetics;
   isMe: boolean;
   isPublic: boolean;
   canRead: boolean;
@@ -70,6 +77,7 @@ export function ProfileWall({
     () => false
   );
   const t = useTranslations();
+  const authorStyle = profileStyle ?? feedPost?.profileStyle;
   const isAdmin = useIsAdmin(active && canRead && !isMe && !composerOnly);
   const [posts, setPosts] = useState<WallPost[]>(feedPost ? [feedPost] : []);
   const [cursor, setCursor] = useState<WallPage["next"]>(null);
@@ -315,8 +323,19 @@ export function ProfileWall({
           }}
         >
           <div className="yk-wall-author">
-            <Avatar name={pseudo} image={avatarUrl ?? undefined} size={38} />
-            <strong>{pseudo}</strong>
+            <StyledPlayerAvatar
+              name={pseudo}
+              image={avatarUrl ?? undefined}
+              size={38}
+              cosmetics={authorStyle}
+            />
+            <strong>
+              <StyledPlayerName
+                name={pseudo}
+                playerId={ownerId}
+                cosmetics={authorStyle}
+              />
+            </strong>
           </div>
           <label htmlFor="wall-text" className="sr-only">
             {t("profileUi.yourPost")}{" "}
@@ -444,10 +463,11 @@ export function ProfileWall({
             >
               <header>
                 <div className="yk-wall-author">
-                  <Avatar
+                  <StyledPlayerAvatar
                     name={pseudo}
                     image={avatarUrl ?? undefined}
                     size={38}
+                    cosmetics={authorStyle ?? post.profileStyle}
                   />
                   <div>
                     <strong>
@@ -458,14 +478,14 @@ export function ProfileWall({
                           <StyledPlayerName
                             name={pseudo}
                             playerId={ownerId}
-                            cosmetics={post.profileStyle}
+                            cosmetics={authorStyle ?? post.profileStyle}
                           />
                         </Link>
                       ) : (
                         <StyledPlayerName
                           name={pseudo}
                           playerId={ownerId}
-                          cosmetics={post.profileStyle}
+                          cosmetics={authorStyle ?? post.profileStyle}
                         />
                       )}
                     </strong>
@@ -615,4 +635,3 @@ export function ProfileWall({
     </section>
   );
 }
-import { StyledPlayerName } from "@/components/styled-player-name";
