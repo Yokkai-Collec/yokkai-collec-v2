@@ -143,7 +143,6 @@ export default function LiveCertificate({
   compact: boolean;
 }) {
   const t = useTranslations("collectionShared.certificate");
-  const locale = useLocale();
   const [issue, setIssue] = useState<Issue | null>();
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -181,8 +180,25 @@ export default function LiveCertificate({
         {t("loading")}
       </div>
     );
+  return <IssuedCertificate compact={compact} rarity={rarity} issue={issue} />;
+}
+
+export function IssuedCertificate({
+  compact,
+  rarity,
+  issue,
+  note
+}: {
+  compact: boolean;
+  rarity: string;
+  issue: Issue;
+  note?: string;
+}) {
+  const t = useTranslations("collectionShared.certificate");
+  const locale = useLocale();
   return (
     <CertificateView
+      note={note}
       compact={compact}
       english={locale === "en"}
       rarity={rarity}

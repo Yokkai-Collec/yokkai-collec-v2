@@ -1,0 +1,139 @@
+.showcase {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.bonus {
+  --accent: var(--mv-blue);
+  --start: #599bff;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 14px;
+  overflow: hidden;
+  border: 1px solid var(--mv-line);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 104px 64px at 46px 52%, #327fff45, transparent),
+    linear-gradient(110deg, #17366585, #10203a66);
+  text-align: left;
+  color: var(--mv-text);
+}
+.bonus[data-special] {
+  --accent: var(--mv-gold);
+  --start: #ff91bf;
+  background:
+    radial-gradient(ellipse 56px 52px at 33px 50%, #fd65a93d, transparent),
+    radial-gradient(ellipse 70px 58px at 61px 48%, #ffa23130, transparent),
+    linear-gradient(110deg, #38234166, #10203a66);
+}
+.bonus:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  filter: brightness(1.15);
+}
+.bonus > svg {
+  color: var(--accent);
+}
+
+/* Render at card scale first so the seal and the frame keep their proportions. */
+.cards {
+  position: relative;
+  width: 66px;
+  height: 54px;
+  pointer-events: none;
+}
+.cards > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100px;
+  translate: calc(-50% - 11px) calc(-50% + 1px);
+  rotate: -23deg;
+  scale: 0.42;
+}
+.cards > span:last-child {
+  translate: calc(-50% + 11px) -50%;
+  rotate: 0deg;
+}
+.cards[data-special] > span {
+  rotate: -12deg;
+  scale: 0.35;
+}
+.cards[data-special] > span:last-child {
+  rotate: 9deg;
+}
+.cards :global(.yk-card) * {
+  animation: none;
+}
+
+.content {
+  display: grid;
+  gap: 8px;
+}
+.line,
+.status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.status {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.track {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #99bfff25;
+}
+.track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--start), var(--accent));
+  transition: width 0.3s;
+}
+.bonus[data-unlocked] {
+  --accent: #80e6bc;
+  --start: #42bbac;
+}
+@container (max-width: 350px) {
+  .line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .content {
+    gap: 5px;
+  }
+}
+@media (max-width: 420px) {
+  .showcase {
+    gap: 8px;
+  }
+  .bonus {
+    gap: 6px;
+    padding: 4px 8px;
+  }
+  .cards {
+    width: 54px;
+    scale: 0.81;
+  }
+  .line {
+    font-size: 13px;
+  }
+  .status {
+    font-size: 12px;
+  }
+}

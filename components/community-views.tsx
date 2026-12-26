@@ -64,6 +64,7 @@ import { MarketFilterPanel } from "@/components/market-filter-panel";
 import { CardReportButton } from "@/components/card-report-button";
 import { useMarketClock } from "@/lib/ui/market-clock";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
+import { startAuctionReads } from "@/lib/ui/auction-sync";
 import {
   marketLabelKeys as labelKeys,
   marketEmptyStates as marketEmptyStateKeys
@@ -2586,7 +2587,7 @@ export function CommunityView({
   const [collection, setCollection] = useState<CollectedCard[]>();
   const [error, setError] = useState("");
   const [karas, setKaras] = useState<number>();
-  const [viewer, setViewer] = useState<string>();
+  const [viewer, setViewer] = useState(viewerId);
   const [auction, setAuction] = useState<AuctionDetail>();
   const [bidSyncing, setBidSyncing] = useState(false);
   const auctionRead = useRef(0);
@@ -2602,7 +2603,7 @@ export function CommunityView({
     undefined
   );
   const extensionTimer = useRef<number | undefined>(undefined);
-  const viewerRef = useRef<string | undefined>(undefined);
+  const viewerRef = useRef(viewerId);
   const auctionRef = useRef<AuctionDetail | undefined>(undefined);
   // Presentation only: flags the notice when the server-provided endsAt moves later (anti-snipe already applied by place_bid).
   const receiveAuction = useCallback((next: AuctionDetail) => {
@@ -2620,6 +2621,7 @@ export function CommunityView({
     setKaras(next.balance);
     if (
       previous?.id === next.id &&
+      !next.mysteryV2 &&
       next.status === "active" &&
       Date.parse(next.endsAt) > Date.parse(previous.endsAt)
     ) {
@@ -2692,26 +2694,24 @@ export function CommunityView({
       active = false;
     };
   }, [screen, isMe, playerId, auctionId, receiveAuction]);
+  const clockOffset = auction?.mysteryV2?.clockOffset ?? 0;
+  const revealAt =
+    auction &&
+    auction.id === auctionId &&
+    auction.status === "active" &&
+    auction.mysteryV2
+      ? auction.endsAt
+      : undefined;
   useEffect(() => {
-    if (screen !== "auction" || settled) return;
-    let active = true;
-    let loading = false;
-    const refresh = async () => {
-      if (loading || document.visibilityState === "hidden") return;
-      loading = true;
-      try {
-        if (auctionId && !mutation.current) {
-          const read = ++auctionRead.current;
-          const next = await getAuction(auctionId);
-          if (active && read === auctionRead.current) receiveAuction(next);
-        }
-      } catch (error) {
-        if (process.env.NODE_ENV !== "production")
-          console.error("[market] automatic refresh failed", error);
-      } finally {
-        loading = false;
-      }
-    };
+    if (screen !== "auction" || !auctionId || settled) return;
+    const { refresh, dispose } = startAuctionReads(
+      auctionId,
+      auctionRead,
+      mutation,
+      receiveAuction,
+      revealAt,
+      clockOffset
+    );
     // Live bidding stays at 3 s while visible. The auction effect above already
     // loads it on open, so skip the helper's first immediate read.
     let skipFirst = !document.hidden;
@@ -2720,10 +2720,10 @@ export function CommunityView({
       else void refresh();
     }, 3000);
     return () => {
-      active = false;
+      dispose();
       stop();
     };
-  }, [screen, auctionId, receiveAuction, settled]);
+  }, [screen, auctionId, receiveAuction, settled, revealAt, clockOffset]);
   useEffect(() => {
     let active = true;
     const unsubscribe = subscribePlayerSnapshotInvalidation(scopes => {
@@ -2792,6 +2792,7 @@ export function CommunityView({
   const isSocialPage = screen === "friends" || screen === "feed";
   const isCardBrowse =
     screen === "search" || screen === "market" || screen === "wishlist";
+  const mysteryRoom = screen === "auction" && !!auction?.mysteryV2;
   const pageWidth =
     screen === "trades"
       ? "yk-trade-page"
@@ -2829,7 +2830,11 @@ export function CommunityView({
       />
       <main
         id="main-content"
-        className={`${isSocialPage ? "yk-social-page" : ""} mx-auto w-full ${pageWidth} px-6 py-10`}
+        className={
+          mysteryRoom
+            ? "!w-full"
+            : `${isSocialPage ? "yk-social-page" : ""} mx-auto w-full ${pageWidth} px-6 py-10`
+        }
       >
         {(screen === "search" || screen === "wishlist") && (
           <header className="yk-explore-heading">
@@ -2884,7 +2889,10 @@ export function CommunityView({
         )}
         <div
           className={
-            screen === "market" || screen === "search" || screen === "trades"
+            mysteryRoom ||
+            screen === "market" ||
+            screen === "search" ||
+            screen === "trades"
               ? undefined
               : isSocialPage
                 ? "yk-social-page-content mt-4"
@@ -2904,7 +2912,7 @@ export function CommunityView({
           )}
           {screen === "friends" && (children ?? <FriendsView />)}
           {screen === "feed" && children}
-          {screen === "events" && <EventsHub />}
+          {screen === "events" && <EventsHub viewerId={viewerId} />}
           {screen === "market" &&
             (children ? (
               children
@@ -2947,13 +2955,17 @@ export function CommunityView({
                         const current = auctionRef.current;
                         if (current?.id !== auctionId) return;
                         ++auctionRead.current;
-                        if (current.isBlackMarket && receipt) {
+                        if (
+                          (current.isBlackMarket || current.mysteryV2) &&
+                          receipt
+                        ) {
                           receiveAuction({
                             ...current,
                             amount: receipt.currentPrice,
                             endsAt: receipt.endsAt,
                             balance: receipt.balance,
                             buyerId: viewer,
+                            ...(current.mysteryV2 ? { winner: undefined } : {}),
                             hasBid: true,
                             bids: current.bids + 1
                           });

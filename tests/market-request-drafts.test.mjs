@@ -15,6 +15,8 @@ const code = ts.transpileModule(
   }
 ).outputText;
 const {
+  defaultSaleCopy,
+  mysterySaleIds,
   reconcileSales,
   collectRequestCards,
   isRequestPrice,
@@ -22,6 +24,25 @@ const {
 } = await import(
   "data:text/javascript;base64," + Buffer.from(code).toString("base64")
 );
+test("ordinary copies are preferred and consent follows each selected edition", () => {
+  const first = { id: "first", isMystery: true };
+  const last = { id: "last", isMystery: true };
+  const copies = [first, { id: "ordinary" }, last];
+  assert.equal(defaultSaleCopy(copies, first.id), "ordinary");
+  assert.equal(defaultSaleCopy([...copies].reverse()), "ordinary");
+  assert.equal(defaultSaleCopy([first, last], last.id), last.id);
+  assert.equal(defaultSaleCopy([]), undefined);
+  const request = { copies };
+  const items = [
+    { request, copyId: first.id },
+    { request, copyId: "ordinary" }
+  ];
+  assert.deepEqual(mysterySaleIds(items), [first.id]);
+  items[0].copyId = last.id;
+  assert.deepEqual(mysterySaleIds(items), [last.id]);
+  items[0].copyId = "ordinary";
+  assert.deepEqual(mysterySaleIds(items), []);
+});
 const cards = Array.from({ length: 135 }, (_, i) => ({
   id: String(i),
   name: "Card " + i

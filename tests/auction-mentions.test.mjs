@@ -47,6 +47,7 @@ function chatHarness() {
     Intl,
     auctionMentionParts,
     AuctionMessageText: "message-text",
+    AuctionPlayerLink: "a",
     gameErrorKey: gameMessages.gameErrorKey,
     exports,
     require: () => jsx,

@@ -75,6 +75,7 @@ export type PaniniAlbumCardPage = {
 };
 export type CollectedCard = Card & {
   mysteryEdition?: import("@/lib/data/mystery-editions").EditionOrigin;
+  mysteryEditionChecked?: boolean;
   instanceId: string;
   obtainedAt: string;
   shiny: boolean;

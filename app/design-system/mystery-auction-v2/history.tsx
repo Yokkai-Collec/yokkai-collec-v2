@@ -1,13 +1,14 @@
 import { memo, useState, type CSSProperties } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { CardShell } from "@/components/card-shell";
+import type { CollectedCard } from "@/lib/data/cards";
 import { YokaiCard, type YokaiCardProps } from "@/components/yokai-card";
 import { Icon } from "@/components/mystery-v2/art";
 import { SpecialFrame } from "@/components/mystery-edition";
 import { retained, type Reveal } from "./choices";
-import { me, players, prizes, type Edition } from "./simulation";
-import { useHistoryColumns } from "@/components/mystery-v2/ui";
-import { Avatar, Dialog, Gold } from "./ui";
+import { demoBidder, me, prizes, type Edition } from "./simulation";
+import { Dialog, useHistoryColumns } from "@/components/mystery-v2/ui";
+import { WinningBid } from "@/components/mystery-v2/winning-bid";
 
 type Win = Pick<
   Reveal,
@@ -36,7 +37,7 @@ function example(
   };
 }
 
-// Fictional results for the two daily slots, independent of the live auction.
+// Fictional results for past daily auctions, independent of the live auction.
 const examples: Win[] = [
   example(
     "Satoru Gojo",
@@ -189,8 +190,30 @@ const examples: Win[] = [
 ].map((win, i) => ({
   ...win,
   id: "example-" + i,
-  closedAt: Date.UTC(2026, 11, 22 - Math.floor(i / 2), i % 2 ? 10 : 18)
+  closedAt: Date.UTC(2026, 11, 22 - i, 20) // 21:00 in Paris in December
 }));
+
+// The public profiles in the demo show the same cards as the auction history.
+export function demoWinnings(player: number): CollectedCard[] {
+  return examples
+    .filter(win => win.winner === player)
+    .map(({ id, closedAt, card }) => ({
+      id,
+      instanceId: id,
+      name: card.name,
+      category: card.category,
+      rarity: card.rarity,
+      anime: card.anime,
+      image: card.image ?? "",
+      catalogueImage: card.image ?? "",
+      customImageUrl: null,
+      obtainedAt: new Date(closedAt).toISOString(),
+      shiny: !!card.shiny,
+      isEvolved: false,
+      isFirstOwner: true,
+      folderId: null
+    }));
+}
 
 function settledWins(results: Reveal[], now: number): Win[] {
   return results.flatMap(item => {
@@ -215,14 +238,12 @@ function settledWins(results: Reveal[], now: number): Win[] {
   });
 }
 
-function WinningBid({ win }: { win: Win }) {
-  const t = useTranslations("mysteryV2");
+function DemoWinningBid({ win }: { win: Win }) {
   return (
-    <span className="mv-win-bid">
-      <Avatar index={win.winner} />
-      <b>{win.winner === me ? t("you") : players[win.winner][0]}</b>
-      <Gold amount={win.price} />
-    </span>
+    <WinningBid
+      winner={{ ...demoBidder(win.winner), mine: win.winner === me }}
+      amount={win.price}
+    />
   );
 }
 
@@ -271,9 +292,9 @@ export const RecentWins = memo(function RecentWins({
         style={{ "--mv-columns": columns } as CSSProperties}
       >
         {wins.slice(0, limit).map(win => (
-          <li key={win.id}>
+          <li key={win.id} className="mv-win">
             <button
-              className="mv-win"
+              className="mv-win-open"
               aria-haspopup="dialog"
               aria-label={event("historyResult", {
                 name: win.special
@@ -287,11 +308,11 @@ export const RecentWins = memo(function RecentWins({
                 <YokaiCard {...win.card} />
                 {win.special && <SpecialFrame />}
               </CardShell>
-              <WinningBid win={win} />
-              <time dateTime={new Date(win.closedAt).toISOString()}>
-                {date(win)} <Icon name="right" size={14} />
-              </time>
             </button>
+            <DemoWinningBid win={win} />
+            <time dateTime={new Date(win.closedAt).toISOString()}>
+              {date(win)} <Icon name="right" size={14} />
+            </time>
           </li>
         ))}
       </ul>
@@ -330,7 +351,7 @@ export const RecentWins = memo(function RecentWins({
             <p>
               {t(selected.edition)} · {date(selected)}
             </p>
-            <WinningBid win={selected} />
+            <DemoWinningBid win={selected} />
           </div>
         </Dialog>
       )}

@@ -6,11 +6,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   getMysteryAuctionEvent,
+  finishMysteryAuction,
   type MysteryAuctionEvent
 } from "@/lib/data/market";
 import { YokaiCard } from "@/components/yokai-card";
 import { Karas } from "@/components/ui";
 import { CardShell } from "@/components/card-shell";
+import { watchMysteryDeadline } from "@/lib/ui/visible-polling";
 import { packCountdown } from "@/lib/ui/pack-countdown";
 import "@/styles/mystery-auction.css";
 import { MysteryCardBack } from "@/components/event-scene";
@@ -99,26 +101,72 @@ export function useMysteryAuctionEvent() {
   const [event, setEvent] = useState<MysteryAuctionEvent>();
   const [now, setNow] = useState<number>();
   const [failed, setFailed] = useState(false);
+  const read = useRef(0);
+  const finishing = useRef(false);
+  const offset = useRef(0);
+  const auction = event?.auction;
+  const clockOffset = auction?.mysteryV2?.clockOffset ?? 0;
+  const revealAt =
+    auction?.mysteryV2 && auction.status === "active"
+      ? auction.endsAt
+      : undefined;
+  const id = auction?.id;
+  useEffect(() => {
+    let active = true;
+    const stop = watchMysteryDeadline(
+      revealAt,
+      async () => {
+        if (!id || finishing.current) return false;
+        finishing.current = true;
+        const request = ++read.current;
+        try {
+          const next = await finishMysteryAuction(id);
+          if (!active || read.current !== request) return false;
+          setEvent(current =>
+            current?.auction?.id === id
+              ? { ...current, auction: next }
+              : current
+          );
+          offset.current = next.mysteryV2?.clockOffset ?? 0;
+          setNow(Date.now() + offset.current);
+          setFailed(false);
+          return next.status !== "active" || next.endsAt !== revealAt;
+        } finally {
+          finishing.current = false;
+        }
+      },
+      clockOffset
+    );
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [id, revealAt, clockOffset]);
   useEffect(() => {
     let active = true;
     const refresh = () => {
-      if (document.hidden) return;
+      if (document.hidden || finishing.current) return;
+      const request = ++read.current;
       void getMysteryAuctionEvent().then(
         data => {
-          if (active) {
+          if (active && request === read.current) {
             setEvent(data ?? undefined);
-            setNow(Date.now());
+            offset.current = data?.auction?.mysteryV2?.clockOffset ?? 0;
+            setNow(Date.now() + offset.current);
             setFailed(false);
           }
         },
         () => {
-          if (active) setFailed(true);
+          if (active && request === read.current) setFailed(true);
         }
       );
     };
     refresh();
     const poll = window.setInterval(refresh, 15000);
-    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    const tick = window.setInterval(
+      () => setNow(Date.now() + offset.current),
+      1000
+    );
     const visible = () => {
       if (!document.hidden) refresh();
     };
@@ -191,11 +239,7 @@ export function MysteryAuctionBanner({ home = false }: { home?: boolean }) {
         <h2 className="font-display text-xl">{t("title")}</h2>
         <p className="text-sm text-ink-2">
           {t(
-            live
-              ? auction.mysteryV2
-                ? "durationFact"
-                : "description"
-              : "nextEvent"
+            event.daily ? "dailySchedule" : live ? "description" : "nextEvent"
           )}
         </p>
         {auction?.card && (

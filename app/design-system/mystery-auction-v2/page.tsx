@@ -4,7 +4,9 @@ import french from "@/messages/fr.json";
 import english from "@/messages/en.json";
 import fr from "@/messages/mystery-v2/fr.json";
 import en from "@/messages/mystery-v2/en.json";
+import { finaleScenes } from "./simulation";
 import { MysteryPreview } from "./preview";
+import { editions } from "@/lib/ui/mystery-v2-rules";
 
 export const metadata = {
   title: "Mystery Auction V2 · Yokkai",
@@ -14,18 +16,35 @@ export const metadata = {
 export default async function Page({
   searchParams
 }: {
-  searchParams: Promise<{ lang?: string; verified?: string }>;
+  searchParams: Promise<{
+    lang?: string;
+    verified?: string;
+    guide?: string;
+    announcement?: string;
+    edition?: string;
+    finale?: string;
+  }>;
 }) {
   if (process.env.NODE_ENV !== "development") notFound();
-  const { lang, verified } = await searchParams;
+  const { lang, verified, guide, edition, finale, announcement } =
+    await searchParams;
+  const initialScene = finaleScenes.find(scene => scene === finale);
+  const initialEdition = editions.find(kind => kind === edition) ?? "legendary";
   const locale = lang === "en" ? "en" : "fr";
   const mysteryV2 = locale === "fr" ? fr : en;
   const {
     socialFriends,
     common,
+    binderDiscovery,
+    licenseFolders,
+    collectionUi,
+    catalogueUi,
+    gameUi,
+    profileFeatured,
     topbar,
     collectionShared,
     playerTitles,
+    loyalty,
     mysteryAuction,
     profileUi,
     market,
@@ -39,17 +58,23 @@ export default async function Page({
       messages={{
         socialFriends,
         common,
+        binderDiscovery,
+        licenseFolders,
+        collectionUi,
+        catalogueUi,
+        gameUi,
+        profileFeatured,
         topbar,
         collectionShared,
         playerTitles,
+        loyalty,
         mysteryAuction,
         profileUi: {
           ...profileUi,
           placeABidToJoinTheChat:
             verified === "0"
               ? mysteryV2.chatReadOnly
-              : profileUi.placeABidToJoinTheChat,
-          auctionChatPlaceholder: mysteryV2.chatPlaceholder
+              : profileUi.placeABidToJoinTheChat
         },
         market,
         privateMessages,
@@ -58,7 +83,14 @@ export default async function Page({
         mysteryV2
       }}
     >
-      <MysteryPreview key={verified} initialVerified={verified !== "0"} />
+      <MysteryPreview
+        key={initialEdition + verified + initialScene}
+        initialScene={initialScene}
+        initialEdition={initialEdition}
+        initialVerified={verified !== "0"}
+        openAnnouncement={announcement === "1"}
+        openGuide={guide === "1" && announcement !== "1"}
+      />
     </NextIntlClientProvider>
   );
 }

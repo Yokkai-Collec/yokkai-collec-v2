@@ -2,25 +2,30 @@
 export const MYSTERY_ANNOUNCEMENT_ID = "2026-11-mystery-twice-daily-lr";
 export const MYSTERY_ANNOUNCEMENT_METADATA_KEY =
   "yokkai_seen_mystery_auction_announcement";
-export const mysteryAnnouncementKey = (userId: string) =>
-  `yokkai:mystery-announcement:${MYSTERY_ANNOUNCEMENT_ID}:${userId}`;
+export const MYSTERY_V2_ANNOUNCEMENT_ID = "mystery-daily-v2";
+export const mysteryAnnouncementKey = (
+  userId: string,
+  release = MYSTERY_ANNOUNCEMENT_ID
+) => `yokkai:mystery-announcement:${release}:${userId}`;
 
 export function hasMysteryAnnouncementReceipt(
   storage: Pick<Storage, "getItem"> | null,
-  userId: string
+  userId: string,
+  release = MYSTERY_ANNOUNCEMENT_ID
 ) {
   try {
-    return storage?.getItem(mysteryAnnouncementKey(userId)) === "1";
+    return storage?.getItem(mysteryAnnouncementKey(userId, release)) === "1";
   } catch {
     return false;
   }
 }
 export function rememberMysteryAnnouncement(
   storage: Pick<Storage, "setItem"> | null,
-  userId: string
+  userId: string,
+  release = MYSTERY_ANNOUNCEMENT_ID
 ) {
   try {
-    storage?.setItem(mysteryAnnouncementKey(userId), "1");
+    storage?.setItem(mysteryAnnouncementKey(userId, release), "1");
   } catch {
     /* In-memory receipt and the account receipt still work. */
   }

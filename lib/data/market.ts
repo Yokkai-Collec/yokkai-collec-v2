@@ -55,7 +55,7 @@ export type AuctionDetail = AuctionData & {
     mine: boolean;
   }[];
 };
-type AuctionPayload<T extends AuctionData> = Omit<T, "card"> & { card: T["card"] | null };
+type AuctionPayload<T extends AuctionData> = Omit<T, "card"> & { card: T["card"] | null; serverNow?: string };
 export type AuctionChatMessage = {
   profileStyle?: PlayerCosmetics;
   id: string;
@@ -118,6 +118,8 @@ async function call<T>(
     if (error.message?.startsWith("DISCORD_COMMERCE_")) throw new Error(error.message);
     if (error.message === "ECONOMIC_MAINTENANCE") throw new Error(error.message, { cause: { i18nKey: "cardErrors.economicMaintenance" } });
     const details = "details" in error ? error.details : undefined;
+    if (error.message === "MYSTERY_PARTICIPATION_CLOSED" || error.message === "MYSTERY_ALREADY_LEADING")
+      throw new Error(error.message);
     if (error.message === "BLACK_MARKET_BID_TOO_LOW" || error.message === "BLACK_MARKET_NOT_OPEN" || error.message === "BLACK_MARKET_ALREADY_LEADING")
       throw new Error(error.message);
     if (error.message === "AUCTION_LIMIT_REACHED")
@@ -182,16 +184,52 @@ async function enrichAuctions(auctions: AuctionPayload<AuctionData>[], sort = tr
 export const getAuctions = async () =>
   enrichAuctions(await call<AuctionData[]>("list_auctions", undefined, true));
 
+export type MysteryWinner = Pick<
+  AuctionDetail["history"][number],
+  "name" | "avatarUrl" | "mine" | "proMonths" | "proStreak" | "proBadgeMonth" | "proBadgeOverride"
+>;
 export type MysteryHistoryPage = {
-  items: { id: string; day: string; editionAt?: string; amount?: number; special?: boolean; card: Card }[];
+  items: {
+    id: string;
+    day: string;
+    editionAt?: string;
+    amount?: number;
+    winner?: MysteryWinner | null;
+    special?: boolean;
+    card: Card;
+  }[];
   nextBefore: string | null;
 };
 export const getMysteryAuctionHistory = (before?: string) =>
   call<MysteryHistoryPage>("list_mystery_auction_history_page", { p_before: before ?? null });
-export const getAuction = async (id: string) => {
-  const auction = await call<AuctionPayload<AuctionDetail>>("get_auction", {
-    p_auction_id: id
-  });
+// Use the server's clock for the whole round. A slow RPC can include time
+// waiting on locks, so cap the estimated one-way transit time.
+export function mysteryClockOffset(serverNow: string | undefined, sentAt: number) {
+  const sample = Date.parse(serverNow ?? "");
+  const received = Date.now();
+  if (!Number.isFinite(sample)) return 0;
+  return sample - received + Math.max(0, Math.min(250, Math.round((received - sentAt) / 2)));
+}
+
+function syncRound(auction: AuctionPayload<AuctionDetail>, sentAt: number) {
+  if (!auction.mysteryV2) return auction;
+  return { ...auction, mysteryV2: {
+    ...auction.mysteryV2,
+    clockOffset: mysteryClockOffset(auction.serverNow, sentAt)
+  }};
+}
+
+async function readAuction(id: string, finish: boolean) {
+  const sentAt = Date.now();
+  const auction = await call<AuctionPayload<AuctionDetail>>(
+    finish ? "finish_mystery_v2" : "get_auction", { p_auction_id: id }
+  );
+  return syncRound(auction, sentAt);
+}
+export const finishMysteryAuction = (id: string) => readAuction(id, true);
+
+export const getAuction = async (id: string, finishMystery = false) => {
+  const auction = await readAuction(id, finishMystery);
   return {
     ...auction,
     mysteryHidden: !!auction.isMystery && !auction.card,
@@ -209,8 +247,12 @@ export const getAuction = async (id: string) => {
 };
 // Presentation placeholder only; the server returns JSON null until settlement.
 const mysteryCard: Card = { id: "", name: "", category: "", rarity: "C", image: "", liveFranchise: true };
-export type MysteryAuctionEvent = { nextStartsAt: string; auction: AuctionPayload<AuctionDetail> | null };
-export const getMysteryAuctionEvent = () => call<MysteryAuctionEvent | null>("get_mystery_auction_event");
+export type MysteryAuctionEvent = { nextStartsAt: string; daily?: boolean; auction: AuctionPayload<AuctionDetail> | null };
+export async function getMysteryAuctionEvent() {
+  const sentAt = Date.now();
+  const event = await call<MysteryAuctionEvent | null>("get_mystery_auction_event");
+  return event?.auction ? { ...event, auction: syncRound(event.auction, sentAt) } : event;
+}
 export async function createAuction(
   instanceId: string,
   startingPrice: number,

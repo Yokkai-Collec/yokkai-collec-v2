@@ -10,6 +10,8 @@ export function useEditionCheck(cards: CollectedCard[]) {
   const key = cards
     .filter(
       card =>
+        (card.rarity === "SSR" || card.rarity === "LR") &&
+        !card.mysteryEditionChecked &&
         !card.mysteryEdition &&
         /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(card.instanceId)
     )

@@ -268,21 +268,28 @@ export function notificationItem(
   if (
     notification.type === "mystery_auction_started" ||
     notification.type === "mystery_auction_result"
-  )
+  ) {
+    const { mysteryResult, cardName } = notification;
+    let text: string;
+    if (notification.type === "mystery_auction_started")
+      text = t("notificationMysteryStarted");
+    else if (mysteryResult === "choice") text = t("notificationMysteryChoice");
+    else if (mysteryResult === "reminder")
+      text = t("notificationMysteryReminder");
+    else if (!cardName) text = t("notificationMysteryPending");
+    else if (mysteryResult === "automatic")
+      text = t("notificationMysteryAutomatic", { cardName });
+    else if (mysteryResult === "won")
+      text = t("notificationMysteryWon", { cardName });
+    else text = t("notificationMysteryResult", { cardName });
     return {
       ...common,
       title: t("notificationMysteryTitle"),
-      text:
-        notification.type === "mystery_auction_started"
-          ? t("notificationMysteryStarted")
-          : notification.cardName
-            ? t("notificationMysteryResult", {
-                cardName: notification.cardName
-              })
-            : t("notificationMysteryPending"),
+      text,
       href: `/market/${notification.referenceId}`,
       kind: "mystery-auction"
     };
+  }
   if (notification.type === "outbid")
     return {
       ...common,

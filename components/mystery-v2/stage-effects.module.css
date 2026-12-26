@@ -1,0 +1,134 @@
+.effects {
+  position: absolute;
+  inset: -4%;
+  pointer-events: none;
+  color: var(--light);
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(transparent, black 16% 79%, transparent);
+}
+.nebula,
+.crystals,
+.storm,
+.sparks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nebula {
+  background: url("/assets/regular-opening-nebula.webp") center / cover
+    no-repeat;
+  filter: hue-rotate(-19deg);
+  opacity: 0.48;
+  mask-image: radial-gradient(
+    ellipse 29% 42% at 50% 49%,
+    #0002 28%,
+    #0009 77%,
+    #000
+  );
+}
+:global(.mv-premium) .nebula {
+  background-image: url("/assets/events/blackout/opening-nebula.webp");
+  filter: hue-rotate(-89deg) saturate(1.5);
+  opacity: 0.71;
+}
+:global(.mv-legendary) .nebula {
+  background-image: url("/assets/decision-opening-nebula.webp");
+  filter: sepia(1) saturate(3);
+  opacity: 0.78;
+}
+.crystals,
+.storm {
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.crystals use {
+  animation: drift 5s ease-in-out infinite alternate;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.storm {
+  color: #ffc450;
+  filter: drop-shadow(0 0 2px #ffc44d) drop-shadow(0 0 7px #ff8a10);
+  opacity: 0.82;
+}
+.storm path {
+  animation: surge 6s ease-in-out infinite;
+}
+.storm path:nth-child(even) {
+  animation-delay: -2.7s;
+}
+.storm path:nth-child(3n) {
+  animation-delay: -1.9s;
+}
+.sparks i {
+  position: absolute;
+  border-radius: 50%;
+  height: 3px;
+  width: 2px;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  animation: rise 5s linear infinite;
+}
+.sparks i:nth-child(3n) {
+  height: 6px;
+  width: 1px;
+}
+:global(.mv-classic:not([data-final-minute])) .sparks {
+  display: none;
+}
+:global([data-final-minute]) .sparks i {
+  animation-duration: 2.1s;
+}
+:global([data-final-minute]) .storm path {
+  animation-duration: 3.1s;
+}
+:global([data-final-minute]) .crystals use {
+  animation-duration: 2.4s;
+}
+:global([data-final-minute]) .nebula {
+  animation: pulse 2.8s ease-in-out infinite alternate;
+}
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -130px);
+  }
+}
+@keyframes drift {
+  0% {
+    opacity: 0.54;
+    transform: translateY(-9px) rotate(6deg);
+  }
+  100% {
+    opacity: 0.96;
+    transform: translateY(8px) rotate(-8deg);
+  }
+}
+@keyframes surge {
+  0%,
+  28%,
+  100% {
+    opacity: 0.09;
+  }
+  16%,
+  64% {
+    opacity: 0.85;
+  }
+  41%,
+  74% {
+    opacity: 0.29;
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}

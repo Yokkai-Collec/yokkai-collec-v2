@@ -295,14 +295,7 @@ begin
        coalesce((select r.participants>=100 from public.mystery_v2_rounds r where r.auction_id=auctions.id),false) as special,'),
     ('public.list_mystery_auction_history_page(timestamptz)'::regprocedure,
      '''card'',card_snapshot) order by edition_at',
-     '''card'',card_snapshot,''amount'',current_price,''special'',special) order by edition_at'),
-    ('public.stamp_mystery_special_edition()'::regprocedure,
-     'select count(distinct bidder_id) into total
-    from public.bids where auction_id = new.id;',
-     'select participants into total from public.mystery_v2_rounds where auction_id=new.id;
-      if total is null then
-        select count(distinct bidder_id) into total from public.bids where auction_id=new.id;
-      end if;')
+     '''card'',card_snapshot,''amount'',current_price,''special'',special) order by edition_at')
   ) as patches(signature,anchor,replacement)
   loop
     definition := pg_get_functiondef(patch.signature);

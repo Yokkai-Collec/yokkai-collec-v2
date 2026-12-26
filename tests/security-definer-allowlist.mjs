@@ -3,7 +3,7 @@ export const ownerOnly = [
   "public.stamp_mystery_special_edition()", // Trigger only, records immutable provenance.
   "public.mystery_v2_rates(text, integer, integer)", // Internal V2 settlement and display rules.
   "public.open_mystery_v2(uuid)", // Creator under the existing event lock.
-  "public.close_mystery_v2(uuid)", // Only the settlement worker can draw.
+  "public.close_mystery_v2(uuid)", // Internal draw only, under the settlement lock.
   "public.award_mystery_v2(uuid, uuid, jsonb)", // Only authorized settlement and choice paths can mint.
   "public.resolve_mystery_v2(uuid, uuid, integer)", // Private decision under the auction lock.
   "public.expire_mystery_choices()", // Cron owner only, never takes input from a player.
@@ -472,6 +472,7 @@ const allowlist = {
   "public.get_mystery_special_editions(uuid[], boolean)": ["authenticated"], // Public dates and counts for requested copies only.
   "public.get_mystery_certificate(uuid)": ["authenticated"], // Public provenance of one surviving copy. No player IDs.
   "public.my_pending_mystery_choices()": ["authenticated"], // Only the caller's outstanding awards.
+  "public.finish_mystery_v2(uuid)": ["authenticated"], // Viewers can request a due V2 reveal. The database checks the locked deadline.
   "public.choose_mystery_card(uuid, integer)": ["authenticated"], // Only the winner can keep one of the two frozen options.
   "public.get_mystery_auction_event()": ["authenticated"], // Public event timing and the same authenticated auction detail; no write path.
   "public.list_mystery_auction_history_page(timestamp with time zone)": [

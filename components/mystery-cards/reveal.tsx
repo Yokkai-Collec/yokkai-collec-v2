@@ -389,6 +389,7 @@ export function CollectionSlot({
 export function MysteryCard({
   cardId,
   replay,
+  progress,
   signature,
   card,
   labels,
@@ -397,6 +398,7 @@ export function MysteryCard({
 }: {
   cardId: string;
   replay: number;
+  progress?: number;
   signature: boolean;
   card: Card & { isEvolved?: boolean };
   labels: Labels;
@@ -426,6 +428,8 @@ export function MysteryCard({
         <div data-palette={palette.id} style={metal(palette)}>
           <Sample
             card={card}
+            progress={progress}
+            inCollection={progress !== undefined}
             signature={signature}
             infinity={card.isEvolved}
             fallback={labels.noArt}

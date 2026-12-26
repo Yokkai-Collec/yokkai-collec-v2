@@ -1,0 +1,54 @@
+.finaleScenes {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #3c5378;
+  border-radius: 16px;
+  background: linear-gradient(140deg, #162946, #0d182d);
+}
+.finaleScenes > h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.finaleScenes > h3 svg {
+  color: var(--mv-blue);
+}
+.finaleScenes > p {
+  color: var(--mv-dim);
+  font-size: 13px;
+}
+.finaleScenes > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.finaleScenes button:global(.mv-outline) {
+  font-size: 13px;
+  min-height: 44px;
+  line-height: 1.35;
+  padding: 6px;
+  gap: 6px;
+}
+.finaleScenes button:global(.mv-outline)[data-scene="sudden"] {
+  grid-column: 1/-1;
+  background: linear-gradient(120deg, #451b30, #301a2a);
+  border-color: #a34a62;
+  color: #ffb5ad;
+  font-size: 14px;
+}
+.finaleScenes button:global(.mv-outline)[data-scene="sudden"]:hover {
+  background: #592338;
+}
+.finaleScenes button:global(.mv-outline)[data-scene="highBid"] {
+  grid-column: 1 / -1;
+  color: var(--mv-gold);
+}
+@media (max-width: 435px) {
+  .finaleScenes > div {
+    grid-template-columns: 1fr;
+  }
+}

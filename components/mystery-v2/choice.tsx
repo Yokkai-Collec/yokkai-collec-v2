@@ -19,14 +19,17 @@ import "@/styles/mystery-v2.css";
 type Options = PendingMysteryChoice["options"];
 export function Deadline({
   deadline,
+  clockOffset = 0,
   mine
 }: {
   deadline: string;
+  clockOffset?: number;
   mine: boolean;
 }) {
   const t = useTranslations("mysteryV2");
   const fmt = useFormatter();
-  const [now, setNow] = useState(() => Date.now());
+  const [localNow, setNow] = useState(() => Date.now());
+  const now = localNow + clockOffset;
   const end = Date.parse(deadline);
   const expired = now >= end;
   useEffect(() => {
@@ -65,6 +68,7 @@ export function ChoiceCards({
   options,
   mine,
   deadline,
+  clockOffset = 0,
   chosen,
   special,
   onResolved
@@ -73,6 +77,7 @@ export function ChoiceCards({
   options: Options;
   mine: boolean;
   deadline: string;
+  clockOffset?: number;
   chosen: MysteryRound["chosen"];
   special: boolean;
   onResolved?: (selected: 0 | 1) => Promise<void>;
@@ -83,17 +88,17 @@ export function ChoiceCards({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const locked = useRef(false);
-  const [expired, setExpired] = useState(
-    () => Date.now() >= Date.parse(deadline)
-  );
+  const localDeadline = Date.parse(deadline) - clockOffset;
+  const [now, setNow] = useState(() => Date.now());
+  const expired = now >= localDeadline;
   useEffect(() => {
     if (expired || chosen != null || !mine) return;
     const timer = setTimeout(
-      () => setExpired(true),
-      Math.max(0, Date.parse(deadline) - Date.now())
+      () => setNow(Math.max(localDeadline, Date.now())),
+      Math.max(0, localDeadline - Date.now())
     );
     return () => clearTimeout(timer);
-  }, [chosen, deadline, expired, mine]);
+  }, [chosen, localDeadline, expired, mine]);
   const kept = chosen ?? receipt;
   async function claim(index: 0 | 1) {
     if (locked.current || kept != null) return;
@@ -279,7 +284,11 @@ export function PendingChoices({
               reload(v => v + 1);
             }}
           />
-          <Deadline deadline={selectedItem.deadline} mine />
+          <Deadline
+            deadline={selectedItem.deadline}
+            clockOffset={selectedItem.clockOffset}
+            mine
+          />
         </Dialog>
       )}
     </div>

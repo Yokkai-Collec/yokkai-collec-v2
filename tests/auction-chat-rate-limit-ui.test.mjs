@@ -127,7 +127,7 @@ function panel(adapter, componentSource = component) {
     EmojiReactionPicker: "emoji-picker",
     GifPicker: "gif-picker",
     Button: "button",
-    Link: "a",
+    AuctionPlayerLink: "a",
     document: { visibilityState: "visible", getElementById: () => null },
     HTMLTextAreaElement: class {},
     window: {
@@ -181,6 +181,9 @@ function panel(adapter, componentSource = component) {
     render,
     textarea,
     button,
+    playerName: id => find(n => n.props?.playerId === id),
+    profileLinks: () =>
+      nodes(tree).filter(n => n.type === "a" && n.props.userId),
     alert,
     status,
     write: text => {
@@ -206,6 +209,61 @@ function panel(adapter, componentSource = component) {
   };
 }
 const chat = { canPost: true, participants: [], messages: [] };
+
+test("the avatar and name open the same profile even when the name is shown as You", async () => {
+  const messages = ["Akira", "Bbdou"].map((pseudo, index) => ({
+    id: "message-" + index,
+    userId: "user-" + index,
+    pseudo,
+    mine: index === 1,
+    message: "Bonjour",
+    createdAt: new Date().toISOString()
+  }));
+  const ui = panel({ get: async () => ({ ...chat, messages }) });
+  await ui.flush();
+  assert.deepEqual(
+    ui
+      .profileLinks()
+      .map(({ props }) => [props.userId, props.pseudo, !!props.avatar]),
+    [
+      ["user-0", "Akira", true],
+      ["user-0", "Akira", false],
+      ["user-1", "Bbdou", true],
+      ["user-1", "Bbdou", false]
+    ]
+  );
+});
+
+test("a sent message shows the sender's selected PRO badge before the next poll", async () => {
+  const profileStyle = {
+    active: true,
+    proMonths: 8,
+    proBadgeMonth: 3,
+    style: {}
+  };
+  const ui = panel({
+    get: async () => ({
+      ...chat,
+      participants: [
+        { userId: "other", pseudo: "Moka", mine: false },
+        { userId: "me", pseudo: "Moi", mine: true, profileStyle }
+      ]
+    }),
+    send: async () => ({
+      id: "sent",
+      userId: "me",
+      pseudo: "Moi",
+      mine: true,
+      message: "Bonjour",
+      createdAt: new Date().toISOString()
+    })
+  });
+  await ui.flush();
+  ui.write("Bonjour");
+  ui.submit();
+  await ui.flush();
+  assert.equal(ui.playerName("me").props.cosmetics, profileStyle);
+});
 
 test("auction chat shows the English fallback on initial failure and on a failed poll after recovery", async () => {
   let reads = 0;

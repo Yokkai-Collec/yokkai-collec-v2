@@ -17,7 +17,10 @@ export function presentAuction(
   viewer?: string,
   now?: number
 ): AuctionPresentation {
-  const left = remaining(raw.endsAt, now);
+  const left = remaining(
+    raw.endsAt,
+    now ?? Date.now() + (raw.mysteryV2?.clockOffset ?? 0)
+  );
   const finished = raw.status !== "active" || left.seconds === 0;
   const detail = raw as AuctionDetail;
   const baseBid = raw.isBlackMarket ? detail.bidIncrement : undefined;

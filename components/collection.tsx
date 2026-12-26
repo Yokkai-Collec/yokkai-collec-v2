@@ -3920,6 +3920,7 @@ export function CollectionView({
                             marker
                             instanceId={card.instanceId}
                             mysteryEdition={card.mysteryEdition}
+                            mysteryEditionChecked={card.mysteryEditionChecked}
                           />
                         </span>
                         {card.locked ? (
@@ -3939,6 +3940,7 @@ export function CollectionView({
                   details
                   instanceId={selected.instanceId}
                   mysteryEdition={selected.mysteryEdition}
+                  mysteryEditionChecked={selected.mysteryEditionChecked}
                 />
               )}
               <dl className="yk-detail-facts">

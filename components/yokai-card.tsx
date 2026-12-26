@@ -32,14 +32,18 @@ import "@/styles/master/boreal.css";
 const CopyEdition = lazy(() => import("@/components/mystery-edition"));
 const editionId = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 export function MysteryEdition(
-  props: Pick<YokaiCardProps, "instanceId" | "listingId" | "mysteryEdition"> & {
+  props: Pick<
+    YokaiCardProps,
+    "instanceId" | "listingId" | "mysteryEdition" | "mysteryEditionChecked"
+  > & {
     details?: boolean;
     marker?: boolean;
   }
 ) {
   if (
     !props.mysteryEdition &&
-    !editionId.test(props.listingId ?? props.instanceId ?? "")
+    (props.mysteryEditionChecked ||
+      !editionId.test(props.listingId ?? props.instanceId ?? ""))
   )
     return null;
   return (
@@ -59,6 +63,7 @@ export type YokaiCardProps = {
   instanceId?: string;
   listingId?: string;
   mysteryEdition?: EditionOrigin;
+  mysteryEditionChecked?: boolean;
   copyInstanceIds?: readonly string[];
   firstLrCopy?: FirstLrCopySource | null;
   hideFirstLrBadge?: boolean;
@@ -555,6 +560,7 @@ export function YokaiCard({
   firstLrCopy,
   listingId,
   mysteryEdition,
+  mysteryEditionChecked,
   hideFirstLrBadge = false,
   shiny = false,
   isEvolved = false,
@@ -990,6 +996,7 @@ export function YokaiCard({
           instanceId={instanceId}
           listingId={listingId}
           mysteryEdition={mysteryEdition}
+          mysteryEditionChecked={mysteryEditionChecked}
         />
       )}
     </div>

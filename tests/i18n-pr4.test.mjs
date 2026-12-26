@@ -173,6 +173,26 @@ test("all notification codes resolve in EN/FR without translating player or card
     );
     assert.equal(pending.href, "/market/ref");
     assert.match(pending.text, locale === "fr" ? /deux cartes/ : /both cards/);
+    for (const [mysteryResult, pattern] of [
+      ["choice", locale === "fr" ? /remporté.*48 h/ : /won.*48 hours/],
+      ["reminder", locale === "fr" ? /moins de 6 h/ : /less than 6 hours/],
+      ["automatic", locale === "fr" ? /au hasard/ : /at random/],
+      ["won", locale === "fr" ? /ta collection/ : /your collection/]
+    ]) {
+      const awarded = ["automatic", "won"].includes(mysteryResult);
+      const item = exports.notificationItem(
+        {
+          ...input,
+          type: "mystery_auction_result",
+          mysteryResult,
+          cardName: awarded ? input.cardName : null
+        },
+        t
+      );
+      assert.equal(item.href, "/market/ref");
+      assert.match(item.text, pattern);
+      assert.equal(item.text.includes(input.cardName), awarded);
+    }
     for (const type of types) {
       const item = exports.notificationItem(
         { ...input, type },

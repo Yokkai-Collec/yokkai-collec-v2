@@ -28,9 +28,11 @@ export function EventBannerFrame({
 
 export function EventBannerArt({
   kind,
+  secondary,
   children
 }: {
   kind: "mystery" | "referral" | "christmas";
+  secondary?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -47,7 +49,16 @@ export function EventBannerArt({
           strokeOpacity=".5"
         />
       </svg>
-      {kind === "christmas" ? (
+      {secondary ? (
+        <div className="yk-event-banner-pair">
+          <div className="yk-event-banner-portrait">
+            <CardShell>{children}</CardShell>
+          </div>
+          <div className="yk-event-banner-portrait">
+            <CardShell>{secondary}</CardShell>
+          </div>
+        </div>
+      ) : kind === "christmas" ? (
         children
       ) : (
         <div className="yk-event-banner-portrait">

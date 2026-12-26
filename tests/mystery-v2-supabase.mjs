@@ -164,6 +164,9 @@ async function listen(db, userId) {
       );
       if (match) {
         assert.ok(events.every(p => p.new.user_id === userId));
+        // A reminder and an automatic award update the same notification.
+        // Each assertion must consume a distinct Realtime event.
+        events.splice(events.indexOf(match), 1);
         const feed = ok(
           await db.rpc("list_notifications", {
             p_limit: 30,
@@ -205,7 +208,7 @@ async function verify() {
   const open = day => {
     const id =
       sql(`insert into public.auctions(is_mystery,mystery_day,starting_price,current_price,duration_minutes,ends_at)
-      values(true,date '2098-01-01'+${day},50,50,900,now()+interval '2 hours') returning id`);
+      values(true,date '2098-01-01'+${day},50,50,540,now()+interval '2 hours') returning id`);
     sql(`select public.open_mystery_v2('${id}');`);
     return { p_auction_id: id };
   };
@@ -289,6 +292,7 @@ async function verify() {
   close(sale);
   const notice = await receive("mystery_auction_result", id);
   assert.equal(notice.cardName, null);
+  assert.equal(notice.mysteryResult, undefined);
   console.log("Realtime result before choice OK");
   const result = await detail(other.db);
   assert.equal(result.status, "sold");
@@ -319,6 +323,13 @@ async function verify() {
       sql(`select count(*) from public.user_cards where user_id='${winner.id}'`)
     );
   assert.equal(copies(), 0);
+  const receiveOtherTab = await listen(tabB, winner.id);
+  const initialNotice = ok(
+    await tabB.rpc("get_notification_badge")
+  ).changes.find(
+    n => n.referenceId === id && n.type === "mystery_auction_result"
+  );
+  assert.equal(initialNotice?.mysteryResult, "choice");
   const [a, b] = (
     await race(id, "choose_mystery_card", [
       () => choose(tabA, 0),
@@ -327,6 +338,16 @@ async function verify() {
   ).map(ok);
   assert.ok(a === 0 || a === 1);
   assert.equal(a, b);
+  const manual = await receiveOtherTab("mystery_auction_result", id, "UPDATE");
+  assert.equal(manual.id, initialNotice.id);
+  assert.equal(manual.mysteryResult, "won");
+  assert.ok(manual.readAt);
+  const badge = ok(await tabB.rpc("get_notification_badge"));
+  assert.equal(
+    badge.changes.find(n => n.id === manual.id)?.mysteryResult,
+    "won"
+  );
+  console.log("Realtime manual choice and compact bell in second session OK");
   assert.deepEqual(await pending(tabA), []);
   assert.equal(copies(), 1);
   assert.equal(
@@ -348,14 +369,59 @@ async function verify() {
   ok(await bid(tabA, 60, second));
   sql(`insert into public.bids(auction_id,bidder_id,amount)
     select '${second.p_auction_id}',bidder_id,50 from public.bids where auction_id='${id}' and bidder_id not in (${ids}) limit 74;`);
-  close(second);
-  await receiveWinner("mystery_auction_result", second.p_auction_id);
+  // Two viewers hitting zero together should settle once, without the worker.
+  const early = ok(await tabA.rpc("finish_mystery_v2", second));
+  assert.equal(early.status, "active");
+  assert.equal(early.mysteryV2.options, null);
+  assert.ok(Number.isFinite(Date.parse(early.serverNow)));
+  sql(`update public.auctions set ends_at=clock_timestamp()-interval '1 second'
+    where id='${second.p_auction_id}';`);
+  const reveals = (
+    await race(second.p_auction_id, "finish_mystery_v2", [
+      () => tabA.rpc("finish_mystery_v2", second),
+      () => other.db.rpc("finish_mystery_v2", second)
+    ])
+  ).map(ok);
+  assert.ok(
+    reveals.every(r => r.status === "sold" && r.mysteryV2.options.length === 2)
+  );
+  assert.deepEqual(reveals[0].mysteryV2.options, reveals[1].mysteryV2.options);
+  assert.equal(reveals[0].mysteryV2.deadline, reveals[1].mysteryV2.deadline);
+  assert.equal(
+    sql(`select count(*) from public.notifications where user_id='${winner.id}'
+      and reference_id='${second.p_auction_id}' and type='mystery_auction_result'`),
+    "1"
+  );
+  console.log("Two simultaneous live reveals, one draw and one result OK");
+  const choiceNotice = await receiveWinner(
+    "mystery_auction_result",
+    second.p_auction_id
+  );
+  assert.equal(choiceNotice.mysteryResult, "choice");
   console.log("Realtime result after reconnect OK");
   assert.equal((await pending(tabA))[0].id, second.p_auction_id);
+  sql(`update public.mystery_v2_rounds set deadline=now()+interval '6 hours' where auction_id='${second.p_auction_id}';
+    select public.expire_mystery_choices();select public.expire_mystery_choices();`);
+  const reminder = await receiveWinner(
+    "mystery_auction_result",
+    second.p_auction_id,
+    "UPDATE"
+  );
+  assert.equal(reminder.id, choiceNotice.id);
+  assert.equal(reminder.mysteryResult, "reminder");
+  console.log("Realtime six-hour reminder on original notification OK");
   sql(`update public.mystery_v2_rounds set deadline=now()-interval '1 second',fallback=1 where auction_id='${second.p_auction_id}';
     select public.expire_mystery_choices();select public.expire_mystery_choices();`);
   assert.equal(ok(await choose(tabB, 0, second)), 1);
   const final = await detail(other.db, second);
+  const receipt = await receiveWinner(
+    "mystery_auction_result",
+    second.p_auction_id,
+    "UPDATE"
+  );
+  assert.equal(receipt.id, choiceNotice.id);
+  assert.equal(receipt.mysteryResult, "automatic");
+  assert.equal(receipt.cardName, final.card.name);
   assert.equal(final.mysteryV2.automatic, true);
   assert.equal(final.mysteryV2.participants, 75);
   assert.deepEqual(await pending(tabA), []);

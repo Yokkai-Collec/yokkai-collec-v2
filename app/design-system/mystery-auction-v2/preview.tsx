@@ -1,29 +1,51 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { watchMysteryDeadline } from "@/lib/ui/visible-polling";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Topbar } from "@/components/topbar";
-import { MysteryCardBack } from "@/components/event-scene";
 import { YokaiCard } from "@/components/yokai-card";
-import { Icon, Orbit } from "@/components/mystery-v2/art";
-import { AuctionDiscussion } from "./discussion";
+import { SpectatorNotice } from "@/components/mystery-v2/finale";
+import { BidForm } from "@/components/mystery-v2/bid-form";
+import { AuctionStage } from "@/components/mystery-v2/stage";
+import { Icon } from "@/components/mystery-v2/art";
+import {
+  AuctionPanels,
+  ParticipantAvatars
+} from "@/components/mystery-v2/auction-panels";
+import roomStyles from "@/components/mystery-v2/auction-room.module.css";
+import {
+  AuctionGuide,
+  GuideButton,
+  isGuideTopic,
+  type GuideTopic
+} from "@/components/mystery-v2/guide";
+import { useDemoChat } from "./discussion";
+import { AuctionRoom } from "@/components/auction-player-link";
+import MysteryAnnouncement from "@/components/mystery-v2/announcement";
 import {
   start,
   odds,
   me,
   bid,
   tick,
+  skipTo,
+  finalePhase,
+  finaleScenes,
+  previewFinale,
+  type FinaleScene,
   time,
   balance,
+  demoBidder,
   players,
   clues,
+  durationSeconds,
   editions,
   frequencies,
   pickEdition,
-  goals,
-  bonusGoals,
   specialThreshold,
   choiceThreshold,
+  windTiers,
   shinyLimit,
   shinyRate,
   shinyTiers,
@@ -31,6 +53,7 @@ import {
   drawCard,
   withParticipants,
   prizes,
+  type Edition,
   type Auction
 } from "./simulation";
 import {
@@ -46,69 +69,50 @@ import {
   resolveReveal,
   pendingOnReturn
 } from "./choices";
-import { Avatar, Dialog, Gold } from "./ui";
+import { Dialog } from "./ui";
 import { RecentWins } from "./history";
 import "@/styles/mystery-v2.css";
-import { Milestones, ShinyMeter } from "@/components/mystery-v2/ui";
+import styles from "./auction-room.module.css";
+import {
+  AuctionClues,
+  RateDetails,
+  Milestones,
+  ShinyDetails,
+  ShinyHint,
+  ShinyMeter
+} from "@/components/mystery-v2/ui";
 
 const popups = {
   sim: "simTitle",
-  rules: "rules",
-  history: "history",
   choices: "choices",
   copy: "copyTitle",
   edition: "edition",
-  details: "details",
   pity: "pity",
   chance: "chance"
 } as const;
-type Popup = keyof typeof popups;
-function Feed({ auction, all = false }: { auction: Auction; all?: boolean }) {
-  const t = useTranslations("mysteryV2");
-  return (
-    <ol className="mv-feed">
-      {auction.bids
-        .slice(0, all ? undefined : 3)
-        .map(({ amount, player, at }, i) => {
-          const elapsed = at - auction.seconds;
-          const age =
-            elapsed < 60
-              ? elapsed + " s"
-              : elapsed < 3600
-                ? Math.floor(elapsed / 60) + " min"
-                : Math.floor(elapsed / 3600) + " h";
-          return (
-            <li key={amount}>
-              <Avatar index={player} />
-              <b>{player === me ? t("you") : players[player][0]}</b>
-              {i === 0 && <Icon name="crown" size={15} />}
-              <span>{elapsed < 2 ? t("now") : t("ago", { time: age })}</span>
-              <Gold amount={amount} />
-            </li>
-          );
-        })}
-    </ol>
-  );
-}
-
-function ShinyHint({ misses, active }: { misses: number; active: boolean }) {
-  const t = useTranslations("mysteryV2");
-  const next = shinyTiers.find(tier => tier.misses > misses);
-  if (!next) return t(active ? "guaranteeNow" : "guaranteeNext");
-  if (active && next.misses - misses === 1) {
-    return next.misses === shinyLimit
-      ? t("oneLeft")
-      : t("riseNext", { rate: next.rate });
-  }
-  return t("nextTier", { n: next.misses - misses, rate: next.rate });
-}
-
+type Popup = keyof typeof popups | GuideTopic;
 function rollAuction() {
   return {
-    rolls: [Math.random(), Math.random(), Math.random()],
+    rolls: Array.from({ length: 6 }, () => Math.random()),
     id: Math.random().toString(36).slice(2),
     fallback: Math.random() < 0.5 ? 0 : 1
   };
+}
+function settlePreview(auction: Auction, draw: ReturnType<typeof rollAuction>) {
+  const rates = odds(auction);
+  recordReveal(
+    {
+      single: !rates.doubleChoice,
+      id: draw.id,
+      winner: auction.bids[0].player,
+      price: auction.bids[0].amount,
+      edition: auction.edition,
+      ...drawCard(rates, draw.rolls),
+      fallback: draw.fallback,
+      closedAt: auction.closesAt
+    },
+    auction
+  );
 }
 const offlineKey = "yokkai.mystery-v2.demo.leading.v1";
 function resumeBid() {
@@ -129,21 +133,12 @@ function resumeBid() {
       !Array.isArray(draw.rolls)
     )
       return;
+    auction.scheduledEndsAt ??= auction.closesAt;
+    // A tab opened before Second Wind only saved three rolls.
+    while (draw.rolls.length < 6) draw.rolls.push(Math.random());
     const resumed = tick(auction, Date.now());
     if (resumed.seconds === 0) {
-      recordReveal(
-        {
-          single: !odds(auction).doubleChoice,
-          id: draw.id,
-          winner: me,
-          price: auction.bids[0].amount,
-          edition: auction.edition,
-          ...drawCard(odds(auction), draw.rolls),
-          fallback: draw.fallback,
-          closedAt: auction.closesAt
-        },
-        auction
-      );
+      settlePreview(auction, draw);
     } else return { auction: resumed, draw };
   } catch {
     // The preview also works without browser storage.
@@ -151,23 +146,43 @@ function resumeBid() {
 }
 
 export function MysteryPreview({
-  initialVerified
+  initialVerified,
+  initialEdition,
+  initialScene,
+  openAnnouncement,
+  openGuide
 }: {
   initialVerified: boolean;
+  initialEdition: Edition;
+  initialScene?: FinaleScene;
+  openAnnouncement?: boolean;
+  openGuide: boolean;
 }) {
   const locale = useLocale();
   const router = useRouter();
   const switchPreview = () =>
-    router.replace(`?lang=${locale}&verified=${initialVerified ? 0 : 1}`);
+    router.replace(
+      `?lang=${locale}&verified=${initialVerified ? 0 : 1}&edition=${a.edition}`
+    );
   const t = useTranslations("mysteryV2");
   const event = useTranslations("mysteryAuction");
   const fmt = useFormatter();
-  const [a, set] = useState(() => ({
-    ...start(),
-    discordVerified: initialVerified
-  }));
+  const [a, set] = useState(() =>
+    initialScene
+      ? previewFinale(initialScene, initialEdition, 19, initialVerified)
+      : {
+          ...start(initialEdition),
+          discordVerified: initialVerified
+        }
+  );
   const [round, setRound] = useState(0);
-  const [popup, show] = useState<Popup>();
+  const chat = useDemoChat(
+    round,
+    a.discordVerified && a.joined && a.seconds > 0
+  );
+  const [popup, show] = useState<Popup | undefined>(
+    openGuide ? "rules" : undefined
+  );
   const [extra, setExtra] = useState(10);
   const { items: history, now } = useReveals();
   const results = initialVerified
@@ -185,6 +200,7 @@ export function MysteryPreview({
   );
   const [draw, setDraw] = useState(rollAuction);
   useEffect(() => {
+    if (initialScene) return;
     const frame = requestAnimationFrame(() => {
       const resumed = initialVerified ? resumeBid() : undefined;
       if (resumed) {
@@ -202,16 +218,36 @@ export function MysteryPreview({
       show("choices");
     });
     return () => cancelAnimationFrame(frame);
-  }, [initialVerified]);
+  }, [initialVerified, initialScene]);
   const { count, seconds, edition, discordVerified, bids, joined } = a;
+  const extended = a.closesAt > a.scheduledEndsAt;
+  const phase = finalePhase(seconds, extended);
+  const locked = phase === "locked" || phase === "sudden";
+  const spectator = locked && !joined;
   const legendary = edition === "legendary";
-  const milestones = legendary ? bonusGoals : goals;
   const rates = odds(a);
-  const { lr, shiny, minimum, doubleChoice, ssrIfNotLr } = rates;
+  const { lr, shiny, doubleChoice } = rates;
   const lead = bids[0],
     ahead = lead.player === me,
     ended = seconds === 0;
-  const leader = ahead ? t("you") : players[lead.player][0];
+  const leadingBidder = demoBidder(lead.player);
+  const clock = ended
+    ? undefined
+    : {
+        seconds,
+        text: time(seconds),
+        sudden: phase === "sudden",
+        now: a.closesAt - seconds * 1000
+      };
+  const offers = bids.map(({ player, amount, at }) => ({
+    ...demoBidder(player),
+    id: String(amount),
+    amount,
+    mine: player === me,
+    time: "",
+    createdAt: new Date(a.scheduledEndsAt - at * 1000).toISOString()
+  }));
+  const leader = ahead ? t("you") : leadingBidder.name;
   const { series, cards } = prizes[edition];
   const reveal = items.find(it => it.id === draw.id);
   const pending = reveal && retained(reveal, now) === undefined;
@@ -243,50 +279,26 @@ export function MysteryPreview({
     </div>
   );
   const total = lead.amount + extra;
-  const invalid =
-    total > balance
-      ? t("over")
-      : extra < 10 || !Number.isSafeInteger(total)
-        ? t("under", { n: lead.amount + 10 })
-        : "";
+  const committed = ahead ? lead.amount : 0;
+  const available = balance - committed;
   const pct = (n: number) =>
     fmt.number(n / 100, { style: "percent", maximumFractionDigits: 2 });
-  const guaranteed = minimum === "LR";
   const rateLabel = t(legendary ? "shinyLR" : "lr");
   const currentRate = pct(legendary ? shiny : lr);
-  const baseLR = odds({ ...a, count: 0 }).lr;
-  const breakdown =
-    !legendary && lr > baseLR
-      ? t("lrBreakdown", { base: pct(baseLR), points: lr - baseLR })
-      : null;
-  function goalLabel(threshold: number) {
-    if (threshold === choiceThreshold) return t("goal75");
-    if (threshold === specialThreshold)
-      return t(legendary ? "specialGoal" : "specialSsrGoal");
-    return t("lrGoal", { lr: pct(odds({ ...a, count: threshold }).lr) });
-  }
   const nextClue = clues.find(s => seconds > s);
-  const { rarity: frontRarity, shiny: isShiny } = drawCard(rates, draw.rolls);
+  const [categoryAt, licenseAt] = clues;
+  const waitForClue = (at: number) =>
+    seconds > at ? t("in", { time: time(seconds - at) }) : undefined;
+  const {
+    rarity: frontRarity,
+    shiny: isShiny,
+    secondWindFrom
+  } = drawCard(rates, draw.rolls);
   useEffect(() => {
-    if (ended) {
-      recordReveal(
-        {
-          single: !doubleChoice,
-          id: draw.id,
-          winner: lead.player,
-          price: lead.amount,
-          edition,
-          rarity: frontRarity,
-          shiny: isShiny,
-          fallback: draw.fallback,
-          closedAt: a.closesAt
-        },
-        a
-      );
-    }
-  }, [ended, doubleChoice, draw, lead, edition, frontRarity, isShiny, a]);
+    if (ended) settlePreview(a, draw);
+  }, [ended, a, draw]);
   useEffect(() => {
-    if (!ahead || ended) return;
+    if (!ahead || ended || initialScene) return;
     const remember = (e: PageTransitionEvent) => {
       if (e.persisted) return;
       try {
@@ -297,7 +309,7 @@ export function MysteryPreview({
     };
     window.addEventListener("pagehide", remember);
     return () => window.removeEventListener("pagehide", remember);
-  }, [ahead, ended, a, draw]);
+  }, [ahead, ended, a, draw, initialScene]);
   // Keep the settled draw tied to its opening counter. Only the next round uses the new odds.
   const misses = ended ? nextMisses(edition, a.misses, isShiny) : a.misses;
   const panel = useRef<HTMLElement>(null);
@@ -308,17 +320,25 @@ export function MysteryPreview({
       const now = Date.now();
       set(old => tick(old, now));
     };
+    const cancelReveal = watchMysteryDeadline(
+      new Date(a.closesAt).toISOString(),
+      async () => {
+        update();
+        return true;
+      }
+    );
     const timer = setInterval(update, 1000);
     document.addEventListener("visibilitychange", update);
     return () => {
+      cancelReveal();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [ended]);
+  }, [ended, a.closesAt]);
   function restart(e = edition, beginning = false) {
     setRound(value => value + 1);
     const fresh = {
-      ...start(e, misses, beginning ? 25200 : undefined),
+      ...start(e, misses, beginning ? durationSeconds : undefined),
       discordVerified
     };
     set(
@@ -326,7 +346,7 @@ export function MysteryPreview({
         ? {
             ...fresh,
             count: 1,
-            bids: [{ player: 0, amount: 50, at: 25200 }]
+            bids: [{ player: 0, amount: 50, at: durationSeconds }]
           }
         : fresh
     );
@@ -334,80 +354,84 @@ export function MysteryPreview({
     setDraw(rollAuction());
     show(undefined);
   }
-  function skip(to: number) {
-    const closesAt = Date.now() + to * 1000;
-    set(old => ({
-      ...old,
-      seconds: Math.min(to, old.seconds),
-      closesAt: Math.min(closesAt, old.closesAt)
-    }));
+  function simulateFinale(scene: FinaleScene) {
+    setRound(value => value + 1);
+    set(previewFinale(scene, edition, misses, discordVerified, count));
+    setExtra(10);
+    setDraw(rollAuction());
+    show(undefined);
+    panel.current?.scrollIntoView({ block: "nearest" });
+  }
+  function skip(to: number, current = a) {
+    set(skipTo(current, to));
     show(undefined);
     if (!to) panel.current?.scrollIntoView({ block: "nearest" });
   }
-  function previewChoice(spectator = false, target = choiceThreshold) {
-    if (!spectator && !discordVerified) return;
-    set(old => {
-      const winning = spectator
-        ? old.bids[0].player === me
-          ? bid(old, old.bids[0].amount + 50, 0)
-          : old
-        : old.bids[0].player === me
-          ? old
-          : bid(old, old.bids[0].amount + 10);
-      return withParticipants(winning, Math.max(target, winning.count));
-    });
-    skip(0);
-  }
-  function compete() {
-    set(old =>
-      bid(
-        old,
-        old.bids[0].amount + 50,
-        (old.bids[0].player + 1) % players.length
-      )
+  function previewWind(upgrade: "SSR" | "LR") {
+    // Demo only. Reuse the normal settlement path with a guaranteed eligible draw.
+    const eligible = withParticipants(
+      a,
+      Math.max(windTiers[0].players, a.count)
     );
+    setDraw(old => ({
+      ...old,
+      rolls: [0.99, 0.99, 0.99, 0, 0, upgrade === "SSR" ? 0 : 0.99]
+    }));
+    skip(0, eligible);
+  }
+  function previewChoice(watch = false, target = choiceThreshold) {
+    if (!watch && (!discordVerified || spectator)) return;
+    const winning = watch
+      ? ahead
+        ? bid(a, lead.amount + 50, 0)
+        : a
+      : ahead
+        ? a
+        : bid(a, lead.amount + 10);
+    skip(0, withParticipants(winning, Math.max(target, winning.count)));
+  }
+  const challenger = locked
+    ? bids.find(b => b.player !== me && b.player !== lead.player)?.player
+    : (lead.player + 1) % players.length;
+  function compete() {
+    if (challenger === undefined) return;
+    set(bid(a, lead.amount + 50, challenger));
     setExtra(10);
     show(undefined);
   }
-  const title = (key: Popup) => t(popups[key]);
-  const info = (key: Popup) => (
-    <button
-      className="mv-info"
-      aria-label={title(key)}
-      onClick={() => show(key)}
-    >
-      <Icon name="info" size={17} />
-    </button>
-  );
+  const title = (key: keyof typeof popups) => t(popups[key]);
   return (
-    <div className="mv-root">
+    <AuctionRoom className="mv-root" adapter={chat.preview}>
+      {openAnnouncement && (
+        <MysteryAnnouncement preview edition={edition} count={count} />
+      )}
       <Topbar
         view="events"
         name="Bbdou"
         preview
-        karas={balance - (ahead ? lead.amount : 0)}
+        karas={available}
         notifications={[]}
       />
-      <main className="mv-main" id="main-content">
+      <main className={`mv-main ${roomStyles.main}`} id="main-content">
         <header className="mv-title">
           <div className="yk-mystery-event-intro">
             <p className="yk-mystery-event-eyebrow">
               <Icon name="cards" size={16} />
-              {event("dailyEvent")}
+              {event("dailySchedule")}
             </p>
             <div className="mv-heading">
               <h1>{event("title")}</h1>
-              {info("rules")}
+              <GuideButton open={() => show("rules")} />
+              <button
+                className="mv-sim"
+                aria-label={t("sim")}
+                onClick={() => show("sim")}
+              >
+                <Icon name="tune" />
+                <span>{t("sim")}</span>
+              </button>
             </div>
           </div>
-          <button
-            className="mv-sim"
-            aria-label={t("sim")}
-            onClick={() => show("sim")}
-          >
-            <Icon name="tune" />
-            <span>{t("sim")}</span>
-          </button>
         </header>
         {waiting.length > 0 && (
           <button
@@ -428,85 +452,37 @@ export function MysteryPreview({
         >
           <ShinyHint misses={misses} active={legendary && !ended} />
         </ShinyMeter>
-        <div className="mv-grid">
-          <section
-            ref={panel}
-            className={
-              "mv-stage mv-box mv-" + edition + (ended ? " mv-finished" : "")
-            }
-          >
-            <div className="yk-event-card-foil" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </div>
-            <Orbit />
-            <div className="mv-stage-head">
-              <div>
-                <button className="mv-edition" onClick={() => show("edition")}>
-                  <Icon
-                    name={edition === "legendary" ? "crown" : "spark"}
-                    size={19}
-                  />
-                  {t(edition)}
-                  <Icon name="down" size={15} />
-                </button>
-                {!legendary && (
-                  <p>
-                    {breakdown
-                      ? t("minimum", { rarity: minimum })
-                      : t(edition + "Text")}
-                  </p>
-                )}
-              </div>
-              <button
-                className="mv-chance"
-                aria-live="polite"
-                aria-atomic="true"
-                onClick={() => show("chance")}
-              >
-                <span>
-                  {ended && legendary ? t("drawRate") : rateLabel}
-                  <Icon name="info" size={13} />
-                </span>
-                <strong key={currentRate}>{currentRate}</strong>
-                {breakdown && <small>{breakdown}</small>}
-              </button>
-            </div>
-            <div className="mv-art">
-              <div className="mv-floor" />
-              {reveal ? (
+        <div className={`mv-grid ${roomStyles.room}`}>
+          <AuctionStage
+            panelRef={panel}
+            secondWindFrom={ended ? secondWindFrom : null}
+            edition={edition}
+            clock={clock}
+            phase={phase}
+            joined={joined}
+            count={count}
+            rates={rates}
+            show={show}
+            result={
+              reveal ? (
                 <RevealCards item={reveal} now={now} />
               ) : (
-                <div
-                  className={
-                    "mv-card" + (doubleChoice && !ended ? " mv-double" : "")
-                  }
-                  key={String(ended) + edition}
-                >
-                  {doubleChoice && !ended && (
-                    <div className="mv-second">
-                      <MysteryCardBack />
-                    </div>
-                  )}
+                <div className="mv-card" key="result">
                   <div className="mv-first">
-                    {ended ? (
-                      <YokaiCard
-                        name={cards[0].name}
-                        rarity={frontRarity}
-                        shiny={isShiny}
-                        image={"/assets/" + cards[0].image}
-                        anime={series}
-                        category="ANIME/MANGA"
-                        imageLoading="eager"
-                      />
-                    ) : (
-                      <MysteryCardBack />
-                    )}
+                    <YokaiCard
+                      name={cards[0].name}
+                      rarity={frontRarity}
+                      shiny={isShiny}
+                      image={"/assets/" + cards[0].image}
+                      anime={series}
+                      category="ANIME/MANGA"
+                      imageLoading="eager"
+                    />
                   </div>
                 </div>
-              )}
-            </div>
+              )
+            }
+          >
             {reveal ? (
               <RevealStatus item={reveal} now={now} />
             ) : ended ? (
@@ -515,73 +491,28 @@ export function MysteryPreview({
                 <b>{ahead ? t("youWon") : t("won", { name: leader })}</b>
               </div>
             ) : (
-              <div className="mv-clues">
-                {clues.map((s, i) => {
-                  const visible = seconds <= s || (i === 2 && guaranteed);
-                  return (
-                    <div key={s} className={visible ? "mv-shown" : ""}>
-                      <Icon
-                        name={
-                          visible
-                            ? i === 0
-                              ? "layers"
-                              : i === 1
-                                ? "book"
-                                : "spark"
-                            : "lock"
-                        }
-                        size={20}
-                      />
-                      <div>
-                        <span>{t(["category", "license", "rarity"][i])}</span>
-                        <b>
-                          {visible
-                            ? [
-                                "Anime / Manga",
-                                series,
-                                guaranteed
-                                  ? t("guaranteed")
-                                  : t("minimum", { rarity: minimum })
-                              ][i]
-                            : t("in", { time: time(seconds - s) })}
-                        </b>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <AuctionClues
+                category={seconds <= categoryAt ? "Anime / Manga" : null}
+                license={seconds <= licenseAt ? series : null}
+                extended={extended}
+                categoryWait={waitForClue(categoryAt)}
+                licenseWait={waitForClue(licenseAt)}
+              />
             )}
-          </section>
-          <section className="mv-box mv-auction">
-            <div className="mv-row mv-head">
-              <h2>
-                <Icon name="gavel" size={21} />
-                {t(ended ? "winner" : "leader")}
-              </h2>
-              <span className={ended ? "mv-status" : "mv-status mv-live"}>
-                <i />
-                {t(ended ? "done" : "local")}
-              </span>
-            </div>
-            <div className="mv-row mv-high">
-              <div>
-                <Gold amount={lead.amount} />
-                <div className="mv-leader">
-                  <Avatar index={lead.player} />
-                  {leader}
-                  <Icon name="crown" size={15} />
-                </div>
-              </div>
-              {!ended && (
-                <div className="mv-count">
-                  <span>
-                    <Icon name="clock" size={14} />
-                    {t("ends")}
-                  </span>
-                  <b>{time(seconds)}</b>
-                </div>
-              )}
-            </div>
+          </AuctionStage>
+          <AuctionPanels
+            key={round}
+            auctionId="mystery-v2-demo"
+            winner={leadingBidder.name}
+            status={ahead ? "leading" : joined ? "outbid" : undefined}
+            amount={lead.amount}
+            history={offers}
+            bidCount={bids.length}
+            spectator={spectator}
+            chatAdapter={chat}
+            liveLabel={t("local")}
+            clock={clock}
+          >
             {ended ? (
               <div className="mv-bid">
                 {legendary && (
@@ -612,6 +543,8 @@ export function MysteryPreview({
                   {t("tryAgain")}
                 </button>
               </div>
+            ) : spectator ? (
+              <SpectatorNotice />
             ) : !discordVerified ? (
               <div className="mv-verification">
                 <b>
@@ -623,118 +556,27 @@ export function MysteryPreview({
                   {t("previewVerified")}
                 </button>
               </div>
-            ) : ahead ? (
-              <div className="mv-bid">
-                <div className="mv-ahead">
-                  <Icon name="check" />
-                  {t("ahead")}
-                </div>
-                <button className="mv-outline" onClick={compete}>
-                  <Icon name="fast" />
-                  {t("other")}
-                </button>
-              </div>
             ) : (
-              <form
-                className="mv-bid"
-                onSubmit={e => {
-                  e.preventDefault();
-                  if (!invalid) {
-                    set(old => bid(old, total));
-                    setExtra(10);
-                  }
+              <BidForm
+                value={total ? String(total) : ""}
+                minimum={lead.amount + 10}
+                balance={available}
+                committed={committed}
+                onChange={value => setExtra(Number(value) - lead.amount)}
+                onSubmit={() => {
+                  set(bid(a, total));
+                  setExtra(10);
                 }}
-              >
-                <div className="mv-entry">
-                  <button
-                    className="mv-icon"
-                    type="button"
-                    aria-label={t("decrease")}
-                    disabled={extra <= 10}
-                    onClick={() => setExtra(extra - 10)}
-                  >
-                    <Icon name="minus" />
-                  </button>
-                  <label>
-                    <i className="yk-karas-gem" />
-                    <input
-                      aria-label={t("yourBid")}
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={total || ""}
-                      onFocus={e => e.target.select()}
-                      onChange={e => {
-                        const val = e.target.value.replace(/\s/g, "");
-                        if (/^\d{0,7}$/.test(val))
-                          setExtra(Number(val) - lead.amount);
-                      }}
-                    />
-                  </label>
-                  <button
-                    className="mv-icon"
-                    type="button"
-                    aria-label={t("increase", { n: 10 })}
-                    onClick={() => setExtra(extra + 10)}
-                  >
-                    <Icon name="plus" />
-                  </button>
-                </div>
-                <div className="mv-quick">
-                  {[50, 100, 500].map(n => (
-                    <button
-                      type="button"
-                      key={n}
-                      disabled={total + n > balance}
-                      onClick={() => setExtra(extra + n)}
-                    >
-                      +{n}
-                    </button>
-                  ))}
-                </div>
-                <button className="mv-primary" disabled={!!invalid}>
-                  <Icon name="gavel" size={20} />
-                  {t("bid")}
-                  <span>·</span>
-                  {fmt.number(total)} Karas
-                </button>
-                {(invalid || joined) && (
-                  <p className="mv-error" role="status">
-                    {invalid || t("outbid")}
-                  </p>
-                )}
-              </form>
+                outbid={joined && !ahead}
+              />
             )}
-            <AuctionDiscussion
-              key={round}
-              joined={discordVerified && joined}
-              ended={ended && !(pending && joined)}
-              bidCount={bids.length}
-            >
-              <div className="mv-recent">
-                <div className="mv-row">
-                  <h3>{t("recent")}</h3>
-                  <button onClick={() => show("history")}>
-                    {t("seeAll")}
-                    <Icon name="right" size={13} />
-                  </button>
-                </div>
-                <Feed auction={a} />
-              </div>
-            </AuctionDiscussion>
-          </section>
+          </AuctionPanels>
         </div>
         <Milestones
-          avatars={
-            <span>
-              {[0, 1, 2].map(n => (
-                <Avatar key={n} index={n} />
-              ))}
-            </span>
-          }
+          avatars={<ParticipantAvatars bids={offers} />}
           count={count}
-          goals={milestones}
-          goalLabel={goalLabel}
-          open={() => show("details")}
+          edition={edition}
+          show={show}
         />
         <RecentWins results={results} now={now} openChoice={openChoice} />
         <footer className="mv-row mv-demo">
@@ -746,7 +588,15 @@ export function MysteryPreview({
         </footer>
       </main>
 
-      {popup && (
+      {isGuideTopic(popup) && (
+        <AuctionGuide
+          edition={edition}
+          count={count}
+          initialTopic={popup}
+          close={() => show(undefined)}
+        />
+      )}
+      {popup && !isGuideTopic(popup) && (
         <Dialog key={popup} title={title(popup)} close={() => show(undefined)}>
           {popup === "copy" && archived && (
             <SpecialCopy item={archived} now={now} />
@@ -808,26 +658,6 @@ export function MysteryPreview({
               )}
             </>
           )}
-          {popup === "history" && <Feed auction={a} all />}
-          {popup === "rules" && (
-            <>
-              <p>{t("simBody")}</p>
-              {[
-                "verificationRule",
-                "rules1",
-                "rules2",
-                "rules3",
-                "ssrRule",
-                "legendaryOdds",
-                "shinyRule",
-                "bonus",
-                "choiceRules",
-                "specialRule"
-              ].map(k => (
-                <p key={k}>{t(k)}</p>
-              ))}
-            </>
-          )}
           {popup === "edition" && (
             <>
               <p>{t("frequency")}</p>
@@ -867,26 +697,7 @@ export function MysteryPreview({
           )}
           {popup === "pity" && (
             <>
-              <p>{t("legendaryOdds")}</p>
-              {shinyTiers.map((tier, i) => {
-                const end = (shinyTiers[i + 1]?.misses ?? shinyLimit + 1) - 1;
-                const current = misses >= tier.misses && misses <= end;
-                return (
-                  <div
-                    key={tier.misses}
-                    className="mv-row mv-tier"
-                    aria-current={current ? "step" : undefined}
-                  >
-                    <b>
-                      {tier.misses === end
-                        ? t("singleMiss", { n: tier.misses })
-                        : t("range", { from: tier.misses, to: end })}
-                    </b>
-                    <strong>{pct(tier.rate)}</strong>
-                  </div>
-                );
-              })}
-              <p>{t("otherEditions")}</p>
+              <ShinyDetails rate={shinyRate(misses)} />
               <button className="mv-outline" onClick={() => show("sim")}>
                 <Icon name="tune" />
                 {t("sim")}
@@ -894,57 +705,59 @@ export function MysteryPreview({
             </>
           )}
           {popup === "chance" && (
-            <>
-              <div className="mv-row">
-                <b>{t("lr")}</b>
-                <strong>{pct(lr)}</strong>
-              </div>
-              {breakdown && <p>{breakdown}</p>}
-              {guaranteed ? (
-                <div className="mv-row">
-                  <b>{t("shinyLR")}</b>
-                  <strong>{pct(shiny)}</strong>
-                </div>
-              ) : (
-                <>
-                  <div className="mv-row">
-                    <b>{t("ssrChance")}</b>
-                    <strong>{pct((1 - lr / 100) * ssrIfNotLr)}</strong>
-                  </div>
-                  <p>{t("ssrRule")}</p>
-                </>
-              )}
-              <p>{t(edition === "legendary" ? "legendaryOdds" : "rules3")}</p>
-              <p>{t("shinyRule")}</p>
-              <p>{t("bonus")}</p>
-              <p>{t("choiceRules")}</p>
-              <p>{t("specialRule")}</p>
-            </>
-          )}
-          {popup === "details" && (
-            <>
-              <p>{t("progress")}</p>
-              {!legendary && (
-                <>
-                  <p>{t("lrTiers")}</p>
-                  <p>{t("ssrRule")}</p>
-                </>
-              )}
-              {milestones.map(n => (
-                <div key={n} className="mv-line-item">
-                  <Icon name={count >= n ? "check" : "lock"} />
-                  <b>{goalLabel(n)}</b>
-                  <small>{t("participants", { n })}</small>
-                </div>
-              ))}
-              <p>{t("bonus")}</p>
-              <p>{t("choiceRules")}</p>
-              <p>{t("specialRule")}</p>
-            </>
+            <RateDetails edition={edition} rates={rates} />
           )}
           {popup === "sim" && (
             <>
               <p>{t("simBody")}</p>
+              <section className={styles.finaleScenes}>
+                <h3>
+                  <Icon name="clock" size={17} />
+                  {t("finale.simTitle")}
+                </h3>
+                <p>{t("finale.simHint")}</p>
+                <div>
+                  {finaleScenes.map(scene => (
+                    <button
+                      className="mv-outline"
+                      key={scene}
+                      disabled={
+                        !discordVerified &&
+                        (scene === "finalist" || scene === "lastMinute")
+                      }
+                      data-scene={scene}
+                      onClick={() => simulateFinale(scene)}
+                    >
+                      <Icon
+                        name={
+                          scene === "sudden"
+                            ? "flame"
+                            : scene === "highBid"
+                              ? "gavel"
+                              : scene === "spectator"
+                                ? "lock"
+                                : scene === "finalist"
+                                  ? "check"
+                                  : "clock"
+                        }
+                        size={16}
+                      />
+                      {t("finale.scenes." + scene)}
+                    </button>
+                  ))}
+                </div>
+                {!ended && seconds > 5 && seconds <= 60 && (
+                  <button className="mv-outline" onClick={() => skip(5)}>
+                    <Icon name="fast" />
+                    {t("finale.lastFive")}
+                  </button>
+                )}
+              </section>
+              <button className="mv-option" onClick={() => show("edition")}>
+                <Icon name="cards" />
+                <span>{t("edition")}</span>
+                <Icon name="right" />
+              </button>
               {pending && ahead && (
                 <button
                   className="mv-outline"
@@ -975,10 +788,37 @@ export function MysteryPreview({
               </button>
               {!ended && (
                 <>
+                  {edition === "classic" && !rates.special && (
+                    <div className="mv-wind-info">
+                      <b>
+                        <Icon name="bolt" />
+                        {t("secondWind")}
+                      </b>
+                      <p>{t("testWind")}</p>
+                      <div className="mv-time-jumps">
+                        <button
+                          className="mv-outline"
+                          onClick={() => previewWind("SSR")}
+                        >
+                          {rates.baseR ? "R" : "SR"}
+                          <Icon name="arrow" /> SSR
+                        </button>
+                        <button
+                          className="mv-outline"
+                          onClick={() => previewWind("LR")}
+                        >
+                          {rates.baseR ? "R" : "SR"}
+                          <Icon name="arrow" /> LR
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <button
                     className="mv-outline"
                     disabled={
-                      !discordVerified || (!ahead && lead.amount + 10 > balance)
+                      spectator ||
+                      !discordVerified ||
+                      (!ahead && lead.amount + 10 > balance)
                     }
                     onClick={() => previewChoice()}
                   >
@@ -996,7 +836,8 @@ export function MysteryPreview({
                     className="mv-outline mv-special-test"
                     onClick={() =>
                       previewChoice(
-                        !discordVerified ||
+                        spectator ||
+                          !discordVerified ||
                           (!ahead && lead.amount + 10 > balance),
                         specialThreshold
                       )
@@ -1016,6 +857,7 @@ export function MysteryPreview({
                     min={new Set(bids.map(b => b.player)).size}
                     max={Math.max(150, count)}
                     value={count}
+                    disabled={locked}
                     aria-label={t("simulateCount")}
                     onChange={e =>
                       set(withParticipants(a, Number(e.target.value)))
@@ -1025,7 +867,7 @@ export function MysteryPreview({
                     {[1, 10, 25].map(n => (
                       <button
                         key={n}
-                        disabled={count >= 150}
+                        disabled={locked || count >= 150}
                         onClick={() =>
                           set(withParticipants(a, Math.min(count + n, 150)))
                         }
@@ -1063,11 +905,28 @@ export function MysteryPreview({
                   <p>
                     <ShinyHint misses={a.misses} active={legendary} />
                   </p>
-                  <button className="mv-outline" onClick={compete}>
+                  <button
+                    className="mv-outline"
+                    disabled={challenger === undefined}
+                    onClick={compete}
+                  >
                     <Icon name="gavel" />
                     {t("other")}
                   </button>
                   <h3>{t("timeLabel")}</h3>
+                  <div className="mv-time-jumps">
+                    {[5, 1].map(minutes => (
+                      <button
+                        key={minutes}
+                        className="mv-outline"
+                        disabled={seconds <= minutes * 60}
+                        onClick={() => skip(minutes * 60)}
+                      >
+                        <Icon name="clock" size={16} />
+                        {t("timeJump", { minutes })}
+                      </button>
+                    ))}
+                  </div>
                   {nextClue && (
                     <button
                       className="mv-option"
@@ -1092,7 +951,8 @@ export function MysteryPreview({
                 onClick={() => restart(edition, true)}
               >
                 <Icon name="reset" />
-                <span>{t("start")}</span>07:00:00
+                <span>{t("start")}</span>
+                {time(durationSeconds)}
               </button>
               <button className="mv-option" onClick={() => restart()}>
                 <Icon name="reset" />
@@ -1102,6 +962,6 @@ export function MysteryPreview({
           )}
         </Dialog>
       )}
-    </div>
+    </AuctionRoom>
   );
 }

@@ -2123,6 +2123,64 @@ test("prepaid market requests: settlement, exact editions, refunds, permissions 
       allowLast
     ]);
   await t.test(
+    "instant sale consent is specific to the Mystery copy",
+    async () => {
+      const a = await card("Mystery consent");
+      const ordinary = await copy(seller, a);
+      const special = await copy(seller, a);
+      await db.query(
+        `insert into public.mystery_special_editions(card_instance_id,card_id,auction_id,closed_at,participants)
+       values($1,$2,gen_random_uuid(),now(),100)`,
+        [special, a]
+      );
+      const id = await create(buyer, a, 90);
+      const { items } = await board(seller, {}, false, "Mystery consent");
+      const { copies } = items.find(row => row.id === id);
+      assert.equal(copies.find(c => c.id === ordinary).isMystery, false);
+      assert.equal(copies.find(c => c.id === special).isMystery, true);
+      const sheet = await rpc(
+        seller,
+        "market_request_card_status($1,'SSR',false,false)",
+        [a]
+      );
+      assert.equal(
+        sheet.best.copies.find(c => c.id === special).isMystery,
+        true
+      );
+      const bulk = await board(
+        seller,
+        { bulk: true, duplicates: true },
+        false,
+        "Mystery consent"
+      );
+      assert.equal(
+        bulk.items.find(row => row.id === id).copies.find(c => c.id === special)
+          .isMystery,
+        true
+      );
+      const offer = { id, price: 90, copy_id: special };
+      const warning = /REQUEST_MYSTERY_CONFIRMATION/;
+      await unchanged(() => fill(seller, id, special), warning);
+      await unchanged(() => sell([offer], true), warning);
+      await unchanged(
+        () => sell([{ ...offer, confirmed_mystery: ordinary }]),
+        warning
+      );
+      assert.equal(await sell([{ ...offer, confirmed_mystery: special }]), 1);
+      const { rows: sales } = await db.query(
+        "select card_snapshot->'mysteryEdition' as origin from public.auctions where buy_request_id=$1",
+        [id]
+      );
+      assert.equal(sales[0].origin.participants, 100);
+      assert.ok(Number.isFinite(Date.parse(sales[0].origin.closedAt)));
+      const { rows } = await db.query(
+        "select user_id from public.user_cards where id=$1",
+        [special]
+      );
+      assert.equal(rows[0].user_id, buyer);
+    }
+  );
+  await t.test(
     "a banned buyer cannot sign out a seller or hide the next valid offer",
     async () => {
       await db.exec(
