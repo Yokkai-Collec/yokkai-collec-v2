@@ -3154,6 +3154,12 @@
     "withPortrait": "Show my avatar",
     "previewCompare": "See how it looks across the site",
     "profileStyleSettings": "Profile style settings",
+    "styleRelease": {
+      "label": "New for Pro",
+      "title": "A new look for your profile",
+      "intro": "We’ve redesigned the profile editor. Try 14 refined fonts and explore 19 new animated avatar frames.",
+      "action": "Try the new styles"
+    },
     "chooseYourFont": "Choose your font",
     "chooseYourEffect": "Choose your effect",
     "nameColors": "Name colors",

@@ -993,3 +993,146 @@ test("sales actions point to account settings and never create a second or simul
   assert.match(offer, /Coming soon/);
   assert.match(offer, /reward Karas|Karas rewards/);
 });
+
+test("the style release needs confirmed Pro membership on home and a current player", () => {
+  let membership = null;
+  let pathname = "/";
+  let playerId = null;
+  const { ProfileStyleNotice } = loader({
+    "next/dynamic": () => () => null,
+    "next/navigation": { usePathname: () => pathname },
+    "@/components/pro-access": { useProMembershipStatus: () => membership },
+    "@/hooks/use-session-player-id": { useSessionPlayerId: () => playerId }
+  })("components/profile-style-notice.tsx");
+  assert.equal(ProfileStyleNotice(), null);
+  membership = false;
+  assert.equal(ProfileStyleNotice(), null);
+  membership = true;
+  assert.equal(ProfileStyleNotice().type(), null);
+  playerId = "player-a";
+  assert.equal(ProfileStyleNotice().type().props.playerId, playerId);
+  assert.equal(ProfileStyleNotice().type().key, playerId);
+  playerId = "player-b";
+  assert.equal(ProfileStyleNotice().type().key, playerId);
+  pathname = "/profile";
+  assert.equal(ProfileStyleNotice(), null);
+});
+
+const releaseMocks = {
+  "@/styles/profile-style-release.css": {},
+  "@/components/ui": { Modal: ({ children }) => children },
+  "@/components/styled-player-name": { StyledPlayerName: ({ name }) => name },
+  "@/components/styled-player-avatar": {
+    StyledPlayerAvatar: ({ cosmetics }) => cosmetics.style.avatarFrame
+  }
+};
+
+test("style release waits for visible home, respects other dialogs and remembers each player", async () => {
+  let open, effect, pending;
+  let status = { active: true, userId: "a" };
+  let requests = 0;
+  const storage = new Map();
+  const document = { hidden: true, querySelector: () => true };
+  const mount = () =>
+    loader(
+      {
+        ...releaseMocks,
+        react: {
+          useState: initial => [
+            (open = initial),
+            value => {
+              open = value;
+            }
+          ],
+          useEffect: callback => {
+            effect = callback;
+          }
+        }
+      },
+      {
+        document,
+        fetch: async () => {
+          requests++;
+          return { ok: true, json: async () => status };
+        },
+        window: {
+          localStorage: {
+            getItem: key => storage.get(key),
+            setItem: (key, value) => storage.set(key, value)
+          }
+        },
+        setTimeout: fn => {
+          pending = fn;
+          return fn;
+        },
+        clearTimeout: fn => {
+          if (fn === pending) pending = null;
+        }
+      }
+    )("components/profile-style-release.tsx").default;
+  const release = mount();
+  release({ playerId: "a" });
+  const cleanup = effect();
+  await pending();
+  assert.equal(open, false);
+  document.hidden = false;
+  await pending();
+  assert.equal(open, false);
+  assert.equal(storage.size, 0);
+  assert.equal(requests, 0);
+  document.querySelector = () => null;
+  await pending();
+  assert.equal(open, true);
+  assert.equal(storage.size, 1);
+  cleanup();
+  mount()({ playerId: "a" });
+  effect();
+  await pending();
+  assert.equal(open, false);
+  assert.equal(requests, 1);
+  release({ playerId: "b" });
+  effect();
+  await pending();
+  assert.equal(open, false, "response is for previous player");
+  status = { active: false, userId: "b" };
+  release({ playerId: "b" });
+  effect();
+  await pending();
+  assert.equal(open, false, "membership expired while waiting");
+  assert.equal(storage.size, 1);
+  status = { active: true, userId: "b" };
+  release({ playerId: "b" });
+  const logout = effect();
+  const inFlight = pending();
+  logout();
+  await inFlight;
+  assert.equal(open, false);
+  assert.equal(pending, null);
+  release({ playerId: "b" });
+  effect();
+  await pending();
+  assert.equal(open, true);
+  assert.equal(storage.size, 2);
+});
+
+test("both release translations show the selected frames and link to personal style settings", () => {
+  for (const locale of ["en", "fr"]) {
+    const messages = JSON.parse(
+      readFileSync(resolve(root, "messages", locale + ".json"), "utf8")
+    );
+    const { ProfileStyleAnnouncement } = loader({
+      ...releaseMocks,
+      "next-intl": {
+        useTranslations: namespace =>
+          intl.createTranslator({ locale, messages, namespace })
+      }
+    })("components/profile-style-release.tsx");
+    const html = renderToStaticMarkup(
+      React.createElement(ProfileStyleAnnouncement, { onClose() {} })
+    );
+    assert.match(html, /koi.*tempest.*inferno/);
+    assert.match(html, /href="\/profile\?edition=style"/);
+    assert.match(html, /14.*19/);
+    assert.ok(html.includes(messages.profileUi.styleRelease.action));
+  }
+});

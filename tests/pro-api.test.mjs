@@ -185,6 +185,14 @@ test("Pro API authenticates self, rejects CSRF and never trusts forged paid/user
     401
   );
   assert.equal(anonymous.calls.length, 0);
+  const member = setup({ active: true });
+  const benefits = await member
+    .load("app/api/pro/benefits/route.ts")
+    .GET(new Request("http://localhost:3000/api/pro/benefits?userId=forged"));
+  const status = await benefits.json();
+  assert.equal(status.userId, "6c000000-0000-4000-8000-000000000001");
+  assert.equal(status.active, true);
+  assert.equal(benefits.headers.get("cache-control"), "private, no-store");
   const basic = setup(),
     route = basic.load("app/api/pro/profile-style/route.ts");
   assert.equal(

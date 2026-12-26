@@ -9,7 +9,10 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
     const user = await proUser(request);
-    return proReply(benefits(await hasPaidPro(user.id)));
+    return proReply({
+      ...benefits(await hasPaidPro(user.id)),
+      userId: user.id
+    });
   } catch (error) {
     return proFailure(error);
   }

@@ -631,12 +631,14 @@ export function ProfileExperience({
   const [profile, setProfile] = useState<Profile>();
   const [wishlist, setWishlist] = useState<WishlistCard[]>([]);
   const [error, setError] = useState("");
+  const startStyle =
+    !compact && !identifier && searchParams.get("edition") === "style";
   const [editing, setEditing] = useState(
-    !compact && searchParams.get("edition") === "1"
+    startStyle || (!compact && searchParams.get("edition") === "1")
   );
   const [editingMode, setEditingMode] = useState<
     "profile" | "style" | "showcase"
-  >("profile");
+  >(startStyle ? "style" : "profile");
   const [toast, setToast] = useState("");
   const [blocked, setBlocked] = useState<BlockedUser[]>([]);
   const [collectionOpen, setCollectionOpen] = useState(false);
@@ -1726,7 +1728,7 @@ export function ProfileExperience({
         />
       )}
       <Modal
-        open={editing}
+        open={editing && isMe}
         onClose={() => setEditing(false)}
         title={
           editingMode === "showcase"

@@ -22,6 +22,7 @@ import { ChristmasTreeMilestoneNotice } from "@/components/christmas-tree-milest
 import { christmasEnabled } from "@/lib/data/christmas-season";
 import { MarketReleaseAnnouncementGate } from "@/components/market-release-announcement-gate";
 import { BinderReleaseAnnouncementGate } from "@/components/binder-release-announcement-gate";
+import { ProfileStyleNotice } from "@/components/profile-style-notice";
 import { NetworkSecurityObserver } from "@/components/network-security-observer";
 import "./globals.css";
 import "../styles/ui.css";
@@ -249,6 +250,7 @@ export default async function RootLayout({
                 <Suspense fallback={null}>
                   <MarketReleaseAnnouncementGate />
                   <BinderReleaseAnnouncementGate />
+                  <ProfileStyleNotice />
                 </Suspense>
                 <ReferralReminder />
                 <Suspense fallback={null}>

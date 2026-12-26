@@ -1,0 +1,162 @@
+.yk-modal.yk-style-release {
+  width: min(492px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid #394d71;
+  border-radius: 22px;
+  background: #0b1220;
+  color: #f4f7ff;
+  text-align: center;
+}
+.yk-style-release > div:first-child {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  top: 12px;
+  margin: 0;
+}
+.yk-style-release > div:first-child button {
+  background: #070d19bf;
+  border-color: #abc9ff38;
+  color: #d5e4ff;
+}
+.yk-style-release > div:first-child button:hover {
+  background: #223251;
+}
+.yk-style-release-art {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: clamp(7px, 3vw, 24px);
+  padding: 54px 12px 23px;
+  overflow: hidden;
+  background:
+    linear-gradient(transparent 62%, #0b1220),
+    radial-gradient(ellipse at 50% 35%, #375a928c, transparent 58%),
+    radial-gradient(ellipse at 95% 90%, #bd396b40, transparent 44%),
+    radial-gradient(ellipse at 0% 85%, #b77d4145, transparent 43%), #111d36;
+}
+.yk-style-release-art::before,
+.yk-style-release-art::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 32% -10% auto;
+  height: 50%;
+  border: 1px solid #9dbef028;
+  border-radius: 50%;
+  transform: rotate(-10deg);
+}
+.yk-style-release-art::after {
+  transform: rotate(12deg);
+}
+.yk-style-release-art > div {
+  display: grid;
+  min-width: 0;
+  width: clamp(72px, 22vw, 110px);
+  justify-items: center;
+  gap: 14px;
+  font-size: clamp(17px, 4vw, 21px);
+  line-height: 1.55;
+}
+.yk-style-release-art > div:nth-child(2) {
+  margin-bottom: 13px;
+  font-size: clamp(22px, 6vw, 27px);
+}
+.yk-style-release-art .yk-styled-player-avatar {
+  --portrait: clamp(48px, 15vw, 70px);
+  width: var(--portrait) !important;
+  height: var(--portrait) !important;
+  box-shadow: 0 12px 32px #0007;
+  border-radius: 50%;
+}
+.yk-style-release-art > div:nth-child(2) .yk-styled-player-avatar {
+  --portrait: clamp(60px, 19vw, 90px);
+}
+.yk-style-release-art .yk-styled-player-avatar > span:first-child {
+  width: 100% !important;
+  height: 100% !important;
+}
+.yk-style-release-art .yk-styled-player-name {
+  font-size: inherit;
+  gap: 6px;
+  overflow: visible;
+}
+.yk-style-release-art .yk-styled-player-name .yl-star {
+  display: none;
+}
+.yk-style-release-copy {
+  padding: 0 clamp(16px, 5vw, 36px) clamp(20px, 5vw, 32px);
+}
+.yk-style-release-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #abd2ff;
+}
+.yk-style-release-copy h2 {
+  margin: 8px 0 10px;
+  font-size: clamp(23px, 5vw, 29px);
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.yk-style-release-copy h2 + p {
+  margin: 0 auto 22px;
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+  color: #bdcce4;
+}
+.yk-style-release-copy .yk-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  white-space: normal;
+  min-height: 48px;
+  padding: 12px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+@media (max-height: 520px) {
+  .yk-style-release-art {
+    padding: 24px 44px 4px;
+    gap: 6px;
+  }
+  .yk-style-release-art > div {
+    gap: 6px;
+    font-size: 16px;
+  }
+  .yk-style-release-art > div:nth-child(2) {
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+  .yk-style-release .yk-style-release-art > div .yk-styled-player-avatar {
+    --portrait: 48px;
+  }
+  .yk-style-release-copy {
+    padding-bottom: 14px;
+  }
+  .yk-style-release-copy h2 {
+    margin: 4px 0 6px;
+    font-size: 22px;
+  }
+  .yk-style-release-copy h2 + p {
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+}

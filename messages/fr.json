@@ -3154,6 +3154,12 @@
     "withPortrait": "Avec mon avatar",
     "previewCompare": "Voir le rendu sur le site",
     "profileStyleSettings": "Paramètres du style de profil",
+    "styleRelease": {
+      "label": "Nouveauté Pro",
+      "title": "Ton profil change de style",
+      "intro": "On a repensé l’éditeur de profil. Essaie les 14 polices retravaillées et découvre 19 nouveaux cadres animés.",
+      "action": "Essayer les nouveaux styles"
+    },
     "chooseYourFont": "Choisis ta police",
     "chooseYourEffect": "Choisis ton effet",
     "nameColors": "Couleurs du pseudo",
