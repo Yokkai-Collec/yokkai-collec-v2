@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMysteryAuctionEvent } from "@/components/mystery-auction";
@@ -40,7 +41,19 @@ import {
 } from "@/lib/data/christmas-season";
 import "@/styles/events.css";
 
-export function EventsHub({ home = false }: { home?: boolean }) {
+const PendingChoices = dynamic(() =>
+  import("@/components/mystery-v2/choice").then(m => m.PendingChoices)
+);
+const MysteryAnnouncement = dynamic(
+  () => import("@/components/mystery-v2/announcement")
+);
+export function EventsHub({
+  home = false,
+  viewerId
+}: {
+  home?: boolean;
+  viewerId?: string;
+}) {
   const t = useTranslations("events"),
     marketText = useTranslations("blackMarket"),
     tm = useTranslations("mysteryAuction"),
@@ -60,7 +73,26 @@ export function EventsHub({ home = false }: { home?: boolean }) {
   const [filter, setFilter] = useState<"all" | "live" | "upcoming">("all");
   const auction = event?.auction,
     live = auction?.status === "active";
-  const status = event ? (live ? "live" : "upcoming") : undefined;
+  // The next daily slot can be enabled while a V1 auction is still running.
+  const announcement =
+    !failed && viewerId && event?.daily && (!live || auction.mysteryV2) ? (
+      <MysteryAnnouncement
+        key={viewerId}
+        viewerId={viewerId}
+        auctionId={live ? auction.id : undefined}
+        edition={live ? auction.mysteryV2?.edition : undefined}
+        count={live ? auction.mysteryV2?.participants : undefined}
+      />
+    ) : null;
+  const pending =
+    auction?.status === "sold" &&
+    auction.mysteryV2?.options &&
+    auction.mysteryV2.chosen == null &&
+    auction.mysteryV2.deadline
+      ? auction.mysteryV2
+      : undefined;
+  const pair = pending?.options;
+  const status = event ? (live || pending ? "live" : "upcoming") : undefined;
   const visible = home ? !!live : filter === "all" || filter === status;
   const referral = useReferralEvent();
   const blackMarket = useBlackMarketEvent();
@@ -96,7 +128,9 @@ export function EventsHub({ home = false }: { home?: boolean }) {
   const christmasVisible =
     Boolean(christmasStatus) &&
     (filter === "all" || filter === christmasStatus);
-  const deadline = live ? auction.endsAt : event?.nextStartsAt;
+  const deadline = live
+    ? auction.endsAt
+    : (pending?.deadline ?? event?.nextStartsAt);
   const counts = {
     all:
       1 +
@@ -106,7 +140,7 @@ export function EventsHub({ home = false }: { home?: boolean }) {
       Number(!!blackout.event) +
       Number(christmasEnabled),
     live:
-      Number(!!live) +
+      Number(status === "live") +
       Number(referralStatus === "live") +
       Number(blackMarketLive) +
       Number(sunsetListed && sunset.status === "live") +
@@ -168,6 +202,7 @@ export function EventsHub({ home = false }: { home?: boolean }) {
     ];
     return (
       <>
+        {announcement}
         {reveal && (
           <Link
             href="/black-market"
@@ -230,6 +265,7 @@ export function EventsHub({ home = false }: { home?: boolean }) {
     christmasVisible;
   return (
     <div className={`yk-events-hub${home ? " yk-home-events" : ""}`}>
+      {announcement}
       {!home && (
         <>
           <div className="yk-events-page-light" aria-hidden="true" />
@@ -256,6 +292,7 @@ export function EventsHub({ home = false }: { home?: boolean }) {
           </header>
         </>
       )}
+      <PendingChoices revision={auction?.id} />
       <section aria-labelledby="events-list-title">
         <h2 id="events-list-title" className="sr-only">
           {t("explore")}
@@ -273,7 +310,15 @@ export function EventsHub({ home = false }: { home?: boolean }) {
               <li className="yk-event-card" data-event="mystery">
                 <EventBannerFrame
                   href={auction ? `/market/${auction.id}` : undefined}
-                  label={t(live ? "join" : "result")}
+                  label={
+                    pair && auction?.winner
+                      ? tm("viewChoices", {
+                          name: auction.winner,
+                          first: pair[0].name,
+                          second: pair[1].name
+                        })
+                      : t(live ? "join" : "result")
+                  }
                 >
                   <div className="yk-event-banner-content">
                     <span className="yk-event-frequency">
@@ -281,7 +326,13 @@ export function EventsHub({ home = false }: { home?: boolean }) {
                     </span>
                     <h3>{tm("title")}</h3>
                     <p className="yk-event-description">
-                      {t("bannerMysteryDescription")}
+                      {pending
+                        ? auction?.winner
+                          ? tm("pendingWinner", { name: auction.winner })
+                          : tm("reveal")
+                        : event?.daily
+                          ? tm("dailySchedule")
+                          : t("bannerMysteryDescription")}
                     </p>
                     {auction?.card ? (
                       <p className="yk-event-reveal">
@@ -303,17 +354,27 @@ export function EventsHub({ home = false }: { home?: boolean }) {
                     )}
                   </div>
                   <Karas
-                    amount={live ? auction.amount : 50}
+                    amount={auction && (live || pending) ? auction.amount : 50}
                     className="yk-event-banner-price"
                   />
-                  <EventBannerArt kind="mystery">
-                    {auction?.card ? (
+                  <EventBannerArt
+                    kind="mystery"
+                    secondary={pair ? <YokaiCard {...pair[1]} /> : undefined}
+                  >
+                    {pair ? (
+                      <YokaiCard {...pair[0]} />
+                    ) : auction?.card ? (
                       <YokaiCard {...auction.card} />
                     ) : undefined}
                   </EventBannerArt>
                   <div className="yk-event-banner-footer">
-                    <span className="yk-event-status" data-status={status}>
-                      {t(status ?? "loadingShort")}
+                    <span
+                      className="yk-event-status"
+                      data-status={pending ? "choosing" : status}
+                    >
+                      {pending
+                        ? tm("pendingChoice")
+                        : t(status ?? "loadingShort")}
                     </span>
                     <span
                       className="yk-event-banner-separator"

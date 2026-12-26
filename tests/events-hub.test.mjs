@@ -85,7 +85,13 @@ test("the events hub lists the real event, filters its status, and keeps results
           };
         if (name === "next/link") return { default: "a" };
         if (name === "next/image") return { default: () => null };
-        if (name === "next/dynamic") return { default: () => () => null };
+        if (name === "next/dynamic")
+          return {
+            default:
+              () =>
+              ({ viewerId, auctionId }) =>
+                viewerId ? `launch-${viewerId}-${auctionId ?? "waiting"}` : null
+          };
         if (name === "@/utils/supabase/client") return {};
         if (name.endsWith("/event-banner"))
           return {
@@ -95,8 +101,10 @@ test("the events hub lists the real event, filters its status, and keeps results
                 "aria-label": label,
                 children
               }),
-            EventBannerArt: ({ children }) =>
-              children ?? jsx.jsx("div", { "data-event-art": true }),
+            EventBannerArt: ({ children, secondary }) =>
+              secondary
+                ? [children, secondary]
+                : (children ?? jsx.jsx("div", { "data-event-art": true })),
             EventBannerCountdown: () =>
               jsx.jsx("span", { children: "01:00:00" }),
             EventBannerClockIcon: () => null,
@@ -215,6 +223,27 @@ test("the events hub lists the real event, filters its status, and keeps results
       failed: false
     };
     filter = "live";
+    const launch = home =>
+      renderToStaticMarkup(
+        jsx.jsx(exports.EventsHub, { home, viewerId: "alice" })
+      );
+    for (const home of [true, false]) {
+      assert.doesNotMatch(launch(home), /launch-alice/);
+      state.event.daily = true;
+      assert.doesNotMatch(launch(home), /launch-alice/); // V1 still open during rollout.
+      state.event.auction = {
+        ...auction,
+        mysteryV2: { edition: "classic", participants: 30 }
+      };
+      assert.match(launch(home), /launch-alice-auction/);
+      state.failed = true;
+      assert.doesNotMatch(launch(home), /launch-alice/);
+      state.failed = false;
+      state.event.auction = null;
+      assert.match(launch(home), /launch-alice-waiting/);
+      state.event.auction = auction;
+      state.event.daily = false;
+    }
     assert.match(render(), /href="\/market\/auction"/);
     assert.match(render(), /Player/);
     assert.match(home(), /href="\/market\/auction"/);
@@ -232,6 +261,30 @@ test("the events hub lists the real event, filters its status, and keeps results
     assert.match(render(), /yk-event-card/);
     assert.match(render(), /Untranslated Card/);
     assert.match(render(), />50<\/span>/); // Upcoming edition starts at 50, independently of the last winning bid.
+    const resolved = state.event.auction;
+    state.event.auction = {
+      ...auction,
+      status: "sold",
+      amount: 1260,
+      mysteryV2: {
+        deadline: "2099-01-09T20:00:00Z",
+        chosen: null,
+        options: [
+          { name: "First prize", image: "/first.png" },
+          { name: "Second prize", image: "/second.png" }
+        ]
+      }
+    };
+    assert.doesNotMatch(render(), /yk-event-card/);
+    filter = "live";
+    const pending = render();
+    assert.match(pending, /First prize/);
+    assert.match(pending, /Second prize/);
+    assert.match(pending, /Player/);
+    assert.match(pending, />1260<\/span>/);
+    assert.ok(pending.includes(messages.mysteryAuction.pendingChoice));
+    assert.equal(home(), "");
+    state.event.auction = resolved;
     filter = "live";
     assert.doesNotMatch(render(), /yk-event-card/);
     referral = {

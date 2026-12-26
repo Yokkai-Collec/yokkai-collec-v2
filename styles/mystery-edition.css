@@ -1,0 +1,51 @@
+.mv-special-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.mv-special-trace {
+  filter: drop-shadow(0 0 3px #7ce2ff);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mv-special-trace {
+    animation: mv-special-trace 5s linear infinite;
+  }
+  .mv-special-glint {
+    animation: mv-special-glint 3s ease-in-out infinite;
+  }
+}
+@keyframes mv-special-trace {
+  to {
+    stroke-dashoffset: -50;
+  }
+}
+@keyframes mv-special-glint {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px #81e4ff);
+  }
+}
+
+.yk-edition-label {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #365783;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #162e50, #10192b);
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c3d6f1;
+}
+.yk-edition-label strong {
+  color: #ffda8b;
+  font-size: 14px;
+}

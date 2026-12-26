@@ -341,6 +341,16 @@
   background: linear-gradient(#a1ffa5, #77ed7e);
   box-shadow: 0 0 12px #7dfa8e12;
 }
+.yk-event-status[data-status="choosing"] {
+  max-width: none;
+  flex: none;
+  color: #d7eaff;
+  background: #152f58;
+  border-color: #82b7ff99;
+}
+.yk-event-banner-footer:has([data-status="choosing"]) {
+  gap: clamp(5px, 1.8cqi, 11px);
+}
 .yk-event-banner-separator {
   height: 19px;
   width: 1px;
@@ -420,6 +430,19 @@
   );
   animation: yk-event-banner-float 7s ease-in-out infinite;
   pointer-events: auto;
+}
+.yk-event-banner-pair .yk-event-banner-portrait {
+  width: min(57%, calc(68cqh * 5 / 7));
+  top: 10%;
+  left: 3%;
+  transform: rotate(-12deg);
+  animation: none;
+}
+.yk-event-banner-pair .yk-event-banner-portrait + .yk-event-banner-portrait {
+  left: auto;
+  right: 4%;
+  top: 16%;
+  transform: rotate(10deg);
 }
 .yk-event-banner-face {
   position: absolute;

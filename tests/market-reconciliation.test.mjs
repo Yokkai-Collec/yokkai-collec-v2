@@ -119,3 +119,23 @@ test("le polling Marché : liste à 30 s, enchère ouverte à 3 s, onglet caché
     normalizeWhitespace(/animation\.market\.extensionNotice/)
   );
 });
+
+test("Mystery V2 refreshes only the winner's collection on deferred award, including choice zero", () => {
+  const { auctionReconciliationScopes: scopes } = marketApi();
+  const live = auction("v2", { buyerId: "winner" });
+  const pending = {
+    ...live,
+    status: "sold",
+    mysteryHidden: true,
+    mysteryV2: { options: [{}, {}], chosen: null }
+  };
+  const awarded = {
+    ...pending,
+    mysteryHidden: false,
+    mysteryV2: { ...pending.mysteryV2, chosen: 0, automatic: true }
+  };
+  assert.deepEqual([...scopes([live], [pending], "winner")], []);
+  assert.deepEqual([...scopes([pending], [awarded], "winner")], ["collection"]);
+  assert.deepEqual([...scopes([pending], [awarded], "visitor")], []);
+  assert.deepEqual([...scopes([awarded], [awarded], "winner")], []);
+});

@@ -358,6 +358,9 @@ test("trade cards show both correctly oriented lots and only recipients receive 
           name
         )
     },
+    "@/components/edition-check": load("components/edition-check.tsx", {
+      react: React
+    }),
     "@/components/trade-card-effects": load(
       "components/trade-card-effects.tsx",
       {
@@ -399,6 +402,18 @@ test("trade cards show both correctly oriented lots and only recipients receive 
     instanceId: "equipped",
     cosmetics: { animation: "showcase_sparkles_lr" }
   };
+  const checking = html("alice", "pending", {
+    requestedCards: [
+      { ...card, instanceId: "f8100000-0000-4000-8000-000000000001" },
+      { ...card, instanceId: "f8100000-0000-4000-8000-000000000002" }
+    ]
+  });
+  assert.match(checking, /<button disabled="">Accept<\/button>/);
+  assert.match(checking, />Decline<\/button>/);
+  assert.equal(
+    checking.match(/class="yk-conversation-trade-card"/g)?.length,
+    2
+  );
   const equipped = html("alice", "pending", {
     offeredCards: [card, { ...card, instanceId: "plain", cosmetics: undefined }]
   });

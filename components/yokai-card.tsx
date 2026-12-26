@@ -15,7 +15,8 @@ import {
   invocationBackImage
 } from "@/lib/ui/booster-opening-document";
 import type { FirstLrCopySource } from "@/lib/data/first-lr-copies";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import type { EditionOrigin } from "@/lib/data/mystery-editions";
 import type { CSSProperties, ReactNode, SyntheticEvent } from "react";
 import type { Rarity } from "@/lib/data/cards";
 import {
@@ -28,6 +29,30 @@ import "@/styles/cards.css";
 import "@/styles/card-prestige.css";
 import "@/styles/master/boreal.css";
 
+const CopyEdition = lazy(() => import("@/components/mystery-edition"));
+const editionId = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+export function MysteryEdition(
+  props: Pick<
+    YokaiCardProps,
+    "instanceId" | "listingId" | "mysteryEdition" | "mysteryEditionChecked"
+  > & {
+    details?: boolean;
+    marker?: boolean;
+  }
+) {
+  if (
+    !props.mysteryEdition &&
+    (props.mysteryEditionChecked ||
+      !editionId.test(props.listingId ?? props.instanceId ?? ""))
+  )
+    return null;
+  return (
+    <Suspense fallback={null}>
+      <CopyEdition {...props} />
+    </Suspense>
+  );
+}
+
 export type YokaiCardProps = {
   prestige?: boolean;
   prestigeStage?: import("@/lib/ui/binder-prestige").BinderPrestige["stage"];
@@ -36,6 +61,9 @@ export type YokaiCardProps = {
   id?: string;
   rarity: Rarity;
   instanceId?: string;
+  listingId?: string;
+  mysteryEdition?: EditionOrigin;
+  mysteryEditionChecked?: boolean;
   copyInstanceIds?: readonly string[];
   firstLrCopy?: FirstLrCopySource | null;
   hideFirstLrBadge?: boolean;
@@ -56,6 +84,7 @@ export type YokaiCardProps = {
   imageLoading?: "lazy" | "eager";
   categoryAccessory?: ReactNode;
   rarityAccessory?: ReactNode;
+  mysteryReveal?: { layers: ReactNode; badge: ReactNode; joined: string };
   cosmetics?: CardCosmeticLoadout;
 };
 // Grid size for card tiles: about 190 px on desktop, 2 columns on phones.
@@ -529,6 +558,9 @@ export function YokaiCard({
   instanceId,
   copyInstanceIds,
   firstLrCopy,
+  listingId,
+  mysteryEdition,
+  mysteryEditionChecked,
   hideFirstLrBadge = false,
   shiny = false,
   isEvolved = false,
@@ -546,6 +578,7 @@ export function YokaiCard({
   imageSizes,
   categoryAccessory,
   rarityAccessory,
+  mysteryReveal,
   cosmetics: loadout
 }: YokaiCardProps) {
   const { prestige, frame, stage } = useCardPrestige(
@@ -840,6 +873,7 @@ export function YokaiCard({
               ✦
             </span>
           ))}
+          {mysteryReveal?.layers}
           <div className="yk-card-content">
             <div className="yk-card-top">
               <span className="yk-card-category" title={category}>
@@ -863,19 +897,23 @@ export function YokaiCard({
                 )}
                 {(holo || evolved || masterBadge) && (
                   <span
-                    className={`yk-shiny-badge${evolved || masterBadge ? " yk-evolved-badge" : ""}`}
+                    className={`yk-shiny-badge${evolved || masterBadge ? " yk-evolved-badge" : ""}${evolved && mysteryReveal ? " " + mysteryReveal.joined : ""}`}
                     data-master={masterBadge ? "" : undefined}
                     title={
                       masterBadge ?? cardRarityLabel(rarity, shiny, isEvolved)
                     }
                   >
                     {evolved || masterBadge ? (
-                      <InfinitySymbol className="yk-evolved-symbol" />
+                      <>
+                        <InfinitySymbol className="yk-evolved-symbol" />
+                        {evolved && mysteryReveal?.badge}
+                      </>
                     ) : (
                       "✦"
                     )}
                   </span>
                 )}
+                {!evolved && mysteryReveal?.badge}
                 {boreal && (
                   <span className="yk-diamond-badge" aria-hidden="true" />
                 )}
@@ -953,6 +991,14 @@ export function YokaiCard({
             source={firstLrCopy}
           />
         )}
+      {!blackoutPreview && !mysteryReveal && (
+        <MysteryEdition
+          instanceId={instanceId}
+          listingId={listingId}
+          mysteryEdition={mysteryEdition}
+          mysteryEditionChecked={mysteryEditionChecked}
+        />
+      )}
     </div>
   );
 }

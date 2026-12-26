@@ -23,6 +23,91 @@ function load(file, imports = {}) {
   return exports;
 }
 const release = load("lib/ui/mystery-auction-announcement.ts");
+test("Daily V2 waits for modal dialogs, ignores the inline chat and remembers only the current player", () => {
+  const values = new Map(),
+    storage = {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value)
+    };
+  release.rememberMysteryAnnouncement(storage, "alice"); // Previous, twice-daily edition
+  const id = release.MYSTERY_V2_ANNOUNCEMENT_ID;
+  assert.equal(
+    release.hasMysteryAnnouncementReceipt(storage, "alice", id),
+    false
+  );
+  let modal = true;
+  const effects = [],
+    timers = [],
+    opened = [],
+    exports = {};
+  vm.runInNewContext(
+    ts.transpileModule(
+      fs.readFileSync("components/mystery-v2/announcement.tsx", "utf8"),
+      {
+        compilerOptions: {
+          module: ts.ModuleKind.CommonJS,
+          target: ts.ScriptTarget.ES2022,
+          jsx: ts.JsxEmit.ReactJSX
+        }
+      }
+    ).outputText,
+    {
+      exports,
+      require(name) {
+        if (name === "react")
+          return {
+            useState: initial => [initial, next => opened.push(next)],
+            useEffect: effect => effects.push(effect)
+          };
+        if (name === "next-intl") return { useTranslations: () => key => key };
+        if (name.endsWith("/mystery-auction-announcement")) return release;
+        return {};
+      },
+      document: {
+        hidden: false,
+        querySelector: selector =>
+          selector.includes("dialog[open]") ||
+          (modal && selector.includes(":modal"))
+      },
+      window: {
+        localStorage: storage,
+        addEventListener() {},
+        removeEventListener() {}
+      },
+      setTimeout: fn => timers.push(fn),
+      clearTimeout() {}
+    }
+  );
+  const mount = props => {
+    exports.default(props);
+    effects.shift()();
+  };
+  mount({ viewerId: "alice" });
+  timers.shift()();
+  assert.deepEqual(opened, []);
+  assert.equal(
+    release.hasMysteryAnnouncementReceipt(storage, "alice", id),
+    false
+  );
+  modal = false;
+  timers.shift()();
+  assert.deepEqual(opened, [true]);
+  assert.equal(
+    release.hasMysteryAnnouncementReceipt(storage, "alice", id),
+    true
+  );
+  assert.equal(
+    release.hasMysteryAnnouncementReceipt(storage, "bob", id),
+    false
+  );
+  mount({ viewerId: "alice" });
+  assert.equal(timers.length, 0);
+  const saved = new Map(values);
+  mount({ preview: true });
+  timers.shift()();
+  assert.deepEqual(opened, [true, true]);
+  assert.deepEqual(saved, values);
+});
 test("Update receipts are scoped by account and release and survive unavailable storage", () => {
   const values = new Map(),
     storage = {

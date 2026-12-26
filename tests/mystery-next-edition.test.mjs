@@ -56,6 +56,7 @@ function page(
           MysteryCardBack: () => null,
           EventCardShowcase: ({ children }) => children
         };
+      if (name.endsWith("/visible-polling")) return {};
       if (name.endsWith("/pack-countdown")) return countdown;
       if (name.endsWith(".css")) return {};
       throw Error(name);

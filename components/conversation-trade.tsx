@@ -6,18 +6,28 @@ import { useState } from "react";
 import { Button, Karas, StatusPill } from "@/components/ui";
 import { YokaiCard } from "@/components/yokai-card";
 import {
+  useEditionCheck,
+  EditionCheckStatus,
+  type EditionCheck
+} from "@/components/edition-check";
+import {
   TradeCardEffects,
   MasterWarning
 } from "@/components/trade-card-effects";
-import { groupTradeCards } from "@/lib/ui/collection-groups";
+import {
+  groupTradeCards,
+  withEditionOrigins
+} from "@/lib/ui/collection-groups";
 import { tradeStatusPresentation, type TradeOffer } from "@/lib/data/trades";
 import type { CollectedCard } from "@/lib/data/cards";
 
 function Lot({
+  check,
   title,
   cards,
   karas
 }: {
+  check: EditionCheck;
   title: string;
   cards: CollectedCard[];
   karas: number;
@@ -28,7 +38,10 @@ function Lot({
       <h4>{title}</h4>
       {cards.length ? (
         <div className="yk-conversation-trade-cards">
-          {groupTradeCards(cards).map(group => {
+          {groupTradeCards(
+            withEditionOrigins(cards, check.origins),
+            check.blocked ? null : undefined
+          ).map(group => {
             const card =
               group.cards.find(copy => copy.customImageUrl) ??
               group.representative;
@@ -84,6 +97,10 @@ export function ConversationTrade({
   const t = useTranslations("conversationTrade");
   const format = useFormatter();
   const [confirming, setConfirming] = useState(false);
+  const check = useEditionCheck([
+    ...offer.offeredCards,
+    ...offer.requestedCards
+  ]);
   const own = offer.fromUser === viewerId;
   const incoming = offer.toUser === viewerId;
   const actionable = incoming && offer.status === "pending";
@@ -108,13 +125,16 @@ export function ConversationTrade({
           : t("receivedFrom", { name: offer.fromPseudo })}
       </p>
       {offer.status === "quarantined" && <p>{t("quarantineNotice")}</p>}
+      <EditionCheckStatus trade check={check} />
       <div className="yk-conversation-trade-lots">
         <Lot
+          check={check}
           title={t("give")}
           cards={own ? offer.offeredCards : offer.requestedCards}
           karas={own ? offer.offeredKaras : offer.requestedKaras}
         />
         <Lot
+          check={check}
           title={t("receive")}
           cards={own ? offer.requestedCards : offer.offeredCards}
           karas={own ? offer.requestedKaras : offer.offeredKaras}
@@ -133,8 +153,8 @@ export function ConversationTrade({
             <div>
               <Button
                 className="yk-trade-accept"
-                disabled={busy}
-                onClick={() => onRespond(offer.id, "accept")}
+                disabled={busy || check.blocked}
+                onClick={() => !check.blocked && onRespond(offer.id, "accept")}
               >
                 {busy ? t("accepting") : t("confirm")}
               </Button>
@@ -151,7 +171,7 @@ export function ConversationTrade({
           <footer>
             <Button
               className="yk-trade-accept"
-              disabled={busy}
+              disabled={busy || check.blocked}
               onClick={() => setConfirming(true)}
             >
               {t("accept")}

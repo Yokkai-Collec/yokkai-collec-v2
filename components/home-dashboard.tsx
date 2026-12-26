@@ -292,7 +292,7 @@ export function HomeDashboard({ userId }: { userId: string }) {
         </Suspense>
         <GtaSunsetHomeBanner edition="blackout" />
         <GtaSunsetHomeBanner />
-        <EventsHub home />
+        <EventsHub home viewerId={userId} />
         <HomePacks>
           <Suspense fallback={<HomeSkeleton />}>
             <PanelData load={() => packs("regular")} />

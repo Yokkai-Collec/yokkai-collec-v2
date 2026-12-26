@@ -19,8 +19,10 @@ import {
 export function CardShareButton({
   instanceId,
   name,
+  onPreview,
   iconOnly = false
 }: {
+  onPreview?: () => void;
   iconOnly?: boolean;
   instanceId: string;
   name: string;
@@ -33,7 +35,7 @@ export function CardShareButton({
         variant="secondary"
         aria-label={iconOnly ? tu("shareNamedCard", { name }) : undefined}
         title={iconOnly ? tu("share") : undefined}
-        onClick={() => setOpen(true)}
+        onClick={onPreview ?? (() => setOpen(true))}
       >
         {iconOnly ? (
           <svg

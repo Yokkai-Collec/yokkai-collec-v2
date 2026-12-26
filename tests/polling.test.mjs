@@ -232,8 +232,8 @@ function fixture(view = "packs") {
       cards.invalidatePlayerSnapshots(scopes);
       await flush();
     },
-    async notification(type) {
-      notifications = [{ id: "new-event", type }];
+    async notification(type, mysteryResult) {
+      notifications = [{ id: "new-event", type, mysteryResult }];
       await feed.refresh();
       await flush();
     },
@@ -316,6 +316,22 @@ test("visible idle Game refreshes only needed status; the countdown stays local"
       !f.updates.some(update => update.key === 7 || update.key === 8),
       "polling must not change the reveal"
     );
+    f.unmount();
+  }
+});
+
+test("Mystery Auction refreshes the winner's collection only when a card is awarded", async () => {
+  for (const result of ["won", "automatic"]) {
+    const f = fixture("collection");
+    await f.mount();
+    f.calls.length = 0;
+    for (const state of [undefined, "choice", "reminder"])
+      await f.notification("mystery_auction_result", state);
+    assert.ok(f.calls.every(c => c.name === "list_notifications"));
+    await f.notification("mystery_auction_result", result);
+    await f.refreshNotifications();
+    assert.equal(f.calls.filter(c => c.name === "user_cards").length, 1);
+    assert.ok(!f.calls.some(c => c.name === "get_game_info"));
     f.unmount();
   }
 });

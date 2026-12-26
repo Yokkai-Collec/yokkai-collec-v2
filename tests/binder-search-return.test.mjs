@@ -51,6 +51,7 @@ function collection(readOnly = false, binderKey) {
     if (name === "@/i18n/game-messages") return gameMessages;
     if (name === "react")
       return {
+        lazy: () => "lazy",
         useState,
         useEffect,
         useMemo: callback => callback(),
@@ -92,6 +93,8 @@ function collection(readOnly = false, binderKey) {
       return load("components/browse-footer.tsx");
     if (name === "@/components/binder-album-tile")
       return load("components/binder-album-tile.tsx");
+    if (name === "@/components/edition-check")
+      return { useEditionCheck: () => ({ specialCount: 0, blocked: false }) };
     if (name.startsWith("@/components/"))
       return new Proxy({}, { get: (_target, key) => key });
     assert.fail(`Unexpected import: ${name}`);

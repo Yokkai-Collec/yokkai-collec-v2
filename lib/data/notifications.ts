@@ -42,6 +42,7 @@ export type AppNotification = {
   readAt: string | null;
   createdAt: string;
   cardName: string | null;
+  mysteryResult?: "choice" | "reminder" | "automatic" | "won";
   auctionUnavailable?: boolean;
   actorPseudo: string | null;
   achievementName: string | null;
@@ -77,7 +78,10 @@ export type NotificationFeed = {
   items: AppNotification[];
   progressUnread: number | null;
   unread?: number;
-  changes?: Pick<AppNotification, "id" | "type" | "createdAt" | "referenceId">[];
+  changes?: Pick<
+    AppNotification,
+    "id" | "type" | "createdAt" | "referenceId" | "mysteryResult"
+  >[];
 };
 export class NotificationRequestError extends Error {
   code?: string;

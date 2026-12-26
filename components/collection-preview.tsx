@@ -1,8 +1,9 @@
 "use client";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { CollectionView } from "@/components/collection";
 import type { CollectedCard, Folder } from "@/lib/data/cards";
+import { evolutionEditions } from "@/lib/ui/evolution-images";
 
 // Local-only simulation of the Collection actions (no RPC). Every call is logged on
 // window.__collectionPreviewActions so browser checks can assert what a click triggered.
@@ -17,11 +18,18 @@ const record = (entry: string) => {
 
 export function CollectionPreviewClient({
   cards: initialCards,
+  initialSelectedId,
+  detailPreview,
   simulateLockedCollection = false,
   categories = ["Anime", "Manga"],
   pageHeading
 }: {
   cards: CollectedCard[];
+  initialSelectedId?: string;
+  detailPreview?: Pick<
+    ComponentProps<typeof CollectionView>,
+    "renderPreviewCard" | "renderPreviewCertificate" | "onPreviewAction"
+  >;
   simulateLockedCollection?: boolean;
   categories?: string[];
   pageHeading?: ReactNode;
@@ -85,6 +93,9 @@ export function CollectionPreviewClient({
     );
   return (
     <CollectionView
+      initialSelectedId={initialSelectedId}
+      previewOnly={!!initialSelectedId || !!detailPreview}
+      {...detailPreview}
       pageHeading={pageHeading}
       cards={cards}
       presentation={{
@@ -159,6 +170,9 @@ export function CollectionPreviewClient({
         const consumed = new Set(instanceIds);
         const evolved = {
           ...source,
+          mysteryEdition: evolutionEditions(
+            cards.filter(card => consumed.has(card.instanceId))
+          )[0]?.origin,
           instanceId: `${source.instanceId}-shiny`,
           shiny:
             source.rarity === "SSR" ||

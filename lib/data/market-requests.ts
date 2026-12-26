@@ -34,7 +34,7 @@ export type MarketRequest = {
   renewable?: boolean;
   cancelOnAcquisition?: boolean;
   card: Card & { isEvolved: boolean };
-  copies: { id: string; obtainedAt: string }[];
+  copies: { id: string; obtainedAt: string; isMystery?: boolean }[];
 };
 export type AlertFilters = {
   rarities: string[];
@@ -219,7 +219,8 @@ export async function applyRequestAction(
   action: RequestAction,
   items: SelectedRequest[],
   nextPrice?: number,
-  allowLast = false
+  allowLast = false,
+  confirmedMystery: readonly string[] = []
 ) {
   try {
     if (action === "sell")
@@ -227,7 +228,8 @@ export async function applyRequestAction(
         p_sales: items.map(({ request, copyId }) => ({
           id: request.id,
           price: request.price,
-          copy_id: copyId
+          copy_id: copyId,
+          confirmed_mystery: copyId && confirmedMystery.includes(copyId) ? copyId : undefined
         })),
         p_allow_last: allowLast
       });

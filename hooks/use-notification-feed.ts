@@ -57,13 +57,23 @@ export function useNotificationFeed(
               const revisions = new Map(
                 changes.map(item => [
                   item.id,
-                  JSON.stringify([item.createdAt, item.referenceId])
+                  JSON.stringify([
+                    item.createdAt,
+                    item.referenceId,
+                    item.mysteryResult
+                  ])
                 ])
               );
               for (const item of changes) {
                 if (seen.current.get(item.id) === revisions.get(item.id))
                   continue;
                 if (
+                  item.type === "mystery_auction_result" &&
+                  (item.mysteryResult === "won" ||
+                    item.mysteryResult === "automatic")
+                ) {
+                  scopes.add("collection");
+                } else if (
                   [
                     "auction_won",
                     "auction_sold",

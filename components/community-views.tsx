@@ -54,12 +54,17 @@ import { cardRarityLabel } from "@/lib/ui/card-rarity-label";
 import { getProfileEditorCollection } from "@/lib/data/profile";
 import { useNotificationItems, Topbar } from "@/components/topbar";
 import { Avatar, Button, Karas, Modal, StatusPill } from "@/components/ui";
-import { YokaiCard, GRID_CARD_IMAGE_SIZES } from "@/components/yokai-card";
+import {
+  MysteryEdition,
+  YokaiCard,
+  GRID_CARD_IMAGE_SIZES
+} from "@/components/yokai-card";
 import { CardShell } from "@/components/card-shell";
 import { MarketFilterPanel } from "@/components/market-filter-panel";
 import { CardReportButton } from "@/components/card-report-button";
 import { useMarketClock } from "@/lib/ui/market-clock";
 import { startVisiblePolling } from "@/lib/ui/visible-polling";
+import { startAuctionReads } from "@/lib/ui/auction-sync";
 import {
   marketLabelKeys as labelKeys,
   marketEmptyStates as marketEmptyStateKeys
@@ -114,6 +119,7 @@ export const AuctionChatPanel = dynamic(() =>
   )
 );
 
+const MysteryV2View = dynamic(() => import("@/components/mystery-v2/live"));
 const MysteryAuctionStage = dynamic(() =>
   import("@/components/mystery-auction-stage").then(
     module => module.MysteryAuctionStage
@@ -126,6 +132,9 @@ const MysteryAuctionLeader = dynamic(() =>
 );
 const MysteryAuctionHistory = dynamic(
   () => import("@/components/mystery-auction-history")
+);
+const AuctionBidHistory = dynamic(
+  () => import("@/components/auction-bid-history")
 );
 const AuctionStatus = dynamic(() =>
   import("@/components/auction-outcome").then(module => module.AuctionStatus)
@@ -187,6 +196,8 @@ const catalogueRarityText: Record<Rarity, string> = {
 };
 
 export type CatalogueCardAdapter = {
+  previewAction?: () => void;
+  certificate?: React.ReactNode;
   get: typeof liveGetCardDiscovery;
   toggle: typeof liveToggleWishlist;
   report?: (
@@ -346,8 +357,10 @@ export function CatalogueCardModal({
                 {tv("viewAuction")}
               </Link>
             ) : null}
-            {!adapter && (
+            {adapter?.certificate}
+            {(!adapter || adapter.previewAction) && (
               <CardRequests
+                onPreview={adapter?.previewAction}
                 key={`${selected.id}:${selected.shiny}`}
                 card={selected}
               />
@@ -367,6 +380,7 @@ export function CatalogueCardModal({
               cardName={selected.name}
               className="mt-3 w-full"
               sendReport={adapter?.report}
+              onPreview={adapter?.previewAction}
             />
             {error && (
               <p role="alert" className="mt-3 text-sm text-danger">
@@ -418,6 +432,8 @@ export type AuctionPresentation = {
   isBlackMarket?: boolean;
   isMystery?: boolean;
   mysteryHidden?: boolean;
+  mysteryV2?: AuctionData["mysteryV2"];
+  serverStatus?: AuctionData["status"];
   mysteryLrChance?: number | null;
   mysteryMisses?: number | null;
   id: string;
@@ -622,6 +638,7 @@ function AuctionTile({ auction: a }: { auction: AuctionPresentation }) {
         >
           <YokaiCard
             {...a.card}
+            listingId={a.id}
             imageSizes={a.isBlackMarket ? GRID_CARD_IMAGE_SIZES : "100vw"}
           />
         </Link>
@@ -1303,18 +1320,19 @@ export function AuctionView({
   onBid,
   onCancel,
   onToggleWatch,
+  onChoice,
   chatAdapter
 }: {
   auction?: AuctionPresentation;
   onBid?: (amount: number) => Promise<void>;
   onCancel?: () => Promise<void>;
   onToggleWatch?: () => Promise<void>;
+  onChoice?: () => Promise<void>;
   chatAdapter?: AuctionChatAdapter;
 }) {
   const t = useTranslations();
   const format = useFormatter();
   const formatKaras = (amount: number) => format.number(amount) + " Karas";
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [offer, setOffer] = useState("");
   const [pending, setPending] = useState(false);
   const [cancelConfirm, setCancelConfirm] = useState(false);
@@ -1351,6 +1369,17 @@ export function AuctionView({
   if (!auction)
     return (
       <Unavailable>{t("profileUi.auctionCurrentlyUnavailable")}</Unavailable>
+    );
+  if (auction.isMystery && auction.mysteryV2)
+    return (
+      <MysteryV2View
+        key={auction.id}
+        auction={auction}
+        round={auction.mysteryV2}
+        onBid={onBid}
+        onChoice={onChoice}
+        chatAdapter={chatAdapter}
+      />
     );
   // Display-only comparisons of values already provided by the adapter; the RPC stays the source of truth.
   const offerValue = offer.trim() === "" ? undefined : Number(offer);
@@ -1402,7 +1431,7 @@ export function AuctionView({
         />
       ) : (
         <div className="yk-auction-art">
-          <YokaiCard {...auction.card} />
+          <YokaiCard {...auction.card} listingId={auction.id} />
         </div>
       )}
       <div className="yk-auction-main">
@@ -1418,6 +1447,7 @@ export function AuctionView({
                 {auction.status && <AuctionStatus status={auction.status} />}
               </div>
               <h2 className="mt-2 font-display">{auction.card.name}</h2>
+              <MysteryEdition details listingId={auction.id} />
               {includedCosmetics.length > 0 && (
                 <div className="mt-2 text-sm text-ink-2">
                   <p className="font-semibold">
@@ -1772,94 +1802,7 @@ export function AuctionView({
           </Button>
         </div>
       </Modal>
-      <section
-        className="yk-auction-history"
-        aria-label={t("profileUi.bidHistory")}
-      >
-        <h2 className="yk-section-title">
-          {t("profileUi.bidHistory")}{" "}
-          {auction.history?.length ? ` (${auction.history.length})` : ""}
-        </h2>
-        {auction.history?.length ? (
-          <ol
-            className="yk-auction-history-list mt-4"
-            tabIndex={0}
-            aria-label={t("profileUi.bidHistory")}
-          >
-            {auction.history.map((h, i) => (
-              <li
-                key={h.id}
-                className={i === 0 ? "yk-history-leading" : undefined}
-              >
-                <Avatar
-                  name={h.name}
-                  image={h.avatarUrl ?? undefined}
-                  size={28}
-                />
-                <div className="yk-bid-info min-w-0 flex-1 text-sm">
-                  <div className="yk-bid-header">
-                    <div className="yk-bid-player">
-                      {h.mine ? (
-                        <strong>{t("profileUi.you")}</strong>
-                      ) : !h.name ||
-                        h.name === "Joueur supprimé" ||
-                        h.name === "Deleted player" ? (
-                        <strong>{t("profileUi.deletedPlayer")}</strong>
-                      ) : (
-                        <Link
-                          href={`/profile/${encodeURIComponent(h.name)}`}
-                          className="font-semibold hover:text-accent-gold"
-                        >
-                          {h.name}
-                        </Link>
-                      )}
-                      {h.proMonths != null && (
-                        <MemberStar
-                          name={h.name}
-                          badgeMonth={h.proBadgeMonth}
-                          badgeOverride={h.proBadgeOverride === true}
-                          streak={h.proStreak ?? 0}
-                          age={h.proMonths}
-                        />
-                      )}
-                    </div>
-                    {i === 0 && (
-                      <StatusPill tone="success">
-                        {auction.finished
-                          ? t("profileUi.winner")
-                          : t("profileUi.leading")}
-                      </StatusPill>
-                    )}
-                  </div>
-                  <div className="yk-bid-details">
-                    <span className="text-karas tabular-nums">
-                      {formatKaras(h.amount)}
-                    </span>
-                    <time
-                      dateTime={h.createdAt}
-                      className="text-ink-3 tabular-nums"
-                    >
-                      {h.createdAt
-                        ? format.dateTime(new Date(h.createdAt), {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            timeZone
-                          })
-                        : h.time}
-                    </time>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="mt-4 text-sm text-ink-3">
-            {t("profileUi.noBidsStartingPrice", {
-              amount: formatKaras(auction.amount)
-            })}
-          </p>
-        )}
-      </section>
+      <AuctionBidHistory auction={auction} />
       {auction.isMystery && (
         <MysteryAuctionHistory key={`${auction.id}:${!!auction.finished}`} />
       )}
@@ -2644,20 +2587,23 @@ export function CommunityView({
   const [collection, setCollection] = useState<CollectedCard[]>();
   const [error, setError] = useState("");
   const [karas, setKaras] = useState<number>();
-  const [viewer, setViewer] = useState<string>();
+  const [viewer, setViewer] = useState(viewerId);
   const [auction, setAuction] = useState<AuctionDetail>();
   const [bidSyncing, setBidSyncing] = useState(false);
   const auctionRead = useRef(0);
   const mutation = useRef(false);
   const settled =
-    auction?.id === auctionId && !!auction && auction.status !== "active";
+    auction?.id === auctionId &&
+    !!auction &&
+    auction.status !== "active" &&
+    !(auction.mysteryV2?.options && auction.mysteryV2.chosen == null);
   const [, setClock] = useState(0);
   const [extensionMinutes, setExtensionMinutes] = useState(0);
   const lastEndsAt = useRef<{ id: string; endsAt: string } | undefined>(
     undefined
   );
   const extensionTimer = useRef<number | undefined>(undefined);
-  const viewerRef = useRef<string | undefined>(undefined);
+  const viewerRef = useRef(viewerId);
   const auctionRef = useRef<AuctionDetail | undefined>(undefined);
   // Presentation only: flags the notice when the server-provided endsAt moves later (anti-snipe already applied by place_bid).
   const receiveAuction = useCallback((next: AuctionDetail) => {
@@ -2675,6 +2621,7 @@ export function CommunityView({
     setKaras(next.balance);
     if (
       previous?.id === next.id &&
+      !next.mysteryV2 &&
       next.status === "active" &&
       Date.parse(next.endsAt) > Date.parse(previous.endsAt)
     ) {
@@ -2747,26 +2694,24 @@ export function CommunityView({
       active = false;
     };
   }, [screen, isMe, playerId, auctionId, receiveAuction]);
+  const clockOffset = auction?.mysteryV2?.clockOffset ?? 0;
+  const revealAt =
+    auction &&
+    auction.id === auctionId &&
+    auction.status === "active" &&
+    auction.mysteryV2
+      ? auction.endsAt
+      : undefined;
   useEffect(() => {
-    if (screen !== "auction" || settled) return;
-    let active = true;
-    let loading = false;
-    const refresh = async () => {
-      if (loading || document.visibilityState === "hidden") return;
-      loading = true;
-      try {
-        if (auctionId && !mutation.current) {
-          const read = ++auctionRead.current;
-          const next = await getAuction(auctionId);
-          if (active && read === auctionRead.current) receiveAuction(next);
-        }
-      } catch (error) {
-        if (process.env.NODE_ENV !== "production")
-          console.error("[market] automatic refresh failed", error);
-      } finally {
-        loading = false;
-      }
-    };
+    if (screen !== "auction" || !auctionId || settled) return;
+    const { refresh, dispose } = startAuctionReads(
+      auctionId,
+      auctionRead,
+      mutation,
+      receiveAuction,
+      revealAt,
+      clockOffset
+    );
     // Live bidding stays at 3 s while visible. The auction effect above already
     // loads it on open, so skip the helper's first immediate read.
     let skipFirst = !document.hidden;
@@ -2775,10 +2720,10 @@ export function CommunityView({
       else void refresh();
     }, 3000);
     return () => {
-      active = false;
+      dispose();
       stop();
     };
-  }, [screen, auctionId, receiveAuction, settled]);
+  }, [screen, auctionId, receiveAuction, settled, revealAt, clockOffset]);
   useEffect(() => {
     let active = true;
     const unsubscribe = subscribePlayerSnapshotInvalidation(scopes => {
@@ -2847,6 +2792,7 @@ export function CommunityView({
   const isSocialPage = screen === "friends" || screen === "feed";
   const isCardBrowse =
     screen === "search" || screen === "market" || screen === "wishlist";
+  const mysteryRoom = screen === "auction" && !!auction?.mysteryV2;
   const pageWidth =
     screen === "trades"
       ? "yk-trade-page"
@@ -2884,7 +2830,11 @@ export function CommunityView({
       />
       <main
         id="main-content"
-        className={`${isSocialPage ? "yk-social-page" : ""} mx-auto w-full ${pageWidth} px-6 py-10`}
+        className={
+          mysteryRoom
+            ? "!w-full"
+            : `${isSocialPage ? "yk-social-page" : ""} mx-auto w-full ${pageWidth} px-6 py-10`
+        }
       >
         {(screen === "search" || screen === "wishlist") && (
           <header className="yk-explore-heading">
@@ -2939,7 +2889,10 @@ export function CommunityView({
         )}
         <div
           className={
-            screen === "market" || screen === "search" || screen === "trades"
+            mysteryRoom ||
+            screen === "market" ||
+            screen === "search" ||
+            screen === "trades"
               ? undefined
               : isSocialPage
                 ? "yk-social-page-content mt-4"
@@ -2959,7 +2912,7 @@ export function CommunityView({
           )}
           {screen === "friends" && (children ?? <FriendsView />)}
           {screen === "feed" && children}
-          {screen === "events" && <EventsHub />}
+          {screen === "events" && <EventsHub viewerId={viewerId} />}
           {screen === "market" &&
             (children ? (
               children
@@ -2975,12 +2928,14 @@ export function CommunityView({
           {screen === "auction" && (
             <AuctionView
               auction={
-                auction && {
-                  ...presentAuction(auction, viewer),
-                  bidSyncing,
-                  extended: extensionMinutes > 0,
-                  extensionMinutes
-                }
+                auction && auction.id === auctionId
+                  ? {
+                      ...presentAuction(auction, viewer),
+                      bidSyncing,
+                      extended: extensionMinutes > 0,
+                      extensionMinutes
+                    }
+                  : undefined
               }
               onBid={
                 auctionId
@@ -3000,13 +2955,17 @@ export function CommunityView({
                         const current = auctionRef.current;
                         if (current?.id !== auctionId) return;
                         ++auctionRead.current;
-                        if (current.isBlackMarket && receipt) {
+                        if (
+                          (current.isBlackMarket || current.mysteryV2) &&
+                          receipt
+                        ) {
                           receiveAuction({
                             ...current,
                             amount: receipt.currentPrice,
                             endsAt: receipt.endsAt,
                             balance: receipt.balance,
                             buyerId: viewer,
+                            ...(current.mysteryV2 ? { winner: undefined } : {}),
                             hasBid: true,
                             bids: current.bids + 1
                           });
@@ -3035,6 +2994,7 @@ export function CommunityView({
                     }
                   : undefined
               }
+              onChoice={refreshAuction}
               onToggleWatch={auction ? watchAuction : undefined}
             />
           )}{" "}

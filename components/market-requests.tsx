@@ -26,6 +26,7 @@ import { CardShell } from "@/components/card-shell";
 import { MarketFilterPanel } from "@/components/market-filter-panel";
 import {
   CopySummary,
+  useMysterySale,
   useSaleChanges,
   RequestReview,
   selectRequest,
@@ -80,6 +81,7 @@ import {
 } from "@/lib/ui/visible-polling";
 import {
   requestedPrice,
+  defaultSaleCopy,
   collectRequestCards,
   isRequestPrice,
   isRequestPriceInput,
@@ -120,7 +122,9 @@ export function RequestSale({
     message = useRequestError();
   const commerce = useCommerceAccess();
   const [open, setOpen] = useState(false),
-    [copy, setCopy] = useState(request.copies[0]?.id ?? ""),
+    [copy, setCopy] = useState(
+      () => defaultSaleCopy(request.copies, preferredCopyId) ?? ""
+    ),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const selling = useRef(false);
@@ -129,8 +133,13 @@ export function RequestSale({
   const changed = quoted !== request.price;
   const last = (request.ownedCount ?? request.copies.length) <= 1;
   const selectedCopy = request.copies.find(item => item.id === copy);
+  const mystery = useMysterySale(
+    selectedCopy?.isMystery ? [selectedCopy.id] : [],
+    busy
+  );
+  const needsConfirmation = mystery.blocked || (last && !confirmed);
   async function sell() {
-    if (changed || selling.current || !selectedCopy || (last && !confirmed))
+    if (changed || selling.current || !selectedCopy || needsConfirmation)
       return;
     selling.current = true;
     setBusy(true);
@@ -140,7 +149,8 @@ export function RequestSale({
         "sell",
         [{ request, key: request.id, copyId: selectedCopy.id }],
         undefined,
-        last && confirmed
+        last && confirmed,
+        mystery.confirmed
       );
       onSold?.(selectedCopy.id);
       onChange();
@@ -160,11 +170,8 @@ export function RequestSale({
         aria-label={t("sell", { amount: request.price })}
         onClick={() => {
           setQuoted(request.price);
-          setCopy(
-            request.copies.find(item => item.id === preferredCopyId)?.id ??
-              request.copies[0]?.id ??
-              ""
-          );
+          setCopy(defaultSaleCopy(request.copies, preferredCopyId) ?? "");
+          mystery.reset();
           setConfirmed(false);
           setError("");
           setOpen(true);
@@ -185,7 +192,11 @@ export function RequestSale({
         <div className="yk-request-sale-layout">
           <div className="yk-request-sale-art">
             <CardShell>
-              <YokaiCard {...request.card} imageSizes="280px" />
+              <YokaiCard
+                {...request.card}
+                instanceId={selectedCopy?.id}
+                imageSizes="280px"
+              />
             </CardShell>
           </div>
           <div className="space-y-4 min-w-0">
@@ -203,7 +214,11 @@ export function RequestSale({
                 className="yk-field-control mt-2 w-full"
                 value={selectedCopy?.id ?? ""}
                 disabled={busy}
-                onChange={e => setCopy(e.target.value)}
+                onChange={e => {
+                  mystery.reset();
+                  setConfirmed(false);
+                  setCopy(e.target.value);
+                }}
               >
                 {!selectedCopy && (
                   <option value="" disabled>
@@ -213,6 +228,7 @@ export function RequestSale({
                 {request.copies.map((item, index) => (
                   <option key={item.id} value={item.id}>
                     {t("copyNumber", { index: index + 1 })}
+                    {item.isMystery && " · " + t("mysteryCopy")}
                   </option>
                 ))}
               </select>
@@ -247,6 +263,7 @@ export function RequestSale({
                 cards={[{ instanceId: selectedCopy.id }]}
               />
             )}
+            {mystery.warning}
             {last && (
               <label className="yk-request-warning">
                 <input
@@ -265,9 +282,7 @@ export function RequestSale({
             )}
             <Button
               className="yk-bid-quick yk-karas-gold"
-              disabled={
-                changed || busy || !selectedCopy || (last && !confirmed)
-              }
+              disabled={changed || busy || !selectedCopy || needsConfirmation}
               aria-label={
                 busy ? t("working") : t("sell", { amount: request.price })
               }
@@ -285,11 +300,13 @@ export function RequestSale({
 export function CreateRequest({
   card,
   initialBinder,
+  onPreview,
   disabled,
   onChange
 }: {
   card?: Card & { isEvolved?: boolean };
   initialBinder?: BinderIdentity;
+  onPreview?: () => void;
   disabled?: boolean;
   onChange?: () => void;
 }) {
@@ -301,7 +318,7 @@ export function CreateRequest({
   const submitting = useRef(false);
   const [selected, setSelected] = useState<RequestDraft[]>([]);
   const [activeCount, setActiveCount] = useState<number>();
-  const commerce = useCommerceAccess();
+  const commerce = useCommerceAccess(!onPreview);
   const free = Math.max(0, MAX_ACTIVE_REQUESTS - (activeCount ?? 0));
   const overLimit = selected.length > free;
   useEffect(() => {
@@ -571,6 +588,7 @@ export function CreateRequest({
             : undefined
         }
         onClick={() => {
+          if (onPreview) return onPreview();
           setPublished(0);
           setActiveCount(undefined);
           setBlocked([]);
@@ -978,8 +996,10 @@ function RequestGuide() {
 export function CardRequests({
   card,
   onSold,
+  onPreview,
   onChange
 }: {
+  onPreview?: () => void;
   onChange?: () => void;
   onSold?: (copyId: string) => void;
   card: Card & { isEvolved?: boolean; instanceId?: string };
@@ -1005,7 +1025,9 @@ export function CardRequests({
       if (current === sequence.current) setError(message(e));
     }
   }, [card.id, card.rarity, card.shiny, card.isEvolved, message]);
-  useEffect(() => startMarketPolling(refresh, 15000), [refresh]);
+  useEffect(() => {
+    if (!onPreview) return startMarketPolling(refresh, 15000);
+  }, [refresh, onPreview]);
   const best = status?.best;
   return (
     <section
@@ -1014,7 +1036,11 @@ export function CardRequests({
     >
       <CreateRequest
         card={card}
-        disabled={!status?.eligible || status.requestedPrice != null || !!error}
+        onPreview={onPreview}
+        disabled={
+          !onPreview &&
+          (!status?.eligible || status.requestedPrice != null || !!error)
+        }
         onChange={() => {
           void refresh();
           onChange?.();

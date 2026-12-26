@@ -49,19 +49,40 @@ export function groupCollection(
   });
 }
 
-export function groupTradeCards(cards: CollectedCard[]): CollectionGroup[] {
-  return groupCollection(
-    cards,
-    {},
-    card =>
-      `${collectionGroupKey(card)}:${card.cosmetics?.finish ?? ""}:${card.cosmetics?.animation ?? ""}:${card.cosmetics?.filter ?? ""}`
+export function withEditionOrigins(
+  cards: CollectedCard[],
+  origins?: ReadonlyMap<string, NonNullable<CollectedCard["mysteryEdition"]>>
+) {
+  if (!origins?.size) return cards;
+  return cards.map(card => {
+    const origin = origins.get(card.instanceId);
+    return origin ? { ...card, mysteryEdition: origin } : card;
+  });
+}
+
+export function tradePickerKey(card: CollectedCard) {
+  return card.mysteryEdition
+    ? "edition:" + card.instanceId
+    : collectionGroupKey(card);
+}
+
+export function groupTradeCards(
+  cards: CollectedCard[],
+  editions?: ReadonlySet<string> | null
+): CollectionGroup[] {
+  return groupCollection(cards, {}, card =>
+    // Until verification succeeds, never hide one copy behind another.
+    editions === null || card.mysteryEdition || editions?.has(card.instanceId)
+      ? `edition:${card.instanceId}`
+      : `${collectionGroupKey(card)}:${card.cosmetics?.finish ?? ""}:${card.cosmetics?.animation ?? ""}:${card.cosmetics?.filter ?? ""}`
   );
 }
 
-// Destructive actions keep custom art when there are enough ordinary copies.
+// Preserve special editions first, then Shiny copies and custom art.
 export function preservationOrder(cards: CollectedCard[]): CollectedCard[] {
   return [...cards].sort(
     (a, b) =>
+      Number(!!a.mysteryEdition) - Number(!!b.mysteryEdition) ||
       Number(a.shiny) - Number(b.shiny) ||
       Number(!!a.customImageUrl) - Number(!!b.customImageUrl) ||
       Date.parse(a.obtainedAt) - Date.parse(b.obtainedAt) ||

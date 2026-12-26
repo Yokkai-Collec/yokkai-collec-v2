@@ -72,3 +72,48 @@ export function startVisiblePolling(
     document.removeEventListener("visibilitychange", onVisibility);
   };
 }
+
+// A one-shot alarm independent of the display tick and the slower read poll.
+// The caller replaces it whenever a bid moves the authoritative endsAt.
+export function watchMysteryDeadline(
+  endsAt: string | undefined,
+  finish: () => Promise<boolean>,
+  clockOffset = 0
+) {
+  const end = Date.parse(endsAt ?? "") - clockOffset;
+  if (!Number.isFinite(end)) return () => {};
+  let stopped = false;
+  let busy = false;
+  let timer: number | undefined;
+  let retry = 1000;
+
+  function stop() {
+    stopped = true;
+    window.clearTimeout(timer);
+    document.removeEventListener("visibilitychange", schedule);
+  }
+  function schedule() {
+    window.clearTimeout(timer);
+    if (stopped || busy || document.hidden) return;
+    timer = window.setTimeout(run, Math.max(0, end - Date.now()));
+  }
+  async function run() {
+    if (stopped || busy || document.hidden) return;
+    if (Date.now() < end) return schedule();
+    busy = true;
+    try {
+      if (await finish()) stop();
+    } catch {
+      // A network failure leaves the deadline pending. Retry below.
+    } finally {
+      busy = false;
+      if (!stopped && !document.hidden) {
+        timer = window.setTimeout(run, retry);
+        retry = Math.min(5000, retry * 2);
+      }
+    }
+  }
+  document.addEventListener("visibilitychange", schedule);
+  schedule();
+  return stop;
+}

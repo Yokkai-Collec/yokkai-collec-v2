@@ -191,6 +191,7 @@ export default async function RootLayout({
       "market",
       "events",
       "mysteryAuction",
+      "mysteryV2",
       "blackMarket",
       "gtaSunset",
       "blackout",

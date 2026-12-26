@@ -23,6 +23,7 @@ type CompactContext = Pick<TradeContext, "friend" | "balance"> & {
   catalogue: CatalogueEntry[];
   own: Copy[];
   cosmetics?: Record<string, NonNullable<CollectedCard["cosmetics"]>>;
+  mysteryEditions?: Record<string, NonNullable<CollectedCard["mysteryEdition"]>>;
   other: Copy[];
   owned: [cataloguePosition: number, flags: number, count: number][];
   friendOwned?: CompactContext["owned"];
@@ -51,6 +52,23 @@ export async function readCompactTradeContext(
 
 export function expandTradeContext(data: unknown): TradeContext {
   const compact = data as CompactContext;
+  // Only an explicit map certifies that a missing copy is ordinary. On legacy
+  // servers and malformed entries, keep the separate verification before send.
+  const editions = compact.mysteryEditions;
+  const editionFor = (id: string) => {
+    if (!editions || typeof editions !== "object" || Array.isArray(editions))
+      return;
+    if (!Object.hasOwn(editions, id)) return { mysteryEditionChecked: true };
+    const origin = editions[id];
+    if (
+      typeof origin?.closedAt === "string" &&
+      Number.isFinite(Date.parse(origin.closedAt)) &&
+      typeof origin.participants === "number" &&
+      Number.isInteger(origin.participants) &&
+      origin.participants >= 100
+    )
+      return { mysteryEdition: origin };
+  };
   const catalogue = compact.catalogue.map(
     ([id, name, category, anime, rarity, image]) => ({
       id,
@@ -72,6 +90,7 @@ export function expandTradeContext(data: unknown): TradeContext {
     folderId
   ]: Copy): CollectedCard => ({
     ...catalogue[position],
+    ...editionFor(instanceId),
     instanceId,
     obtainedAt,
     customImageUrl,

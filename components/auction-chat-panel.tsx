@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
+import { AuctionPlayerLink } from "@/components/auction-player-link";
 import { gameErrorKey } from "@/i18n/game-messages";
 import { getAuctionChat, sendAuctionChatMessage } from "@/lib/data/market";
 import { Button } from "@/components/ui";
@@ -42,12 +42,14 @@ export function AuctionChatPanel({
   auctionId,
   refreshKey,
   finished,
+  readOnlyMessage,
   adapter = liveAuctionChat,
   presentation
 }: {
   auctionId: string;
   refreshKey: number;
   finished: boolean;
+  readOnlyMessage?: string;
   adapter?: AuctionChatAdapter;
   presentation?: {
     id: string;
@@ -144,7 +146,7 @@ export function AuctionChatPanel({
   useEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, [chat?.messages.length]);
+  }, [chat?.messages.length, chat?.canPost]);
   useEffect(() => {
     const textarea = document.getElementById("auction-chat-message");
     if (
@@ -242,16 +244,19 @@ export function AuctionChatPanel({
       const sent = await adapter.send(auctionId, message, gif?.url);
       ++chatRead.current;
       readingChat.current = false;
-      setChat(current =>
-        current
-          ? {
-              ...current,
-              messages: current.messages.some(item => item.id === sent.id)
-                ? current.messages
-                : [...current.messages, sent]
-            }
-          : current
-      );
+      setChat(current => {
+        if (!current || current.messages.some(item => item.id === sent.id))
+          return current;
+        // The send RPC can omit cosmetics until the next chat poll.
+        const profileStyle =
+          sent.profileStyle ??
+          current.participants.find(p => p.userId === sent.userId)
+            ?.profileStyle;
+        return {
+          ...current,
+          messages: [...current.messages, { ...sent, profileStyle }]
+        };
+      });
       if (!gif) setDraft("");
       waitToSend(AUCTION_CHAT_SUCCESS_COOLDOWN_SECONDS);
     } catch (e) {
@@ -301,15 +306,21 @@ export function AuctionChatPanel({
         <ol ref={listRef} className="yk-auction-chat-list" aria-live="polite">
           {chat.messages.map(item => (
             <li key={item.id} className={item.mine ? "is-mine" : undefined}>
-              <StyledPlayerAvatar
-                name={item.pseudo}
-                image={item.avatarUrl ?? undefined}
-                size={30}
-                cosmetics={item.profileStyle}
-              />
+              <AuctionPlayerLink
+                pseudo={item.pseudo}
+                userId={item.userId}
+                avatar
+              >
+                <StyledPlayerAvatar
+                  name={item.pseudo}
+                  image={item.avatarUrl ?? undefined}
+                  size={30}
+                  cosmetics={item.profileStyle}
+                />
+              </AuctionPlayerLink>
               <div>
                 <p>
-                  <Link href={`/profile/${encodeURIComponent(item.pseudo)}`}>
+                  <AuctionPlayerLink pseudo={item.pseudo} userId={item.userId}>
                     <StyledPlayerName
                       name={item.pseudo}
                       playerId={item.userId}
@@ -329,7 +340,7 @@ export function AuctionChatPanel({
                     >
                       <PlayerTitle titleId={item.profileStyle?.titleId} />
                     </small>
-                  </Link>
+                  </AuctionPlayerLink>
                   <time dateTime={item.createdAt}>
                     {format.dateTime(new Date(item.createdAt), {
                       timeZone,
@@ -500,7 +511,9 @@ export function AuctionChatPanel({
           <p className="yk-auction-chat-locked">
             {finished
               ? (presentation?.closed ?? t("profileUi.auctionChatClosed"))
-              : (presentation?.locked ?? t("profileUi.placeABidToJoinTheChat"))}
+              : (readOnlyMessage ??
+                presentation?.locked ??
+                t("profileUi.placeABidToJoinTheChat"))}
           </p>
           {!finished && presentation?.lockedAction}
         </>

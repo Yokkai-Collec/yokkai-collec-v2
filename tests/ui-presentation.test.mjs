@@ -114,6 +114,10 @@ function load(relative) {
           return {
             __esModule: true,
             default: (loader, options) => {
+              if (
+                loader.toString().includes("@/components/auction-bid-history")
+              )
+                return load("components/auction-bid-history.tsx").default;
               if (loader.toString().includes("@/components/auction-outcome")) {
                 const outcome = load("components/auction-outcome.tsx");
                 return loader.toString().includes("AuctionStatus")
@@ -2573,10 +2577,17 @@ test("la modale de détail hiérarchise verrouillage, progression et actions ava
   assert.ok(
     modal.indexOf("<CardCosmeticEntry") < modal.indexOf("yk-detail-art")
   );
-  assert.ok(modal.indexOf("yk-detail-art") < modal.indexOf("yk-detail-folder"));
-  assert.ok(
-    modal.indexOf("yk-detail-folder") < modal.indexOf("yk-detail-info")
+  assert.match(
+    source,
+    /const folderPicker = selected && !customizing && !readOnly && onMoveCard && \(\s*<div className="yk-detail-folder">/
   );
+  const normalFolder = modal.indexOf("{!certificate && folderPicker}");
+  const certifiedFolder = modal.indexOf("{certificate && folderPicker}");
+  assert.ok(modal.indexOf("yk-detail-art") < normalFolder);
+  assert.ok(normalFolder < modal.indexOf("yk-detail-info"));
+  assert.ok(modal.indexOf("yk-detail-actions") < certifiedFolder);
+  assert.ok(certifiedFolder < modal.indexOf("yk-detail-image"));
+  assert.ok(modal.includes("{!readOnly && !customizing && certificate}"));
   assert.ok(
     modal.indexOf("yk-detail-actions") < modal.indexOf("yk-detail-image")
   );
@@ -2748,12 +2759,12 @@ test("la Collection groupe les tuiles et sélectionne tous les exemplaires dispo
   assert.match(
     normalizeWhitespace(source),
     normalizeWhitespace(
-      /const groups = useMemo\(\(\) => groupCollection\(filtered, displayedCopies\), \[filtered, displayedCopies\]\)/
+      /const groups = useMemo\(\(\) => groupCollection\(filtered, displayedCopies, renderCardControls \? tradePickerKey : collectionGroupKey\), \[filtered, displayedCopies, renderCardControls\]\)/
     )
   );
   assert.match(
     normalizeWhitespace(source),
-    normalizeWhitespace(/visibleGroups\.map\(group=>/)
+    normalizeWhitespace(/visibleGroups\.map\(\(group,position\)=>/)
   );
   assert.match(
     normalizeWhitespace(source),

@@ -14,6 +14,8 @@ import {
 } from "@/lib/data/market-requests";
 import {
   MAX_ACTIVE_REQUESTS,
+  defaultSaleCopy,
+  mysterySaleIds,
   isRequestPrice,
   isRequestPriceInput
 } from "@/lib/ui/market-request-drafts";
@@ -53,9 +55,33 @@ export function selectRequest(request: MarketRequest): SelectedRequest {
   return {
     request,
     key: crypto.randomUUID(),
-    copyId: request.copies.at(-1)?.id
+    copyId: defaultSaleCopy([...request.copies].reverse())
   };
 }
+
+export function useMysterySale(ids: string[], busy: boolean) {
+  const t = useTranslations("marketRequests");
+  const [accepted, setAccepted] = useState("");
+  const key = ids.join(",");
+  const blocked = !!key && accepted !== key;
+  return {
+    blocked,
+    confirmed: blocked ? [] : ids,
+    reset: () => setAccepted(""),
+    warning: ids.length > 0 && (
+      <label className="yk-request-warning">
+        <input
+          type="checkbox"
+          disabled={busy}
+          checked={!blocked}
+          onChange={event => setAccepted(event.target.checked ? key : "")}
+        />
+        {t("confirmMysterySale", { count: ids.length })}
+      </label>
+    )
+  };
+}
+
 function DuplicateSaleList({
   items,
   busy,
@@ -100,7 +126,7 @@ function DuplicateSaleList({
             t("saleCopyDate", {
               index: i + 1,
               date: format.dateTime(new Date(r.copies[i].obtainedAt))
-            });
+            }) + (r.copies[i].isMystery ? " · " + t("mysteryCopy") : "");
           return (
             <li className="yk-sale-row" key={r.id}>
               <div className="yk-sale-card">
@@ -204,6 +230,7 @@ export function RequestReview({
   const lock = useRef(false);
   const editing = action === "edit",
     selling = action === "sell";
+  const mystery = useMysterySale(selling ? mysterySaleIds(items) : [], busy);
   const total = items.reduce((sum, { request }) => sum + request.price, 0);
   const net = items.reduce((sum, { request }) => sum + request.net, 0);
   const delta = editing ? Number(price) * items.length - total : total;
@@ -212,6 +239,7 @@ export function RequestReview({
       ? items.length - Math.max(0, MAX_ACTIVE_REQUESTS - (activeCount ?? 0))
       : 0;
   const valid =
+    !mystery.blocked &&
     excess <= 0 &&
     (!editing ||
       (isRequestPrice(price) &&
@@ -262,7 +290,9 @@ export function RequestReview({
       await applyRequestAction(
         action,
         items,
-        editing ? Number(price) : undefined
+        editing ? Number(price) : undefined,
+        false,
+        mystery.confirmed
       );
       onDone(items.length);
     } catch (e) {
@@ -287,18 +317,20 @@ export function RequestReview({
             items={items}
             busy={busy}
             onRemove={index => {
+              mystery.reset();
               const rest = items.filter((_, i) => i !== index);
               setAccepted(false);
               if (rest.length) setItems(rest);
               else onClose([]);
             }}
-            onChoose={(index, copyId) =>
+            onChoose={(index, copyId) => {
+              mystery.reset();
               setItems(
                 items.map((item, i) =>
                   index === i ? { ...item, copyId } : item
                 )
-              )
-            }
+              );
+            }}
           />
           {notice && (
             <div className="yk-sale-notice">
@@ -321,6 +353,7 @@ export function RequestReview({
               {error}
             </p>
           )}
+          {mystery.warning}
           <MasterWarning
             action="sale"
             cards={items.flatMap(item =>
@@ -348,7 +381,9 @@ export function RequestReview({
                 {t("saleBack")}
               </Button>
               <Button
-                disabled={busy || !items.length || (!!notice && !accepted)}
+                disabled={
+                  busy || !valid || !items.length || (!!notice && !accepted)
+                }
                 onClick={() => void submit()}
               >
                 {t(busy ? "working" : "saleConfirm")}

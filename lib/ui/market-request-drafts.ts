@@ -7,6 +7,24 @@ import type { Card, getCataloguePage } from "@/lib/data/cards";
 // Selling and managing existing orders retain their independent batch limit.
 export const MAX_REQUEST_BATCH = 1000;
 export const MAX_ACTIVE_REQUESTS = 250;
+
+export function defaultSaleCopy(
+  copies: MarketRequest["copies"],
+  preferredId?: string
+) {
+  const preferred = copies.find(c => c.id === preferredId);
+  if (preferred && !preferred.isMystery) return preferred.id;
+  return (copies.find(c => !c.isMystery) ?? preferred ?? copies[0])?.id;
+}
+
+export function mysterySaleIds(items: SelectedRequest[]) {
+  return items.flatMap(({ request, copyId }) =>
+    copyId && request.copies.some(c => c.id === copyId && c.isMystery)
+      ? [copyId]
+      : []
+  );
+}
+
 export function isRequestPrice(value: string): boolean {
   return (
     /^\d+$/.test(value) && Number(value) >= 10 && Number(value) <= 2147483647

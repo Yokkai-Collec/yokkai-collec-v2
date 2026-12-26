@@ -168,7 +168,11 @@ test("a successful SQL decline returning false is success to conversation caller
     /no longer pending/
   );
 });
-function componentHarness(adapter, props = {}) {
+function componentHarness(
+  adapter,
+  props = {},
+  lookupEdition = async () => undefined
+) {
   const state = [],
     effects = [];
   let poll;
@@ -246,6 +250,12 @@ function componentHarness(adapter, props = {}) {
     if (name === "@/i18n/social-messages") return socialMessages;
     if (name === "@/i18n/locale") return loadLocaleModule();
     if (name === "@/components/ui") return ui;
+    if (name === "@/components/edition-check")
+      return load("components/edition-check.tsx", id => {
+        if (id === "react") return hooks;
+        if (id === "@/lib/data/mystery-editions") return { lookupEdition };
+        return {};
+      });
     if (name === "@/components/trade-collection-browser")
       return { CardPicker: function CardPicker() {} };
     if (name === "@/lib/data/trades") return api;
@@ -856,4 +866,121 @@ test("prepared trade contexts are reused only for the selected friend and stale 
     7
   );
   assert.equal(calls, 1);
+});
+
+test("a compact trade verifies 10,000 copies without any additional edition lookups", async () => {
+  const { expandTradeContext } = load("lib/data/trade-context.ts", () => ({}));
+  const calls = [];
+  const { useEditionCheck } = load("components/edition-check.tsx", name => {
+    if (name === "react")
+      return {
+        useEffect: fn => fn(),
+        useState: initial => [initial, () => {}]
+      };
+    if (name === "@/lib/data/mystery-editions")
+      return {
+        lookupEdition: async id => {
+          calls.push(id);
+        }
+      };
+    return {};
+  });
+  const tiers = ["C", "R", "SR", "SSR", "LR"];
+  const id = i => "f8100000-0000-4000-8000-" + String(i).padStart(12, "0");
+  const closedAt = "2026-12-24T20:00:00Z";
+  const compact = {
+    catalogue: tiers.map(tier => [tier, tier, "Anime", null, tier, "image"]),
+    own: Array.from({ length: 10000 }, (_, i) => [
+      id(i),
+      i % 5,
+      0,
+      closedAt,
+      null,
+      null
+    ]),
+    other: [[id(10000), 4, 2, closedAt, null, null]],
+    owned: []
+  };
+  const origin = { closedAt, participants: 110 };
+  const current = expandTradeContext({
+    ...compact,
+    mysteryEditions: { [id(3)]: origin, [id(10000)]: origin }
+  });
+  assert.equal(current.ownCards[3].mysteryEdition, origin);
+  assert.equal(current.friendCards[0].mysteryEdition, origin);
+  assert.equal(current.friendCards[0].isEvolved, true);
+  const ready = useEditionCheck([...current.ownCards, ...current.friendCards]);
+  assert.equal(ready.blocked, false);
+  assert.equal(ready.specialCount, 2);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, []);
+
+  const old = { ...compact, own: compact.own.slice(0, 5) };
+  const legacy = expandTradeContext(old);
+  assert.equal(useEditionCheck(legacy.ownCards).blocked, true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, [id(3), id(4)]);
+  const malformed = expandTradeContext({
+    ...old,
+    mysteryEditions: { [id(3)]: { closedAt, participants: 1 } }
+  });
+  assert.equal(useEditionCheck(malformed.ownCards).blocked, true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, [id(3), id(4), id(3)]);
+});
+
+test("an unresolved Mystery edition blocks submission until a successful retry", async () => {
+  const instanceId = "f8100000-0000-4000-8000-000000000001";
+  let release,
+    attempts = 0,
+    sent = 0;
+  const h = componentHarness(
+    adapter({
+      context: async () => ({
+        friend: { id: friend, pseudo: "Alias" },
+        balance: 100,
+        ownCards: [],
+        friendCards: [{ id: "card", instanceId, name: "Choice", rarity: "LR" }]
+      }),
+      create: async () => {
+        sent++;
+        return "created";
+      }
+    }),
+    { fixedFriendId: "Alias", initialRequestedCardId: instanceId },
+    async id => {
+      assert.equal(id, instanceId);
+      attempts++;
+      if (attempts === 1)
+        return new Promise(resolve => {
+          release = resolve;
+        });
+      return { closedAt: "2026-01-01", participants: 100 };
+    }
+  );
+  const button = () =>
+    h
+      .all()
+      .find(
+        n => n.type?.name === "Button" && n.props.children === "Send offer"
+      );
+  const check = () => h.find("OfferCards").props.check;
+  await h.settle();
+  assert.equal(check().checking, true);
+  assert.equal(button().props.disabled, true);
+  button().props.onClick();
+  assert.equal(sent, 0);
+  release(null);
+  await h.settle();
+  assert.equal(check().failed, true);
+  assert.equal(button().props.disabled, true);
+  button().props.onClick();
+  assert.equal(sent, 0);
+  check().retry();
+  await h.settle();
+  assert.equal(check().origins.get(instanceId).participants, 100);
+  assert.equal(button().props.disabled, false);
+  button().props.onClick();
+  await h.settle();
+  assert.equal(sent, 1);
 });
