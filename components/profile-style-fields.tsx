@@ -107,19 +107,15 @@ function RgbColorControl({
   );
 }
 
-const tabPaths = {
-  font: "M3 19 9 5l6 14M5 14h8m3-4c5-3 6 0 6 2v7m0-5c-10-2-7 9 0 3",
-  effect:
-    "m10 4 2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4L10 4Zm9-2v6m-3-3h6",
-  colors:
-    "M12 3a9 9 0 1 0 0 18c4 0 0-5 4-5h1a5 5 0 0 0 5-5c0-5-5-8-10-8Zm-5.5 9h.2M9 8h.2m4.7-1h.2m3 3h.2",
-  frames:
-    "M9 3H5a2 2 0 0 0-2 2v4m12-6h4a2 2 0 0 1 2 2v4M3 15v4a2 2 0 0 0 2 2h4m12-6v4a2 2 0 0 1-2 2h-4M7 12a5 5 0 1 0 10 0 5 5 0 0 0-10 0Z",
-  badges:
-    "M5 9a7 7 0 1 0 14 0A7 7 0 0 0 5 9Zm3 6-2 7 6-3 6 3-2-7M10 9l1.5 1.5L15 7",
-  showcase: "M4 4h16v16H4Zm0 12 5-5 3 3 2-2 6 6M15 8h.2"
-};
-type StyleTab = keyof typeof tabPaths;
+const styleTabs = [
+  "font",
+  "effect",
+  "colors",
+  "frames",
+  "badges",
+  "showcase"
+] as const;
+type StyleTab = (typeof styleTabs)[number];
 
 const frameFilters = [
   "all",
@@ -131,15 +127,11 @@ const frameFilters = [
 ] as const;
 type FrameFilter = (typeof frameFilters)[number];
 
-const contexts = {
-  pulls: "m4 8 8-5 8 5-8 5-8-5Zm0 0v9l8 5 8-5V8m-8 5v9",
-  ranking: "M3 21h18M4 18v-8h5v8m0 0V4h6v14m0 0v-5h5v5",
-  auction:
-    "m9 4 2-2 10 10-2 2L9 4Zm-6 6 2-2 10 10-2 2L3 10Zm4 0 4-4m2 10 4-4M8 15l-6 6m14 0h6",
-  wall: "M4 4h16v13H9l-5 4V4Zm4 5h8m-8 4h5"
-};
+const contexts = ["pulls", "ranking", "auction", "wall"] as const;
 
-function StyleIcon({ path }: { path: string }) {
+type IconName = StyleTab | (typeof contexts)[number] | "none" | "compare";
+
+function StyleIcon({ name }: { name: IconName }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -152,7 +144,7 @@ function StyleIcon({ path }: { path: string }) {
       fill="none"
       aria-hidden="true"
     >
-      <path d={path} />
+      <use href={`/assets/profile-style-icons.svg#${name}`} />
     </svg>
   );
 }
@@ -189,15 +181,15 @@ export function ProfileStyleFields({
       (frameFilter === "recent" ? frame.isNew : frame.category === frameFilter)
   );
   const scope = useId();
-  const tabs = (Object.keys(tabPaths) as StyleTab[]).filter(
-    key => showShowcase || key !== "showcase"
-  );
+  const tabs = styleTabs.filter(key => showShowcase || key !== "showcase");
   const panel = (key: StyleTab) => ({
     role: "tabpanel",
     id: `${scope}-panel-${key}`,
     "aria-labelledby": `${scope}-tab-${key}`,
     hidden: tab !== key
   });
+  const optionLabel = (group: "fonts" | "effects" | "badges", id: string) =>
+    t(`profileUi.${group}${id[0].toUpperCase()}${id.slice(1)}`);
   const cosmetics = { active: true, style: value };
   return (
     <section
@@ -250,7 +242,7 @@ export function ProfileStyleFields({
                   document.getElementById(`${scope}-tab-${target}`)?.focus();
                 }}
               >
-                <StyleIcon path={tabPaths[key]} />
+                <StyleIcon name={key} />
                 {t(`profileUi.styleTabs.${key}`)}
               </button>
             ))}
@@ -266,20 +258,14 @@ export function ProfileStyleFields({
                       key={font.id}
                       className="yk-style-option yk-style-font-option"
                       aria-label={t("profileUi.profileFont", {
-                        label: t(
-                          `profileUi.fonts${font.id[0].toUpperCase()}${font.id.slice(1)}`
-                        )
+                        label: optionLabel("fonts", font.id)
                       })}
                       aria-pressed={value.font === font.id}
                       style={nameFontVariables(font) as CSSProperties}
                       onClick={() => onChange({ ...value, font: font.id })}
                     >
                       <span aria-hidden="true">Abc</span>
-                      <small>
-                        {t(
-                          `profileUi.fonts${font.id[0].toUpperCase()}${font.id.slice(1)}`
-                        )}
-                      </small>
+                      <small>{optionLabel("fonts", font.id)}</small>
                       {value.font === font.id && <ProfileStyleSelectionCheck />}
                     </button>
                   ))}
@@ -296,9 +282,7 @@ export function ProfileStyleFields({
                       key={effect.id}
                       className="yk-style-option"
                       aria-label={t("profileUi.nameEffect", {
-                        label: t(
-                          `profileUi.effects${effect.id[0].toUpperCase()}${effect.id.slice(1)}`
-                        )
+                        label: optionLabel("effects", effect.id)
                       })}
                       aria-pressed={value.effect === effect.id}
                       onClick={() => onChange({ ...value, effect: effect.id })}
@@ -314,9 +298,7 @@ export function ProfileStyleFields({
                           }) as CSSProperties
                         }
                       >
-                        {t(
-                          `profileUi.effects${effect.id[0].toUpperCase()}${effect.id.slice(1)}`
-                        )}
+                        {optionLabel("effects", effect.id)}
                       </span>
                       {value.effect === effect.id && (
                         <ProfileStyleSelectionCheck />
@@ -358,13 +340,9 @@ export function ProfileStyleFields({
                       key={badge.id}
                       className="yk-style-option yk-style-badge-option"
                       aria-label={t("profileUi.decorativeBadge", {
-                        label: t(
-                          `profileUi.badges${badge.id[0].toUpperCase()}${badge.id.slice(1)}`
-                        )
+                        label: optionLabel("badges", badge.id)
                       })}
-                      title={t(
-                        `profileUi.badges${badge.id[0].toUpperCase()}${badge.id.slice(1)}`
-                      )}
+                      title={optionLabel("badges", badge.id)}
                       aria-pressed={value.badges.includes(badge.id)}
                       disabled={
                         value.badges.length >= 3 &&
@@ -464,7 +442,7 @@ export function ProfileStyleFields({
                               }
                             />
                             {frame.id === "none" && !withPortrait && (
-                              <StyleIcon path="M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0Zm3-7 14 14" />
+                              <StyleIcon name="none" />
                             )}
                           </span>
                         </span>
@@ -531,7 +509,7 @@ export function ProfileStyleFields({
                 aria-controls={`${scope}-contexts`}
                 onClick={() => setExpanded(!expanded)}
               >
-                <StyleIcon path="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z" />
+                <StyleIcon name="compare" />
               </button>
             </div>
             {showShowcase && tab === "showcase" ? (
@@ -543,10 +521,10 @@ export function ProfileStyleFields({
                 data-expanded={expanded}
               >
                 <h3>{t("profileUi.previewContexts")}</h3>
-                {Object.entries(contexts).map(([context, path]) => (
+                {contexts.map(context => (
                   <div key={context} data-example={context}>
                     <span>
-                      <StyleIcon path={path} />
+                      <StyleIcon name={context} />
                       {t(`profileUi.styleExamples.${context}`)}
                     </span>
                     <StyledPlayerName name={name} cosmetics={cosmetics} />

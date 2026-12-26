@@ -155,12 +155,12 @@ test("avatar frames and showcase effects use named visual choices with an exact 
     "Lightning",
     "Storm",
     "Aurora",
-    "Little ghosts",
+    "Ghosts",
     "Clockwork",
     "Magma",
-    "Spell circle",
-    "Planets",
-    "Frost",
+    "Arcane sigil",
+    "Solar orbit",
+    "Frost bloom",
     "Dragon",
     "Ocean waves",
     "Pixel arcade",
@@ -495,8 +495,34 @@ test("the retired Laurel decoration is absent from choices and saved legacy valu
   );
 });
 
-test("lightning uses the gold preset by default and storm remains local", () => {
+test("lightning and storm use bundled artwork by default, including compact and still variants", () => {
   const { AvatarDecoration } = loader()("components/avatar-decoration.tsx");
+  for (const frame of ["lightning", "tempest"]) {
+    for (const compact of [false, true]) {
+      const html = renderToStaticMarkup(
+        React.createElement(AvatarDecoration, { frame, compact })
+      );
+      const asset = "/assets/profile-frames/" + frame;
+      assert.ok(html.includes(asset + (compact ? "-small" : "") + ".webp"));
+      assert.ok(html.includes(asset + "-still.webp"));
+      assert.doesNotMatch(html, /https?:/);
+    }
+  }
+});
+
+test("an explicit gold preset only overrides lightning and leaves storm local", () => {
+  const { AvatarDecoration } = loader(
+    {},
+    {
+      process: {
+        env: {
+          NEXT_PUBLIC_DISCORD_AVATAR_PRESETS: JSON.stringify({
+            lightning: "a_365eed4178528fe8293c4212e8e2d5cb"
+          })
+        }
+      }
+    }
+  )("components/avatar-decoration.tsx");
   const render = (frame, props = {}) =>
     renderToStaticMarkup(
       React.createElement(AvatarDecoration, { frame, ...props })
@@ -647,12 +673,35 @@ test("every available avatar contour has artwork and an explicit animation mode"
   assert.match(css, /prefers-reduced-motion: reduce/);
 });
 
-test("snowfall and darkmoon keep the original timing on profiles and compact avatars", async () => {
+test("all 19 approved frames keep the full loop and timing on compact avatars", async () => {
   const { default: sharp } = await import("sharp");
-  for (const id of ["snowfall", "darkmoon"]) {
+  const frameCounts = {
+    lightning: 60,
+    tempest: 88,
+    koi: 100,
+    clockwork: 100,
+    lava: 88,
+    phoenix: 25,
+    aurora: 60,
+    spirits: 96,
+    enchanted: 37,
+    comets: 60,
+    frost: 60,
+    snowfall: 60,
+    darkmoon: 60,
+    nether: 60,
+    inferno: 60,
+    angel: 42,
+    ink: 63,
+    scarlet: 59,
+    noir: 59
+  };
+  for (const [id, count] of Object.entries(frameCounts)) {
+    const original = ["tempest", "koi", "clockwork", "lava"].includes(id);
+    let delays;
     for (const [suffix, size] of [
-      ["", 240],
-      ["-small", 96]
+      ["", original ? 176 : 240],
+      ["-small", original ? 80 : 96]
     ]) {
       const path = resolve(
         root,
@@ -664,8 +713,12 @@ test("snowfall and darkmoon keep the original timing on profiles and compact ava
       assert.equal(meta.pageHeight, size);
       assert.equal(meta.hasAlpha, true);
       assert.equal(meta.loop, 0);
-      assert.equal(meta.pages, 60);
-      assert.deepEqual(meta.delay, Array(60).fill(83));
+      assert.equal(meta.pages, count, id);
+      assert.equal(meta.delay.length, count, id);
+      if (id === "snowfall" || id === "darkmoon")
+        assert.deepEqual(meta.delay, Array(60).fill(83));
+      if (suffix === "") delays = meta.delay;
+      else assert.deepEqual(meta.delay, delays, id);
     }
   }
 });
