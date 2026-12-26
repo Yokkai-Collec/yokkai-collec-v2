@@ -143,7 +143,7 @@ test("avatar frames and showcase effects use named visual choices with an exact 
     "Rose garden",
     "Hellfire",
     "Angel",
-    "Snow bunny",
+    "Hello Kitty Snowfall",
     "Dark moon",
     "Lord of the dead",
     "Living ink",
@@ -586,6 +586,29 @@ test("every available avatar contour has artwork and an explicit animation mode"
     assert.doesNotMatch(svg, /<script\b|<foreignObject\b|href="https?:/i);
   }
   assert.match(css, /prefers-reduced-motion: reduce/);
+});
+
+test("snowfall and darkmoon keep the original timing on profiles and compact avatars", async () => {
+  const { default: sharp } = await import("sharp");
+  for (const id of ["snowfall", "darkmoon"]) {
+    for (const [suffix, size] of [
+      ["", 240],
+      ["-small", 96]
+    ]) {
+      const path = resolve(
+        root,
+        "public/assets/profile-frames",
+        id + suffix + ".webp"
+      );
+      const meta = await sharp(path, { animated: true }).metadata();
+      assert.equal(meta.width, size);
+      assert.equal(meta.pageHeight, size);
+      assert.equal(meta.hasAlpha, true);
+      assert.equal(meta.loop, 0);
+      assert.equal(meta.pages, 60);
+      assert.deepEqual(meta.delay, Array(60).fill(83));
+    }
+  }
 });
 
 test("configured avatar presets keep the profile ID and request only trusted images", () => {
