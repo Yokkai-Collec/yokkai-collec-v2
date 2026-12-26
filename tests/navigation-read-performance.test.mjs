@@ -121,6 +121,7 @@ test("public artwork uses bounded cache headers, never personalized routes or AP
   );
   for (const path of [
     "/assets/chrome-regular-booster-v1.png",
+    "/assets/profile-style-icons.svg",
     "/assets/regular-opening-nebula.webp"
   ]) {
     const response = await nextTesting.unstable_getResponseFromNextConfig({

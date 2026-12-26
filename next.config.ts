@@ -30,6 +30,7 @@ const publicArtwork = [
   "ex-chrome-lettering.svg",
   "header-logo-gold.png",
   "home-booster-box.webp",
+  "profile-style-icons.svg",
   "regular-opening-nebula.webp",
   "yokkai-site-backdrop.webp"
 ];
