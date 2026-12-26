@@ -16,6 +16,7 @@ test("decorative avatar contours remain Pro-only and survive the profile project
       [user, JSON.stringify({ avatarFrame })]
     );
   await assert.rejects(save("cat"), /PRO_REQUIRED/);
+  await assert.rejects(save("koi"), /PRO_REQUIRED/);
   await db.query(
     "select public.billing_set_manual_pro_access($1,true,'Disposable avatar decoration test')",
     [user]
@@ -40,7 +41,27 @@ test("decorative avatar contours remain Pro-only and survive the profile project
     "pixel",
     "bloodmoon",
     "shadow",
-    "rage"
+    "rage",
+    "koi",
+    "phoenix",
+    "tempest",
+    "aurora",
+    "wisteria",
+    "spirits",
+    "clockwork",
+    "lava",
+    "enchanted",
+    "serpent",
+    "comets",
+    "frost",
+    "inferno",
+    "angel",
+    "snowfall",
+    "darkmoon",
+    "nether",
+    "ink",
+    "scarlet",
+    "noir"
   ]) {
     await save(frame);
     const result = (

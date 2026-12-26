@@ -18,6 +18,26 @@ const motion = {
   fox: "twitch",
   roses: "glitter",
   lunar: "sequence",
+  inferno: "sequence",
+  angel: "sequence",
+  snowfall: "sequence",
+  darkmoon: "sequence",
+  nether: "sequence",
+  ink: "sequence",
+  scarlet: "sequence",
+  noir: "sequence",
+  koi: "sequence",
+  phoenix: "sequence",
+  tempest: "sequence",
+  aurora: "sequence",
+  wisteria: "sequence",
+  spirits: "sequence",
+  clockwork: "sequence",
+  lava: "sequence",
+  enchanted: "sequence",
+  serpent: "sequence",
+  comets: "sequence",
+  frost: "sequence",
   dragon: "sequence",
   ocean: "sequence",
   pixel: "pixel",
@@ -81,7 +101,7 @@ export function AvatarDecoration({
   compact?: boolean;
 }) {
   if (!frame || frame === "none" || !Object.hasOwn(motion, frame)) return null;
-  const asset = `/assets/profile-frames/${frame}`;
+  const asset = `/assets/profile-frames/${frame === "lunar" ? "singularity" : frame}`;
   if (motion[frame] === "sequence") {
     return (
       <span

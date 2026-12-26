@@ -203,6 +203,59 @@
 }
 .yk-style-frame-grid {
   grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+  align-content: start;
+  padding: 3px;
+}
+.yk-frame-filters {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-block: 4px 11px;
+}
+.yk-frame-filters button {
+  flex: 1 0 auto;
+  min-height: 36px;
+  padding: 4px 8px;
+  color: #b6c4df;
+  font-size: 13px;
+  font-weight: 550;
+  border: 1px solid #90add22b;
+  border-radius: 8px;
+}
+.yk-frame-filters button:hover {
+  color: #edf5ff;
+  background-color: #132039;
+}
+.yk-frame-filters button[aria-pressed="true"] {
+  color: #dceeff;
+  border-color: #91baff9c;
+  background: #1d3354;
+}
+.yk-frame-filters button:focus-visible {
+  outline: 2px solid #b9d7ff;
+  outline-offset: 1px;
+}
+@media (max-width: 535px) {
+  .yk-frame-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .yk-frame-filters button {
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+}
+@media (min-width: 880px) {
+  .yk-frame-panel fieldset {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .yk-style-frame-grid {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #516482 transparent;
+  }
 }
 .yk-style-controls .yk-frame-heading {
   display: flex;
@@ -244,7 +297,10 @@
   color: #a7b6d0;
 }
 .yk-style-frame-grid .yk-style-option {
-  min-height: 92px;
+  flex-direction: column;
+  min-height: 110px;
+  padding: 13px 2px 4px;
+  gap: 10px;
   background-image: radial-gradient(
     ellipse at center,
     #5678b11c,
@@ -255,6 +311,20 @@
   display: grid;
   place-items: center;
   width: 100%;
+}
+.yk-style-frame-grid small {
+  display: grid;
+  place-items: center;
+  min-height: 2.5em;
+  font-size: 12px;
+  color: #c9d4e7;
+  line-height: 1.25;
+  font-weight: 520;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.yk-style-frame-grid [aria-pressed="true"] small {
+  color: #eef6ff;
 }
 .yk-style-profile-preview-avatar {
   position: relative;

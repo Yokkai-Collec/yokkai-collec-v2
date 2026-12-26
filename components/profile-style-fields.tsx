@@ -121,6 +121,16 @@ const tabPaths = {
 };
 type StyleTab = keyof typeof tabPaths;
 
+const frameFilters = [
+  "all",
+  "recent",
+  "cosmos",
+  "nature",
+  "fantasy",
+  "pop"
+] as const;
+type FrameFilter = (typeof frameFilters)[number];
+
 const contexts = {
   pulls: "m4 8 8-5 8 5-8 5-8-5Zm0 0v9l8 5 8-5V8m-8 5v9",
   ranking: "M3 21h18M4 18v-8h5v8m0 0V4h6v14m0 0v-5h5v5",
@@ -170,6 +180,12 @@ export function ProfileStyleFields({
   const [tab, setTab] = useState<StyleTab>("font");
   const [expanded, setExpanded] = useState(false);
   const [withPortrait, setWithPortrait] = useState(true);
+  const [frameFilter, setFrameFilter] = useState<FrameFilter>("all");
+  const visibleFrames = AVATAR_FRAMES.filter(
+    frame =>
+      frameFilter === "all" ||
+      (frameFilter === "recent" ? frame.isNew : frame.category === frameFilter)
+  );
   const scope = useId();
   const tabs = (Object.keys(tabPaths) as StyleTab[]).filter(
     key => showShowcase || key !== "showcase"
@@ -370,7 +386,7 @@ export function ProfileStyleFields({
                 </div>
               </fieldset>
             </div>
-            <div {...panel("frames")}>
+            <div {...panel("frames")} className="yk-frame-panel">
               <fieldset>
                 <legend className="yk-frame-heading">
                   <span>{t("profileUi.avatarFrame")}</span>
@@ -384,43 +400,68 @@ export function ProfileStyleFields({
                   </label>
                 </legend>
                 <div
+                  className="yk-frame-filters"
+                  role="group"
+                  aria-label={t("profileUi.filterFrames")}
+                >
+                  {frameFilters.map(filter => (
+                    <button
+                      type="button"
+                      key={filter}
+                      aria-pressed={frameFilter === filter}
+                      onClick={() => setFrameFilter(filter)}
+                    >
+                      {t(`profileUi.frameFilters.${filter}`)}
+                    </button>
+                  ))}
+                </div>
+                <div
+                  key={frameFilter}
                   className="yk-style-frame-grid"
                   data-portrait={withPortrait}
                 >
-                  {AVATAR_FRAMES.map(frame => (
-                    <button
-                      type="button"
-                      key={frame.id}
-                      className="yk-style-option yk-style-visual-option"
-                      aria-label={t(
-                        `profileUi.frames${frame.id[0].toUpperCase()}${frame.id.slice(1)}`
-                      )}
-                      title={t(
-                        `profileUi.frames${frame.id[0].toUpperCase()}${frame.id.slice(1)}`
-                      )}
-                      aria-pressed={(value.avatarFrame ?? "none") === frame.id}
-                      onClick={() =>
-                        onChange({ ...value, avatarFrame: frame.id })
-                      }
-                    >
-                      <span
-                        className="yk-style-frame-sample"
-                        data-avatar-frame={frame.id}
-                        aria-hidden="true"
+                  {visibleFrames.map(frame => {
+                    const label = t(`profileUi.frameNames.${frame.id}`);
+                    return (
+                      <button
+                        type="button"
+                        key={frame.id}
+                        className="yk-style-option yk-style-visual-option"
+                        aria-label={
+                          frame.id === "none"
+                            ? t("profileUi.noAvatarFrame")
+                            : t("profileUi.frameLabel", { label })
+                        }
+                        aria-pressed={
+                          (value.avatarFrame ?? "none") === frame.id
+                        }
+                        onClick={() =>
+                          onChange({ ...value, avatarFrame: frame.id })
+                        }
                       >
-                        <span className="yk-style-profile-preview-avatar">
-                          <ProfileAvatarSample name={name} image={avatarUrl} />
-                          <AvatarDecoration frame={frame.id} />
-                          {frame.id === "none" && !withPortrait && (
-                            <StyleIcon path="M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0Zm3-7 14 14" />
-                          )}
+                        <span
+                          className="yk-style-frame-sample"
+                          data-avatar-frame={frame.id}
+                          aria-hidden="true"
+                        >
+                          <span className="yk-style-profile-preview-avatar">
+                            <ProfileAvatarSample
+                              name={name}
+                              image={avatarUrl}
+                            />
+                            <AvatarDecoration frame={frame.id} />
+                            {frame.id === "none" && !withPortrait && (
+                              <StyleIcon path="M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0Zm3-7 14 14" />
+                            )}
+                          </span>
                         </span>
-                      </span>
-                      {(value.avatarFrame ?? "none") === frame.id && (
-                        <ProfileStyleSelectionCheck />
-                      )}
-                    </button>
-                  ))}
+                        <small>{label}</small>
+                        {(value.avatarFrame ?? "none") === frame.id && (
+                          <ProfileStyleSelectionCheck />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </fieldset>
             </div>

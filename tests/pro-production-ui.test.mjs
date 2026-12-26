@@ -117,7 +117,7 @@ test("avatar frames and showcase effects use named visual choices with an exact 
   assert.equal(
     [...html.matchAll(/class="yk-style-option yk-style-visual-option"/g)]
       .length,
-    19
+    39
   );
   assert.equal(
     [
@@ -140,7 +140,27 @@ test("avatar frames and showcase effects use named visual choices with an exact 
     "Electric",
     "Fox spirit",
     "Rose garden",
-    "Starry moon",
+    "Hellfire",
+    "Angel",
+    "Snow bunny",
+    "Dark moon",
+    "Lord of the dead",
+    "Living ink",
+    "Scarlet hood",
+    "Black hood",
+    "Black hole",
+    "Koi pond",
+    "Phoenix",
+    "Storm",
+    "Aurora",
+    "Wisteria",
+    "Little ghosts",
+    "Clockwork",
+    "Magma",
+    "Spell circle",
+    "Jade serpent",
+    "Planets",
+    "Frost",
     "Dragon",
     "Ocean waves",
     "Pixel arcade",
@@ -161,7 +181,7 @@ test("avatar frames and showcase effects use named visual choices with an exact 
   );
   assert.equal(
     [...html.matchAll(/src="https:\/\/example.test\/avatar.png"/g)].length,
-    20
+    40
   );
   for (const card of ["gojou", "levi", "luffy"])
     assert.ok(html.includes(`${card}.webp`));
@@ -480,7 +500,22 @@ test("every available avatar contour has artwork and an explicit animation mode"
   const { AVATAR_FRAMES } = load("lib/ui/profile-style.ts");
   const { AvatarDecoration } = load("components/avatar-decoration.tsx");
   const css = readFileSync(resolve(root, "styles/profile-style.css"), "utf8");
-  assert.equal(AVATAR_FRAMES.length, 19);
+  assert.equal(AVATAR_FRAMES.length, 39);
+  assert.equal(AVATAR_FRAMES.filter(item => item.isNew).length, 21);
+  assert.equal(new Set(AVATAR_FRAMES.map(item => item.id)).size, 39);
+  for (const locale of ["en", "fr"]) {
+    const { frameNames, frameFilters } = JSON.parse(
+      readFileSync(resolve(root, "messages", locale + ".json"), "utf8")
+    ).profileUi;
+    for (const { id, category } of AVATAR_FRAMES) {
+      assert.ok(frameNames[id]?.trim(), locale + " label missing for " + id);
+      assert.ok(
+        frameFilters[category]?.trim(),
+        locale + " filter missing for " + category
+      );
+    }
+    assert.ok(frameFilters.recent?.trim());
+  }
   for (const { id } of AVATAR_FRAMES) {
     const html = renderToStaticMarkup(
       React.createElement(AvatarDecoration, { frame: id })
@@ -497,14 +532,41 @@ test("every available avatar contour has artwork and an explicit animation mode"
       mode + " CSS missing"
     );
     if (
-      ["flame", "lunar", "dragon", "ocean", "bloodmoon", "shadow"].includes(id)
+      [
+        "inferno",
+        "angel",
+        "snowfall",
+        "darkmoon",
+        "nether",
+        "ink",
+        "scarlet",
+        "noir",
+        "lunar",
+        "koi",
+        "phoenix",
+        "tempest",
+        "aurora",
+        "wisteria",
+        "spirits",
+        "clockwork",
+        "lava",
+        "enchanted",
+        "serpent",
+        "comets",
+        "frost",
+        "flame",
+        "ocean",
+        "dragon",
+        "shadow",
+        "bloodmoon"
+      ].includes(id)
     ) {
       assert.equal(mode, "sequence");
       const compact = renderToStaticMarkup(
         React.createElement(AvatarDecoration, { frame: id, compact: true })
       );
       for (const suffix of ["", "-small", "-still"]) {
-        const path = `/assets/profile-frames/${id}${suffix}.webp`;
+        const path = `/assets/profile-frames/${id === "lunar" ? "singularity" : id}${suffix}.webp`;
         assert.ok(
           (suffix === "-small" ? compact : html).includes(`url(${path})`)
         );
