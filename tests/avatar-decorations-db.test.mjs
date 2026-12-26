@@ -17,6 +17,7 @@ test("decorative avatar contours remain Pro-only and survive the profile project
     );
   await assert.rejects(save("cat"), /PRO_REQUIRED/);
   await assert.rejects(save("koi"), /PRO_REQUIRED/);
+  await assert.rejects(save("lightning"), /PRO_REQUIRED/);
   await db.query(
     "select public.billing_set_manual_pro_access($1,true,'Disposable avatar decoration test')",
     [user]
@@ -44,14 +45,13 @@ test("decorative avatar contours remain Pro-only and survive the profile project
     "rage",
     "koi",
     "phoenix",
+    "lightning",
     "tempest",
     "aurora",
-    "wisteria",
     "spirits",
     "clockwork",
     "lava",
     "enchanted",
-    "serpent",
     "comets",
     "frost",
     "inferno",
@@ -75,6 +75,13 @@ test("decorative avatar contours remain Pro-only and survive the profile project
       [user]
     );
   }
-  for (const invalid of ["unknown", "url(bad)", null, ["cat"]])
+  for (const invalid of [
+    "unknown",
+    "url(bad)",
+    "serpent",
+    "wisteria",
+    null,
+    ["cat"]
+  ])
     await assert.rejects(save(invalid), /PROFILE_STYLE_INVALID/);
 });

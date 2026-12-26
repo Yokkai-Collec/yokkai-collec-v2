@@ -118,7 +118,7 @@ test("avatar frames and showcase effects use named visual choices with an exact 
   assert.equal(
     [...html.matchAll(/class="yk-style-option yk-style-visual-option"/g)]
       .length,
-    39
+    38
   );
   assert.equal(
     [
@@ -152,14 +152,13 @@ test("avatar frames and showcase effects use named visual choices with an exact 
     "Black hole",
     "Koi pond",
     "Phoenix",
+    "Lightning",
     "Storm",
     "Aurora",
-    "Wisteria",
     "Little ghosts",
     "Clockwork",
     "Magma",
     "Spell circle",
-    "Jade serpent",
     "Planets",
     "Frost",
     "Dragon",
@@ -182,7 +181,7 @@ test("avatar frames and showcase effects use named visual choices with an exact 
   );
   assert.equal(
     [...html.matchAll(/src="https:\/\/example.test\/avatar.png"/g)].length,
-    40
+    39
   );
   for (const card of ["gojou", "levi", "luffy"])
     assert.ok(html.includes(`${card}.webp`));
@@ -496,14 +495,50 @@ test("the retired Laurel decoration is absent from choices and saved legacy valu
   );
 });
 
+test("lightning and storm stay independent while discarded frames fall back to none", () => {
+  const load = loader();
+  const { normalizeProfileStyle, DEFAULT_PROFILE_STYLE } = load(
+    "lib/ui/profile-style.ts"
+  );
+  const { AvatarDecoration } = load("components/avatar-decoration.tsx");
+  for (const avatarFrame of [
+    "lightning",
+    "tempest",
+    "koi",
+    "clockwork",
+    "lava",
+    "serpent",
+    "wisteria"
+  ]) {
+    const current = normalizeProfileStyle({
+      ...DEFAULT_PROFILE_STYLE,
+      avatarFrame
+    });
+    const removed = avatarFrame === "serpent" || avatarFrame === "wisteria";
+    assert.equal(current.avatarFrame, removed ? "none" : avatarFrame);
+    const html = renderToStaticMarkup(
+      React.createElement(AvatarDecoration, { frame: avatarFrame })
+    );
+    if (removed) assert.equal(html, "");
+    else assert.ok(html.includes("profile-frames/" + avatarFrame + ".webp"));
+  }
+  for (const variant of ["", "-small", "-still"]) {
+    const asset = id =>
+      readFileSync(
+        resolve(root, "public/assets/profile-frames/" + id + variant + ".webp")
+      );
+    assert.ok(!asset("lightning").equals(asset("tempest")));
+  }
+});
+
 test("every available avatar contour has artwork and an explicit animation mode", () => {
   const load = loader();
   const { AVATAR_FRAMES } = load("lib/ui/profile-style.ts");
   const { AvatarDecoration } = load("components/avatar-decoration.tsx");
   const css = readFileSync(resolve(root, "styles/profile-style.css"), "utf8");
-  assert.equal(AVATAR_FRAMES.length, 39);
-  assert.equal(AVATAR_FRAMES.filter(item => item.isNew).length, 21);
-  assert.equal(new Set(AVATAR_FRAMES.map(item => item.id)).size, 39);
+  assert.equal(AVATAR_FRAMES.length, 38);
+  assert.equal(AVATAR_FRAMES.filter(item => item.isNew).length, 20);
+  assert.equal(new Set(AVATAR_FRAMES.map(item => item.id)).size, 38);
   for (const locale of ["en", "fr"]) {
     const { frameNames, frameFilters } = JSON.parse(
       readFileSync(resolve(root, "messages", locale + ".json"), "utf8")
@@ -545,14 +580,13 @@ test("every available avatar contour has artwork and an explicit animation mode"
         "lunar",
         "koi",
         "phoenix",
+        "lightning",
         "tempest",
         "aurora",
-        "wisteria",
         "spirits",
         "clockwork",
         "lava",
         "enchanted",
-        "serpent",
         "comets",
         "frost",
         "flame",
