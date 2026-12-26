@@ -1,7 +1,64 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { AvatarFrame } from "@/lib/ui/profile-style";
 
 type Decoration = Exclude<AvatarFrame, "none">;
+
+// Build-time mapping only. Profiles keep their existing Yokkai frame IDs.
+function readPresets(): Partial<Record<Decoration, string>> {
+  try {
+    const data = JSON.parse(
+      process.env.NEXT_PUBLIC_DISCORD_AVATAR_PRESETS || "{}"
+    );
+    if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+    return Object.fromEntries(
+      Object.entries(data).filter(
+        ([, id]) => typeof id === "string" && /^a_[0-9a-f]{32}$/.test(id)
+      )
+    ) as Partial<Record<Decoration, string>>;
+  } catch {
+    return {};
+  }
+}
+
+const presets = readPresets();
+
+function PresetDecoration({
+  frame,
+  preset,
+  compact,
+  play,
+  children
+}: {
+  frame: Decoration;
+  preset: string;
+  compact: boolean;
+  play: boolean;
+  children: ReactNode;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return children;
+  const url = `https://cdn.discordapp.com/avatar-decoration-presets/${preset}.webp?size=${compact ? 96 : 240}`;
+  return (
+    <picture className="yk-avatar-decoration" data-avatar-decoration={frame}>
+      {play && (
+        <source
+          media="(prefers-reduced-motion: no-preference)"
+          srcSet={`${url}&animated=true`}
+        />
+      )}
+      <img
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        crossOrigin="anonymous"
+        src={`${url}&animated=false`}
+        onError={() => setFailed(true)}
+      />
+    </picture>
+  );
+}
 
 // Each portrait references a shared asset. Animated WebP is reserved for
 // effects that change shape throughout the loop.
@@ -95,15 +152,17 @@ function Accents({ frame }: { frame: Decoration }) {
 
 export function AvatarDecoration({
   frame,
-  compact = false
+  compact = false,
+  play = true
 }: {
   frame?: AvatarFrame;
   compact?: boolean;
+  play?: boolean;
 }) {
   if (!frame || frame === "none" || !Object.hasOwn(motion, frame)) return null;
   const asset = `/assets/profile-frames/${frame === "lunar" ? "singularity" : frame}`;
   if (motion[frame] === "sequence") {
-    return (
+    const local = (
       <span
         className="yk-avatar-decoration"
         data-avatar-decoration={frame}
@@ -116,6 +175,20 @@ export function AvatarDecoration({
           } as CSSProperties
         }
       />
+    );
+    const preset = presets[frame];
+    return preset ? (
+      <PresetDecoration
+        key={preset}
+        frame={frame}
+        preset={preset}
+        compact={compact}
+        play={play}
+      >
+        {local}
+      </PresetDecoration>
+    ) : (
+      local
     );
   }
   return (

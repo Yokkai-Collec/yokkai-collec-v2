@@ -703,6 +703,13 @@ body:has(.yk-pro-site-background) {
 .yk-profile-avatar > .yk-avatar-decoration {
   --portrait-padding: 4px;
 }
+.yk-avatar-decoration > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: contain;
+}
 /* The online indicator sits in front of the artwork. */
 .yk-styled-player-avatar > span > span.absolute[aria-label] {
   z-index: 3;

@@ -32,6 +32,7 @@ function loader(mocks = {}, globals = {}) {
         exports: loaded.exports,
         URL,
         AbortController,
+        process: { env: {} },
         ...globals,
         require: id => {
           if (id in mocks) return mocks[id];
@@ -585,6 +586,46 @@ test("every available avatar contour has artwork and an explicit animation mode"
     assert.doesNotMatch(svg, /<script\b|<foreignObject\b|href="https?:/i);
   }
   assert.match(css, /prefers-reduced-motion: reduce/);
+});
+
+test("configured avatar presets keep the profile ID and request only trusted images", () => {
+  const hash = "a_" + "b".repeat(32);
+  const render = (config, props = {}) => {
+    const load = loader(
+      {},
+      {
+        process: { env: { NEXT_PUBLIC_DISCORD_AVATAR_PRESETS: config } }
+      }
+    );
+    const { AvatarDecoration } = load("components/avatar-decoration.tsx");
+    return renderToStaticMarkup(
+      React.createElement(AvatarDecoration, { frame: "nether", ...props })
+    );
+  };
+  const config = JSON.stringify({ nether: hash });
+  const html = render(config);
+  assert.match(html, /data-avatar-decoration="nether"/);
+  assert.match(html, /media="\(prefers-reduced-motion: no-preference\)"/);
+  assert.match(html, /referrerPolicy="no-referrer"/i);
+  assert.ok(
+    html.includes(
+      `https://cdn.discordapp.com/avatar-decoration-presets/${hash}.webp?size=240&amp;animated=true`
+    )
+  );
+  assert.ok(html.includes("size=240&amp;animated=false"));
+  const idle = render(config, { compact: true, play: false });
+  assert.ok(idle.includes("size=96&amp;animated=false"));
+  assert.doesNotMatch(idle, /animated=true/);
+  for (const invalid of [
+    "{",
+    "null",
+    JSON.stringify({ nether: "https://example.org/" + hash }),
+    JSON.stringify({ angel: hash })
+  ]) {
+    const fallback = render(invalid);
+    assert.match(fallback, /profile-frames\/nether\.webp/);
+    assert.doesNotMatch(fallback, /https?:/);
+  }
 });
 
 test("Pro name rendering follows its owner's server projection, not the viewing player's membership", () => {

@@ -181,6 +181,8 @@ export function ProfileStyleFields({
   const [expanded, setExpanded] = useState(false);
   const [withPortrait, setWithPortrait] = useState(true);
   const [frameFilter, setFrameFilter] = useState<FrameFilter>("all");
+  const [previewFrame, setPreviewFrame] =
+    useState<ProfileStyle["avatarFrame"]>();
   const visibleFrames = AVATAR_FRAMES.filter(
     frame =>
       frameFilter === "all" ||
@@ -435,6 +437,10 @@ export function ProfileStyleFields({
                         aria-pressed={
                           (value.avatarFrame ?? "none") === frame.id
                         }
+                        onPointerEnter={() => setPreviewFrame(frame.id)}
+                        onPointerLeave={() => setPreviewFrame(undefined)}
+                        onFocus={() => setPreviewFrame(frame.id)}
+                        onBlur={() => setPreviewFrame(undefined)}
                         onClick={() =>
                           onChange({ ...value, avatarFrame: frame.id })
                         }
@@ -449,7 +455,14 @@ export function ProfileStyleFields({
                               name={name}
                               image={avatarUrl}
                             />
-                            <AvatarDecoration frame={frame.id} />
+                            <AvatarDecoration
+                              frame={frame.id}
+                              compact
+                              play={
+                                frame.id === value.avatarFrame ||
+                                frame.id === previewFrame
+                              }
+                            />
                             {frame.id === "none" && !withPortrait && (
                               <StyleIcon path="M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0Zm3-7 14 14" />
                             )}
