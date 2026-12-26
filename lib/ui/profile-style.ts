@@ -1,91 +1,120 @@
 import { readableNameColor } from "@/lib/ui/name-contrast";
 import type { CSSProperties } from "react";
 
-// Cosmetic presentation only; membership is always checked on the server.
+// The UI supplies the base type size. Match the optical height and density
+// of each face relative to Sora, without scaling the row or its badges.
 export const NAME_FONTS = [
   {
     id: "modern",
     label: "Modern",
     family: "var(--font-sora), sans-serif",
-    weight: 600
+    weight: 600,
+    scale: 1,
+    tracking: "normal"
   },
   {
     id: "classic",
     label: "Classic",
     family: "var(--font-cinzel), Georgia, serif",
-    weight: 600
+    weight: 700,
+    scale: 1,
+    tracking: "normal"
   },
   {
     id: "mono",
     label: "Mono",
-    family: 'Consolas, "Courier New", monospace',
-    weight: 700
+    family: '"IBM Plex Mono", Consolas, monospace',
+    weight: 600,
+    scale: 1.03,
+    tracking: "normal"
   },
   {
     id: "bold",
     label: "Bold",
-    family: 'Impact, "Arial Black", sans-serif',
-    weight: 400
+    family: '"Anton", Impact, sans-serif',
+    weight: 400,
+    scale: 0.9,
+    tracking: "0.035em"
   },
   {
     id: "editorial",
     label: "Editorial",
-    family: "Georgia, serif",
-    weight: 700
+    family: '"Fraunces", Georgia, serif',
+    weight: 700,
+    scale: 1.04,
+    tracking: "normal"
   },
   {
     id: "script",
     label: "Script",
-    family: '"Segoe Script", cursive',
-    weight: 700
+    family: '"Kalam", "Segoe Script", cursive',
+    weight: 700,
+    scale: 1.06,
+    tracking: "normal"
   },
   {
     id: "arcade",
     label: "Arcade",
     family: '"Press Start 2P", monospace',
-    weight: 400
+    weight: 400,
+    scale: 0.79,
+    tracking: "normal"
   },
   {
     id: "comic",
     label: "Manga",
     family: '"Bangers", Impact, sans-serif',
-    weight: 400
+    weight: 400,
+    scale: 1.08,
+    tracking: "0.045em"
   },
   {
     id: "gothic",
     label: "Gothic",
     family: '"UnifrakturCook", Georgia, serif',
-    weight: 700
+    weight: 700,
+    scale: 1.09,
+    tracking: "0.025em"
   },
   {
     id: "signature",
     label: "Signature",
-    family: '"Great Vibes", cursive',
-    weight: 400
+    family: '"Dancing Script", cursive',
+    weight: 600,
+    scale: 1.14,
+    tracking: "normal"
   },
   {
     id: "retro",
     label: "Retro",
     family: '"Pacifico", cursive',
-    weight: 400
+    weight: 400,
+    scale: 0.99,
+    tracking: "normal"
   },
   {
     id: "tech",
     label: "Futuristic",
     family: '"Orbitron", sans-serif',
-    weight: 700
+    weight: 700,
+    scale: 0.96,
+    tracking: "normal"
   },
   {
     id: "condensed",
     label: "Esports",
     family: '"Rajdhani", sans-serif',
-    weight: 600
+    weight: 600,
+    scale: 1.14,
+    tracking: "0.01em"
   },
   {
     id: "stencil",
     label: "Stencil",
     family: '"Black Ops One", Impact, sans-serif',
-    weight: 400
+    weight: 400,
+    scale: 1.04,
+    tracking: "0.01em"
   }
 ] as const;
 export const NAME_EFFECTS = [
@@ -276,12 +305,19 @@ export function normalizeProfileStyle(input: ProfileStyle): ProfileStyle {
       .slice(0, 3)
   };
 }
+export function nameFontVariables(font: (typeof NAME_FONTS)[number]) {
+  return {
+    "--name-font": font.family,
+    "--name-weight": font.weight,
+    "--name-scale": font.scale,
+    "--name-tracking": font.tracking
+  };
+}
 export function nameStyleVariables(style: ProfileStyle) {
   const safe = normalizeProfileStyle(style);
   const font = NAME_FONTS.find(font => font.id === safe.font)!;
   return {
-    "--name-font": font.family,
-    "--name-weight": font.weight,
+    ...nameFontVariables(font),
     "--name-readable-color": readableNameColor(safe.color),
     "--name-readable-secondary": readableNameColor(safe.secondary),
     "--name-color": safe.color,

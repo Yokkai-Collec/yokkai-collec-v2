@@ -17,8 +17,10 @@ const mocks = {
   "@/lib/ui/paste-image": { pasteImage: () => {} },
   "@/components/player-moderation": { PlayerModeration: () => null },
   "@/components/wall-post-interactions": { WallPostInteractions: () => null },
+  "@/components/styled-player-avatar": {
+    StyledPlayerAvatar: ({ name }) => React.createElement("span", null, name)
+  },
   "@/components/ui": {
-    Avatar: ({ name }) => React.createElement("span", null, name),
     Button: ({ children, variant, ...props }) => {
       void variant;
       return React.createElement("button", props, children);

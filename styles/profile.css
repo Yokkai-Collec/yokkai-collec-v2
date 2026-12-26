@@ -138,7 +138,8 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
 }
 .yk-wall-author strong {
   display: block;
-  font-size: 13px;
+  min-width: 0;
+  font-size: var(--player-name-body);
   overflow-wrap: anywhere;
 }
 .yk-wall-author > div {
@@ -633,17 +634,13 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
   flex: 1;
   container-type: inline-size;
 }
-.yk-profile-name-row .yk-styled-player-name > .yk-style-name {
-  line-height: inherit;
-  font-size-adjust: cap-height 0.73;
-  font-size: clamp(0.7em, calc(100cqi / var(--arcade-name-length, 1)), 1em);
-}
-.yk-profile-name-row h2[data-name-font="signature"] .yk-style-name {
-  font-size-adjust: 0.54;
-  line-height: 1.35;
-}
-.yk-profile-name-row h2[data-name-font="gothic"] .yk-style-name {
-  font-size-adjust: none;
+.yk-profile-name-row .yk-style-name[data-name-font="arcade"] {
+  /* Press Start 2P uses one em per glyph. Only scale long profile headings. */
+  font-size: clamp(
+    0.85em * var(--name-scale),
+    100cqi / var(--arcade-name-length, 1),
+    1em * var(--name-scale)
+  );
 }
 .yk-profile-friend-status {
   display: inline-flex;
@@ -2493,12 +2490,6 @@ main:has(.yk-profile-hub:not([data-profile-compact="true"])) {
   }
   .yk-wall-author > :first-child {
     flex-shrink: 0;
-  }
-  .yk-wall-post .yk-styled-player-name > .yk-style-name {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .yk-wall-post .yk-wall-author .yk-profile-muted {
     display: none;

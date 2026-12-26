@@ -56,8 +56,8 @@ test("Home leaves deletion to the wall and never calls the removal adapter", asy
       default: ({ children, ...props }) =>
         React.createElement("a", props, children)
     },
+    "@/components/styled-player-avatar": { StyledPlayerAvatar: () => null },
     "@/components/ui": {
-      Avatar: () => null,
       Button: ({ children, variant, ...props }) => {
         void variant;
         buttons.push({ children, ...props });

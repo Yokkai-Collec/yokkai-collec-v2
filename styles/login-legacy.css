@@ -101,7 +101,7 @@
   position: relative;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-weight: 760;
+  font-weight: var(--name-weight, 760);
   color: #ffd675;
   -webkit-text-stroke: 0;
   text-shadow: none;

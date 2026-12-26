@@ -193,8 +193,15 @@ test("Feed uses the actual profile post UI, private media route and interaction 
       default: ({ children, ...props }) =>
         React.createElement("a", props, children)
     },
+    "@/components/styled-player-avatar": {
+      StyledPlayerAvatar: ({ name, cosmetics }) =>
+        React.createElement(
+          "span",
+          { "data-frame": cosmetics?.style.avatarFrame },
+          name
+        )
+    },
     "@/components/ui": {
-      Avatar: ({ name }) => React.createElement("span", null, name),
       Button: ({ children, variant, ...props }) => {
         void variant;
         return React.createElement("button", props, children);
@@ -220,10 +227,16 @@ test("Feed uses the actual profile post UI, private media route and interaction 
     canRead: true,
     active: true,
     canInteract: true,
-    feedPost: { ...post(1), mediaPath: null, hasMedia: true }
+    feedPost: {
+      ...post(1),
+      mediaPath: null,
+      hasMedia: true,
+      profileStyle: { active: true, style: { avatarFrame: "fox" } }
+    }
   };
   const html = renderToStaticMarkup(React.createElement(ProfileWall, props));
   assert.match(html, /data-interactions="1"/);
+  assert.match(html, /data-frame="fox"/);
   assert.match(html, /<button[^>]*aria-label="Enlarge image"[^>]*><img/);
   assert.match(html, /src="\/api\/profile-wall\/media\/1"/);
   assert.match(html, /aria-label="Delete this post"/);

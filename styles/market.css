@@ -1817,6 +1817,7 @@ html:has(.yk-market) {
 }
 .yk-auction-chat-list p > a {
   min-width: 0;
+  font-size: var(--player-name-body);
   overflow-wrap: anywhere;
 }
 .yk-auction-chat-list time {

@@ -1473,17 +1473,6 @@ main.yk-trade-page {
     font-size: 13px;
   }
 }
-/* Keep equipped colors and effects but use one readable typeface for trades. */
-:is(.yk-partner-copy, .yk-partner-title, .yk-trade-offer-person)
-  .yk-style-name {
-  font-family: inherit;
-  font-weight: inherit;
-  letter-spacing: inherit;
-}
-:is(.yk-partner-copy, .yk-partner-title, .yk-trade-offer-person)
-  .yk-style-name:not([data-name-effect="outline"]) {
-  -webkit-text-stroke: 0;
-}
 .yk-partner-copy {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

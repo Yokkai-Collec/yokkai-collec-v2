@@ -37,7 +37,7 @@ export function StyledPlayerAvatar({
         onlineLabel={t(online ? "online" : "offline")}
         size={size}
       />
-      <AvatarDecoration frame={frame} />
+      <AvatarDecoration frame={frame} compact={size <= 48} />
     </span>
   );
 }

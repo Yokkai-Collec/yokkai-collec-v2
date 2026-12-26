@@ -213,6 +213,42 @@ test("font choices exclude retired lookalikes and preserve saved styles with a M
   );
 });
 
+test("font samples and equipped names share metrics and load their local typefaces", () => {
+  const load = loader();
+  const { NAME_FONTS, nameFontVariables } = load("lib/ui/profile-style.ts");
+  const { StyledPlayerName } = load("components/styled-player-name.tsx");
+  const css = readFileSync(resolve(root, "styles/profile-fonts.css"), "utf8");
+  for (const font of NAME_FONTS) {
+    const sample = nameFontVariables(font);
+    const html = renderToStaticMarkup(
+      React.createElement(StyledPlayerName, {
+        name: "Yokkaï",
+        cosmetics: { active: true, style: { font: font.id } }
+      })
+    );
+    assert.ok(html.includes(`data-name-font="${font.id}"`), font.id);
+    assert.ok(
+      Number.isFinite(sample["--name-scale"]) && sample["--name-scale"] > 0
+    );
+    for (const [key, value] of Object.entries(sample)) {
+      assert.ok(
+        html.replaceAll("&quot;", '"').includes(`${key}:${value}`),
+        font.id
+      );
+    }
+
+    // Sora and Cinzel are provided by the root layout through next/font.
+    if (font.id === "modern" || font.id === "classic") continue;
+    const family = font.family.split(",")[0];
+    const file = `/fonts/profile/${font.id}-latin.woff2`;
+    const face = css.split("@font-face").find(rule => rule.includes(file));
+    assert.ok(face?.includes(`font-family: ${family}`), family);
+    assert.ok(face.includes(`font-weight: ${font.weight}`), font.id);
+    const bytes = readFileSync(resolve(root, "public" + file));
+    assert.equal(bytes.toString("ascii", 0, 4), "wOF2");
+  }
+});
+
 test("dark name colors gain contrast without changing saved colors or already readable shades", () => {
   const load = loader();
   const { readableNameColor } = load("lib/ui/name-contrast.ts");
@@ -375,6 +411,47 @@ test("new avatar contours share artwork in each choice and the live preview", ()
   }
 });
 
+test("the profile editor exposes five linked panels and the same draft across player surfaces", () => {
+  const load = loader({
+    "@/components/pro-access": {
+      useProAccess: () => true,
+      useProMembershipStatus: () => true
+    }
+  });
+  const { ProfileStyleFields } = load("components/profile-style-fields.tsx");
+  const { DEFAULT_PROFILE_STYLE } = load("lib/ui/profile-style.ts");
+  const html = renderToStaticMarkup(
+    React.createElement(ProfileStyleFields, {
+      name: "Yokkaï",
+      showShowcase: false,
+      busy: false,
+      value: {
+        ...DEFAULT_PROFILE_STYLE,
+        font: "comic",
+        effect: "neon",
+        avatarFrame: "rage"
+      },
+      onChange: () => {}
+    })
+  );
+  const tabs = Array.from(
+    html.matchAll(/role="tab"[^>]+aria-controls="([^"]+)"/g)
+  );
+  assert.equal(tabs.length, 5);
+  for (const [, id] of tabs)
+    assert.ok(html.includes(`role="tabpanel" id="${id}"`));
+  assert.equal(html.match(/aria-selected="true"/g)?.length, 1);
+  assert.equal(html.match(/role="tabpanel"[^>]+hidden/g)?.length, 4);
+  const preview = html.slice(html.indexOf('class="yk-style-preview-column"'));
+  for (const area of ["pulls", "ranking", "auction", "wall"])
+    assert.ok(preview.includes(`data-example="${area}"`));
+  assert.equal(
+    preview.match(/data-name-font="comic" data-name-effect="neon"/g)?.length,
+    5
+  );
+  assert.match(preview, /data-avatar-decoration="rage"/);
+});
+
 test("the retired Laurel decoration is absent from choices and saved legacy values normalize to none", () => {
   const load = loader();
   const { AVATAR_FRAMES, DEFAULT_PROFILE_STYLE, normalizeProfileStyle } = load(
@@ -419,7 +496,31 @@ test("every available avatar contour has artwork and an explicit animation mode"
       css.includes(`[data-avatar-motion="${mode}"]`),
       mode + " CSS missing"
     );
+    if (
+      ["flame", "lunar", "dragon", "ocean", "bloodmoon", "shadow"].includes(id)
+    ) {
+      assert.equal(mode, "sequence");
+      const compact = renderToStaticMarkup(
+        React.createElement(AvatarDecoration, { frame: id, compact: true })
+      );
+      for (const suffix of ["", "-small", "-still"]) {
+        const path = `/assets/profile-frames/${id}${suffix}.webp`;
+        assert.ok(
+          (suffix === "-small" ? compact : html).includes(`url(${path})`)
+        );
+        const image = readFileSync(resolve(root, "public" + path));
+        assert.equal(image.toString("ascii", 8, 12), "WEBP");
+        assert.equal(image.includes("ANIM"), suffix !== "-still");
+        assert.equal(image.includes("ANMF"), suffix !== "-still");
+      }
+      continue;
+    }
     assert.match(html, /yk-avatar-decoration-art/);
+    const asset = `/assets/profile-frames/${id}.svg`;
+    assert.ok(html.includes(`href="${asset}"`));
+    const svg = readFileSync(resolve(root, "public" + asset), "utf8");
+    assert.match(svg, /<svg\b/);
+    assert.doesNotMatch(svg, /<script\b|<foreignObject\b|href="https?:/i);
   }
   assert.match(css, /prefers-reduced-motion: reduce/);
 });

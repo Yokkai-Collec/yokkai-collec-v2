@@ -87,6 +87,7 @@ test("a successful Home publication reloads the first page and includes the own 
       }
     },
     "@/components/styled-player-name": { StyledPlayerName: () => null },
+    "@/components/styled-player-avatar": { StyledPlayerAvatar: ui.Avatar },
     "@/components/wall-mentions": wallMentions,
     "@/components/wall-post-interactions": { WallPostInteractions: () => null },
     "@/lib/data/friend-feed": {},
@@ -154,6 +155,7 @@ test("the shared composer notifies Home only after confirmed publication, keepin
         WallPostInteractions: () => null
       },
       "@/components/styled-player-name": { StyledPlayerName: () => null },
+      "@/components/styled-player-avatar": { StyledPlayerAvatar: ui.Avatar },
       "@/lib/data/profile-wall": {
         liveWall: {},
         wallRequestId: () => "00000000-0000-4000-8000-000000000001"

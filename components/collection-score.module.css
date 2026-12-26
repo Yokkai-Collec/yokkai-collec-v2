@@ -293,26 +293,6 @@ main.root:global(.yk-leaderboard),
 .board :global(.yk-leaderboard-stat).ice {
   color: var(--ice);
 }
-/* A dark stroke obscures the gradient on small, transparent glyphs. */
-.board
-  :global(
-    .yk-style-name:is([data-name-effect="chrome"], [data-name-effect="shimmer"])
-  ) {
-  -webkit-text-stroke-width: 0;
-}
-/* Keep the chromatic edges without doubling small blackletter glyphs. */
-.board
-  :global(.yk-style-name[data-name-font="gothic"][data-name-effect="glitch"]) {
-  font-family: Georgia, serif;
-  font-size: 1.15em;
-  letter-spacing: 0.035em;
-  color: color-mix(in srgb, var(--name-readable-color) 36%, white);
-  -webkit-text-stroke-width: 0;
-  text-shadow:
-    -0.6px 0 #ff72b9,
-    0.6px 0 #7ce6f7;
-  animation: none;
-}
 .board :global(.yk-leaderboard-player > .yk-styled-player-avatar) {
   margin-block: 0;
 }
@@ -360,7 +340,7 @@ main.root:global(.yk-leaderboard),
   }
   .board :global(.yk-leaderboard-player strong) {
     min-height: 32px;
-    font-size: 14px;
+    font-size: var(--player-name-body);
   }
   .board :global(.yk-leaderboard-player .yk-leaderboard-stats) {
     grid-column: 1/-1;

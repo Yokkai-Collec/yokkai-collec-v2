@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="shell" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffbddc"/>
+      <stop offset="20%" stop-color="#ff48a7"/>
+      <stop offset="40%" stop-color="#b54ac5"/>
+      <stop offset="60%" stop-color="#7951ff"/>
+      <stop offset="80%" stop-color="#568dff"/>
+      <stop offset="100%" stop-color="#55fff7"/>
+    </linearGradient>
+    <g id="heart">
+      <path d="M-10-4h3v-3h5v3h4v-3h5v3h3v7H7v3H4v3H1v3h-2V9h-3V6h-3V3h-3Z" fill="#ff376a" stroke="#290f3c" stroke-width="3" stroke-linejoin="miter"/>
+      <path d="M-9-3h3v-3h4v3h4v-3h4v3h3v3h-4v3h-7v3h-4V3h-3Z" fill="#ff80ba"/>
+      <path d="M-7-3h4v3h-4Z" fill="#fff"/><path d="M1 3h4V0h4v2H6v3H3v3H1Z" fill="#c11f59"/>
+    </g>
+    <path id="spark" fill="#ffe478" stroke="#361538" stroke-linejoin="miter" d="M-2-6h4v4h4v4H2v4h-4V2h-4v-4h4Z"/>
+    <path id="grid" d="M37 11H63V15H72V20H79V28H85V37H89V63H85V72H79V80H72V85H63V89H37V85H28V80H21V72H15V63H11V37H15V28H21V20H28V15H37Z"/>
+  </defs>
+  <g stroke-linejoin="miter">
+    <use href="#grid" stroke="#190e37" stroke-width="6.5"/>
+    <use href="#grid" stroke="url(#shell)" stroke-width="4"/>
+    <use href="#grid" stroke="#fff9ff" stroke-width="1.35" stroke-dasharray="12 8 4 7"/>
+  </g>
+  <use href="#heart" transform="translate(21 19) scale(1.3)"/>
+  <use href="#heart" transform="translate(75 78) scale(1)"/>
+  <use href="#heart" transform="translate(91 66) scale(.71)"/>
+  <use href="#spark" transform="translate(84 23)"/>
+  <use href="#spark" transform="translate(69 8) scale(.75)"/>
+  <use href="#spark" transform="translate(24 84)"/>
+  <use href="#spark" transform="translate(9 73) scale(.7)"/>
+</svg>

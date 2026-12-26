@@ -40,6 +40,7 @@ import {
   profileWidgetLabel as widgetLabel,
   tiltShowcaseCard,
   resetShowcaseCard,
+  resetProfileAppearance,
   showcaseCardPosition,
   showcaseDesignAttributes,
   normalizeProfileStyle,
@@ -219,10 +220,12 @@ const Editor = dynamic(
 
 function ProfileStyleEditor({
   profile,
+  bannerUrl,
   onSaved,
   onClose
 }: {
   profile: Profile;
+  bannerUrl?: string;
   onSaved: (style: ProfileStyle) => void;
   onClose: () => void;
 }) {
@@ -259,9 +262,10 @@ function ProfileStyleEditor({
   }
 
   return (
-    <div className="space-y-6" data-profile-editor="style">
+    <div data-profile-editor="style">
       <ProfileStyleFields
         showShowcase={false}
+        bannerUrl={bannerUrl}
         name={profile.pseudo}
         avatarUrl={profile.avatarUrl}
         value={style}
@@ -274,15 +278,28 @@ function ProfileStyleEditor({
         </p>
       )}
       <div className="yk-profile-style-actions">
-        {!pro && (
-          <p>
-            {membership === true
-              ? t("profileUi.proStyleUnavailable")
-              : membership === null
-                ? t("profileUi.membershipUnavailable")
-                : t("profileUi.stylePreviewNotice")}
-          </p>
-        )}
+        <button
+          type="button"
+          className="yk-style-reset"
+          disabled={busy}
+          onClick={() => setStyle(resetProfileAppearance(style))}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 4v6h6M3.4 10A9 9 0 1 1 5 18" />
+          </svg>
+          {t("profileUi.resetStyle")}
+        </button>
+        {membership === false && <p>{t("profileUi.stylePreviewNotice")}</p>}
         <div>
           <Button variant="secondary" onClick={onClose}>
             {t("packs.cancel")}{" "}
@@ -1132,7 +1149,6 @@ export function ProfileExperience({
               </span>
               <div className="yk-profile-name-row">
                 <h2
-                  data-name-font={activeStyle?.font}
                   style={
                     activeStyle?.font === "arcade"
                       ? ({
@@ -1589,6 +1605,7 @@ export function ProfileExperience({
                 ownerId={profile.id}
                 pseudo={profile.pseudo}
                 avatarUrl={profile.avatarUrl}
+                profileStyle={profile.profileStyle}
                 isMe={isMe}
                 isPublic={profile.isPublic}
                 canRead={profile.canViewCollection}
@@ -1729,6 +1746,7 @@ export function ProfileExperience({
         {isMe && editingMode === "style" ? (
           <ProfileStyleEditor
             key={editingMode}
+            bannerUrl={bannerImage}
             profile={profile}
             onClose={() => setEditing(false)}
             onSaved={style => {

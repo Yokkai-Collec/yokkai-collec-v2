@@ -3135,6 +3135,24 @@
     "proactive": "PRO ACTIVE",
     "previewonly": "PREVIEW ONLY",
     "statusunavailable": "STATUS UNAVAILABLE",
+    "styleTabs": {
+      "font": "Font",
+      "effect": "Effects",
+      "colors": "Colors",
+      "frames": "Frames",
+      "badges": "Badges",
+      "showcase": "Showcase"
+    },
+    "styleExamples": {
+      "pulls": "Big pulls",
+      "ranking": "Leaderboard",
+      "auction": "Auctions",
+      "wall": "Posts"
+    },
+    "chooseSwatch": "{label} · {color}",
+    "previewContexts": "Across the site",
+    "withPortrait": "Show my avatar",
+    "previewCompare": "See how it looks across the site",
     "profileStyleSettings": "Profile style settings",
     "chooseYourFont": "Choose your font",
     "chooseYourEffect": "Choose your effect",

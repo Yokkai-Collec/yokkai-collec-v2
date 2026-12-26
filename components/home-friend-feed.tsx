@@ -13,7 +13,7 @@ import {
   useState,
   useSyncExternalStore
 } from "react";
-import { Avatar } from "@/components/ui";
+import { StyledPlayerAvatar } from "@/components/styled-player-avatar";
 import { StyledPlayerName } from "@/components/styled-player-name";
 import { WallPostInteractions } from "@/components/wall-post-interactions";
 import { WallMentionText } from "@/components/wall-mentions";
@@ -296,6 +296,7 @@ export function HomeFriendFeed({
             ownerId={viewer.id}
             pseudo={viewer.name}
             avatarUrl={viewer.avatarUrl}
+            profileStyle={viewer.profileStyle ?? undefined}
             isMe
             isPublic={false}
             canRead
@@ -370,16 +371,21 @@ export function HomeFriendFeed({
               aria-label={t("viewPlayerWall", { player: post.author.name })}
               className="yk-feed-avatar"
             >
-              <Avatar
+              <StyledPlayerAvatar
                 name={post.author.name}
                 image={post.author.avatarUrl ?? undefined}
-                size={42}
+                cosmetics={post.author.profileStyle}
+                size={38}
               />
             </Link>
           );
           const byline = (
             <header>
-              <Link href={wall} className="yk-feed-author">
+              <Link
+                href={wall}
+                className="yk-feed-author"
+                title={post.author.name}
+              >
                 <StyledPlayerName
                   name={post.author.name}
                   playerId={post.author.id}
