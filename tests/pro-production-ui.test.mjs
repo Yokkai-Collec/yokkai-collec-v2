@@ -495,8 +495,33 @@ test("the retired Laurel decoration is absent from choices and saved legacy valu
   );
 });
 
+test("lightning uses the gold preset by default and storm remains local", () => {
+  const { AvatarDecoration } = loader()("components/avatar-decoration.tsx");
+  const render = (frame, props = {}) =>
+    renderToStaticMarkup(
+      React.createElement(AvatarDecoration, { frame, ...props })
+    );
+  const base =
+    "https://cdn.discordapp.com/avatar-decoration-presets/a_365eed4178528fe8293c4212e8e2d5cb.webp";
+  const large = render("lightning");
+  assert.ok(large.includes(base + "?size=240&amp;animated=true"));
+  assert.ok(large.includes(base + "?size=240&amp;animated=false"));
+  const preview = render("lightning", { compact: true, play: false });
+  assert.ok(preview.includes(base + "?size=96&amp;animated=false"));
+  assert.doesNotMatch(preview, /animated=true/);
+  assert.match(render("tempest"), /profile-frames\/tempest\.webp/);
+  assert.doesNotMatch(render("tempest"), /discordapp/);
+});
+
+function offlineFrameLoader() {
+  return loader(
+    {},
+    { process: { env: { NEXT_PUBLIC_DISCORD_AVATAR_PRESETS: "{}" } } }
+  );
+}
+
 test("lightning and storm stay independent while discarded frames fall back to none", () => {
-  const load = loader();
+  const load = offlineFrameLoader();
   const { normalizeProfileStyle, DEFAULT_PROFILE_STYLE } = load(
     "lib/ui/profile-style.ts"
   );
@@ -532,7 +557,7 @@ test("lightning and storm stay independent while discarded frames fall back to n
 });
 
 test("every available avatar contour has artwork and an explicit animation mode", () => {
-  const load = loader();
+  const load = offlineFrameLoader();
   const { AVATAR_FRAMES } = load("lib/ui/profile-style.ts");
   const { AvatarDecoration } = load("components/avatar-decoration.tsx");
   const css = readFileSync(resolve(root, "styles/profile-style.css"), "utf8");

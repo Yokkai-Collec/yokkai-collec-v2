@@ -8,9 +8,12 @@ type Decoration = Exclude<AvatarFrame, "none">;
 // Build-time mapping only. Profiles keep their existing Yokkai frame IDs.
 function readPresets(): Partial<Record<Decoration, string>> {
   try {
-    const data = JSON.parse(
-      process.env.NEXT_PUBLIC_DISCORD_AVATAR_PRESETS || "{}"
-    );
+    // An explicit map replaces the defaults. Use {} for fully offline builds.
+    const config = process.env.NEXT_PUBLIC_DISCORD_AVATAR_PRESETS;
+    if (config === undefined) {
+      return { lightning: "a_365eed4178528fe8293c4212e8e2d5cb" };
+    }
+    const data = JSON.parse(config);
     if (!data || typeof data !== "object" || Array.isArray(data)) return {};
     return Object.fromEntries(
       Object.entries(data).filter(
